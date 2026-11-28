@@ -118,6 +118,10 @@ Ready-made fields (other input props pass through to the inner input, so
 | `PasswordInput` | `showLabel?`, `hideLabel?`                                                              | eye button toggles visibility (`aria-pressed`)                                           |
 | `NumberInput`   | `value: number \| null`, `onValueChange`, `min?`, `max?`, `step?`, `prefix?`, `suffix?` | −/+ buttons, ↑/↓ (Shift ×10), Turkish decimal comma, clamps on blur, `role="spinbutton"` |
 
+Browser autofill (saved user names and passwords) keeps the field's own
+surface and text colour in every input, so the group shows no tinted box
+around the bare inner input (base rule in `styles/tokens.css`).
+
 ### `common/otp-input` — `OtpInput`
 
 One-time code boxes (two-factor, e-mail verification). Underneath it is one
@@ -804,7 +808,7 @@ and shows an empty state.
 | `SidebarCollapsible`           | `icon`, `label`, `keywords`, `badge`, `defaultOpen`; children are `SidebarItem`s. Opens itself when a child becomes the current page or matches a search.                                                                                                                 |
 | `SidebarFooter`, `SidebarUser` | Footer section; user button with `name`, `description`, `src`.                                                                                                                                                                                                            |
 | `SidebarTrigger`               | Button for the top bar: collapses on desktop (tooltip with ⌘B), opens the drawer on phones.                                                                                                                                                                               |
-| `useSidebar()`                 | `collapsed`, `setCollapsed`, `toggle`, `isMobile`, `openMobile`, `setOpenMobile`, `query`, `setQuery`, `iconOnly`.                                                                                                                                                        |
+| `useSidebar()`                 | `collapsed`, `setCollapsed`, `toggle`, `isMobile`, `responsive` (`mobile` not forced; the rail is then also hidden below md by CSS, so server-rendered pages do not show it on phones before hydration), `openMobile`, `setOpenMobile`, `query`, `setQuery`, `iconOnly`.  |
 
 Rules: every item has an icon at the top level (the rail shows only icons);
 labels are short nouns ("Hatalar", not "Hataları görüntüle"); add

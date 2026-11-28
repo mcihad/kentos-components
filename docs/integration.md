@@ -127,3 +127,34 @@ kit about them. izci's examples:
   `Point[]`.
 - `lib/format.ts` re-exports the kit's formatters and adds versions taking
   protobuf `Timestamp`s.
+
+## 7. Server rendering (Next.js App Router)
+
+The kit was written for Vite SPAs; ihale-ecrimisil runs it under Next.js 16
+with server rendering. What that takes:
+
+- **Compile the source:** `transpilePackages: ["@kentos/components"]` in
+  `next.config.ts` (Next does not compile TypeScript inside `node_modules`).
+- **Theme before first paint:** put `theme-init.js` inline in the root
+  layout's `<head>` (`<script data-storage-key="…"
+  dangerouslySetInnerHTML={{ __html: source }} />`) with
+  `<html suppressHydrationWarning>`. Escape `</script` in the source first
+  (`.replace(/<\/script/gi, "<\\/script")`): its header comment contains one.
+- **Providers:** `configureAppearance`, `TooltipProvider` and `Toaster` in a
+  `"use client"` module mounted by the root layout.
+- **Client boundaries:** most kit files carry no `"use client"`. Use the
+  parts that hold state (shell, sidebar, page frame, dialogs, inputs with
+  buttons) from the app's own client components. Icon props take
+  components, which a server component cannot pass to a client one, so
+  wrap such frames in thin client components that take icon names.
+  Stateless parts (`EmptyState`, `StatStrip`, `Skeleton`, `Field`) render
+  in server components.
+- **What the server renders:** `useAppearance()` gives the defaults and
+  `useIsMobile()` gives `false` (desktop markup); hydration switches to the
+  browser's values. The sidebar rail is hidden below md by CSS until then.
+  Shell regions register in layout effects, so `useAppShell().has()` is
+  false during server rendering: prefer `SidebarTrigger` to
+  `AppShellMenuButton`, and give `AppShellBrand` `className="md:hidden"`
+  when the shell always has a sidebar. `sidebarStorageKey` reads
+  localStorage in the first render; leave it unset under server rendering
+  (a collapsed rail would not match the server's markup).

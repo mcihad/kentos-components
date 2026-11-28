@@ -73,6 +73,8 @@ type SidebarState = {
   toggle: () => void;
   /** Below the md breakpoint: the sidebar is a drawer. */
   isMobile: boolean;
+  /** The layout follows the viewport (`mobile` is not forced). */
+  responsive: boolean;
   openMobile: boolean;
   setOpenMobile: (open: boolean) => void;
   /** The search text filtering the items. */
@@ -187,13 +189,14 @@ export function SidebarProvider({
       setCollapsed,
       toggle,
       isMobile,
+      responsive: mobile === undefined,
       openMobile,
       setOpenMobile,
       query,
       setQuery,
       iconOnly: collapsed && !isMobile,
     }),
-    [collapsed, setCollapsed, toggle, isMobile, openMobile, query],
+    [collapsed, setCollapsed, toggle, isMobile, mobile, openMobile, query],
   );
 
   return (
@@ -217,7 +220,7 @@ export function Sidebar({
   /** Accessible name of the sidebar (and the drawer's title). */
   label?: string;
 }) {
-  const { isMobile, openMobile, setOpenMobile, collapsed } = useSidebar();
+  const { isMobile, responsive, openMobile, setOpenMobile, collapsed } = useSidebar();
   if (isMobile) {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
@@ -250,6 +253,9 @@ export function Sidebar({
       className={cn(
         "on-dark sticky top-0 flex h-svh shrink-0 flex-col overflow-hidden border-(--sidebar-border) border-r bg-(--sidebar-bg) text-(--sidebar-fg) transition-[width] duration-(--duration-panel) ease-(--ease-entrance) print:hidden",
         collapsed ? "w-(--sidebar-w-collapsed)" : "w-(--sidebar-w)",
+        // Server rendering cannot know the viewport and draws the rail; on a
+        // phone CSS hides it until hydration replaces it with the drawer.
+        responsive && "max-md:hidden",
         className,
       )}
       {...props}
