@@ -154,9 +154,16 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l);
 }
 
+// Server rendering (Next.js and other SSR hosts) has no storage and no media
+// query: it renders the defaults, and hydration switches to the browser's
+// values. theme-init.js has already put the right classes on <html>, so the
+// page does not change; only components that print the appearance re-render.
+const serverAppearance = (): Appearance => defaultAppearance;
+const serverResolved = (): "dark" | "light" => "light";
+
 /** The current appearance and the effective light/dark mode. */
 export function useAppearance() {
-  const appearance = useSyncExternalStore(subscribe, () => current);
-  const resolved = useSyncExternalStore(subscribe, () => resolveMode(current.mode));
+  const appearance = useSyncExternalStore(subscribe, () => current, serverAppearance);
+  const resolved = useSyncExternalStore(subscribe, () => resolveMode(current.mode), serverResolved);
   return { appearance, resolved, setAppearance, resetAppearance };
 }

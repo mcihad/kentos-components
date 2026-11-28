@@ -35,6 +35,12 @@ read or change it; changes apply immediately to `<html>` and are written to
 `localStorage[storageKey]` as JSON. Invalid stored values fall back to the
 defaults. `mode: "system"` follows `prefers-color-scheme` live.
 
+Under server rendering (Next.js), `useAppearance()` returns
+`defaultAppearance` and `resolved: "light"`; hydration then switches to the
+browser's values. `theme-init.js` has already set the classes on `<html>`,
+so the page does not change; only components that print the appearance
+re-render.
+
 ## No flash of the wrong theme
 
 `theme-init.js` runs synchronously in `<head>` and applies the stored classes

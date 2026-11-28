@@ -1,5 +1,18 @@
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { classesOf, defaultAppearance } from "./theme";
+import { classesOf, defaultAppearance, useAppearance } from "./theme";
+
+function AppearanceProbe() {
+  const { appearance, resolved } = useAppearance();
+  return createElement("span", null, `${appearance.mode}/${appearance.accent}/${resolved}`);
+}
+
+describe("useAppearance", () => {
+  it("renders the defaults during server rendering instead of throwing", () => {
+    expect(renderToString(createElement(AppearanceProbe))).toBe("<span>system/navy/light</span>");
+  });
+});
 
 describe("classesOf", () => {
   it("needs no scope classes for the defaults", () => {
