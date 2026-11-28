@@ -21,7 +21,7 @@ field, input groups, OTP, choice cards, combobox and multi-select,
 calendar and date pickers, description list, timeline, relative time,
 filter chips, tag input, stepper, tree view, code block, JSON viewer,
 stack trace, log viewer (virtualised), resizable panels, virtual list,
-data table,
+module launcher, data table,
 dialogs, drawer, menus, stat cards, empty/error states, appearance panel,
 avatar, table classes), the application shell and page frame, two charts
 and Turkish formatting and date helpers. It is consumed as **TypeScript source** (no build step)

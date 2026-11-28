@@ -32,6 +32,7 @@ import {
   FolderOpenIcon,
   FormInputIcon,
   LayersIcon,
+  LayoutGridIcon,
   LayoutListIcon,
   LayoutTemplateIcon,
   ListChecksIcon,
@@ -67,6 +68,7 @@ import { DrawerPage } from "./pages/drawer";
 import { FeedbackPage } from "./pages/feedback";
 import { FormsPage } from "./pages/forms";
 import { InputsPage } from "./pages/inputs";
+import { LauncherPage } from "./pages/launcher";
 import { MenusPage } from "./pages/menus";
 import { NavigationPage } from "./pages/navigation";
 import { OverlaysPage } from "./pages/overlays";
@@ -254,6 +256,23 @@ const pages: ShowcasePage[] = [
       "infinite",
     ],
     component: PanelsPage,
+  },
+  {
+    id: "launcher",
+    label: "Modül ekranı",
+    group: "Bileşenler",
+    icon: LayoutGridIcon,
+    keywords: [
+      "ModuleLauncher",
+      "ModuleGrid",
+      "ModuleTile",
+      "uygulama",
+      "başlatıcı",
+      "launcher",
+      "dashboard",
+      "modül",
+    ],
+    component: LauncherPage,
   },
   {
     id: "feedback",
