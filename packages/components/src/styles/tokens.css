@@ -153,7 +153,7 @@
   --control-px-lg: 18px;
 
   /* Layout frame. */
-  --topbar-h: 56px;
+  --topbar-h: 60px;
   --sidebar-w: 264px;
   --sidebar-w-collapsed: 56px;
   --content-max-wide: 1680px;
@@ -305,6 +305,15 @@
 
   --topbar-bg: var(--neutral-0);
   --topbar-border: var(--border-subtle);
+  /* A light shadow under the app bar and over the phone tab bar, tinted
+     like the other shadows; the elevation choice and dark mode adjust it,
+     flat removes it. */
+  --topbar-shadow:
+    0 1px 2px color-mix(in oklab, var(--tint-900) 6%, transparent),
+    0 2px 10px color-mix(in oklab, var(--tint-900) 6%, transparent);
+  --bottom-nav-shadow:
+    0 -1px 2px color-mix(in oklab, var(--tint-900) 6%, transparent),
+    0 -2px 10px color-mix(in oklab, var(--tint-900) 6%, transparent);
 
   --tooltip-bg: var(--tint-950);
   --tooltip-fg: #ffffff;
@@ -386,6 +395,8 @@
   --sidebar-menu-bg: var(--chrome-600);
   --topbar-bg: var(--chrome-800);
   --topbar-border: rgb(255 255 255 / 0.07);
+  --topbar-shadow: 0 1px 2px rgb(0 0 0 / 0.28), 0 2px 10px rgb(0 0 0 / 0.22);
+  --bottom-nav-shadow: 0 -1px 2px rgb(0 0 0 / 0.28), 0 -2px 10px rgb(0 0 0 / 0.22);
   --tooltip-bg: var(--chrome-500);
   --tabs-fg-active: var(--text-strong);
   --tabs-indicator: var(--navy-400);
@@ -447,7 +458,7 @@
   --control-px-sm: 8px;
   --control-px-md: 10px;
   --control-px-lg: 14px;
-  --topbar-h: 48px;
+  --topbar-h: 52px;
   --sidebar-w: 240px;
   --row-h: 38px;
   --gutter: 16px;
@@ -461,7 +472,7 @@
   --control-px-sm: 12px;
   --control-px-md: 18px;
   --control-px-lg: 24px;
-  --topbar-h: 64px;
+  --topbar-h: 68px;
   --sidebar-w: 288px;
   --row-h: 52px;
   --gutter: 32px;
@@ -504,13 +515,23 @@
   --shadow-xl: 0 0 0 1px color-mix(in oklab, var(--tint-900) 12%, transparent);
   --card-shadow: none;
   --card-border-color: var(--border-default);
+  --topbar-shadow: none;
+  --bottom-nav-shadow: none;
 }
 .elevation-raised {
   --card-shadow: var(--shadow-md);
   --card-border-color: transparent;
+  --topbar-shadow:
+    0 1px 3px color-mix(in oklab, var(--tint-900) 8%, transparent),
+    0 4px 16px color-mix(in oklab, var(--tint-900) 9%, transparent);
+  --bottom-nav-shadow:
+    0 -1px 3px color-mix(in oklab, var(--tint-900) 8%, transparent),
+    0 -4px 16px color-mix(in oklab, var(--tint-900) 9%, transparent);
 }
 .dark.elevation-raised {
   --card-shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 6px 14px rgb(0 0 0 / 0.35);
+  --topbar-shadow: 0 1px 3px rgb(0 0 0 / 0.32), 0 4px 16px rgb(0 0 0 / 0.3);
+  --bottom-nav-shadow: 0 -1px 3px rgb(0 0 0 / 0.32), 0 -4px 16px rgb(0 0 0 / 0.3);
 }
 
 /* ACCENT: moves the brand colour (primary buttons, tabs, links, focus,

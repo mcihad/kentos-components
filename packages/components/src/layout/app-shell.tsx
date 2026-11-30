@@ -240,7 +240,7 @@ export function AppShellHeader({
     <header
       data-slot="app-shell-header"
       className={cn(
-        "sticky top-0 z-30 flex h-(--topbar-h) min-w-0 shrink-0 items-center gap-1.5 border-(--topbar-border) border-b bg-(--topbar-bg) px-2 [grid-area:header] md:gap-3 md:px-4 print:hidden",
+        "sticky top-0 z-30 flex h-(--topbar-h) min-w-0 shrink-0 items-center gap-1.5 border-(--topbar-border) border-b bg-(--topbar-bg) px-2 shadow-(--topbar-shadow) [grid-area:header] md:gap-3 md:px-4 print:hidden",
         className,
       )}
       {...props}
@@ -593,7 +593,7 @@ export function AppShellBottomNav({
       aria-label={label}
       data-slot="app-shell-bottom-nav"
       className={cn(
-        "sticky bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t bg-(--topbar-bg) pb-[env(safe-area-inset-bottom)] [grid-area:bottom] print:hidden",
+        "sticky bottom-0 z-30 grid auto-cols-fr grid-flow-col border-(--topbar-border) border-t bg-(--topbar-bg) pb-[env(safe-area-inset-bottom)] shadow-(--bottom-nav-shadow) [grid-area:bottom] print:hidden",
         className,
       )}
     >
