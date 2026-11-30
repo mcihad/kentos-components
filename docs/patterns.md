@@ -17,16 +17,21 @@ How KentOS interfaces put the components together. The showcase's
   save/cancel; filters go in `filters`, a trail of parent pages in
   `breadcrumb`. Phones get the
   actions in a floating button and bottom sheet automatically.
-- **Page in the app bar:** applications that want the content to start
-  right under the app bar use `AppShell pageHeader="bar"`: an
-  `AppShellBreadcrumb` (parent pages, then the current page) replaces the
-  page header and the page's `meta` sits beside it; the page opens with its
-  actions as a toolbar on the right (secondary actions in one frame, the
-  primary one beside it, menus and separators as needed); on phones the bar
-  reads as the screen title and the actions are the floating button. Keep
-  the description plain text (it is read by screen readers only); chips and
-  links that must stay visible go in `meta`. Leave out actions a user may
-  not use with `hidden`, show unavailable ones `disabled`.
+- **Page in the app bar:** applications that want a light page head use
+  `AppShell pageHeader="bar"`: an `AppShellBreadcrumb` (parent pages, then
+  the current page) in the app bar, and on the page a slim row on a thin
+  rule: the icon and title with an accent line under them, the `meta`
+  beside them, the actions as a toolbar on the right (secondary actions in
+  one frame, the primary one beside it, menus and separators as needed). On
+  phones the bar reads as the screen title and the actions are the floating
+  button. Keep the description plain text (it is read by screen readers
+  only); chips and links that must stay visible go in `meta`. Leave out
+  actions a user may not use with `hidden`, show unavailable ones
+  `disabled`.
+- **Tables:** `DataTable` for records: column labels in sentence case on a
+  light band (never capitals), numbers and dates aligned to the end in
+  tabular figures, the primary column in `font-medium text-strong`, row
+  actions as ghost buttons; toolbar, header and cells share one 16px inset.
 - **Lists:** a `card` with rows separated by `divide-y`; tables on desktop,
   a list on phones (`md:hidden` / `hidden md:block`). Below `sm`, list cards
   run edge to edge (`max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0`).

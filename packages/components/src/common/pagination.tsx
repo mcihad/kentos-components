@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
  *   cursor:   only "is there more" -> prev and next (APIs with page tokens)
  *
  * Pages are 1-based. On phones the page numbers give way to "Sayfa 2 / 13".
+ * With a single page the navigation buttons are left out.
  */
 
 type Common = {
@@ -63,6 +64,8 @@ export function Pagination(props: PaginationProps) {
   const pageCount = numbered ? Math.max(1, Math.ceil(total / pageSize)) : undefined;
   const hasPrev = page > 1;
   const hasNext = numbered ? page < (pageCount ?? 1) : props.hasNextPage;
+  // One page: nothing to move between.
+  const navigable = hasPrev || hasNext;
   const from = total === 0 && numbered ? 0 : (page - 1) * pageSize + 1;
   const to = numbered ? Math.min(total, page * pageSize) : undefined;
 
@@ -91,11 +94,11 @@ export function Pagination(props: PaginationProps) {
               </>
             )}
           </span>
-        ) : (
+        ) : navigable ? (
           <span className="tabular" aria-live="polite">
             Sayfa {formatNumber(page)}
           </span>
-        )}
+        ) : null}
         {pageSizes?.length && onPageSizeChange ? (
           <Select
             value={String(pageSize)}
@@ -115,83 +118,85 @@ export function Pagination(props: PaginationProps) {
           </Select>
         ) : null}
       </div>
-      <div className="flex items-center gap-1">
-        {numbered ? (
+      {navigable ? (
+        <div className="flex items-center gap-1">
+          {numbered ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="hidden sm:inline-flex"
+              aria-label="İlk sayfa"
+              disabled={disabled || !hasPrev}
+              onClick={() => go(1)}
+            >
+              <ChevronsLeftIcon />
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
-            size="icon-sm"
-            className="hidden sm:inline-flex"
-            aria-label="İlk sayfa"
+            size="sm"
+            aria-label="Önceki sayfa"
             disabled={disabled || !hasPrev}
-            onClick={() => go(1)}
+            onClick={() => go(page - 1)}
           >
-            <ChevronsLeftIcon />
+            <ChevronLeftIcon />
+            <span className="max-sm:sr-only">Önceki</span>
           </Button>
-        ) : null}
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label="Önceki sayfa"
-          disabled={disabled || !hasPrev}
-          onClick={() => go(page - 1)}
-        >
-          <ChevronLeftIcon />
-          <span className="max-sm:sr-only">Önceki</span>
-        </Button>
-        {numbered && pageCount ? (
-          <>
-            <ul className="hidden items-center gap-1 md:flex">
-              {pageWindow(page, pageCount).map((p, i) =>
-                p === "gap" ? (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: gaps are positional.
-                  <li key={`gap-${i}`} aria-hidden className="w-7 text-center text-subtle">
-                    …
-                  </li>
-                ) : (
-                  <li key={p}>
-                    <Button
-                      variant={p === page ? "secondary" : "ghost"}
-                      size="sm"
-                      className={cn("min-w-(--control-h-sm) px-2 tabular", p === page && "text-strong")}
-                      aria-current={p === page ? "page" : undefined}
-                      aria-label={`Sayfa ${p}`}
-                      disabled={disabled}
-                      onClick={() => go(p)}
-                    >
-                      {formatNumber(p)}
-                    </Button>
-                  </li>
-                ),
-              )}
-            </ul>
-            <span className="px-1.5 text-muted-foreground tabular md:hidden">
-              {formatNumber(page)} / {formatNumber(pageCount)}
-            </span>
-          </>
-        ) : null}
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label="Sonraki sayfa"
-          disabled={disabled || !hasNext}
-          onClick={() => go(page + 1)}
-        >
-          <span className="max-sm:sr-only">Sonraki</span>
-          <ChevronRightIcon />
-        </Button>
-        {numbered && pageCount ? (
+          {numbered && pageCount ? (
+            <>
+              <ul className="hidden items-center gap-1 md:flex">
+                {pageWindow(page, pageCount).map((p, i) =>
+                  p === "gap" ? (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: gaps are positional.
+                    <li key={`gap-${i}`} aria-hidden className="w-7 text-center text-subtle">
+                      …
+                    </li>
+                  ) : (
+                    <li key={p}>
+                      <Button
+                        variant={p === page ? "secondary" : "ghost"}
+                        size="sm"
+                        className={cn("min-w-(--control-h-sm) px-2 tabular", p === page && "text-strong")}
+                        aria-current={p === page ? "page" : undefined}
+                        aria-label={`Sayfa ${p}`}
+                        disabled={disabled}
+                        onClick={() => go(p)}
+                      >
+                        {formatNumber(p)}
+                      </Button>
+                    </li>
+                  ),
+                )}
+              </ul>
+              <span className="px-1.5 text-muted-foreground tabular md:hidden">
+                {formatNumber(page)} / {formatNumber(pageCount)}
+              </span>
+            </>
+          ) : null}
           <Button
             variant="ghost"
-            size="icon-sm"
-            className="hidden sm:inline-flex"
-            aria-label="Son sayfa"
+            size="sm"
+            aria-label="Sonraki sayfa"
             disabled={disabled || !hasNext}
-            onClick={() => go(pageCount)}
+            onClick={() => go(page + 1)}
           >
-            <ChevronsRightIcon />
+            <span className="max-sm:sr-only">Sonraki</span>
+            <ChevronRightIcon />
           </Button>
-        ) : null}
-      </div>
+          {numbered && pageCount ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="hidden sm:inline-flex"
+              aria-label="Son sayfa"
+              disabled={disabled || !hasNext}
+              onClick={() => go(pageCount)}
+            >
+              <ChevronsRightIcon />
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </nav>
   );
 }

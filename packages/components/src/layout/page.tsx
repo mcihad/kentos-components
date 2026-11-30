@@ -13,7 +13,6 @@ import {
   useContext,
   useRef,
 } from "react";
-import { createPortal } from "react-dom";
 import {
   ActionSheet,
   ActionSheetContent,
@@ -51,11 +50,13 @@ import { useAppShell } from "./app-shell";
  * the bottom, level with the sidebar footer. On phones the header actions
  * move into a floating action button that opens a bottom sheet.
  *
- * In an AppShell with pageHeader="bar" the page has no header by default:
- * the app bar shows where it is (AppShellBreadcrumb) and the meta beside it;
- * the page opens with a slim row, its filters on the left and its actions as
- * a toolbar on the right. The title stays as a heading for screen readers.
- * showHeader brings the header back for one page.
+ * In an AppShell with pageHeader="bar" the page has no big header: the app
+ * bar shows where it is (AppShellBreadcrumb) and the page opens with a slim
+ * row, the icon and title on the left on a thin rule, their accent line
+ * sitting on it like the current tab, the meta beside them, and the filters
+ * and the actions as a toolbar on the right. On phones the app bar names the
+ * page. The description is read by screen readers only. showHeader brings
+ * the big header back for one page.
  *
  * Actions are described once with PageAction, PageActionMenu,
  * PageActionToolbar and PageActionSeparator; each renders itself for where it
@@ -195,18 +196,18 @@ export function PageWrapper({
   const isMobile = useIsMobile(mobile ?? shell?.mobile);
   const inBar = shell?.pageHeader === "bar";
   const header = !!title && (showHeader ?? !inBar);
-  // Without the header, meta, filters and actions still show, in a slim row
-  // above the body: the actions as a toolbar on desktop (the floating button
-  // on phones), the meta beside the app bar's breadcrumb when there is one.
-  // Outside bar mode a page without a title draws its own PageHeader, so
-  // nothing moves.
+  // Without the big header the page opens with a slim row (PageStrip): on
+  // desktop the title, meta, filters and actions; on phones, where the app
+  // bar names the page and the actions are the floating button, the meta and
+  // filters. Outside bar mode a page without a title draws its own
+  // PageHeader, so nothing moves.
   const loose = !header && (inBar || !!title);
   const hasActions = flattenActions(actions).some((item) => present(item) && isShown(item));
-  const barMeta = loose && inBar && !isMobile ? (shell?.pageSlot("meta") ?? null) : null;
-  const stripMeta = loose && !barMeta && present(meta) ? meta : null;
+  const stripTitle = loose && !isMobile && title ? title : null;
+  const stripMeta = loose && present(meta) ? meta : null;
   const stripFilters = loose && present(filters) ? filters : null;
   const stripActions = loose && !isMobile && hasActions ? actions : null;
-  const strip = stripMeta !== null || stripFilters !== null || stripActions !== null;
+  const strip = stripTitle !== null || stripMeta !== null || stripFilters !== null || stripActions !== null;
   const hasFooter = showFooter && present(footer);
   const fab = isMobile && hasActions;
   return (
@@ -232,15 +233,17 @@ export function PageWrapper({
             actions={actions}
             filters={filters}
           />
-        ) : title ? (
+        ) : title && stripTitle === null ? (
           <div className="sr-only">
             <h1>{title}</h1>
             {description ? <p>{description}</p> : null}
           </div>
         ) : null}
-        {barMeta && present(meta) ? createPortal(meta, barMeta) : null}
         {strip ? (
           <PageStrip
+            icon={icon}
+            title={stripTitle}
+            description={description}
             meta={stripMeta}
             filters={stripFilters}
             actions={stripActions}
@@ -251,7 +254,7 @@ export function PageWrapper({
         <PageBody
           padded={padded}
           className={cn(
-            loose && padded && (strip ? "pt-3 md:pt-4" : "pt-4 md:pt-(--gutter)"),
+            loose && padded && (strip ? (isMobile ? "pt-3" : "pt-5") : "pt-4 md:pt-(--gutter)"),
             fab && "pb-24",
             bodyClassName,
           )}
@@ -390,48 +393,78 @@ export function PageBreadcrumb({ className, children }: { className?: string; ch
   );
 }
 
-// A page without its header opens with a slim row: on desktop the meta and
-// filters on the left and the actions as a toolbar on the right; on phones
-// the meta, then the filters in a row that scrolls sideways (the actions are
-// the floating button).
+// A page without its big header opens with a slim row. On desktop: the icon
+// and title on the left, standing on a thin rule with an accent line under
+// them like the current tab, the meta beside them, the filters and the
+// actions on the right. The row wraps upwards (wrap-reverse), so whatever
+// does not fit moves above and the title keeps its place on the rule. On
+// phones the app bar names the page: the meta, then the filters in a row
+// that scrolls sideways.
 function PageStrip({
+  icon: TitleIcon,
+  title,
+  description,
   meta,
   filters,
   actions,
   actionsLabel,
   mobile,
 }: {
+  icon?: Icon;
+  title: string | null;
+  description?: ReactNode;
   meta: ReactNode;
   filters: ReactNode;
   actions: ReactNode;
   actionsLabel: string;
   mobile: boolean;
 }) {
+  if (mobile) {
+    return (
+      <div data-slot="page-strip" className="flex min-w-0 flex-col gap-3 px-4 pt-4 print:hidden">
+        {meta !== null ? <div className="flex min-w-0 flex-wrap items-center gap-2">{meta}</div> : null}
+        {filters !== null ? (
+          <div
+            data-slot="page-filters"
+            className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 *:shrink-0"
+          >
+            {filters}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
   return (
-    <div
-      data-slot="page-strip"
-      className={cn(
-        "flex min-w-0 gap-3 px-4 pt-4 md:px-(--gutter) md:pt-(--gutter) print:hidden",
-        mobile ? "flex-col" : "flex-wrap items-center",
-      )}
-    >
-      {meta !== null ? <div className="flex min-w-0 flex-wrap items-center gap-2">{meta}</div> : null}
-      {filters !== null ? (
-        <div
-          data-slot="page-filters"
-          className={cn(
-            "flex items-center gap-2",
-            mobile ? "scrollbar-none -mx-4 overflow-x-auto px-4 *:shrink-0" : "min-w-0 flex-wrap",
-          )}
-        >
-          {filters}
-        </div>
-      ) : null}
-      {actions !== null ? (
-        <PageToolbar label={actionsLabel} className="ml-auto">
-          {actions}
-        </PageToolbar>
-      ) : null}
+    <div data-slot="page-strip" className="px-4 pt-5 md:px-(--gutter) print:hidden">
+      <div className="flex min-w-0 flex-wrap-reverse items-stretch gap-x-4 border-(--border-default) border-b">
+        {title !== null ? (
+          <div
+            data-slot="page-title"
+            className="relative flex min-w-0 items-center gap-2.5 pb-3 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary"
+          >
+            {TitleIcon ? (
+              <span className="grid size-7 shrink-0 place-items-center rounded-md border border-(--border-brand)/25 bg-brand-subtle text-brand-ink">
+                <TitleIcon className="size-4" />
+              </span>
+            ) : null}
+            <h1 className="min-w-0 truncate font-semibold text-lg text-strong leading-tight tracking-(--tracking-tight)">
+              {title}
+            </h1>
+            {description ? <p className="sr-only">{description}</p> : null}
+          </div>
+        ) : null}
+        {meta !== null ? <div className="flex min-w-0 flex-wrap items-center gap-2 pb-3">{meta}</div> : null}
+        {filters !== null || actions !== null ? (
+          <div className="ml-auto flex shrink-0 items-center gap-2 pb-3">
+            {filters !== null ? (
+              <div data-slot="page-filters" className="flex flex-wrap items-center gap-2">
+                {filters}
+              </div>
+            ) : null}
+            {actions !== null ? <PageToolbar label={actionsLabel}>{actions}</PageToolbar> : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

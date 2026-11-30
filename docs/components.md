@@ -741,15 +741,15 @@ register with the shell and adapt to each other.
 </AppShell>;
 ```
 
-**Page in the app bar.** With `pageHeader="bar"` pages draw no header of
-their own: the app bar shows where the page is (`AppShellBreadcrumb`) and the
-page's `meta` beside it (`PageWrapper` moves it there with a portal, so it
-keeps the page's context). The page opens with a slim row: its `filters` on
-the left and its `actions` as a toolbar on the right (see `layout/page`).
-The title and description stay as a heading for screen readers. On phones
-the breadcrumb shows only the current page, as the screen's title, the meta
-and filters open the page and the actions stay in the floating button. A
-page can still draw its header with `showHeader`.
+**Page in the app bar.** With `pageHeader="bar"` pages draw no big header:
+the app bar shows where the page is (`AppShellBreadcrumb`) and the page
+opens with a slim row on a thin rule, its icon, title and `meta` on the left
+(an accent line under the title sits on the rule like the current tab), its
+`filters` and `actions` (a toolbar) on the right (see `layout/page`). The
+description is read by screen readers only. On phones the breadcrumb shows
+only the current page, as the screen's title, the meta and filters open the
+page and the actions stay in the floating button. A page can still draw the
+big header with `showHeader`.
 
 ```tsx
 <AppShell pageHeader="bar">
@@ -778,22 +778,22 @@ page can still draw its header with `showHeader`.
 </AppShell>;
 ```
 
-| Part                                         | Props and behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AppShell`                                   | `sidebarStorageKey`, `defaultSidebarCollapsed`, `sidebarShortcut` (⌘/Ctrl letter, default "b", `null` off), `mobile` (force), `pageHeader` (`"page"` default: `PageWrapper` draws its header; `"bar"`: the app bar shows where the page is, the page opens with its actions as a toolbar; see above), `height` (a fixed-height box that scrolls inside, for previews), `skipLinkLabel` ("İçeriğe geç"). Fills the window by default; renders the skip link and the sidebar state (`useSidebar`). |
-| `AppShellSidebar`                            | The kit `Sidebar` in the `sidebar` area (sticky rail, drawer on phones).                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `AppShellBanner`                             | `tone`: `info`, `warning`, `danger`, `brand`. Above the app bar in the content column.                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `AppShellHeader`                             | Sticky app bar, `--topbar-h` tall.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `AppShellMenuButton`                         | Sidebar present: opens/collapses it. Otherwise, with `AppShellNav`: opens the nav drawer on phones. Neither: renders nothing.                                                                                                                                                                                                                                                                                                                                                                    |
-| `AppShellBrand`                              | `logo`, `title`, `asChild` (home link). Hidden from md up when a sidebar shows the brand. Followed by an `AppShellBreadcrumb`, it shrinks to the logo on phones (the title stays its accessible name).                                                                                                                                                                                                                                                                                           |
-| `AppShellBreadcrumb`                         | `label` ("Konum"), `children`: `ui/breadcrumb` items, the current page last. One line: when it is narrow the pages above shorten first, the current page last. On phones only the last item shows, as the screen's title. In bar mode the page's `meta` follows it on desktop. After an `AppShellBrand`, start with a `BreadcrumbSeparator` (hidden on phones).                                                                                                                                  |
-| `AppShellNav`, `AppShellNavItem`             | Horizontal navigation in the app bar (underlined current item) for apps without a sidebar; on phones a left drawer with the same items (`drawerHeader`). Items: `icon`, `label`, `active` or `asChild` link with `aria-current`.                                                                                                                                                                                                                                                                 |
-| `AppShellSearch`                             | `placeholder`, `shortcut` ("⌘K", display only), `onClick`. Field-like button on desktop, icon on phones.                                                                                                                                                                                                                                                                                                                                                                                         |
-| `AppShellActions`, `AppShellSpacer`          | Trailing button group; a flexible gap.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `AppShellMain`                               | `#app-main`, the skip link's target; `contained` (default) keeps pages within `--content-max-wide`. A `PageWrapper` inside fills it.                                                                                                                                                                                                                                                                                                                                                             |
-| `AppShellFooter`                             | Quiet status line under the content.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `AppShellBottomNav`, `AppShellBottomNavItem` | Phone tab bar (up to five destinations; items `icon`, `label`, `badge` with `badgeLabel` for screen readers and `badgeTone` (`danger` for counts needing attention, `neutral` for plain totals), `active`/`asChild`), sticky at the bottom; hidden from md up unless `always`. While shown it sets `--shell-bottom`, which `PageFooter` and the page FAB add to their offsets.                                                                                                                   |
-| `useAppShell()`                              | `has(part)`, `navOpen`, `setNavOpen`, `mobile` (forced layout), `pageHeader`, `pageSlot("meta")` / `setPageSlot` (the app bar element holding the page's `meta`); null outside a shell.                                                                                                                                                                                                                                                                                                          |
+| Part                                         | Props and behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AppShell`                                   | `sidebarStorageKey`, `defaultSidebarCollapsed`, `sidebarShortcut` (⌘/Ctrl letter, default "b", `null` off), `mobile` (force), `pageHeader` (`"page"` default: `PageWrapper` draws its header; `"bar"`: the app bar shows where the page is, the page opens with a slim title row and its actions as a toolbar; see above), `height` (a fixed-height box that scrolls inside, for previews), `skipLinkLabel` ("İçeriğe geç"). Fills the window by default; renders the skip link and the sidebar state (`useSidebar`). |
+| `AppShellSidebar`                            | The kit `Sidebar` in the `sidebar` area (sticky rail, drawer on phones).                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `AppShellBanner`                             | `tone`: `info`, `warning`, `danger`, `brand`. Above the app bar in the content column.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `AppShellHeader`                             | Sticky app bar, `--topbar-h` tall.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `AppShellMenuButton`                         | Sidebar present: opens/collapses it. Otherwise, with `AppShellNav`: opens the nav drawer on phones. Neither: renders nothing.                                                                                                                                                                                                                                                                                                                                                                                         |
+| `AppShellBrand`                              | `logo`, `title`, `asChild` (home link). Hidden from md up when a sidebar shows the brand. Followed by an `AppShellBreadcrumb`, it shrinks to the logo on phones (the title stays its accessible name).                                                                                                                                                                                                                                                                                                                |
+| `AppShellBreadcrumb`                         | `label` ("Konum"), `children`: `ui/breadcrumb` items, the current page last. One line: when it is narrow the pages above shorten first, the current page last. On phones only the last item shows, as the screen's title. After an `AppShellBrand`, start with a `BreadcrumbSeparator` (hidden on phones).                                                                                                                                                                                                            |
+| `AppShellNav`, `AppShellNavItem`             | Horizontal navigation in the app bar (underlined current item) for apps without a sidebar; on phones a left drawer with the same items (`drawerHeader`). Items: `icon`, `label`, `active` or `asChild` link with `aria-current`.                                                                                                                                                                                                                                                                                      |
+| `AppShellSearch`                             | `placeholder`, `shortcut` ("⌘K", display only), `onClick`. Field-like button on desktop, icon on phones.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `AppShellActions`, `AppShellSpacer`          | Trailing button group; a flexible gap.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `AppShellMain`                               | `#app-main`, the skip link's target; `contained` (default) keeps pages within `--content-max-wide`. A `PageWrapper` inside fills it.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `AppShellFooter`                             | Quiet status line under the content.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `AppShellBottomNav`, `AppShellBottomNavItem` | Phone tab bar (up to five destinations; items `icon`, `label`, `badge` with `badgeLabel` for screen readers and `badgeTone` (`danger` for counts needing attention, `neutral` for plain totals), `active`/`asChild`), sticky at the bottom; hidden from md up unless `always`. While shown it sets `--shell-bottom`, which `PageFooter` and the page FAB add to their offsets.                                                                                                                                        |
+| `useAppShell()`                              | `has(part)`, `navOpen`, `setNavOpen`, `mobile` (forced layout), `pageHeader`; null outside a shell.                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Application sidebar
 
@@ -898,9 +898,10 @@ app bar shows where the page is (see `layout/app-shell`), the title and
 description remain for screen readers (`h1` and paragraph, visually hidden;
 keep the description plain text and put chips or links in `meta`).
 `showHeader` draws the header for one page; `showHeader={false}` hides it in
-any shell. Without a header the page opens with a slim row: the meta (unless
-an `AppShellBreadcrumb` holds it) and the filters on the left, the actions on
-the right as a `Toolbar` (`common/toolbar`): the secondary actions in one
+any shell. Without a header the page opens with a slim row on a thin rule:
+on the left the icon (in a small tile) and the title, a 2px accent line under
+them sitting on the rule like the current tab, and the meta beside them; on
+the right the filters and the actions as a `Toolbar` (`common/toolbar`): the secondary actions in one
 frame (`PageAction` a labelled button unless `hideLabel`, `PageActionMenu` a
 dropdown, `PageActionToolbar` a group of icon buttons, `PageActionSeparator`
 a divider), the primary action (`variant="default"`, passed directly) beside
@@ -1445,10 +1446,14 @@ A responsive grid of cards (2 → 3 → 4/5/6 columns by count).
 A plain table for showing records (not a spreadsheet): sortable columns, a
 column chooser, pagination, loading/refreshing/empty/error states, row
 clicks, and a card list on phones. No table library: columns are plain
-objects. The header reads as labels rather than another row: no fill, small
-spaced capitals in `text-subtle`, shorter than the rows, a `--border-strong`
-rule underneath; the sorted column turns `text-strong`. Labels use `--table-head-fg` and the rule `--table-head-rule`, both mixed with the accent so tables follow the theme. Capitals follow
-Turkish rules only with `<html lang="tr">` (i → İ).
+objects. The header is a quiet band of labels: a light fill
+(`--table-header-bg`), sentence-case `text-xs` labels in the muted colour,
+shorter than the rows, a rule under it firmer than the hairlines between
+rows; the sorted column turns `text-strong` with its arrow in the accent.
+Toolbar, header, cells and footer share one 16px inset, so the search
+field, labels and values line up. End-aligned columns (numbers, dates) use
+tabular figures and never wrap. The column chooser and the pagination use
+ghost buttons; with a single page the pagination shows no navigation.
 
 ```tsx
 const columns: DataColumn<Project>[] = [
@@ -1500,13 +1505,16 @@ placement. Without roles a card is a title and labelled details, as before.
 `onPageSizeChange` (a "20 / sayfa" select), `itemLabel`, `disabled`, and
 either `total` (numbered: "21–40 / 245 hata", first/previous, page numbers
 with gaps, next/last; on phones "2 / 13") or `hasNextPage` (cursor APIs:
-previous/next only). `pageWindow(page, pageCount)` returns the numbers and
-gaps shown.
+previous/next only). With a single page the navigation is left out (and in
+cursor mode the "Sayfa 1" label too). `pageWindow(page, pageCount)` returns
+the numbers and gaps shown.
 
 ### `common/table` — `theadClass`, `thClass`, `trClass`, `tdClass`
 
-Class strings for native tables: a header that reads as labels (no fill, small spaced capitals, a firm rule under it), density-driven row height,
-quiet hover. Numbers: `text-right tabular`. On phones, render a list instead
+Class strings for native tables, matching `DataTable`: a header band of
+sentence-case labels (light fill, muted `text-xs`, a firm rule under it),
+16px cell inset, density-driven row height, quiet hover. Numbers:
+`text-right tabular whitespace-nowrap`. On phones, render a list instead
 of the table (`md:hidden` list + `hidden md:block` table).
 
 ### `charts/stacked-bars` — `StackedBars`, `BarLayer`, `Point`

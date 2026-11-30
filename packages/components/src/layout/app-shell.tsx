@@ -43,16 +43,12 @@ import { Sidebar, SidebarProvider, SidebarTrigger, useSidebar } from "./sidebar"
  * one, the navigation drawer; with a bottom tab bar, page footers and
  * floating buttons move above it (--shell-bottom).
  *
- * With pageHeader="bar" pages have no header of their own: the app bar shows
- * where the page is (AppShellBreadcrumb) and the page's meta beside it;
- * PageWrapper moves the meta there and opens the page with its actions as a
- * toolbar on the right.
+ * With pageHeader="bar" pages have no big header: the app bar shows where
+ * the page is (AppShellBreadcrumb) and the page opens with a slim row, its
+ * icon and title on the left and its actions as a toolbar on the right.
  */
 
 type Part = "sidebar" | "header" | "nav" | "bottomNav" | "banner" | "footer" | "breadcrumb";
-
-/** Places in the app bar that show something of the current page: its meta. */
-type PageSlot = "meta";
 
 type ShellState = {
   has: (part: Part) => boolean;
@@ -61,11 +57,8 @@ type ShellState = {
   setNavOpen: (open: boolean) => void;
   /** The phone (true) or desktop (false) layout forced on the shell; undefined follows the viewport. */
   mobile?: boolean;
-  /** Where pages show their title and meta (see AppShell). */
+  /** Where pages show their heading (see AppShell). */
   pageHeader: "page" | "bar";
-  /** The app bar element showing the page's meta, once it is mounted. */
-  pageSlot: (slot: PageSlot) => HTMLElement | null;
-  setPageSlot: (slot: PageSlot, element: HTMLElement | null) => void;
 };
 
 const ShellContext = createContext<ShellState | null>(null);
@@ -117,10 +110,11 @@ export function AppShell({
   /**
    * Where pages show their heading. "page" (default): PageWrapper draws a
    * header with icon, title, description and actions. "bar": the app bar
-   * shows where the page is (AppShellBreadcrumb, the meta beside it), the
-   * page opens with its filters and its actions as a toolbar (phones keep
-   * the floating button), and PageWrapper's header appears only with
-   * showHeader.
+   * shows where the page is (AppShellBreadcrumb) and the page opens with a
+   * slim row: icon, title and meta on the left, filters and the actions as a
+   * toolbar on the right (on phones the app bar names the page and the
+   * actions are the floating button). PageWrapper's big header appears only
+   * with showHeader.
    */
   pageHeader?: "page" | "bar";
   /** A fixed height (e.g. "560px"); the shell then scrolls inside itself. */
@@ -132,13 +126,9 @@ export function AppShell({
 }) {
   const [counts, setCounts] = useState<Partial<Record<Part, number>>>({});
   const [navOpen, setNavOpen] = useState(false);
-  const [slots, setSlots] = useState<Partial<Record<PageSlot, HTMLElement | null>>>({});
   const register = useCallback((part: Part) => {
     setCounts((c) => ({ ...c, [part]: (c[part] ?? 0) + 1 }));
     return () => setCounts((c) => ({ ...c, [part]: Math.max(0, (c[part] ?? 1) - 1) }));
-  }, []);
-  const setPageSlot = useCallback((slot: PageSlot, element: HTMLElement | null) => {
-    setSlots((s) => (s[slot] === element ? s : { ...s, [slot]: element }));
   }, []);
   const state = useMemo<ShellState>(
     () => ({
@@ -148,10 +138,8 @@ export function AppShell({
       setNavOpen,
       mobile,
       pageHeader,
-      pageSlot: (slot) => slots[slot] ?? null,
-      setPageSlot,
     }),
-    [counts, register, navOpen, mobile, pageHeader, slots, setPageSlot],
+    [counts, register, navOpen, mobile, pageHeader],
   );
   const bottomNav = (counts.bottomNav ?? 0) > 0;
 
@@ -371,9 +359,8 @@ export function AppShellSearch({
 /**
  * Where the current page is, in the app bar: BreadcrumbItem, BreadcrumbLink,
  * BreadcrumbPage and BreadcrumbSeparator from ui/breadcrumb, the current page
- * last. On phones only that last item shows, as the screen's title. With
- * pageHeader="bar" the page's meta (a status badge, a legislation chip)
- * follows it on desktop. After an AppShellBrand, start with a separator.
+ * last. On phones only that last item shows, as the screen's title. After an
+ * AppShellBrand, start with a separator.
  */
 export function AppShellBreadcrumb({
   label = "Konum",
@@ -387,14 +374,8 @@ export function AppShellBreadcrumb({
   useRegion("breadcrumb");
   const shell = useAppShell();
   const isMobile = useIsMobile(shell?.mobile);
-  const setPageSlot = shell?.setPageSlot;
-  const metaSlot = useCallback(
-    (element: HTMLDivElement | null) => setPageSlot?.("meta", element),
-    [setPageSlot],
-  );
-  const meta = shell?.pageHeader === "bar" && !isMobile;
   return (
-    <div data-slot="app-shell-breadcrumb" className={cn("flex min-w-0 items-center gap-2.5", className)}>
+    <div data-slot="app-shell-breadcrumb" className={cn("flex min-w-0 items-center", className)}>
       <Breadcrumb aria-label={label} className="min-w-0">
         <BreadcrumbList
           className={cn(
@@ -407,13 +388,6 @@ export function AppShellBreadcrumb({
           {children}
         </BreadcrumbList>
       </Breadcrumb>
-      {meta ? (
-        <div
-          ref={metaSlot}
-          data-slot="app-shell-page-meta"
-          className="flex shrink-0 items-center gap-2 empty:hidden"
-        />
-      ) : null}
     </div>
   );
 }

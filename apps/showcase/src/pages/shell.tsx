@@ -230,7 +230,7 @@ function PhoneExample() {
 }
 
 /**
- * A page in bar mode: the meta moves beside the app bar's breadcrumb, the
+ * A page in bar mode: a slim title row with the meta beside the title, the
  * actions form a toolbar at the page's top right (the floating button on
  * phones).
  */
@@ -271,7 +271,7 @@ function BarPage({ section }: { section: string }) {
   );
 }
 
-/** pageHeader="bar" with a sidebar: the breadcrumb, meta and actions in the app bar. */
+/** pageHeader="bar" with a sidebar: the breadcrumb in the app bar, a slim title row on the page. */
 function BarExample() {
   const [section, setSection] = useState("issues");
   const current = sections.find((x) => x.id === section);
@@ -386,7 +386,7 @@ const parts: [string, string][] = [
   ],
   [
     "AppShellBreadcrumb",
-    "App bar'da konum: ui/breadcrumb parçaları, geçerli sayfa en sonda. Telefonda yalnızca geçerli sayfa, ekranın başlığı olarak görünür. Bar modunda sayfanın meta'sı yanındadır.",
+    "App bar'da konum: ui/breadcrumb parçaları, geçerli sayfa en sonda. Telefonda yalnızca geçerli sayfa, ekranın başlığı olarak görünür.",
   ],
   [
     "AppShellNav / AppShellNavItem",
@@ -475,7 +475,7 @@ export function ShellPage() {
 
       <Demo
         title="Sayfa üst çubukta"
-        description={`pageHeader="bar" ile sayfalar simgeli büyük başlık çizmez: app bar konumu (AppShellBreadcrumb) ve sayfanın meta'sını gösterir; işlemler sayfanın sağ üstünde araç çubuğudur, ana işlem yanında dolgulu düğmedir. Başlık ve açıklama ekran okuyucular için kalır; bir sayfa showHeader ile kendi başlığını yine gösterebilir.`}
+        description={`pageHeader="bar" ile sayfalar büyük başlık çizmez: app bar konumu gösterir (AppShellBreadcrumb), sayfa ince bir satırla açılır. Solda simge ve başlık ince bir çizginin üstünde durur, altlarındaki lacivert vurgu seçili sekme gibi çizgiye oturur; meta başlığın yanındadır. Sağda işlemler araç çubuğudur, ana işlem yanında dolgulu düğmedir. Açıklama ekran okuyucular için kalır; bir sayfa showHeader ile büyük başlığı yine gösterebilir.`}
         className="block p-0 md:p-0"
         code={`<AppShell pageHeader="bar">
   <AppShellSidebar>…</AppShellSidebar>

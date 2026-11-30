@@ -266,7 +266,7 @@ export function DataTable<T>({
     hideable.length > 1 ? (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="ml-auto">
+          <Button variant="ghost" size="sm" className="ml-auto">
             <Columns3Icon />
             Sütunlar
             {hidden.length ? (
@@ -360,7 +360,7 @@ export function DataTable<T>({
                         onClick={() => cycle(c.id)}
                         disabled={refreshing}
                         className={cn(
-                          "group/sort inline-flex h-9 w-full items-center gap-1 px-3.5 uppercase tracking-(--tracking-caps) outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
+                          "group/sort inline-flex h-9 w-full items-center gap-1.5 px-4 outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
                           c.align === "end" && "flex-row-reverse",
                           c.align === "center" && "justify-center",
                           active && "text-strong",
@@ -371,7 +371,7 @@ export function DataTable<T>({
                           className={cn(
                             "size-3.5 shrink-0",
                             active
-                              ? "opacity-100"
+                              ? "text-brand-ink"
                               : "opacity-0 group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60",
                           )}
                         />
@@ -386,7 +386,7 @@ export function DataTable<T>({
           </thead>
           <tbody
             className={cn(
-              "divide-y transition-opacity duration-(--duration-base)",
+              "divide-y divide-(--border-subtle) transition-opacity duration-(--duration-base)",
               refreshing && "pointer-events-none opacity-55",
             )}
           >
@@ -426,7 +426,8 @@ export function DataTable<T>({
                         className={cn(
                           tdClass,
                           alignClass[c.align ?? "start"],
-                          c.align === "end" && "tabular",
+                          // Numbers and dates neither wrap nor shift.
+                          c.align === "end" && "whitespace-nowrap tabular",
                           c.className,
                         )}
                       >

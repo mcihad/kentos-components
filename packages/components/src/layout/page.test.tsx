@@ -84,20 +84,29 @@ describe("PageWrapper header", () => {
     expect(html).not.toContain('data-slot="page-strip"');
   });
 
-  it("in bar mode keeps the title and description for screen readers only", () => {
+  it("in bar mode opens with a slim title row instead of the big header", () => {
     const html = render(usersPage(), { pageHeader: "bar" });
     expect(html).not.toContain('data-slot="page-header"');
+    const row = html.slice(html.indexOf('data-slot="page-title"'), html.indexOf('data-slot="page-body"'));
+    expect(row).toMatch(/<h1[^>]*>Kullanıcılar<\/h1>/);
+    // The description is for screen readers only.
+    expect(row).toContain('<p class="sr-only">Kurum hesapları</p>');
+  });
+
+  it("on phones the app bar names the page; the title stays for screen readers", () => {
+    const html = render(usersPage(), { pageHeader: "bar", mobile: true });
+    expect(html).not.toContain('data-slot="page-title"');
     expect(html).toContain('<div class="sr-only"><h1>Kullanıcılar</h1><p>Kurum hesapları</p></div>');
   });
 
-  it("in bar mode opens the page with its actions as a toolbar; the meta waits for the app bar", () => {
+  it("in bar mode puts the meta beside the title and the actions as a toolbar on the right", () => {
     const html = render(usersPage(), { pageHeader: "bar" });
     const strip = html.slice(html.indexOf('data-slot="page-strip"'), html.indexOf('data-slot="page-body"'));
     expect(strip).toContain('role="toolbar"');
     expect(strip).toContain('aria-label="İşlemler"');
     expect(strip).toContain("Kullanıcı ekle");
-    // Without an AppShellBreadcrumb to hold it, the meta stays on the page.
-    expect(strip).toContain("KVKK m.5/2");
+    expect(strip.indexOf("KVKK m.5/2")).toBeGreaterThan(strip.indexOf("Kullanıcılar"));
+    expect(strip.indexOf("KVKK m.5/2")).toBeLessThan(strip.indexOf('role="toolbar"'));
   });
 
   it("puts the secondary actions in a frame and the primary one beside it", () => {
