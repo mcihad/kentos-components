@@ -4,6 +4,7 @@ import {
   Children,
   type ComponentProps,
   type ComponentType,
+  cloneElement,
   createContext,
   Fragment,
   isValidElement,
@@ -22,7 +23,14 @@ import {
   ActionSheetTrigger,
 } from "../common/action-sheet";
 import { Fab, useHideOnScroll } from "../common/fab";
-import { Toolbar, ToolbarButton, ToolbarSeparator } from "../common/toolbar";
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarGroup,
+  ToolbarMenu,
+  ToolbarSeparator,
+  type ToolbarTone,
+} from "../common/toolbar";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
@@ -44,14 +52,16 @@ import { useAppShell } from "./app-shell";
  * move into a floating action button that opens a bottom sheet.
  *
  * In an AppShell with pageHeader="bar" the page has no header by default:
- * the app bar shows where it is (AppShellBreadcrumb), the meta beside it and
- * the filters and actions at its end; the title stays as a heading for
- * screen readers. showHeader brings the header back for one page.
+ * the app bar shows where it is (AppShellBreadcrumb) and the meta beside it;
+ * the page opens with a slim row, its filters on the left and its actions as
+ * a toolbar on the right. The title stays as a heading for screen readers.
+ * showHeader brings the header back for one page.
  *
  * Actions are described once with PageAction, PageActionMenu,
  * PageActionToolbar and PageActionSeparator; each renders itself for where it
- * ends up: buttons in the header, items in a dropdown, toolbar buttons, or
- * rows of the bottom sheet.
+ * ends up: buttons in the header, toolbar buttons and menus, items in a
+ * dropdown, or rows of the bottom sheet. `hidden` leaves one out (a user
+ * without the permission), `disabled` shows it inactive.
  *
  *   <PageWrapper
  *     icon={BoxesIcon}
@@ -74,9 +84,13 @@ import { useAppShell } from "./app-shell";
 
 type Icon = ComponentType<{ className?: string }>;
 
-// Where an action is being rendered.
-type Surface = "bar" | "menu" | "toolbar" | "sheet";
+// Where an action is being rendered: header buttons (bar), the page toolbar
+// (strip), an icon group inside it or a joined toolbar (toolbar), a dropdown
+// (menu) or the phone sheet (sheet).
+type Surface = "bar" | "strip" | "menu" | "toolbar" | "sheet";
 const SurfaceContext = createContext<Surface>("bar");
+// A disabled PageActionMenu disables the actions in it.
+const DisabledContext = createContext(false);
 const MobileContext = createContext<boolean | undefined>(undefined);
 
 function usePageMobile() {
@@ -86,6 +100,36 @@ function usePageMobile() {
 
 function present(node: ReactNode) {
   return node !== undefined && node !== null && node !== false;
+}
+
+// The actions as a flat list: fragments opened, keys kept unique.
+function flattenActions(node: ReactNode, prefix = ""): ReactNode[] {
+  return Children.toArray(node).flatMap((child, index) => {
+    if (!isValidElement<{ children?: ReactNode }>(child)) return [child];
+    const key = `${prefix}${child.key ?? index}`;
+    return child.type === Fragment
+      ? flattenActions(child.props.children, `${key}/`)
+      : [cloneElement(child, { key })];
+  });
+}
+
+// Left out with `hidden` (only the kit's own action elements can tell).
+function isShown(node: ReactNode) {
+  return !(
+    isValidElement<{ hidden?: boolean }>(node) &&
+    (node.type === PageAction || node.type === PageActionMenu || node.type === PageActionToolbar) &&
+    node.props.hidden
+  );
+}
+
+function isPrimary(node: ReactNode) {
+  return (
+    isValidElement<PageActionProps>(node) && node.type === PageAction && node.props.variant === "default"
+  );
+}
+
+function toneOf(variant: ButtonVariant | undefined): ToolbarTone {
+  return variant === "default" ? "primary" : variant === "destructive" ? "danger" : "neutral";
 }
 
 /**
@@ -132,8 +176,8 @@ export function PageWrapper({
    * Shows the header (icon, title, description, meta, filters, actions) at
    * the top of the page. Default: shown, except in an AppShell with
    * pageHeader="bar", whose app bar shows the page instead. Without the
-   * header, meta, filters and actions go to the app bar on desktop (bar
-   * mode) or to a slim row at the top of the page.
+   * header the page opens with a slim row: filters on the left, actions as
+   * a toolbar on the right (the meta goes beside the app bar's breadcrumb).
    */
   showHeader?: boolean;
   footer?: ReactNode;
@@ -151,19 +195,20 @@ export function PageWrapper({
   const isMobile = useIsMobile(mobile ?? shell?.mobile);
   const inBar = shell?.pageHeader === "bar";
   const header = !!title && (showHeader ?? !inBar);
-  // Without the header, meta, filters and actions still show: in the app bar
-  // on desktop in bar mode, otherwise in a slim row above the body (phones
-  // keep the actions in the floating button). Outside bar mode a page without
-  // a title draws its own PageHeader, so nothing moves.
+  // Without the header, meta, filters and actions still show, in a slim row
+  // above the body: the actions as a toolbar on desktop (the floating button
+  // on phones), the meta beside the app bar's breadcrumb when there is one.
+  // Outside bar mode a page without a title draws its own PageHeader, so
+  // nothing moves.
   const loose = !header && (inBar || !!title);
+  const hasActions = flattenActions(actions).some((item) => present(item) && isShown(item));
   const barMeta = loose && inBar && !isMobile ? (shell?.pageSlot("meta") ?? null) : null;
-  const barActions = loose && inBar && !isMobile ? (shell?.pageSlot("actions") ?? null) : null;
   const stripMeta = loose && !barMeta && present(meta) ? meta : null;
-  const stripFilters = loose && !barActions && present(filters) ? filters : null;
-  const stripActions = loose && !barActions && !isMobile && present(actions) ? actions : null;
+  const stripFilters = loose && present(filters) ? filters : null;
+  const stripActions = loose && !isMobile && hasActions ? actions : null;
   const strip = stripMeta !== null || stripFilters !== null || stripActions !== null;
   const hasFooter = showFooter && present(footer);
-  const fab = isMobile && present(actions);
+  const fab = isMobile && hasActions;
   return (
     <MobileContext.Provider value={isMobile}>
       <div
@@ -194,21 +239,14 @@ export function PageWrapper({
           </div>
         ) : null}
         {barMeta && present(meta) ? createPortal(meta, barMeta) : null}
-        {barActions && (present(filters) || present(actions))
-          ? createPortal(
-              <>
-                {present(filters) ? (
-                  <div data-slot="page-filters" className="flex items-center gap-2">
-                    {filters}
-                  </div>
-                ) : null}
-                {present(actions) ? <PageActions className="flex-nowrap">{actions}</PageActions> : null}
-              </>,
-              barActions,
-            )
-          : null}
         {strip ? (
-          <PageStrip meta={stripMeta} filters={stripFilters} actions={stripActions} mobile={isMobile} />
+          <PageStrip
+            meta={stripMeta}
+            filters={stripFilters}
+            actions={stripActions}
+            actionsLabel={actionsLabel}
+            mobile={isMobile}
+          />
         ) : null}
         <PageBody
           padded={padded}
@@ -265,6 +303,7 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   const isMobile = usePageMobile();
+  const inBar = useAppShell()?.pageHeader === "bar";
   return (
     <header
       data-slot="page-header"
@@ -295,7 +334,13 @@ export function PageHeader({
                 {filters}
               </div>
             ) : null}
-            {actions ? <PageActions>{actions}</PageActions> : null}
+            {actions ? (
+              inBar ? (
+                <PageToolbar label="İşlemler">{actions}</PageToolbar>
+              ) : (
+                <PageActions>{actions}</PageActions>
+              )
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -345,18 +390,21 @@ export function PageBreadcrumb({ className, children }: { className?: string; ch
   );
 }
 
-// A page's meta, filters and actions without its header, when the app bar
-// does not take them: one slim row on desktop; on phones the meta, then the
-// filters in a row that scrolls sideways.
+// A page without its header opens with a slim row: on desktop the meta and
+// filters on the left and the actions as a toolbar on the right; on phones
+// the meta, then the filters in a row that scrolls sideways (the actions are
+// the floating button).
 function PageStrip({
   meta,
   filters,
   actions,
+  actionsLabel,
   mobile,
 }: {
   meta: ReactNode;
   filters: ReactNode;
   actions: ReactNode;
+  actionsLabel: string;
   mobile: boolean;
 }) {
   return (
@@ -368,24 +416,54 @@ function PageStrip({
       )}
     >
       {meta !== null ? <div className="flex min-w-0 flex-wrap items-center gap-2">{meta}</div> : null}
-      {filters !== null || actions !== null ? (
+      {filters !== null ? (
         <div
+          data-slot="page-filters"
           className={cn(
             "flex items-center gap-2",
-            mobile
-              ? "scrollbar-none -mx-4 overflow-x-auto px-4 *:shrink-0"
-              : "ml-auto shrink-0 flex-wrap justify-end",
+            mobile ? "scrollbar-none -mx-4 overflow-x-auto px-4 *:shrink-0" : "min-w-0 flex-wrap",
           )}
         >
-          {filters !== null ? (
-            <div data-slot="page-filters" className="flex items-center gap-2">
-              {filters}
-            </div>
-          ) : null}
-          {actions !== null ? <PageActions>{actions}</PageActions> : null}
+          {filters}
         </div>
       ) : null}
+      {actions !== null ? (
+        <PageToolbar label={actionsLabel} className="ml-auto">
+          {actions}
+        </PageToolbar>
+      ) : null}
     </div>
+  );
+}
+
+// The page's actions as one toolbar: the secondary ones in a frame, the
+// primary one (variant "default", passed directly) beside it as a filled
+// button. A single tab stop; arrow keys move between the actions.
+function PageToolbar({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const items = flattenActions(children);
+  const primary = items.filter(isPrimary);
+  const rest = items.filter((item) => !isPrimary(item));
+  return (
+    <Toolbar
+      aria-label={label}
+      size="md"
+      framed={false}
+      data-slot="page-toolbar"
+      className={cn("print:hidden", className)}
+    >
+      <SurfaceContext.Provider value="strip">
+        {rest.length ? <ToolbarGroup framed>{rest}</ToolbarGroup> : null}
+        {primary}
+      </SurfaceContext.Provider>
+    </Toolbar>
   );
 }
 
@@ -497,17 +575,7 @@ function PageFab({
  * one tap instead of opening a sheet with a single row.
  */
 export function soleAction(actions: ReactNode): ReactElement<PageActionProps> | null {
-  const items: ReactNode[] = [];
-  const collect = (node: ReactNode) => {
-    for (const child of Children.toArray(node)) {
-      if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
-        collect(child.props.children);
-      } else {
-        items.push(child);
-      }
-    }
-  };
-  collect(actions);
+  const items = flattenActions(actions).filter(isShown);
   const [only] = items;
   return items.length === 1 && isValidElement<PageActionProps>(only) && only.type === PageAction
     ? only
@@ -525,6 +593,7 @@ function SingleActionFab({ action, hidden }: { action: ReactElement<PageActionPr
     description: _description,
     variant: _variant,
     hideLabel: _hideLabel,
+    hidden: _hidden,
     className: _className,
     ...props
   } = action.props;
@@ -556,10 +625,12 @@ export type PageActionProps = Omit<ComponentProps<"button">, "title"> & {
   /** Second line in the phone sheet. */
   description?: ReactNode;
   variant?: ButtonVariant;
-  /** Icon-only button with a tooltip in the header. */
+  /** Icon-only button with a tooltip in the header and the page toolbar. */
   hideLabel?: boolean;
   /** Render the child element (a link). */
   asChild?: boolean;
+  /** Leaves the action out everywhere, e.g. hidden={!can("…")}. */
+  hidden?: boolean;
 };
 
 export function PageAction({
@@ -569,12 +640,16 @@ export function PageAction({
   variant = "outline",
   hideLabel = false,
   asChild = false,
+  hidden = false,
   className,
   children,
-  disabled,
+  disabled: ownDisabled,
   ...props
 }: PageActionProps) {
   const surface = useContext(SurfaceContext);
+  const inheritedDisabled = useContext(DisabledContext);
+  const disabled = ownDisabled || inheritedDisabled;
+  if (hidden) return null;
 
   if (surface === "sheet") {
     return (
@@ -593,11 +668,14 @@ export function PageAction({
     );
   }
 
-  if (surface === "toolbar") {
+  if (surface === "strip" || surface === "toolbar") {
+    // The page toolbar shows labels unless hideLabel; an icon group only icons.
     return (
       <ToolbarButton
         icon={ActionIcon}
         label={label}
+        showLabel={surface === "strip" && !hideLabel}
+        tone={toneOf(variant)}
         asChild={asChild}
         disabled={disabled}
         className={className}
@@ -651,8 +729,9 @@ export function PageAction({
 }
 
 /**
- * Actions under one button: a dropdown in the header (use an ellipsis icon
- * with hideLabel for "more"), a titled group in the phone sheet.
+ * Actions under one button: a dropdown in the header and the page toolbar
+ * (use an ellipsis icon with hideLabel for "more"), a titled group in the
+ * phone sheet.
  */
 export function PageActionMenu({
   icon: MenuIcon,
@@ -660,6 +739,8 @@ export function PageActionMenu({
   variant = "outline",
   hideLabel = false,
   align = "end",
+  disabled = false,
+  hidden = false,
   children,
 }: {
   icon?: Icon;
@@ -667,29 +748,54 @@ export function PageActionMenu({
   variant?: ButtonVariant;
   hideLabel?: boolean;
   align?: "start" | "center" | "end";
+  /** Shows the menu inactive; in the phone sheet its actions are inactive. */
+  disabled?: boolean;
+  /** Leaves the menu out everywhere. */
+  hidden?: boolean;
   /** PageAction and PageActionSeparator elements. */
   children: ReactNode;
 }) {
   const surface = useContext(SurfaceContext);
+  if (hidden) return null;
+  const items = (inner: Surface) => (
+    <DisabledContext.Provider value={disabled}>
+      <SurfaceContext.Provider value={inner}>{children}</SurfaceContext.Provider>
+    </DisabledContext.Provider>
+  );
   if (surface === "sheet") {
-    return (
-      <ActionSheetGroup label={label}>
-        <SurfaceContext.Provider value="sheet">{children}</SurfaceContext.Provider>
-      </ActionSheetGroup>
-    );
+    return <ActionSheetGroup label={label}>{items("sheet")}</ActionSheetGroup>;
   }
   if (surface === "menu") {
     return (
       <>
         <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">{label}</DropdownMenuLabel>
-        {children}
+        {items("menu")}
       </>
+    );
+  }
+  if (surface === "strip" || surface === "toolbar") {
+    return (
+      <ToolbarMenu
+        icon={MenuIcon}
+        label={label}
+        showLabel={surface === "strip" && !hideLabel}
+        tone={toneOf(variant)}
+        align={align}
+        disabled={disabled}
+      >
+        <SurfaceContext.Provider value="menu">{children}</SurfaceContext.Provider>
+      </ToolbarMenu>
     );
   }
   const iconOnly = hideLabel && !!MenuIcon;
   const trigger = (
-    <DropdownMenuTrigger asChild>
-      <Button variant={variant} size={iconOnly ? "icon-sm" : "sm"} aria-label={iconOnly ? label : undefined}>
+    <DropdownMenuTrigger asChild disabled={disabled}>
+      <Button
+        variant={variant}
+        size={iconOnly ? "icon-sm" : "sm"}
+        disabled={disabled}
+        aria-label={iconOnly ? label : undefined}
+      >
         {MenuIcon ? <MenuIcon /> : null}
         {iconOnly ? null : (
           <>
@@ -717,19 +823,33 @@ export function PageActionMenu({
   );
 }
 
-/** Related actions as a joined toolbar in the header, a titled group in the phone sheet. */
+/**
+ * Related actions as icon buttons: a joined toolbar in the header, a group
+ * in the page toolbar, a titled group in the phone sheet.
+ */
 export function PageActionToolbar({
   label,
   className,
+  hidden = false,
   children,
 }: {
   /** Accessible name of the toolbar and heading of the group in the sheet. */
   label: string;
   className?: string;
+  /** Leaves the group out everywhere. */
+  hidden?: boolean;
   /** PageAction and PageActionSeparator elements, or toolbar controls. */
   children: ReactNode;
 }) {
   const surface = useContext(SurfaceContext);
+  if (hidden) return null;
+  if (surface === "strip") {
+    return (
+      <ToolbarGroup aria-label={label} className={className}>
+        <SurfaceContext.Provider value="toolbar">{children}</SurfaceContext.Provider>
+      </ToolbarGroup>
+    );
+  }
   if (surface === "sheet") {
     return (
       <ActionSheetGroup label={label}>
@@ -750,7 +870,7 @@ export function PageActionSeparator() {
   const surface = useContext(SurfaceContext);
   if (surface === "sheet") return <ActionSheetSeparator />;
   if (surface === "menu") return <DropdownMenuSeparator />;
-  if (surface === "toolbar") return <ToolbarSeparator />;
+  if (surface === "toolbar" || surface === "strip") return <ToolbarSeparator />;
   return <span aria-hidden className="mx-0.5 h-5 w-px bg-border" />;
 }
 

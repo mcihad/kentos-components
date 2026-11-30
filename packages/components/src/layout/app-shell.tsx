@@ -44,14 +44,15 @@ import { Sidebar, SidebarProvider, SidebarTrigger, useSidebar } from "./sidebar"
  * floating buttons move above it (--shell-bottom).
  *
  * With pageHeader="bar" pages have no header of their own: the app bar shows
- * where the page is (AppShellBreadcrumb), the page's meta beside it and its
- * filters and actions in AppShellActions; PageWrapper moves them there.
+ * where the page is (AppShellBreadcrumb) and the page's meta beside it;
+ * PageWrapper moves the meta there and opens the page with its actions as a
+ * toolbar on the right.
  */
 
 type Part = "sidebar" | "header" | "nav" | "bottomNav" | "banner" | "footer" | "breadcrumb";
 
-/** Places in the app bar that show the current page's meta and its filters and actions. */
-type PageSlot = "meta" | "actions";
+/** Places in the app bar that show something of the current page: its meta. */
+type PageSlot = "meta";
 
 type ShellState = {
   has: (part: Part) => boolean;
@@ -60,9 +61,9 @@ type ShellState = {
   setNavOpen: (open: boolean) => void;
   /** The phone (true) or desktop (false) layout forced on the shell; undefined follows the viewport. */
   mobile?: boolean;
-  /** Where pages show their title, meta, filters and actions (see AppShell). */
+  /** Where pages show their title and meta (see AppShell). */
   pageHeader: "page" | "bar";
-  /** The app bar element showing the page's meta or actions, once it is mounted. */
+  /** The app bar element showing the page's meta, once it is mounted. */
   pageSlot: (slot: PageSlot) => HTMLElement | null;
   setPageSlot: (slot: PageSlot, element: HTMLElement | null) => void;
 };
@@ -116,9 +117,10 @@ export function AppShell({
   /**
    * Where pages show their heading. "page" (default): PageWrapper draws a
    * header with icon, title, description and actions. "bar": the app bar
-   * shows the page instead (AppShellBreadcrumb, the meta beside it, filters
-   * and actions in AppShellActions; phones keep the floating button), and
-   * PageWrapper's header appears only with showHeader.
+   * shows where the page is (AppShellBreadcrumb, the meta beside it), the
+   * page opens with its filters and its actions as a toolbar (phones keep
+   * the floating button), and PageWrapper's header appears only with
+   * showHeader.
    */
   pageHeader?: "page" | "bar";
   /** A fixed height (e.g. "560px"); the shell then scrolls inside itself. */
@@ -416,38 +418,14 @@ export function AppShellBreadcrumb({
   );
 }
 
-/**
- * Buttons at the end of the app bar (notifications, appearance, account).
- * With pageHeader="bar" the page's filters and actions come first on
- * desktop, set apart by a divider.
- */
-export function AppShellActions({ className, children, ...props }: ComponentProps<"div">) {
-  const shell = useAppShell();
-  const isMobile = useIsMobile(shell?.mobile);
-  const setPageSlot = shell?.setPageSlot;
-  const pageSlot = useCallback(
-    (element: HTMLDivElement | null) => setPageSlot?.("actions", element),
-    [setPageSlot],
-  );
-  const page = shell?.pageHeader === "bar" && !isMobile;
+/** Buttons at the end of the app bar (notifications, appearance, account). */
+export function AppShellActions({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="app-shell-actions"
       className={cn("ml-auto flex items-center gap-1", className)}
       {...props}
-    >
-      {page ? (
-        <>
-          <div
-            ref={pageSlot}
-            data-slot="app-shell-page-actions"
-            className="peer flex items-center gap-2 empty:hidden print:hidden"
-          />
-          <span aria-hidden className="mx-2 h-5 w-px shrink-0 bg-border last:hidden peer-empty:hidden" />
-        </>
-      ) : null}
-      {children}
-    </div>
+    />
   );
 }
 

@@ -15,7 +15,7 @@ import {
   AppShellSearch,
   AppShellSidebar,
 } from "@kentos/components/layout/app-shell";
-import { PageAction, PageWrapper } from "@kentos/components/layout/page";
+import { PageAction, PageActionMenu, PageActionSeparator, PageWrapper } from "@kentos/components/layout/page";
 import {
   SidebarBrand,
   SidebarContent,
@@ -41,11 +41,15 @@ import {
   BoxesIcon,
   BugIcon,
   CompassIcon,
+  DownloadIcon,
+  FileSpreadsheetIcon,
+  FileTextIcon,
   LayoutDashboardIcon,
   type LucideIcon,
   PlusIcon,
   RefreshCwIcon,
   SettingsIcon,
+  Trash2Icon,
   UserIcon,
 } from "lucide-react";
 import { type MouseEvent, useState } from "react";
@@ -225,7 +229,11 @@ function PhoneExample() {
   );
 }
 
-/** A page in bar mode: meta and actions move to the app bar, the floating button on phones. */
+/**
+ * A page in bar mode: the meta moves beside the app bar's breadcrumb, the
+ * actions form a toolbar at the page's top right (the floating button on
+ * phones).
+ */
 function BarPage({ section }: { section: string }) {
   const s = sections.find((x) => x.id === section) ?? sections[0];
   return (
@@ -237,6 +245,16 @@ function BarPage({ section }: { section: string }) {
       actions={
         <>
           <PageAction icon={RefreshCwIcon} label="Yenile" hideLabel onClick={() => toast("Yenilendi")} />
+          <PageActionMenu icon={DownloadIcon} label="Dışa aktar">
+            <PageAction icon={FileTextIcon} label="CSV dosyası" onClick={() => toast("CSV hazırlanıyor")} />
+            <PageAction
+              icon={FileSpreadsheetIcon}
+              label="Excel dosyası"
+              onClick={() => toast("Excel hazırlanıyor")}
+            />
+          </PageActionMenu>
+          <PageActionSeparator />
+          <PageAction icon={Trash2Icon} label="Seçilenleri sil" variant="destructive" disabled />
           <PageAction icon={PlusIcon} label="Ekle" variant="default" onClick={() => toast("Ekleme açıldı")} />
         </>
       }
@@ -350,7 +368,7 @@ function BarPhoneExample() {
 const parts: [string, string][] = [
   [
     "AppShell",
-    'Kök: sidebar durumunu tutar, bölgeleri adlı ızgara alanlarına yerleştirir. Varsayılan olarak pencereyi doldurur; height ile kendi içinde kayan bir kutu olur. pageHeader="bar" ile sayfalar kendi başlıklarını çizmez; app bar gösterir.',
+    'Kök: sidebar durumunu tutar, bölgeleri adlı ızgara alanlarına yerleştirir. Varsayılan olarak pencereyi doldurur; height ile kendi içinde kayan bir kutu olur. pageHeader="bar" ile sayfalar büyük başlık çizmez: app bar konumu gösterir, işlemler sayfanın sağ üstünde araç çubuğudur.',
   ],
   ["AppShellSidebar", "Sol menü (telefonda çekmece). İçine kenar çubuğu parçaları gelir."],
   ["AppShellBanner", "App bar'ın üstünde duyuru şeridi; tone: info, warning, danger, brand."],
@@ -375,10 +393,7 @@ const parts: [string, string][] = [
     "Sidebar'sız uygulamalar için app bar'da yatay menü; telefonda çekmeceye taşınır.",
   ],
   ["AppShellSearch", "Masaüstünde geniş arama kutusu görünümlü düğme, telefonda simge; komut paletini açar."],
-  [
-    "AppShellActions",
-    "App bar'ın sonundaki düğmeler. Bar modunda masaüstünde sayfanın filtreleri ve işlemleri önce gelir, bir ayraçla ayrılır.",
-  ],
+  ["AppShellActions", "App bar'ın sonundaki düğmeler (bildirimler, görünüm, hesap)."],
   [
     "AppShellMain",
     "İçerik sütunu; contained ile --content-max-wide genişliğinde kalır. Başında “İçeriğe geç” bağlantısının hedefidir.",
@@ -460,7 +475,7 @@ export function ShellPage() {
 
       <Demo
         title="Sayfa üst çubukta"
-        description={`pageHeader="bar" ile sayfalar simgeli büyük başlık çizmez: app bar konumu (AppShellBreadcrumb), sayfanın meta'sını ve işlemlerini gösterir; başlık ve açıklama ekran okuyucular için kalır. Bir sayfa showHeader ile kendi başlığını yine gösterebilir.`}
+        description={`pageHeader="bar" ile sayfalar simgeli büyük başlık çizmez: app bar konumu (AppShellBreadcrumb) ve sayfanın meta'sını gösterir; işlemler sayfanın sağ üstünde araç çubuğudur, ana işlem yanında dolgulu düğmedir. Başlık ve açıklama ekran okuyucular için kalır; bir sayfa showHeader ile kendi başlığını yine gösterebilir.`}
         className="block p-0 md:p-0"
         code={`<AppShell pageHeader="bar">
   <AppShellSidebar>…</AppShellSidebar>
@@ -476,7 +491,21 @@ export function ShellPage() {
     <AppShellActions><NotificationsMenu /></AppShellActions>
   </AppShellHeader>
   <AppShellMain>
-    <PageWrapper title="Hatalar" meta={<Badge variant="outline">12 açık</Badge>} actions={…}>…</PageWrapper>
+    <PageWrapper
+      title="Hatalar"
+      meta={<Badge variant="outline">12 açık</Badge>}
+      actions={
+        <>
+          <PageAction icon={RefreshCwIcon} label="Yenile" hideLabel onClick={refetch} />
+          <PageActionMenu icon={DownloadIcon} label="Dışa aktar">…</PageActionMenu>
+          <PageActionSeparator />
+          <PageAction icon={Trash2Icon} label="Seçilenleri sil" variant="destructive" disabled={!selection} />
+          <PageAction icon={PlusIcon} label="Ekle" variant="default" onClick={create} />
+        </>
+      }
+    >
+      …
+    </PageWrapper>
   </AppShellMain>
 </AppShell>`}
       >
@@ -487,7 +516,7 @@ export function ShellPage() {
 
       <Demo
         title="Telefon: sayfa üst çubukta"
-        description="Telefonda app bar yalnızca geçerli sayfanın adını gösterir; marka logoya iner. Meta içeriğin başına, işlemler yüzen düğmeye geçer."
+        description="Telefonda app bar yalnızca geçerli sayfanın adını gösterir; marka logoya iner. Meta içeriğin başındadır, işlemler yüzen düğmenin açtığı menüdedir."
         className="justify-center bg-sunken p-4 md:p-8"
         code={`<AppShellHeader>
   <AppShellBrand logo={<Logo />} title="İzci" asChild><Link to="/" /></AppShellBrand>

@@ -20,10 +20,13 @@ How KentOS interfaces put the components together. The showcase's
 - **Page in the app bar:** applications that want the content to start
   right under the app bar use `AppShell pageHeader="bar"`: an
   `AppShellBreadcrumb` (parent pages, then the current page) replaces the
-  page header, the page's `meta` sits beside it and its actions lead
-  `AppShellActions`; on phones the bar reads as the screen title. Keep the
-  description plain text (it is read by screen readers only); chips and
-  links that must stay visible go in `meta`.
+  page header and the page's `meta` sits beside it; the page opens with its
+  actions as a toolbar on the right (secondary actions in one frame, the
+  primary one beside it, menus and separators as needed); on phones the bar
+  reads as the screen title and the actions are the floating button. Keep
+  the description plain text (it is read by screen readers only); chips and
+  links that must stay visible go in `meta`. Leave out actions a user may
+  not use with `hidden`, show unavailable ones `disabled`.
 - **Lists:** a `card` with rows separated by `divide-y`; tables on desktop,
   a list on phones (`md:hidden` / `hidden md:block`). Below `sm`, list cards
   run edge to edge (`max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0`).

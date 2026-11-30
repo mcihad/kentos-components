@@ -1,0 +1,62 @@
+import { DownloadIcon, EllipsisIcon, RefreshCwIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { DropdownMenuItem } from "../ui/dropdown-menu";
+import { TooltipProvider } from "../ui/tooltip";
+import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarMenu, ToolbarSeparator } from "./toolbar";
+
+function render(node: ReactNode) {
+  return renderToStaticMarkup(<TooltipProvider>{node}</TooltipProvider>);
+}
+
+describe("Toolbar", () => {
+  it("leaves hidden buttons and menus out", () => {
+    const html = render(
+      <Toolbar aria-label="İşlemler">
+        <ToolbarButton label="Yenile" />
+        <ToolbarSeparator />
+        <ToolbarButton label="Sil" hidden />
+        <ToolbarMenu label="Dışa aktar" hidden>
+          <DropdownMenuItem>CSV</DropdownMenuItem>
+        </ToolbarMenu>
+      </Toolbar>,
+    );
+    expect(html).toContain("Yenile");
+    expect(html).not.toContain("Sil");
+    expect(html).not.toContain("Dışa aktar");
+  });
+
+  it("names icon-only controls and shows labels on request", () => {
+    const html = render(
+      <Toolbar aria-label="İşlemler" size="md">
+        <ToolbarButton icon={RefreshCwIcon} label="Yenile" />
+        <ToolbarMenu icon={DownloadIcon} label="Dışa aktar" showLabel>
+          <DropdownMenuItem>CSV</DropdownMenuItem>
+        </ToolbarMenu>
+        <ToolbarMenu icon={EllipsisIcon} label="Diğer işlemler">
+          <DropdownMenuItem>Paylaş</DropdownMenuItem>
+        </ToolbarMenu>
+      </Toolbar>,
+    );
+    expect(html).toContain('aria-label="Yenile"');
+    expect(html).toMatch(/data-slot="toolbar-menu"[^>]*>.*Dışa aktar/);
+    expect(html).toContain('aria-label="Diğer işlemler"');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('data-size="md"');
+  });
+
+  it("marks tone and inactive state", () => {
+    const html = render(
+      <Toolbar aria-label="İşlemler" framed={false}>
+        <ToolbarGroup framed>
+          <ToolbarButton label="Sil" tone="danger" disabled />
+        </ToolbarGroup>
+        <ToolbarButton label="Ekle" tone="primary" />
+      </Toolbar>,
+    );
+    expect(html).toMatch(/data-tone="danger"[^>]*disabled=""|disabled=""[^>]*data-tone="danger"/);
+    expect(html).toContain('data-tone="primary"');
+    expect(html).toContain('role="group"');
+  });
+});

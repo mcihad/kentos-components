@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AppShell, AppShellMain } from "./app-shell";
-import { PageAction, PageActionMenu, PageWrapper, soleAction } from "./page";
+import { PageAction, PageActionMenu, PageActionSeparator, PageWrapper, soleAction } from "./page";
 
 const noop = () => {};
 
@@ -24,6 +24,14 @@ describe("soleAction", () => {
     expect(
       soleAction([null, false, <PageAction key="ekle" label="Ekle" onClick={noop} />, undefined])?.props
         .label,
+    ).toBe("Ekle");
+    expect(
+      soleAction(
+        <>
+          <PageAction label="Sil" hidden onClick={noop} />
+          <PageAction label="Ekle" onClick={noop} />
+        </>,
+      )?.props.label,
     ).toBe("Ekle");
   });
 
@@ -82,11 +90,59 @@ describe("PageWrapper header", () => {
     expect(html).toContain('<div class="sr-only"><h1>Kullanıcılar</h1><p>Kurum hesapları</p></div>');
   });
 
-  it("never drops meta or actions: until the app bar holds them the page shows them in a slim row", () => {
+  it("in bar mode opens the page with its actions as a toolbar; the meta waits for the app bar", () => {
     const html = render(usersPage(), { pageHeader: "bar" });
     const strip = html.slice(html.indexOf('data-slot="page-strip"'), html.indexOf('data-slot="page-body"'));
-    expect(strip).toContain("KVKK m.5/2");
+    expect(strip).toContain('role="toolbar"');
+    expect(strip).toContain('aria-label="İşlemler"');
     expect(strip).toContain("Kullanıcı ekle");
+    // Without an AppShellBreadcrumb to hold it, the meta stays on the page.
+    expect(strip).toContain("KVKK m.5/2");
+  });
+
+  it("puts the secondary actions in a frame and the primary one beside it", () => {
+    const html = render(
+      usersPage({
+        actions: (
+          <>
+            <PageAction label="Yenile" onClick={noop} />
+            <PageActionMenu label="Dışa aktar">
+              <PageAction label="CSV dosyası" onClick={noop} />
+            </PageActionMenu>
+            <PageActionSeparator />
+            <PageAction label="Sil" variant="destructive" disabled onClick={noop} />
+            <PageAction label="Kullanıcı ekle" variant="default" onClick={noop} />
+          </>
+        ),
+      }),
+      { pageHeader: "bar" },
+    );
+    const frame = html.slice(html.indexOf('data-slot="toolbar-group"'));
+    const frameEnd = frame.indexOf("Kullanıcı ekle");
+    expect(frame.slice(0, frameEnd)).toContain("Yenile");
+    expect(frame.slice(0, frameEnd)).toContain('data-slot="toolbar-menu"');
+    expect(frame.slice(0, frameEnd)).toContain('data-slot="toolbar-separator"');
+    expect(frame.slice(0, frameEnd)).toMatch(
+      /<button[^>]*disabled=""[^>]*data-tone="danger"|data-tone="danger"[^>]*disabled=""/,
+    );
+    // The primary action closes the frame and stands after it.
+    expect(frame.slice(0, frameEnd)).toMatch(/<\/div><button[^>]*data-tone="primary"[^>]*>$/);
+  });
+
+  it("leaves hidden actions out; with none left there is no toolbar and no floating button", () => {
+    const hidden = usersPage({
+      actions: (
+        <>
+          <PageAction label="Sil" hidden onClick={noop} />
+          <PageAction label="Kullanıcı ekle" variant="default" hidden onClick={noop} />
+        </>
+      ),
+    });
+    const desktop = render(hidden, { pageHeader: "bar" });
+    expect(desktop).not.toContain('role="toolbar"');
+    expect(desktop).not.toContain("Kullanıcı ekle");
+    const phone = render(hidden, { pageHeader: "bar", mobile: true });
+    expect(phone).not.toContain('data-slot="page-fab"');
   });
 
   it("showHeader brings the header back in bar mode and hides it elsewhere", () => {

@@ -10,6 +10,8 @@ import { Fab } from "@kentos/components/common/fab";
 import {
   Toolbar,
   ToolbarButton,
+  ToolbarGroup,
+  ToolbarMenu,
   ToolbarSeparator,
   ToolbarToggleGroup,
   ToolbarToggleItem,
@@ -23,6 +25,7 @@ import {
 } from "@kentos/components/layout/page";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@kentos/components/ui/dropdown-menu";
 import { Label } from "@kentos/components/ui/label";
 import { Switch } from "@kentos/components/ui/switch";
 import {
@@ -33,6 +36,8 @@ import {
   CopyIcon,
   DownloadIcon,
   EllipsisIcon,
+  FileSpreadsheetIcon,
+  FileTextIcon,
   FilterIcon,
   LayoutGridIcon,
   ListIcon,
@@ -105,6 +110,108 @@ function ProjectActions() {
     </>
   );
 }
+
+/**
+ * A page's actions as a toolbar: secondary actions in a frame, the primary
+ * one beside it; some only for administrators, some inactive until a row is
+ * selected.
+ */
+function PageToolbarExample() {
+  const [admin, setAdmin] = useState(true);
+  const [selected, setSelected] = useState(false);
+  const say = (text: string) => () => toast(text);
+  return (
+    <div className="grid w-full gap-5">
+      <div className="flex flex-wrap gap-x-6 gap-y-3">
+        <div className="flex items-center gap-2.5">
+          <Switch id="toolbar-admin" checked={admin} onCheckedChange={setAdmin} />
+          <Label htmlFor="toolbar-admin">Yönetici yetkisi</Label>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <Switch id="toolbar-selected" checked={selected} onCheckedChange={setSelected} />
+          <Label htmlFor="toolbar-selected">Satır seçili</Label>
+        </div>
+      </div>
+      <div className="flex justify-end">
+        <Toolbar aria-label="Proje işlemleri" size="md" framed={false}>
+          <ToolbarGroup framed>
+            <ToolbarButton icon={RefreshCwIcon} label="Yenile" onClick={say("Liste yenilendi")} />
+            <ToolbarButton icon={FilterIcon} label="Filtrele" showLabel onClick={say("Filtreler")} />
+            <ToolbarSeparator />
+            <ToolbarMenu icon={DownloadIcon} label="Dışa aktar" showLabel>
+              <DropdownMenuItem onSelect={say("CSV hazırlanıyor")}>
+                <FileTextIcon /> CSV dosyası
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={say("Excel hazırlanıyor")}>
+                <FileSpreadsheetIcon /> Excel dosyası
+              </DropdownMenuItem>
+            </ToolbarMenu>
+            <ToolbarSeparator />
+            <ToolbarButton
+              icon={ArchiveIcon}
+              label="Arşivle"
+              showLabel
+              hidden={!admin}
+              disabled={!selected}
+              onClick={say("Arşivlendi")}
+            />
+            <ToolbarButton
+              icon={Trash2Icon}
+              label="Sil"
+              showLabel
+              tone="danger"
+              hidden={!admin}
+              disabled={!selected}
+              onClick={say("Silme onayı istenir")}
+            />
+            <ToolbarSeparator />
+            <ToolbarMenu icon={EllipsisIcon} label="Diğer işlemler">
+              <DropdownMenuItem onSelect={say("Bağlantı kopyalandı")}>
+                <CopyIcon /> Bağlantıyı kopyala
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={say("Paylaşım açıldı")}>
+                <Share2Icon /> Paylaş
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled>
+                <ArchiveIcon /> Arşivlenen projeler
+              </DropdownMenuItem>
+            </ToolbarMenu>
+          </ToolbarGroup>
+          <ToolbarButton
+            icon={PlusIcon}
+            label="Proje oluştur"
+            showLabel
+            tone="primary"
+            hidden={!admin}
+            onClick={say("Yeni proje")}
+          />
+        </Toolbar>
+      </div>
+    </div>
+  );
+}
+
+const pageToolbarCode = `<Toolbar aria-label="Proje işlemleri" size="md" framed={false}>
+  <ToolbarGroup framed>
+    <ToolbarButton icon={RefreshCwIcon} label="Yenile" onClick={refetch} />
+    <ToolbarButton icon={FilterIcon} label="Filtrele" showLabel onClick={openFilters} />
+    <ToolbarSeparator />
+    <ToolbarMenu icon={DownloadIcon} label="Dışa aktar" showLabel>
+      <DropdownMenuItem onSelect={exportCsv}><FileTextIcon /> CSV dosyası</DropdownMenuItem>
+    </ToolbarMenu>
+    <ToolbarSeparator />
+    <ToolbarButton icon={ArchiveIcon} label="Arşivle" showLabel hidden={!can("proje.arsivle")} disabled={!selection} />
+    <ToolbarButton icon={Trash2Icon} label="Sil" showLabel tone="danger" hidden={!can("proje.sil")} disabled={!selection} />
+    <ToolbarSeparator />
+    <ToolbarMenu icon={EllipsisIcon} label="Diğer işlemler">…</ToolbarMenu>
+  </ToolbarGroup>
+  <ToolbarButton icon={PlusIcon} label="Proje oluştur" showLabel tone="primary" onClick={create} />
+</Toolbar>
+
+// In a page the same actions are described once with PageAction*; with
+// pageHeader="bar" PageWrapper draws them as this toolbar:
+<PageAction icon={Trash2Icon} label="Sil" variant="destructive" hidden={!can("proje.sil")} disabled={!selection} />`;
 
 function ProjectList() {
   return (
@@ -223,7 +330,7 @@ const parts: [string, string][] = [
   ],
   [
     "Toolbar",
-    "ToolbarButton, ToolbarToggleGroup / ToolbarToggleItem ve ToolbarSeparator ile sıkışık denetim grubu.",
+    "Araç çubuğu: size (sm içerikte, md sayfa işlemleri), framed (tek çerçeve ya da yan yana çerçeveli gruplar ve tek düğmeler). ToolbarButton (tone: neutral, primary, danger; showLabel; hidden; disabled), ToolbarMenu (açılır menü), ToolbarGroup (framed), ToolbarToggleGroup / ToolbarToggleItem ve ToolbarSeparator. Ayraç yalnızca iki görünür denetimin arasında görünür; boş kalan grup ve araç çubuğu çizilmez.",
   ],
 ];
 
@@ -333,8 +440,16 @@ export function PageLayoutPage() {
         </ActionSheet>
       </Demo>
       <Demo
+        title="Sayfa araç çubuğu"
+        description="Sayfanın işlemleri tek bir araç çubuğunda: ikincil işlemler çerçevede, ana işlem yanında dolgulu düğme. Düğmeler etiketli ya da yalnızca simgeli olur, bazıları açılır menüdür, ayraçlar grupları ayırır. Yetkisi olmayan kullanıcıda düğme hiç çizilmez (hidden); ayraç yalnızca iki görünür düğmenin arasında kalır. Seçim yokken Arşivle ve Sil pasiftir. Tek sekme durağıdır, içinde ok tuşlarıyla gezilir."
+        className="block"
+        code={pageToolbarCode}
+      >
+        <PageToolbarExample />
+      </Demo>
+      <Demo
         title="Araç çubuğu"
-        description="Görünüm değiştirme, yenileme gibi sık işlemler. Tek sekme durağıdır; içinde ok tuşlarıyla gezilir. Simgeli düğmelerin adı ipucunda görünür."
+        description="İçerikteki sık işlemler için sıkışık araç çubuğu: görünüm değiştirme, yenileme. Simgeli düğmelerin adı ipucunda görünür."
         code={`<Toolbar aria-label="Liste">
   <ToolbarToggleGroup type="single" value={view} onValueChange={(v) => v && setView(v)}>
     <ToolbarToggleItem value="list" icon={ListIcon} label="Liste" />

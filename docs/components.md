@@ -742,14 +742,14 @@ register with the shell and adapt to each other.
 ```
 
 **Page in the app bar.** With `pageHeader="bar"` pages draw no header of
-their own: the app bar shows where the page is (`AppShellBreadcrumb`), the
-page's `meta` beside it and its `filters` and `actions` first in
-`AppShellActions`, set apart by a divider; `PageWrapper` moves them there
-(portals, so they keep the page's context). The title and description stay
-as a heading for screen readers. On phones the breadcrumb shows only the
-current page, as the screen's title, the meta and filters open the page and
-the actions stay in the floating button. A page can still draw its header
-with `showHeader`.
+their own: the app bar shows where the page is (`AppShellBreadcrumb`) and the
+page's `meta` beside it (`PageWrapper` moves it there with a portal, so it
+keeps the page's context). The page opens with a slim row: its `filters` on
+the left and its `actions` as a toolbar on the right (see `layout/page`).
+The title and description stay as a heading for screen readers. On phones
+the breadcrumb shows only the current page, as the screen's title, the meta
+and filters open the page and the actions stay in the floating button. A
+page can still draw its header with `showHeader`.
 
 ```tsx
 <AppShell pageHeader="bar">
@@ -778,22 +778,22 @@ with `showHeader`.
 </AppShell>;
 ```
 
-| Part                                         | Props and behaviour                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AppShell`                                   | `sidebarStorageKey`, `defaultSidebarCollapsed`, `sidebarShortcut` (⌘/Ctrl letter, default "b", `null` off), `mobile` (force), `pageHeader` (`"page"` default: `PageWrapper` draws its header; `"bar"`: the app bar shows the page, see above), `height` (a fixed-height box that scrolls inside, for previews), `skipLinkLabel` ("İçeriğe geç"). Fills the window by default; renders the skip link and the sidebar state (`useSidebar`). |
-| `AppShellSidebar`                            | The kit `Sidebar` in the `sidebar` area (sticky rail, drawer on phones).                                                                                                                                                                                                                                                                                                                                                                  |
-| `AppShellBanner`                             | `tone`: `info`, `warning`, `danger`, `brand`. Above the app bar in the content column.                                                                                                                                                                                                                                                                                                                                                    |
-| `AppShellHeader`                             | Sticky app bar, `--topbar-h` tall.                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `AppShellMenuButton`                         | Sidebar present: opens/collapses it. Otherwise, with `AppShellNav`: opens the nav drawer on phones. Neither: renders nothing.                                                                                                                                                                                                                                                                                                             |
-| `AppShellBrand`                              | `logo`, `title`, `asChild` (home link). Hidden from md up when a sidebar shows the brand. Followed by an `AppShellBreadcrumb`, it shrinks to the logo on phones (the title stays its accessible name).                                                                                                                                                                                                                                    |
-| `AppShellBreadcrumb`                         | `label` ("Konum"), `children`: `ui/breadcrumb` items, the current page last. One line: when it is narrow the pages above shorten first, the current page last. On phones only the last item shows, as the screen's title. In bar mode the page's `meta` follows it on desktop. After an `AppShellBrand`, start with a `BreadcrumbSeparator` (hidden on phones).                                                                           |
-| `AppShellNav`, `AppShellNavItem`             | Horizontal navigation in the app bar (underlined current item) for apps without a sidebar; on phones a left drawer with the same items (`drawerHeader`). Items: `icon`, `label`, `active` or `asChild` link with `aria-current`.                                                                                                                                                                                                          |
-| `AppShellSearch`                             | `placeholder`, `shortcut` ("⌘K", display only), `onClick`. Field-like button on desktop, icon on phones.                                                                                                                                                                                                                                                                                                                                  |
-| `AppShellActions`, `AppShellSpacer`          | Trailing button group; a flexible gap. In bar mode the page's filters and actions come first on desktop, then a divider.                                                                                                                                                                                                                                                                                                                  |
-| `AppShellMain`                               | `#app-main`, the skip link's target; `contained` (default) keeps pages within `--content-max-wide`. A `PageWrapper` inside fills it.                                                                                                                                                                                                                                                                                                      |
-| `AppShellFooter`                             | Quiet status line under the content.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `AppShellBottomNav`, `AppShellBottomNavItem` | Phone tab bar (up to five destinations; items `icon`, `label`, `badge` with `badgeLabel` for screen readers and `badgeTone` (`danger` for counts needing attention, `neutral` for plain totals), `active`/`asChild`), sticky at the bottom; hidden from md up unless `always`. While shown it sets `--shell-bottom`, which `PageFooter` and the page FAB add to their offsets.                                                            |
-| `useAppShell()`                              | `has(part)`, `navOpen`, `setNavOpen`, `mobile` (forced layout), `pageHeader`, `pageSlot(slot)` / `setPageSlot` (the app bar elements holding the page's `meta` and `actions`); null outside a shell.                                                                                                                                                                                                                                      |
+| Part                                         | Props and behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AppShell`                                   | `sidebarStorageKey`, `defaultSidebarCollapsed`, `sidebarShortcut` (⌘/Ctrl letter, default "b", `null` off), `mobile` (force), `pageHeader` (`"page"` default: `PageWrapper` draws its header; `"bar"`: the app bar shows where the page is, the page opens with its actions as a toolbar; see above), `height` (a fixed-height box that scrolls inside, for previews), `skipLinkLabel` ("İçeriğe geç"). Fills the window by default; renders the skip link and the sidebar state (`useSidebar`). |
+| `AppShellSidebar`                            | The kit `Sidebar` in the `sidebar` area (sticky rail, drawer on phones).                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `AppShellBanner`                             | `tone`: `info`, `warning`, `danger`, `brand`. Above the app bar in the content column.                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `AppShellHeader`                             | Sticky app bar, `--topbar-h` tall.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `AppShellMenuButton`                         | Sidebar present: opens/collapses it. Otherwise, with `AppShellNav`: opens the nav drawer on phones. Neither: renders nothing.                                                                                                                                                                                                                                                                                                                                                                    |
+| `AppShellBrand`                              | `logo`, `title`, `asChild` (home link). Hidden from md up when a sidebar shows the brand. Followed by an `AppShellBreadcrumb`, it shrinks to the logo on phones (the title stays its accessible name).                                                                                                                                                                                                                                                                                           |
+| `AppShellBreadcrumb`                         | `label` ("Konum"), `children`: `ui/breadcrumb` items, the current page last. One line: when it is narrow the pages above shorten first, the current page last. On phones only the last item shows, as the screen's title. In bar mode the page's `meta` follows it on desktop. After an `AppShellBrand`, start with a `BreadcrumbSeparator` (hidden on phones).                                                                                                                                  |
+| `AppShellNav`, `AppShellNavItem`             | Horizontal navigation in the app bar (underlined current item) for apps without a sidebar; on phones a left drawer with the same items (`drawerHeader`). Items: `icon`, `label`, `active` or `asChild` link with `aria-current`.                                                                                                                                                                                                                                                                 |
+| `AppShellSearch`                             | `placeholder`, `shortcut` ("⌘K", display only), `onClick`. Field-like button on desktop, icon on phones.                                                                                                                                                                                                                                                                                                                                                                                         |
+| `AppShellActions`, `AppShellSpacer`          | Trailing button group; a flexible gap.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `AppShellMain`                               | `#app-main`, the skip link's target; `contained` (default) keeps pages within `--content-max-wide`. A `PageWrapper` inside fills it.                                                                                                                                                                                                                                                                                                                                                             |
+| `AppShellFooter`                             | Quiet status line under the content.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `AppShellBottomNav`, `AppShellBottomNavItem` | Phone tab bar (up to five destinations; items `icon`, `label`, `badge` with `badgeLabel` for screen readers and `badgeTone` (`danger` for counts needing attention, `neutral` for plain totals), `active`/`asChild`), sticky at the bottom; hidden from md up unless `always`. While shown it sets `--shell-bottom`, which `PageFooter` and the page FAB add to their offsets.                                                                                                                   |
+| `useAppShell()`                              | `has(part)`, `navOpen`, `setNavOpen`, `mobile` (forced layout), `pageHeader`, `pageSlot("meta")` / `setPageSlot` (the app bar element holding the page's `meta`); null outside a shell.                                                                                                                                                                                                                                                                                                          |
 
 ## Application sidebar
 
@@ -894,14 +894,24 @@ button is that action: its icon and label, run with one tap, or its link with
 `asChild` (`soleAction(actions)` tells which).
 
 In an `AppShell` with `pageHeader="bar"` there is no header by default: the
-app bar shows the page (see `layout/app-shell`), the title and description
-remain for screen readers (`h1` and paragraph, visually hidden; keep the
-description plain text and put chips or links in `meta`). `showHeader`
-draws the header for one page; `showHeader={false}` hides it in any shell.
-Without a header, whatever the app bar does not hold (no
-`AppShellBreadcrumb` for the meta, no `AppShellActions` for the actions, or
-any shell outside bar mode) shows in a slim row above the body; on phones
-the meta and filters always do, and the actions are the floating button.
+app bar shows where the page is (see `layout/app-shell`), the title and
+description remain for screen readers (`h1` and paragraph, visually hidden;
+keep the description plain text and put chips or links in `meta`).
+`showHeader` draws the header for one page; `showHeader={false}` hides it in
+any shell. Without a header the page opens with a slim row: the meta (unless
+an `AppShellBreadcrumb` holds it) and the filters on the left, the actions on
+the right as a `Toolbar` (`common/toolbar`): the secondary actions in one
+frame (`PageAction` a labelled button unless `hideLabel`, `PageActionMenu` a
+dropdown, `PageActionToolbar` a group of icon buttons, `PageActionSeparator`
+a divider), the primary action (`variant="default"`, passed directly) beside
+it as a filled button. On phones the meta and filters open the page and the
+actions are the floating button. In bar mode a header drawn with
+`showHeader` shows its actions as the same toolbar.
+
+Every action takes `hidden` (left out everywhere, e.g. `hidden={!can("…")}`)
+and `disabled` (shown inactive); a disabled `PageActionMenu` disables its
+actions in the phone sheet. Hidden actions do not count for the floating
+button: none left, no button; one left, the button is that action.
 
 ```tsx
 <PageWrapper
@@ -941,10 +951,10 @@ the meta and filters always do, and the actions are the floating button.
 | `PageHeader`             | `icon`, `title`, `description`, `meta`, `actions` (desktop only), `children` (tabs or filters under the heading).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `PageBreadcrumb`         | Children are links and the current page; chevrons between them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `PageBody`, `PageFooter` | Body with `padded`; footer with `fixed` (sticky to the bottom of the scroll container, so it also works in framed previews). Footer lays out its children `justify-between`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `PageAction`             | `icon`, `label`, `description` (sheet only), `variant` (`outline` default; `default` for the page's one primary action, which also goes first in the sheet; `destructive`), `hideLabel` (icon button with tooltip), `asChild` (links), `disabled`, `onClick`.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `PageActionMenu`         | `icon`, `label`, `variant`, `hideLabel`, `align`; children are `PageAction`s. Dropdown on desktop, titled group in the sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `PageActionToolbar`      | `label`; children are `PageAction`s (icon buttons) or toolbar controls. Joined toolbar on desktop, titled group in the sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `PageActionSeparator`    | Divider for the surface it is on.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `PageAction`             | `icon`, `label`, `description` (sheet only), `variant` (`outline` default; `default` for the page's one primary action, which also goes first in the sheet; `destructive`), `hideLabel` (icon button with tooltip), `asChild` (links), `disabled`, `onClick`, `hidden` (left out everywhere). In the page toolbar a labelled button (icon only with `hideLabel`); the primary one stands beside the frame.                                                                                                                                                                                                                                                                                                         |
+| `PageActionMenu`         | `icon`, `label`, `variant`, `hideLabel`, `align`, `disabled` (also disables its actions in the sheet), `hidden`; children are `PageAction`s. Dropdown in the header and the page toolbar, titled group in the sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `PageActionToolbar`      | `label`, `hidden`; children are `PageAction`s (icon buttons) or toolbar controls. Joined toolbar in the header, a group in the page toolbar, titled group in the sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `PageActionSeparator`    | Divider for the surface it is on; in the page toolbar it shows only between two visible actions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `PageActionDesktop`      | Children appear in the header only (e.g. a search field).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 Rules: one `variant="default"` action per page; give actions that end up in
@@ -979,11 +989,49 @@ the default focus on the first focusable element.
 position; place it with `className`. `useHideOnScroll(ref)` returns true
 while the nearest scrolling ancestor (or the window) scrolls down.
 
-### `common/toolbar` — `Toolbar`, `ToolbarButton`, `ToolbarToggleGroup`, `ToolbarToggleItem`, `ToolbarSeparator`
+### `common/toolbar` — `Toolbar`, `ToolbarButton`, `ToolbarMenu`, `ToolbarGroup`, `ToolbarToggleGroup`, `ToolbarToggleItem`, `ToolbarSeparator`, type `ToolbarTone`
 
-Radix Toolbar (one tab stop, arrow keys inside). `ToolbarButton` and
-`ToolbarToggleItem` take `icon`, `label`, `showLabel`; with an icon and no
-`showLabel` the label moves into a tooltip. Height matches small buttons.
+Radix Toolbar: one tab stop, arrow keys move between the controls. By
+default the controls share one bordered frame; with `framed={false}` framed
+groups and standalone buttons sit side by side (a page's secondary actions
+in a frame, the primary one beside it).
+
+```tsx
+<Toolbar aria-label="Proje işlemleri" size="md" framed={false}>
+  <ToolbarGroup framed>
+    <ToolbarButton icon={RefreshCwIcon} label="Yenile" onClick={refetch} />
+    <ToolbarSeparator />
+    <ToolbarMenu icon={DownloadIcon} label="Dışa aktar" showLabel>
+      <DropdownMenuItem onSelect={exportCsv}>CSV dosyası</DropdownMenuItem>
+    </ToolbarMenu>
+    <ToolbarSeparator />
+    <ToolbarButton
+      icon={Trash2Icon}
+      label="Sil"
+      showLabel
+      tone="danger"
+      hidden={!canDelete}
+      disabled={!selection}
+      onClick={remove}
+    />
+  </ToolbarGroup>
+  <ToolbarButton icon={PlusIcon} label="Proje oluştur" showLabel tone="primary" onClick={create} />
+</Toolbar>;
+```
+
+| Part                                       | Props and behaviour                                                                                                                                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Toolbar`                                  | `aria-label` (required), `size` (`sm` default: compact controls in content, the height of small buttons; `md`: a page's actions, the height of default buttons), `framed` (default `true`).          |
+| `ToolbarButton`                            | `icon`, `label`, `showLabel` (with an icon and no `showLabel` the label is a tooltip), `tone` (`neutral`, `primary`: filled, `danger`: red), `disabled`, `hidden` (not rendered), `asChild` (links). |
+| `ToolbarMenu`                              | A button opening a dropdown: `icon`, `label`, `showLabel` (label with a chevron), `tone`, `align`, `disabled`, `hidden`; children are `DropdownMenu` items.                                          |
+| `ToolbarGroup`                             | Related controls (`role="group"`, give it an `aria-label`); `framed` draws its own frame in a `framed={false}` toolbar.                                                                              |
+| `ToolbarSeparator`                         | A vertical divider. It shows only between two visible controls: leave a control out and no separator is stranded at an edge or doubled.                                                              |
+| `ToolbarToggleGroup` / `ToolbarToggleItem` | Exclusive or independent toggles (`icon`, `label`, `showLabel`).                                                                                                                                     |
+
+A toolbar or group with no visible control left draws nothing, so a user
+without any of the permissions sees no empty frame. Leave controls out with
+`hidden` or by not rendering them; only `hidden` ones count as absent for
+the separators when they would otherwise render.
 
 ## Content layout
 

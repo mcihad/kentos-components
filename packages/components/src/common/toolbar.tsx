@@ -1,11 +1,19 @@
+import { ChevronDownIcon } from "lucide-react";
 import { Slot, Toolbar as ToolbarPrimitive } from "radix-ui";
-import type { ComponentProps, ComponentType, ReactElement } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  createContext,
+  type ReactElement,
+  type ReactNode,
+  useContext,
+} from "react";
 import { cn } from "../lib/utils";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 /*
- * A joined row of compact controls: view switches, refresh, filters. Arrow
- * keys move between the controls (one tab stop for the whole toolbar).
+ * A row of controls: one tab stop, arrow keys move between the controls.
  *
  *   <Toolbar aria-label="Liste">
  *     <ToolbarToggleGroup type="single" value={view} onValueChange={setView}>
@@ -14,27 +22,61 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
  *     </ToolbarToggleGroup>
  *     <ToolbarSeparator />
  *     <ToolbarButton icon={RefreshCwIcon} label="Yenile" onClick={refetch} />
+ *     <ToolbarMenu icon={DownloadIcon} label="Dışa aktar" showLabel>
+ *       <DropdownMenuItem onSelect={exportCsv}>CSV</DropdownMenuItem>
+ *     </ToolbarMenu>
  *   </Toolbar>
+ *
+ * By default the controls share one bordered frame. With framed={false}
+ * framed groups and standalone buttons sit side by side, e.g. a page's
+ * secondary actions in a frame and its primary action beside it.
+ *
+ * Controls a user may not use are left out (or get `hidden`): a separator
+ * shows only between two visible controls, and a toolbar or group left with
+ * nothing to show disappears. "Visible" means not a separator and not an
+ * empty group.
  */
 
 type Icon = ComponentType<{ className?: string }>;
+type Size = "sm" | "md";
 
-/** The toolbar frame; give it an aria-label. */
-export function Toolbar({ className, ...props }: ComponentProps<typeof ToolbarPrimitive.Root>) {
-  return (
-    <ToolbarPrimitive.Root
-      data-slot="toolbar"
-      className={cn(
-        "inline-flex h-[max(var(--control-h-sm),2.25rem)] shrink-0 items-center gap-0.5 rounded-md border border-(--border-default) bg-(--neutral-bg) p-0.5 shadow-(--shadow-xs) md:h-(--control-h-sm)",
-        className,
-      )}
-      {...props}
-    />
+/** Colour intent of a control: neutral, the page's primary action, or a destructive one. */
+export type ToolbarTone = "neutral" | "primary" | "danger";
+
+const SizeContext = createContext<Size>("sm");
+// Inside a bordered frame (inner corners) or standing alone (full corners).
+const FramedContext = createContext(true);
+
+// Written out in full so that Tailwind finds them: a toolbar or group with no
+// visible control left draws nothing.
+const collapseEmpty = "[&:not(:has(>:not([data-slot=toolbar-separator],:empty)))]:hidden";
+
+const frame = "rounded-md border border-(--border-default) bg-(--neutral-bg) p-0.5 shadow-(--shadow-xs)";
+
+const heights: Record<Size, string> = {
+  sm: "h-[max(var(--control-h-sm),2.25rem)] md:h-(--control-h-sm)",
+  md: "h-[max(var(--control-h-md),2.5rem)] md:h-(--control-h-md)",
+};
+
+function controlClass(size: Size, framed: boolean, tone: ToolbarTone) {
+  return cn(
+    "inline-flex h-full shrink-0 items-center justify-center gap-1.5 font-semibold outline-none transition-colors duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
+    framed ? "rounded-[max(calc(var(--radius-md)-2px),0px)]" : "rounded-md",
+    size === "sm"
+      ? "min-w-[calc(var(--control-h-sm)-6px)] px-2 text-xs"
+      : "min-w-[calc(var(--control-h-md)-6px)] px-2.5 text-sm",
+    tone === "neutral" &&
+      cn(
+        "hover:bg-(--surface-hover) hover:text-foreground data-[state=on]:bg-(--surface-selected) data-[state=open]:bg-(--surface-selected) data-[state=on]:text-strong data-[state=open]:text-strong",
+        size === "sm"
+          ? "text-muted-foreground"
+          : "text-foreground [&_svg]:text-muted-foreground hover:[&_svg]:text-foreground",
+      ),
+    tone === "primary" &&
+      "bg-primary px-3 text-primary-foreground hover:bg-(--brand-bg-hover) active:bg-(--brand-bg-active)",
+    tone === "danger" && "text-(--danger-ink) hover:bg-(--status-danger-bg)",
   );
 }
-
-const controlClass =
-  "inline-flex h-full min-w-[calc(var(--control-h-sm)-6px)] items-center justify-center gap-1.5 rounded-[max(calc(var(--radius-md)-2px),0px)] px-2 font-semibold text-muted-foreground text-xs outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-(--surface-selected) data-[state=on]:text-strong [&_svg]:size-4 [&_svg]:shrink-0";
 
 function withTooltip(element: ReactElement, label: string, show: boolean) {
   if (!show) return element;
@@ -46,15 +88,79 @@ function withTooltip(element: ReactElement, label: string, show: boolean) {
   );
 }
 
+/** The toolbar; give it an aria-label. */
+export function Toolbar({
+  size = "sm",
+  framed = true,
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof ToolbarPrimitive.Root> & {
+  /** sm: compact controls in content (default); md: a page's actions. */
+  size?: Size;
+  /** One frame around every control (default); false: framed groups and standalone buttons side by side. */
+  framed?: boolean;
+}) {
+  return (
+    <SizeContext.Provider value={size}>
+      <FramedContext.Provider value={framed}>
+        <ToolbarPrimitive.Root
+          data-slot="toolbar"
+          data-size={size}
+          className={cn(
+            "inline-flex shrink-0 items-center",
+            heights[size],
+            framed ? cn(frame, "gap-0.5") : "gap-2",
+            collapseEmpty,
+            className,
+          )}
+          {...props}
+        >
+          {children}
+        </ToolbarPrimitive.Root>
+      </FramedContext.Provider>
+    </SizeContext.Provider>
+  );
+}
+
+/**
+ * Related controls. In a toolbar with framed={false}, framed draws them in
+ * their own frame.
+ */
+export function ToolbarGroup({
+  framed = false,
+  className,
+  children,
+  ...props
+}: ComponentProps<"div"> & { framed?: boolean }) {
+  const inFrame = useContext(FramedContext);
+  return (
+    <FramedContext.Provider value={framed || inFrame}>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to a toolbar. */}
+      <div
+        role="group"
+        data-slot="toolbar-group"
+        className={cn("flex h-full items-center gap-0.5", framed && frame, collapseEmpty, className)}
+        {...props}
+      >
+        {children}
+      </div>
+    </FramedContext.Provider>
+  );
+}
+
 /**
  * A toolbar button. With an icon it shows only the icon (label in a tooltip)
- * unless showLabel; with asChild it renders the given link.
+ * unless showLabel; with asChild it renders the given link. `hidden` leaves
+ * it out.
  */
 export function ToolbarButton({
   icon: ButtonIcon,
   label,
   showLabel = false,
+  tone = "neutral",
   asChild = false,
+  hidden = false,
   className,
   children,
   ...props
@@ -62,14 +168,19 @@ export function ToolbarButton({
   icon?: Icon;
   label: string;
   showLabel?: boolean;
+  tone?: ToolbarTone;
 }) {
+  const size = useContext(SizeContext);
+  const framed = useContext(FramedContext);
+  if (hidden) return null;
   const iconOnly = !!ButtonIcon && !showLabel;
   const Inner = asChild ? Slot.Root : "span";
   const element = (
     <ToolbarPrimitive.Button
       data-slot="toolbar-button"
+      data-tone={tone}
       aria-label={iconOnly ? label : undefined}
-      className={cn(controlClass, className)}
+      className={cn(controlClass(size, framed, tone), className)}
       asChild={asChild}
       {...props}
     >
@@ -88,6 +199,68 @@ export function ToolbarButton({
     </ToolbarPrimitive.Button>
   );
   return withTooltip(element, label, iconOnly);
+}
+
+/**
+ * A button that opens a menu: the label with a chevron, or only the icon
+ * (label in a tooltip) unless showLabel. Children are DropdownMenu items.
+ */
+export function ToolbarMenu({
+  icon: MenuIcon,
+  label,
+  showLabel = false,
+  tone = "neutral",
+  align = "end",
+  disabled = false,
+  hidden = false,
+  className,
+  contentClassName,
+  children,
+}: {
+  icon?: Icon;
+  label: string;
+  showLabel?: boolean;
+  tone?: ToolbarTone;
+  align?: "start" | "center" | "end";
+  disabled?: boolean;
+  /** Leaves the menu out, e.g. for a user without the permission. */
+  hidden?: boolean;
+  className?: string;
+  contentClassName?: string;
+  /** DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator… */
+  children: ReactNode;
+}) {
+  const size = useContext(SizeContext);
+  const framed = useContext(FramedContext);
+  if (hidden) return null;
+  const iconOnly = !!MenuIcon && !showLabel;
+  const trigger = (
+    <DropdownMenuTrigger asChild disabled={disabled}>
+      <ToolbarPrimitive.Button
+        data-slot="toolbar-menu"
+        data-tone={tone}
+        aria-label={iconOnly ? label : undefined}
+        disabled={disabled}
+        className={cn(controlClass(size, framed, tone), className)}
+      >
+        {MenuIcon ? <MenuIcon /> : null}
+        {iconOnly ? null : (
+          <>
+            {label}
+            <ChevronDownIcon className="-mr-0.5 size-3.5 opacity-60" />
+          </>
+        )}
+      </ToolbarPrimitive.Button>
+    </DropdownMenuTrigger>
+  );
+  return (
+    <DropdownMenu>
+      {withTooltip(trigger, label, iconOnly)}
+      <DropdownMenuContent align={align} className={cn("min-w-52", contentClassName)}>
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 /** Exclusive (type="single") or independent (type="multiple") toggles. */
@@ -116,12 +289,14 @@ export function ToolbarToggleItem({
   label: string;
   showLabel?: boolean;
 }) {
+  const size = useContext(SizeContext);
+  const framed = useContext(FramedContext);
   const iconOnly = !!ItemIcon && !showLabel;
   return withTooltip(
     <ToolbarPrimitive.ToggleItem
       data-slot="toolbar-toggle-item"
       aria-label={iconOnly ? label : undefined}
-      className={cn(controlClass, className)}
+      className={cn(controlClass(size, framed, "neutral"), className)}
       {...props}
     >
       {ItemIcon ? <ItemIcon /> : null}
@@ -132,12 +307,25 @@ export function ToolbarToggleItem({
   );
 }
 
-/** A thin divider between control groups. */
+/**
+ * A thin divider between control groups. It shows only between two visible
+ * controls, so leaving controls out never strands one at an edge or doubles
+ * it.
+ */
 export function ToolbarSeparator({ className, ...props }: ComponentProps<typeof ToolbarPrimitive.Separator>) {
+  const size = useContext(SizeContext);
   return (
     <ToolbarPrimitive.Separator
       data-slot="toolbar-separator"
-      className={cn("mx-0.5 h-4 w-px shrink-0 bg-border", className)}
+      className={cn(
+        "w-px shrink-0 bg-border",
+        size === "sm" ? "mx-0.5 h-4" : "mx-1 h-5",
+        // Hidden with no visible control before it, none after it, or another separator next.
+        "[&:not(:is(:not([data-slot=toolbar-separator],:empty)~*))]:hidden",
+        "[&:not(:has(~:not([data-slot=toolbar-separator],:empty)))]:hidden",
+        "[&:has(+[data-slot=toolbar-separator])]:hidden",
+        className,
+      )}
       {...props}
     />
   );
