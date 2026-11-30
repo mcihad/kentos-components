@@ -12,7 +12,7 @@ properties, in layers:
    `--cat-1` … `--cat-8`.
 2. **Semantic tokens** — what components read (below).
 3. **Theme scopes** — classes on `<html>` that redefine semantic tokens:
-   `.dark`, `.font-*`, `.density-*`, `.radius-*`, `.accent-*`, `.elevation-*`.
+   `.dark`, `.font-*`, `.textsize-*`, `.density-*`, `.radius-*`, `.accent-*`, `.elevation-*`.
 4. **Bridge** — shadcn names (`--background`, `--primary`, …) mapped to
    semantic tokens, exposed to Tailwind with `@theme inline` as
    `bg-background`, `text-primary`, `border-border`, ….
@@ -92,7 +92,9 @@ Use them through Tailwind's arbitrary-value syntax: `h-(--control-h-md)`,
 - Scale (`@theme`): `text-2xs` 12px, `text-xs` 13px, `text-sm` 14px,
   `text-md` 15px (body), `text-base` 16px, `text-lg` 18px, `text-xl` 20px,
   `text-2xl` 24px, `text-3xl` 30px, each with its line height. Nothing
-  readable below `text-2xs`; no `text-[Npx]`.
+  readable below `text-2xs`; no `text-[Npx]`. The sizes follow the root
+  font size (`textsize-*` scopes); `text-tab` (tab bar labels) stays at
+  12px at most so five labels share a phone's width.
 - Figures in tables and stats: `tabular` utility (tabular numerals).
 
 ## Radii and shadows
@@ -111,14 +113,15 @@ Use them through Tailwind's arbitrary-value syntax: `h-(--control-h-md)`,
 
 ## Theme scopes
 
-| Class on `<html>`                                                                | Effect                                  |
-| -------------------------------------------------------------------------------- | --------------------------------------- |
-| `dark`                                                                           | dark mode (layered navy surfaces)       |
-| `font-inter`, `font-plex`                                                        | interface typeface (default Jakarta)    |
-| `mono-fira`, `mono-plex`, `mono-system`                                          | code typeface (default JetBrains Mono)  |
-| `density-compact`, `density-roomy`                                               | control heights, row heights, gutters   |
-| `radius-square`, `radius-tight`, `radius-soft`                                   | corner radii (default moderate)         |
-| `accent-teal`, `accent-violet`, `accent-green`, `accent-amber`, `accent-neutral` | brand colour (default navy)             |
-| `elevation-flat`, `elevation-raised`                                             | card borders/shadows (default bordered) |
+| Class on `<html>`                                                                | Effect                                          |
+| -------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `dark`                                                                           | dark mode (layered navy surfaces)               |
+| `font-inter`, `font-plex`                                                        | interface typeface (default Jakarta)            |
+| `mono-fira`, `mono-plex`, `mono-system`                                          | code typeface (default JetBrains Mono)          |
+| `textsize-small`, `textsize-large`, `textsize-larger`                            | root font size: 87.5% (md and up), 112.5%, 125% |
+| `density-compact`, `density-roomy`                                               | control heights, row heights, gutters           |
+| `radius-square`, `radius-tight`, `radius-soft`                                   | corner radii (default moderate)                 |
+| `accent-teal`, `accent-violet`, `accent-green`, `accent-amber`, `accent-neutral` | brand colour (default navy)                     |
+| `elevation-flat`, `elevation-raised`                                             | card borders/shadows (default bordered)         |
 
 Applications set them only through `lib/theme` (see [theming.md](theming.md)).

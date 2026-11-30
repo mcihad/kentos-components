@@ -560,7 +560,7 @@ export function AppShellBottomNavItem({
       data-slot="app-shell-bottom-nav-item"
       {...current}
       className={cn(
-        "group/bottom relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 font-medium text-2xs text-muted-foreground outline-none transition-colors duration-(--duration-fast) focus-visible:bg-(--surface-hover) aria-[current=page]:text-(--tabs-fg-active)",
+        "group/bottom relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 font-medium text-muted-foreground text-tab outline-none transition-colors duration-(--duration-fast) focus-visible:bg-(--surface-hover) aria-[current=page]:text-(--tabs-fg-active)",
         className,
       )}
       {...props}

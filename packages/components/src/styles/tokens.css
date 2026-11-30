@@ -423,6 +423,22 @@
   --font-family-mono: var(--font-stack-mono-system);
 }
 
+/* TEXT SIZE: the root font size, so the type scale and every rem-based
+   measure grow together; controls keep their density heights. Standard needs
+   no class. Small is left out on phones: form fields would drop below 16px,
+   which iOS zooms into. */
+@media (min-width: 768px) {
+  .textsize-small {
+    font-size: 87.5%;
+  }
+}
+.textsize-large {
+  font-size: 112.5%;
+}
+.textsize-larger {
+  font-size: 125%;
+}
+
 /* DENSITY: control heights, row height, gutters. Standard needs no class. */
 .density-compact {
   --control-h-sm: 26px;
@@ -761,6 +777,10 @@
   --text-2xl--line-height: 2rem;
   --text-3xl: 1.875rem;
   --text-3xl--line-height: 2.25rem;
+  /* Tab bar labels stay at 12px whatever the text size (like native tab
+     bars): five of them share a phone's width. */
+  --text-tab: min(0.75rem, 12px);
+  --text-tab--line-height: 1rem;
 
   /* Radii follow the .radius-* scopes at runtime. */
   --radius-xs: 3px;

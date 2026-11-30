@@ -40,6 +40,13 @@ describe("classesOf", () => {
     ]);
   });
 
+  it("scales text with a textsize class; standard and appearances without it need none", () => {
+    expect(classesOf({ ...defaultAppearance, textSize: "larger" })).toEqual(["textsize-larger"]);
+    expect(classesOf({ ...defaultAppearance, textSize: "standard" })).toEqual([]);
+    const { textSize: _textSize, ...older } = defaultAppearance;
+    expect(classesOf(older)).toEqual([]);
+  });
+
   it("leaves the light/dark mode to the dark class", () => {
     expect(classesOf({ ...defaultAppearance, mode: "dark" })).toEqual([]);
   });

@@ -43,9 +43,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 /**
  * The theme editor's controls: every choice switches one scope class of the
- * KentOS design system on <html> (mode, typeface, code typeface, density,
- * corners, accent,
- * cards) and is kept in this browser. Put it in a sheet, a dialog or a page.
+ * KentOS design system on <html> (mode, typeface, code typeface, text size,
+ * density, corners, accent, cards) and is kept in this browser. Put it in a sheet, a dialog or a page.
  */
 export function AppearancePanel({ className }: { className?: string }) {
   const { appearance: a, setAppearance } = useAppearance();
@@ -140,6 +139,19 @@ export function AppearancePanel({ className }: { className?: string }) {
             );
           })}
         </fieldset>
+      </Group>
+      <Group title="Yazı boyutu">
+        <Segmented
+          label="Yazı boyutu"
+          value={a.textSize ?? "standard"}
+          onChange={(textSize) => setAppearance({ textSize })}
+          options={[
+            { value: "small", label: "Küçük" },
+            { value: "standard", label: "Standart" },
+            { value: "large", label: "Büyük" },
+            { value: "larger", label: "Çok büyük" },
+          ]}
+        />
       </Group>
       <Group title="Yoğunluk">
         <Segmented

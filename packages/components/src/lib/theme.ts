@@ -15,11 +15,15 @@ export type Density = "compact" | "standard" | "roomy";
 export type Radius = "square" | "tight" | "moderate" | "soft";
 export type Accent = "navy" | "teal" | "violet" | "green" | "amber" | "neutral";
 export type Elevation = "flat" | "bordered" | "raised";
+/** The size of all text (the root font size): 87.5%, 100%, 112.5% and 125%. */
+export type TextSize = "small" | "standard" | "large" | "larger";
 
 export type Appearance = {
   mode: ThemeMode;
   font: FontChoice;
   mono: MonoChoice;
+  /** Optional so that appearances written before it still type-check; the store always fills it. */
+  textSize?: TextSize;
   density: Density;
   radius: Radius;
   accent: Accent;
@@ -30,6 +34,7 @@ export const defaultAppearance: Appearance = {
   mode: "system",
   font: "jakarta",
   mono: "jetbrains",
+  textSize: "standard",
   density: "standard",
   radius: "moderate",
   accent: "navy",
@@ -39,7 +44,7 @@ export const defaultAppearance: Appearance = {
 let storageKey = "kentos-appearance";
 // An older key holding only "light" or "dark", read when the main key is unset.
 let legacyKey: string | null = null;
-const scopePattern = /^(font|mono|density|radius|accent|elevation)-/;
+const scopePattern = /^(font|mono|textsize|density|radius|accent|elevation)-/;
 const media = typeof window !== "undefined" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 const listeners = new Set<() => void>();
 
@@ -47,6 +52,7 @@ const allowed: { [K in keyof Appearance]: readonly Appearance[K][] } = {
   mode: ["light", "dark", "system"],
   font: ["jakarta", "inter", "plex"],
   mono: ["jetbrains", "fira", "plex", "system"],
+  textSize: ["small", "standard", "large", "larger"],
   density: ["compact", "standard", "roomy"],
   radius: ["square", "tight", "moderate", "soft"],
   accent: ["navy", "teal", "violet", "green", "amber", "neutral"],
@@ -99,6 +105,7 @@ export function classesOf(a: Appearance): string[] {
   const out: string[] = [];
   if (a.font !== "jakarta") out.push(`font-${a.font}`);
   if (a.mono !== "jetbrains") out.push(`mono-${a.mono}`);
+  if (a.textSize && a.textSize !== "standard") out.push(`textsize-${a.textSize}`);
   if (a.density !== "standard") out.push(`density-${a.density}`);
   if (a.radius !== "moderate") out.push(`radius-${a.radius}`);
   if (a.accent !== "navy") out.push(`accent-${a.accent}`);

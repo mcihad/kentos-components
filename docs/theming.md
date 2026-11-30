@@ -1,6 +1,6 @@
 # Appearance and theming
 
-Users personalise the interface per browser with seven choices. Each choice is
+Users personalise the interface per browser with eight choices. Each choice is
 a scope class on `<html>` that redefines tokens; components need no props.
 The accent recolours the whole interface (brand, headings, shadows,
 overlays, tooltips, sidebar and the dark-mode surfaces); see "Accent tint"
@@ -11,15 +11,23 @@ in [tokens.md](tokens.md).
 | `mode`      | `system`, `light`, `dark`                             |
 | `font`      | `jakarta`, `inter`, `plex`                            |
 | `mono`      | `jetbrains`, `fira`, `plex`, `system`                 |
+| `textSize`  | `standard`, `small`, `large`, `larger`                |
 | `density`   | `standard`, `compact`, `roomy`                        |
 | `radius`    | `moderate`, `square`, `tight`, `soft`                 |
 | `accent`    | `navy`, `teal`, `violet`, `green`, `amber`, `neutral` |
 | `elevation` | `bordered`, `flat`, `raised`                          |
 
+`textSize` sets the root font size (87.5%, 100%, 112.5%, 125%), so the type
+scale and every rem-based measure grow together while controls keep their
+density heights. `small` applies from 768px up only: on phones form fields
+would drop below 16px, which iOS zooms into. It is optional in the
+`Appearance` type so that appearances written before it still type-check;
+the store always fills it.
+
 ## API (`@kentos/components/lib/theme`)
 
 ```ts
-type Appearance = { mode; font; mono; density; radius; accent; elevation };
+type Appearance = { mode; font; mono; textSize?; density; radius; accent; elevation };
 
 configureAppearance({ storageKey, legacyKey? }) // once, before rendering
 useAppearance()   // { appearance, resolved: "light" | "dark", setAppearance, resetAppearance }
