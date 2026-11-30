@@ -7,7 +7,33 @@
 const numberFmt = new Intl.NumberFormat("tr-TR");
 const compactFmt = new Intl.NumberFormat("tr-TR", { notation: "compact", maximumFractionDigits: 1 });
 const percentFmt = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 1 });
-const dateTimeFmt = new Intl.DateTimeFormat("tr-TR", {
+
+/** Options of the date formatters. */
+export type DateFormatOptions = {
+  /**
+   * IANA time zone to show the instant in, e.g. "Europe/Istanbul". Default:
+   * the runtime's own zone, which differs between a server and a browser.
+   * Use "UTC" for calendar days stored as midnight UTC.
+   */
+  timeZone?: string;
+};
+
+/** A tr-TR date formatter that can be rebuilt for a time zone, cached per zone. */
+function dateFormatter(options: Intl.DateTimeFormatOptions) {
+  const own = new Intl.DateTimeFormat("tr-TR", options);
+  const zones = new Map<string, Intl.DateTimeFormat>();
+  return ({ timeZone }: DateFormatOptions = {}): Intl.DateTimeFormat => {
+    if (!timeZone) return own;
+    let zoned = zones.get(timeZone);
+    if (!zoned) {
+      zoned = new Intl.DateTimeFormat("tr-TR", { ...options, timeZone });
+      zones.set(timeZone, zoned);
+    }
+    return zoned;
+  };
+}
+
+const dateTimeFmt = dateFormatter({
   day: "numeric",
   month: "long",
   year: "numeric",
@@ -15,10 +41,10 @@ const dateTimeFmt = new Intl.DateTimeFormat("tr-TR", {
   minute: "2-digit",
   second: "2-digit",
 });
-const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", year: "numeric" });
-const shortDateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
-const timeFmt = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
-const clockFmt = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const dateFmt = dateFormatter({ day: "numeric", month: "short", year: "numeric" });
+const shortDateFmt = dateFormatter({ day: "numeric", month: "short" });
+const timeFmt = dateFormatter({ hour: "2-digit", minute: "2-digit" });
+const clockFmt = dateFormatter({ hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 /** A number or a bigint (64-bit counters arrive as bigint). */
 export type Numeric = number | bigint;
@@ -40,13 +66,13 @@ export function formatPercent(ratio: number): string {
 }
 
 /** 26 Eylül 2026 14:32:05 */
-export function formatDateTime(d: Date): string {
-  return dateTimeFmt.format(d);
+export function formatDateTime(d: Date, options?: DateFormatOptions): string {
+  return dateTimeFmt(options).format(d);
 }
 
 /** 26 Eyl 2026 */
-export function formatDate(d: Date): string {
-  return dateFmt.format(d);
+export function formatDate(d: Date, options?: DateFormatOptions): string {
+  return dateFmt(options).format(d);
 }
 
 /**
@@ -71,18 +97,18 @@ export function formatRelative(date: Date, now = Date.now()): string {
 }
 
 /** 14:32 */
-export function formatTime(d: Date): string {
-  return timeFmt.format(d);
+export function formatTime(d: Date, options?: DateFormatOptions): string {
+  return timeFmt(options).format(d);
 }
 
 /** 14:32:05 */
-export function formatClock(d: Date): string {
-  return clockFmt.format(d);
+export function formatClock(d: Date, options?: DateFormatOptions): string {
+  return clockFmt(options).format(d);
 }
 
 /** 26 Eyl */
-export function formatShortDate(d: Date): string {
-  return shortDateFmt.format(d);
+export function formatShortDate(d: Date, options?: DateFormatOptions): string {
+  return shortDateFmt(options).format(d);
 }
 
 /** 1,4 MB */

@@ -1421,6 +1421,12 @@ settings page. See [theming.md](theming.md).
 
 Numbers accept `number | bigint` (`Numeric`); dates are `Date`.
 
+The date and time formatters take an optional `{ timeZone }`
+(`formatDate(d, { timeZone: "Europe/Istanbul" })`). Without it they use the
+runtime's zone, which differs between a server and a browser; server-rendered
+applications pass the zone. A calendar day stored as midnight UTC is formatted
+with `{ timeZone: "UTC" }`.
+
 ### `lib/search`
 
 `foldText(text)` (Turkish lowercase without diacritics, index-preserving),
