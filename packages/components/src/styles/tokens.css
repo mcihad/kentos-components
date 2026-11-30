@@ -778,9 +778,10 @@
   --text-3xl: 1.875rem;
   --text-3xl--line-height: 2.25rem;
   /* Tab bar labels stay at 12px whatever the text size (like native tab
-     bars): five of them share a phone's width. */
-  --text-tab: min(0.75rem, 12px);
-  --text-tab--line-height: 1rem;
+     bars): five of them share a phone's width. In px, so the textsize-*
+     scopes leave them alone. */
+  --text-tab: 12px;
+  --text-tab--line-height: 16px;
 
   /* Radii follow the .radius-* scopes at runtime. */
   --radius-xs: 3px;
