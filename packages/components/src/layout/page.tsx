@@ -12,6 +12,7 @@ import {
   useContext,
   useRef,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   ActionSheet,
   ActionSheetContent,
@@ -41,6 +42,11 @@ import { useAppShell } from "./app-shell";
  * body that fills the width, and an optional footer that can stay fixed at
  * the bottom, level with the sidebar footer. On phones the header actions
  * move into a floating action button that opens a bottom sheet.
+ *
+ * In an AppShell with pageHeader="bar" the page has no header by default:
+ * the app bar shows where it is (AppShellBreadcrumb), the meta beside it and
+ * the filters and actions at its end; the title stays as a heading for
+ * screen readers. showHeader brings the header back for one page.
  *
  * Actions are described once with PageAction, PageActionMenu,
  * PageActionToolbar and PageActionSeparator; each renders itself for where it
@@ -78,6 +84,10 @@ function usePageMobile() {
   return useIsMobile(forced);
 }
 
+function present(node: ReactNode) {
+  return node !== undefined && node !== null && node !== false;
+}
+
 /**
  * A content page. Without a title it renders only the body and footer, for
  * pages that draw their own header with PageHeader.
@@ -92,6 +102,7 @@ export function PageWrapper({
   filters,
   actionsLabel = "İşlemler",
   fabIcon = EllipsisIcon,
+  showHeader,
   footer,
   showFooter = false,
   footerFixed = false,
@@ -104,11 +115,11 @@ export function PageWrapper({
 }: Omit<ComponentProps<"div">, "title"> & {
   icon?: Icon;
   title?: string;
-  /** One line under the title: what the page is for. */
+  /** One line under the title: what the page is for. Without the header, read by screen readers only. */
   description?: ReactNode;
-  /** Small elements beside the title, e.g. a status badge. */
+  /** Small elements beside the title, e.g. a status badge; beside the app bar's breadcrumb in bar mode. */
   meta?: ReactNode;
-  /** Where the page sits, above the title: a PageBreadcrumb. */
+  /** Where the page sits, above the title: a PageBreadcrumb. Shown with the header only. */
   breadcrumb?: ReactNode;
   /** PageAction, PageActionMenu, PageActionToolbar and PageActionSeparator elements. */
   actions?: ReactNode;
@@ -117,6 +128,14 @@ export function PageWrapper({
   /** Name of the floating button and title of the sheet on phones. */
   actionsLabel?: string;
   fabIcon?: Icon;
+  /**
+   * Shows the header (icon, title, description, meta, filters, actions) at
+   * the top of the page. Default: shown, except in an AppShell with
+   * pageHeader="bar", whose app bar shows the page instead. Without the
+   * header, meta, filters and actions go to the app bar on desktop (bar
+   * mode) or to a slim row at the top of the page.
+   */
+  showHeader?: boolean;
   footer?: ReactNode;
   /** The footer is hidden unless this is set, so pages opt in (or toggle it at run time). */
   showFooter?: boolean;
@@ -128,10 +147,23 @@ export function PageWrapper({
   mobile?: boolean;
   bodyClassName?: string;
 }) {
-  const isMobile = useIsMobile(mobile);
   const shell = useAppShell();
-  const hasFooter = showFooter && footer !== undefined && footer !== null && footer !== false;
-  const fab = isMobile && actions !== undefined && actions !== null && actions !== false;
+  const isMobile = useIsMobile(mobile ?? shell?.mobile);
+  const inBar = shell?.pageHeader === "bar";
+  const header = !!title && (showHeader ?? !inBar);
+  // Without the header, meta, filters and actions still show: in the app bar
+  // on desktop in bar mode, otherwise in a slim row above the body (phones
+  // keep the actions in the floating button). Outside bar mode a page without
+  // a title draws its own PageHeader, so nothing moves.
+  const loose = !header && (inBar || !!title);
+  const barMeta = loose && inBar && !isMobile ? (shell?.pageSlot("meta") ?? null) : null;
+  const barActions = loose && inBar && !isMobile ? (shell?.pageSlot("actions") ?? null) : null;
+  const stripMeta = loose && !barMeta && present(meta) ? meta : null;
+  const stripFilters = loose && !barActions && present(filters) ? filters : null;
+  const stripActions = loose && !barActions && !isMobile && present(actions) ? actions : null;
+  const strip = stripMeta !== null || stripFilters !== null || stripActions !== null;
+  const hasFooter = showFooter && present(footer);
+  const fab = isMobile && present(actions);
   return (
     <MobileContext.Provider value={isMobile}>
       <div
@@ -145,7 +177,7 @@ export function PageWrapper({
         )}
         {...props}
       >
-        {title ? (
+        {header ? (
           <PageHeader
             icon={icon}
             title={title}
@@ -155,8 +187,37 @@ export function PageWrapper({
             actions={actions}
             filters={filters}
           />
+        ) : title ? (
+          <div className="sr-only">
+            <h1>{title}</h1>
+            {description ? <p>{description}</p> : null}
+          </div>
         ) : null}
-        <PageBody padded={padded} className={cn(fab && "pb-24", bodyClassName)}>
+        {barMeta && present(meta) ? createPortal(meta, barMeta) : null}
+        {barActions && (present(filters) || present(actions))
+          ? createPortal(
+              <>
+                {present(filters) ? (
+                  <div data-slot="page-filters" className="flex items-center gap-2">
+                    {filters}
+                  </div>
+                ) : null}
+                {present(actions) ? <PageActions className="flex-nowrap">{actions}</PageActions> : null}
+              </>,
+              barActions,
+            )
+          : null}
+        {strip ? (
+          <PageStrip meta={stripMeta} filters={stripFilters} actions={stripActions} mobile={isMobile} />
+        ) : null}
+        <PageBody
+          padded={padded}
+          className={cn(
+            loose && padded && (strip ? "pt-3 md:pt-4" : "pt-4 md:pt-(--gutter)"),
+            fab && "pb-24",
+            bodyClassName,
+          )}
+        >
           {children}
         </PageBody>
         {fab ? (
@@ -281,6 +342,50 @@ export function PageBreadcrumb({ className, children }: { className?: string; ch
         </Fragment>
       ))}
     </nav>
+  );
+}
+
+// A page's meta, filters and actions without its header, when the app bar
+// does not take them: one slim row on desktop; on phones the meta, then the
+// filters in a row that scrolls sideways.
+function PageStrip({
+  meta,
+  filters,
+  actions,
+  mobile,
+}: {
+  meta: ReactNode;
+  filters: ReactNode;
+  actions: ReactNode;
+  mobile: boolean;
+}) {
+  return (
+    <div
+      data-slot="page-strip"
+      className={cn(
+        "flex min-w-0 gap-3 px-4 pt-4 md:px-(--gutter) md:pt-(--gutter) print:hidden",
+        mobile ? "flex-col" : "flex-wrap items-center",
+      )}
+    >
+      {meta !== null ? <div className="flex min-w-0 flex-wrap items-center gap-2">{meta}</div> : null}
+      {filters !== null || actions !== null ? (
+        <div
+          className={cn(
+            "flex items-center gap-2",
+            mobile
+              ? "scrollbar-none -mx-4 overflow-x-auto px-4 *:shrink-0"
+              : "ml-auto shrink-0 flex-wrap justify-end",
+          )}
+        >
+          {filters !== null ? (
+            <div data-slot="page-filters" className="flex items-center gap-2">
+              {filters}
+            </div>
+          ) : null}
+          {actions !== null ? <PageActions>{actions}</PageActions> : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

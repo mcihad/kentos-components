@@ -1,18 +1,102 @@
 import { Kbd } from "@kentos/components/common/kbd";
+import {
+  Breadcrumb,
+  BreadcrumbEllipsis,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@kentos/components/ui/breadcrumb";
 import { Button } from "@kentos/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kentos/components/ui/collapsible";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@kentos/components/ui/dropdown-menu";
 import { ScrollArea } from "@kentos/components/ui/scroll-area";
 import { Separator } from "@kentos/components/ui/separator";
 import { ChevronsUpDownIcon } from "lucide-react";
 import { Demo, Page } from "../demo";
 
-/** Collapsibles, scroll areas, separators and keys. */
+/** Breadcrumbs, collapsibles, scroll areas, separators and keys. */
 export function NavigationPage() {
   return (
     <Page
       title="Gezinme ve düzen"
-      description="Bir sayfanın bölümlerini düzenleyen bileşenler: açılır bölümler, kaydırma alanları, ayırıcılar ve klavye tuşları. Sekmeler kendi sayfasındadır."
+      description="Bir sayfanın yerini ve bölümlerini düzenleyen bileşenler: konum satırı, açılır bölümler, kaydırma alanları, ayırıcılar ve klavye tuşları. Sekmeler kendi sayfasındadır."
     >
+      <Demo
+        title="Konum (breadcrumb)"
+        description="Bulunulan sayfaya giden yol: üstteki sayfalara bağlantılar ve en sonda bağlantı olmayan geçerli sayfa. Uzun yollarda aradaki adımlar üç noktalı menüde toplanır. App bar'da AppShellBreadcrumb kullanılır; telefonda yalnızca geçerli sayfa, ekranın başlığı olarak görünür."
+        className="grid justify-items-start gap-5"
+        code={`<Breadcrumb>
+  <BreadcrumbList>
+    <BreadcrumbItem>
+      <BreadcrumbLink asChild><Link to="/projeler">Projeler</Link></BreadcrumbLink>
+    </BreadcrumbItem>
+    <BreadcrumbSeparator />
+    <BreadcrumbItem>
+      <DropdownMenu>
+        <DropdownMenuTrigger aria-label="Aradaki sayfalar"><BreadcrumbEllipsis /></DropdownMenuTrigger>
+        <DropdownMenuContent align="start">…</DropdownMenuContent>
+      </DropdownMenu>
+    </BreadcrumbItem>
+    <BreadcrumbSeparator />
+    <BreadcrumbItem>
+      <BreadcrumbPage>Bildirim kuralları</BreadcrumbPage>
+    </BreadcrumbItem>
+  </BreadcrumbList>
+</Breadcrumb>`}
+      >
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="#/navigation">Projeler</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbLink href="#/navigation">e-Belediye</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Ayarlar</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="#/navigation">Projeler</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label="Aradaki sayfalar"
+                  className="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:shadow-(--focus-shadow)"
+                >
+                  <BreadcrumbEllipsis />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem asChild>
+                    <a href="#/navigation">e-Belediye</a>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a href="#/navigation">Ayarlar</a>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Bildirim kuralları</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </Demo>
       <Demo
         title="Açılır bölüm"
         className="w-full max-w-md"

@@ -5,6 +5,7 @@ import {
   AppShellBottomNav,
   AppShellBottomNavItem,
   AppShellBrand,
+  AppShellBreadcrumb,
   AppShellFooter,
   AppShellHeader,
   AppShellMain,
@@ -14,7 +15,7 @@ import {
   AppShellSearch,
   AppShellSidebar,
 } from "@kentos/components/layout/app-shell";
-import { PageWrapper } from "@kentos/components/layout/page";
+import { PageAction, PageWrapper } from "@kentos/components/layout/page";
 import {
   SidebarBrand,
   SidebarContent,
@@ -25,7 +26,13 @@ import {
   SidebarSearch,
   SidebarUser,
 } from "@kentos/components/layout/sidebar";
-import { BadgeAnchor } from "@kentos/components/ui/badge";
+import { Badge, BadgeAnchor } from "@kentos/components/ui/badge";
+import {
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@kentos/components/ui/breadcrumb";
 import { Button } from "@kentos/components/ui/button";
 import { Label } from "@kentos/components/ui/label";
 import { Switch } from "@kentos/components/ui/switch";
@@ -36,6 +43,8 @@ import {
   CompassIcon,
   LayoutDashboardIcon,
   type LucideIcon,
+  PlusIcon,
+  RefreshCwIcon,
   SettingsIcon,
   UserIcon,
 } from "lucide-react";
@@ -216,10 +225,132 @@ function PhoneExample() {
   );
 }
 
+/** A page in bar mode: meta and actions move to the app bar, the floating button on phones. */
+function BarPage({ section }: { section: string }) {
+  const s = sections.find((x) => x.id === section) ?? sections[0];
+  return (
+    <PageWrapper
+      icon={s?.icon}
+      title={s?.label ?? ""}
+      description="Başlık ve açıklama ekran okuyucular için kalır."
+      meta={s?.badge ? <Badge variant="outline">{s.badge} açık</Badge> : null}
+      actions={
+        <>
+          <PageAction icon={RefreshCwIcon} label="Yenile" hideLabel onClick={() => toast("Yenilendi")} />
+          <PageAction icon={PlusIcon} label="Ekle" variant="default" onClick={() => toast("Ekleme açıldı")} />
+        </>
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        {Array.from({ length: 6 }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders.
+          <div key={i} className="card h-24 p-4 text-muted-foreground text-sm">
+            İçerik {i + 1}
+          </div>
+        ))}
+      </div>
+    </PageWrapper>
+  );
+}
+
+/** pageHeader="bar" with a sidebar: the breadcrumb, meta and actions in the app bar. */
+function BarExample() {
+  const [section, setSection] = useState("issues");
+  const current = sections.find((x) => x.id === section);
+  return (
+    <AppShell height="440px" pageHeader="bar" sidebarShortcut={null}>
+      <AppShellSidebar label="Örnek menü">
+        <SidebarHeader>
+          <SidebarBrand
+            logo={<span className="font-bold text-sm">K</span>}
+            title="e-Belediye"
+            subtitle="İzci"
+          />
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            {sections.map((s) => (
+              <SidebarItem
+                key={s.id}
+                icon={s.icon}
+                label={s.label}
+                active={section === s.id}
+                onClick={() => setSection(s.id)}
+              />
+            ))}
+          </SidebarGroup>
+        </SidebarContent>
+      </AppShellSidebar>
+      <AppShellHeader>
+        <AppShellMenuButton />
+        <AppShellBreadcrumb>
+          {section === "overview" ? (
+            <BreadcrumbItem>
+              <BreadcrumbPage>e-Belediye</BreadcrumbPage>
+            </BreadcrumbItem>
+          ) : (
+            <>
+              <BreadcrumbItem>
+                <BreadcrumbLink {...link("overview", setSection)}>e-Belediye</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{current?.label}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </>
+          )}
+        </AppShellBreadcrumb>
+        <AppShellActions>
+          <Bell />
+        </AppShellActions>
+      </AppShellHeader>
+      <AppShellMain>
+        <BarPage section={section} />
+      </AppShellMain>
+    </AppShell>
+  );
+}
+
+/** pageHeader="bar" on a phone: brand logo and page title, meta above the content, floating button. */
+function BarPhoneExample() {
+  const [section, setSection] = useState("issues");
+  const current = sections.find((x) => x.id === section);
+  return (
+    <AppShell height="100%" mobile pageHeader="bar" sidebarShortcut={null}>
+      <AppShellHeader>
+        <AppShellBrand logo={<Logo />} title="İzci" {...link("overview", setSection)} />
+        <AppShellBreadcrumb>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>{current?.label}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </AppShellBreadcrumb>
+        <AppShellActions>
+          <Bell />
+        </AppShellActions>
+      </AppShellHeader>
+      <AppShellMain>
+        <BarPage section={section} />
+      </AppShellMain>
+      <AppShellBottomNav>
+        {sections.slice(0, 4).map((s) => (
+          <AppShellBottomNavItem
+            key={s.id}
+            icon={s.icon}
+            label={s.label}
+            active={section === s.id}
+            {...link(s.id, setSection)}
+          />
+        ))}
+      </AppShellBottomNav>
+    </AppShell>
+  );
+}
+
 const parts: [string, string][] = [
   [
     "AppShell",
-    "Kök: sidebar durumunu tutar, bölgeleri adlı ızgara alanlarına yerleştirir. Varsayılan olarak pencereyi doldurur; height ile kendi içinde kayan bir kutu olur.",
+    'Kök: sidebar durumunu tutar, bölgeleri adlı ızgara alanlarına yerleştirir. Varsayılan olarak pencereyi doldurur; height ile kendi içinde kayan bir kutu olur. pageHeader="bar" ile sayfalar kendi başlıklarını çizmez; app bar gösterir.',
   ],
   ["AppShellSidebar", "Sol menü (telefonda çekmece). İçine kenar çubuğu parçaları gelir."],
   ["AppShellBanner", "App bar'ın üstünde duyuru şeridi; tone: info, warning, danger, brand."],
@@ -231,12 +362,23 @@ const parts: [string, string][] = [
     "AppShellMenuButton",
     "Sidebar varsa onu açar ya da daraltır; yoksa telefonda yatay menünün çekmecesini açar; ikisi de yoksa görünmez.",
   ],
-  ["AppShellBrand", "Logo ve ad. Sidebar varsa masaüstünde gizlenir (marka sidebar'dadır)."],
+  [
+    "AppShellBrand",
+    "Logo ve ad. Sidebar varsa masaüstünde gizlenir (marka sidebar'dadır); ardından AppShellBreadcrumb geliyorsa telefonda yalnızca logo kalır.",
+  ],
+  [
+    "AppShellBreadcrumb",
+    "App bar'da konum: ui/breadcrumb parçaları, geçerli sayfa en sonda. Telefonda yalnızca geçerli sayfa, ekranın başlığı olarak görünür. Bar modunda sayfanın meta'sı yanındadır.",
+  ],
   [
     "AppShellNav / AppShellNavItem",
     "Sidebar'sız uygulamalar için app bar'da yatay menü; telefonda çekmeceye taşınır.",
   ],
   ["AppShellSearch", "Masaüstünde geniş arama kutusu görünümlü düğme, telefonda simge; komut paletini açar."],
+  [
+    "AppShellActions",
+    "App bar'ın sonundaki düğmeler. Bar modunda masaüstünde sayfanın filtreleri ve işlemleri önce gelir, bir ayraçla ayrılır.",
+  ],
   [
     "AppShellMain",
     "İçerik sütunu; contained ile --content-max-wide genişliğinde kalır. Başında “İçeriğe geç” bağlantısının hedefidir.",
@@ -313,6 +455,51 @@ export function ShellPage() {
       >
         <div className="isolate">
           <TopNavExample />
+        </div>
+      </Demo>
+
+      <Demo
+        title="Sayfa üst çubukta"
+        description={`pageHeader="bar" ile sayfalar simgeli büyük başlık çizmez: app bar konumu (AppShellBreadcrumb), sayfanın meta'sını ve işlemlerini gösterir; başlık ve açıklama ekran okuyucular için kalır. Bir sayfa showHeader ile kendi başlığını yine gösterebilir.`}
+        className="block p-0 md:p-0"
+        code={`<AppShell pageHeader="bar">
+  <AppShellSidebar>…</AppShellSidebar>
+  <AppShellHeader>
+    <AppShellMenuButton />
+    <AppShellBreadcrumb>
+      <BreadcrumbItem>
+        <BreadcrumbLink asChild><Link to="/">e-Belediye</Link></BreadcrumbLink>
+      </BreadcrumbItem>
+      <BreadcrumbSeparator />
+      <BreadcrumbItem><BreadcrumbPage>Hatalar</BreadcrumbPage></BreadcrumbItem>
+    </AppShellBreadcrumb>
+    <AppShellActions><NotificationsMenu /></AppShellActions>
+  </AppShellHeader>
+  <AppShellMain>
+    <PageWrapper title="Hatalar" meta={<Badge variant="outline">12 açık</Badge>} actions={…}>…</PageWrapper>
+  </AppShellMain>
+</AppShell>`}
+      >
+        <div className="isolate">
+          <BarExample />
+        </div>
+      </Demo>
+
+      <Demo
+        title="Telefon: sayfa üst çubukta"
+        description="Telefonda app bar yalnızca geçerli sayfanın adını gösterir; marka logoya iner. Meta içeriğin başına, işlemler yüzen düğmeye geçer."
+        className="justify-center bg-sunken p-4 md:p-8"
+        code={`<AppShellHeader>
+  <AppShellBrand logo={<Logo />} title="İzci" asChild><Link to="/" /></AppShellBrand>
+  <AppShellBreadcrumb>
+    <BreadcrumbSeparator />
+    <BreadcrumbItem><BreadcrumbPage>Hatalar</BreadcrumbPage></BreadcrumbItem>
+  </AppShellBreadcrumb>
+  <AppShellActions>…</AppShellActions>
+</AppShellHeader>`}
+      >
+        <div className="isolate h-[min(620px,calc(100svh-11rem))] w-full max-w-[390px] overflow-hidden rounded-[2rem] border-8 border-(--border-strong) bg-background shadow-(--shadow-lg)">
+          <BarPhoneExample />
         </div>
       </Demo>
 

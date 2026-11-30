@@ -3,6 +3,7 @@ import { DialogHost } from "@kentos/components/common/dialog-host";
 import {
   AppShell,
   AppShellActions,
+  AppShellBreadcrumb,
   AppShellHeader,
   AppShellMain,
   AppShellMenuButton,
@@ -18,6 +19,7 @@ import {
   SidebarSearch,
 } from "@kentos/components/layout/sidebar";
 import { useAppearance } from "@kentos/components/lib/theme";
+import { BreadcrumbItem, BreadcrumbPage, BreadcrumbSeparator } from "@kentos/components/ui/breadcrumb";
 import { Button } from "@kentos/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@kentos/components/ui/sheet";
 import { Toaster, type ToastTone } from "@kentos/components/ui/sonner";
@@ -485,13 +487,13 @@ export function App() {
         </AppShellSidebar>
         <AppShellHeader>
           <AppShellMenuButton />
-          <span className="flex min-w-0 items-center gap-1.5 text-sm">
-            <span className="hidden text-muted-foreground sm:inline">{page?.group}</span>
-            <span aria-hidden className="hidden text-subtle sm:inline">
-              /
-            </span>
-            <span className="truncate font-medium">{page?.label}</span>
-          </span>
+          <AppShellBreadcrumb>
+            <BreadcrumbItem>{page?.group}</BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{page?.label}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </AppShellBreadcrumb>
           <AppShellActions>
             <Button
               variant="ghost"

@@ -445,13 +445,13 @@ export function DataTable<T>({
   return (
     <div data-slot="data-table" className={cn("card min-w-0 overflow-hidden", className)}>
       {toolbar || chooser ? (
-        <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
           {toolbar}
           {chooser}
         </div>
       ) : null}
       {body}
-      {footer && !error ? <div className="border-t px-3 py-2.5 sm:px-4">{footer}</div> : null}
+      {footer && !error ? <div className="border-t px-4 py-2.5">{footer}</div> : null}
     </div>
   );
 }
@@ -493,7 +493,7 @@ function MobileList<T>({
   return (
     <div>
       {sortable.length ? (
-        <div className="flex items-center gap-2 border-b px-3 py-2 text-muted-foreground text-sm">
+        <div className="flex items-center gap-2 border-b px-4 py-2 text-muted-foreground text-sm">
           <label htmlFor={sortId} className="shrink-0">
             Sırala
           </label>
