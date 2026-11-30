@@ -112,11 +112,11 @@ positioned icons.
 Ready-made fields (other input props pass through to the inner input, so
 `id`, `placeholder`, `aria-label`, `autoComplete` work as usual):
 
-| Component       | Props                                                                                   | Behaviour                                                                                |
-| --------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `SearchInput`   | `value`, `onValueChange`, `shortcut?`, `clearLabel?`                                    | glass icon; clear button while there is text; Escape clears; `shortcut` hint while empty |
-| `PasswordInput` | `showLabel?`, `hideLabel?`                                                              | eye button toggles visibility (`aria-pressed`)                                           |
-| `NumberInput`   | `value: number \| null`, `onValueChange`, `min?`, `max?`, `step?`, `prefix?`, `suffix?` | −/+ buttons, ↑/↓ (Shift ×10), Turkish decimal comma, clamps on blur, `role="spinbutton"` |
+| Component       | Props                                                                                   | Behaviour                                                                                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SearchInput`   | `value`, `onValueChange`, `shortcut?`, `focusOnShortcut?`, `clearLabel?`                | glass icon; clear button while there is text; Escape clears; `shortcut` hint while empty; with `focusOnShortcut` the key (outside a field, no modifier) focuses it (`lib/shortcut`) |
+| `PasswordInput` | `showLabel?`, `hideLabel?`                                                              | eye button toggles visibility (`aria-pressed`)                                                                                                                                      |
+| `NumberInput`   | `value: number \| null`, `onValueChange`, `min?`, `max?`, `step?`, `prefix?`, `suffix?` | −/+ buttons, ↑/↓ (Shift ×10), Turkish decimal comma, clamps on blur, `role="spinbutton"`                                                                                            |
 
 Browser autofill (saved user names and passwords) keeps the field's own
 surface and text colour in every input, so the group shows no tinted box
@@ -1360,9 +1360,11 @@ Phone cards place each column by its `mobile` role: `title` (the card's
 heading; default the first column), `subtitle` (a muted line under it),
 `trailing` (beside the title: a status badge or a code), `detail` (default:
 a labelled line), `actions` (buttons in a row under the card, without a
-label; tapping them is not a row click) or `hidden`. `mobileLayout(columns)`
-returns the placement. Without roles a card is a title and labelled details,
-as before.
+label; tapping them is not a row click) or `hidden`. A lone icon action
+reads best as `trailing` (tapping it is not a row click either). A subtitle
+or trailing column with a `value` that is empty for a row is left out of that
+card instead of showing a dash. `mobileLayout(columns)` returns the
+placement. Without roles a card is a title and labelled details, as before.
 
 ### `common/pagination` — `Pagination`, `pageWindow`
 

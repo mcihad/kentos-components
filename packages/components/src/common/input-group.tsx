@@ -1,5 +1,14 @@
 import { EyeIcon, EyeOffIcon, MinusIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
-import { type ComponentProps, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useShortcutFocus } from "../lib/shortcut";
 import { cn } from "../lib/utils";
 import { Kbd } from "./kbd";
 
@@ -86,12 +95,14 @@ export function InputGroupButton({ className, ...props }: ComponentProps<"button
 
 /**
  * A search field: glass icon, a clear button while there is text (Escape
- * clears too) and an optional shortcut hint.
+ * clears too) and an optional shortcut hint. With focusOnShortcut, pressing
+ * the shortcut key outside a field jumps to it.
  */
 export function SearchInput({
   value,
   onValueChange,
   shortcut,
+  focusOnShortcut = false,
   clearLabel = "Aramayı temizle",
   className,
   onKeyDown,
@@ -101,9 +112,13 @@ export function SearchInput({
   onValueChange: (value: string) => void;
   /** Shown while empty, e.g. "/". */
   shortcut?: string;
+  /** Pressing the shortcut key anywhere outside a field focuses the search. */
+  focusOnShortcut?: boolean;
   clearLabel?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
+  const focus = useCallback(() => ref.current?.focus(), []);
+  useShortcutFocus(focusOnShortcut ? shortcut : undefined, focus);
   return (
     <InputGroup className={className}>
       <InputGroupAddon>

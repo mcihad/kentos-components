@@ -5,14 +5,15 @@ import {
   createContext,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useContext,
-  useEffect,
   useId,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { foldText } from "../lib/search";
+import { useShortcutFocus } from "../lib/shortcut";
 import { cn } from "../lib/utils";
 import { Badge, BadgeAnchor } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -659,18 +660,8 @@ export function ModuleLauncher({
   const searchBox = useRef<HTMLDivElement>(null);
   const focusSearch = () => searchBox.current?.querySelector("input")?.focus();
 
-  useEffect(() => {
-    if (!shortcut) return;
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== shortcut || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      e.preventDefault();
-      searchBox.current?.querySelector("input")?.focus();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [shortcut]);
+  const focusBox = useCallback(() => searchBox.current?.querySelector("input")?.focus(), []);
+  useShortcutFocus(shortcut || undefined, focusBox);
 
   const searching = tokensOf(query).length > 0;
   const matched = useMemo(() => searchModules(modules, query, groups), [modules, query, groups]);

@@ -106,6 +106,10 @@ function compare(a: SortValue, b: SortValue): number {
   return String(a).localeCompare(String(b), "tr", { numeric: true, sensitivity: "base" });
 }
 
+function isEmpty(v: SortValue): boolean {
+  return v === null || v === undefined || v === "";
+}
+
 function display(v: SortValue): ReactNode {
   if (v === null || v === undefined || v === "") return <span className="text-subtle">—</span>;
   if (v instanceof Date) return v.toLocaleString("tr-TR");
@@ -483,6 +487,9 @@ function MobileList<T>({
   const sortId = useId();
   const { title, subtitles, trailing, details, actions } = mobileLayout(columns);
   const cell = (c: DataColumn<T>, row: T) => (c.cell ? c.cell(row) : display(c.value?.(row)));
+  // A subtitle or trailing column whose value is empty is left out instead
+  // of showing a lone dash.
+  const filled = (row: T) => (c: DataColumn<T>) => !c.value || !isEmpty(c.value(row));
   return (
     <div>
       {sortable.length ? (
@@ -522,80 +529,90 @@ function MobileList<T>({
         empty
       ) : (
         <ul className={cn("divide-y transition-opacity", refreshing && "pointer-events-none opacity-55")}>
-          {rows.map((row) => (
-            <li key={getRowId(row)}>
-              {/* biome-ignore lint/a11y/noStaticElementInteractions: the role is set when the row is clickable. */}
-              <div
-                role={onRowClick ? "button" : undefined}
-                tabIndex={onRowClick ? 0 : undefined}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                onKeyDown={
-                  onRowClick
-                    ? (e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          onRowClick(row);
+          {rows.map((row) => {
+            const rowTrailing = trailing.filter(filled(row));
+            const rowSubtitles = subtitles.filter(filled(row));
+            return (
+              <li key={getRowId(row)}>
+                {/* biome-ignore lint/a11y/noStaticElementInteractions: the role is set when the row is clickable. */}
+                <div
+                  role={onRowClick ? "button" : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onRowClick(row);
+                          }
                         }
-                      }
-                    : undefined
-                }
-                className={cn(
-                  "grid gap-2 px-4 py-3.5 outline-none",
-                  onRowClick &&
-                    "cursor-pointer active:bg-(--table-row-hover) focus-visible:bg-(--table-row-hover)",
-                )}
-              >
-                {title || trailing.length ? (
-                  <div className="flex min-w-0 items-start justify-between gap-3">
-                    {title ? (
-                      <div className="min-w-0 flex-1 font-medium text-md">{cell(title, row)}</div>
-                    ) : null}
-                    {trailing.length ? (
-                      <div className="flex shrink-0 items-center gap-2">
-                        {trailing.map((c) => (
-                          <Fragment key={c.id}>{cell(c, row)}</Fragment>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-                {subtitles.length ? (
-                  <div className="-mt-1 grid gap-0.5 text-muted-foreground text-sm">
-                    {subtitles.map((c) => (
-                      <div key={c.id} className="min-w-0 break-words">
-                        {cell(c, row)}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-                {details.length ? (
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                    {details.map((c) => (
-                      <div key={c.id} className="contents">
-                        <dt className="text-muted-foreground">{c.header}</dt>
-                        <dd className={cn("min-w-0 text-right", c.align === "end" && "tabular")}>
+                      : undefined
+                  }
+                  className={cn(
+                    "grid gap-2 px-4 py-3.5 outline-none",
+                    onRowClick &&
+                      "cursor-pointer active:bg-(--table-row-hover) focus-visible:bg-(--table-row-hover)",
+                  )}
+                >
+                  {title || rowTrailing.length ? (
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      {title ? (
+                        <div className="min-w-0 flex-1 font-medium text-md">{cell(title, row)}</div>
+                      ) : null}
+                      {rowTrailing.length ? (
+                        // A button here (e.g. a lone icon action) is not a tap on the row.
+                        // biome-ignore lint/a11y/noStaticElementInteractions: only stops the row's handler.
+                        <div
+                          className="-my-1 flex shrink-0 items-center gap-2"
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
+                        >
+                          {rowTrailing.map((c) => (
+                            <Fragment key={c.id}>{cell(c, row)}</Fragment>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {rowSubtitles.length ? (
+                    <div className="-mt-1 grid gap-0.5 text-muted-foreground text-sm">
+                      {rowSubtitles.map((c) => (
+                        <div key={c.id} className="min-w-0 break-words">
                           {cell(c, row)}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
-                {actions.length ? (
-                  // The buttons act on their own, not as a tap on the row.
-                  // biome-ignore lint/a11y/noStaticElementInteractions: only stops the row's handler.
-                  <div
-                    className="flex flex-wrap items-center justify-end gap-2"
-                    onClick={(e) => e.stopPropagation()}
-                    onKeyDown={(e) => e.stopPropagation()}
-                  >
-                    {actions.map((c) => (
-                      <Fragment key={c.id}>{cell(c, row)}</Fragment>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            </li>
-          ))}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  {details.length ? (
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                      {details.map((c) => (
+                        <div key={c.id} className="contents">
+                          <dt className="text-muted-foreground">{c.header}</dt>
+                          <dd className={cn("min-w-0 text-right", c.align === "end" && "tabular")}>
+                            {cell(c, row)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                  {actions.length ? (
+                    // The buttons act on their own, not as a tap on the row.
+                    // biome-ignore lint/a11y/noStaticElementInteractions: only stops the row's handler.
+                    <div
+                      className="flex flex-wrap items-center justify-end gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      {actions.map((c) => (
+                        <Fragment key={c.id}>{cell(c, row)}</Fragment>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
