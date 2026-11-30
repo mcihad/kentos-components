@@ -6,7 +6,7 @@ import {
   InboxIcon,
   RotateCcwIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
@@ -65,10 +65,31 @@ export type DataColumn<T> = {
   hideable?: boolean;
   /** Hidden until the user shows it. */
   hidden?: boolean;
-  /** On phone cards: the card's title, a labelled detail (default) or left out. */
-  mobile?: "title" | "detail" | "hidden";
+  /**
+   * Where the column goes on phone cards: the title; a muted line under it
+   * (subtitle); beside the title, e.g. a status badge or a code (trailing);
+   * a labelled detail (default); a row of buttons under the card, without a
+   * label (actions); or left out.
+   */
+  mobile?: MobileRole;
   className?: string;
 };
+
+export type MobileRole = "title" | "subtitle" | "trailing" | "detail" | "actions" | "hidden";
+
+/** How the columns lay out on a phone card (see DataColumn.mobile). */
+export function mobileLayout<T>(columns: readonly DataColumn<T>[]) {
+  const role = (c: DataColumn<T>): MobileRole => c.mobile ?? "detail";
+  const title = columns.find((c) => role(c) === "title") ?? columns.find((c) => role(c) === "detail");
+  const of = (r: MobileRole) => columns.filter((c) => c !== title && role(c) === r);
+  return {
+    title,
+    subtitles: of("subtitle"),
+    trailing: of("trailing"),
+    details: of("detail"),
+    actions: of("actions"),
+  };
+}
 
 function compare(a: SortValue, b: SortValue): number {
   if (a === b) return 0;
@@ -431,8 +452,9 @@ export function DataTable<T>({
   );
 }
 
-// Phones: each row is a card with a title and labelled details; sorting
-// moves into a select above the list.
+// Phones: each row is a card: the title with trailing badges beside it, muted
+// subtitle lines, labelled details and the row's buttons at the bottom;
+// sorting moves into a select above the list.
 function MobileList<T>({
   columns,
   rows,
@@ -459,8 +481,7 @@ function MobileList<T>({
   onSort: (sort: SortState) => void;
 }) {
   const sortId = useId();
-  const title = columns.find((c) => c.mobile === "title") ?? columns.find((c) => c.mobile !== "hidden");
-  const details = columns.filter((c) => c !== title && c.mobile !== "hidden");
+  const { title, subtitles, trailing, details, actions } = mobileLayout(columns);
   const cell = (c: DataColumn<T>, row: T) => (c.cell ? c.cell(row) : display(c.value?.(row)));
   return (
     <div>
@@ -524,7 +545,29 @@ function MobileList<T>({
                     "cursor-pointer active:bg-(--table-row-hover) focus-visible:bg-(--table-row-hover)",
                 )}
               >
-                {title ? <div className="min-w-0 font-medium text-md">{cell(title, row)}</div> : null}
+                {title || trailing.length ? (
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    {title ? (
+                      <div className="min-w-0 flex-1 font-medium text-md">{cell(title, row)}</div>
+                    ) : null}
+                    {trailing.length ? (
+                      <div className="flex shrink-0 items-center gap-2">
+                        {trailing.map((c) => (
+                          <Fragment key={c.id}>{cell(c, row)}</Fragment>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+                {subtitles.length ? (
+                  <div className="-mt-1 grid gap-0.5 text-muted-foreground text-sm">
+                    {subtitles.map((c) => (
+                      <div key={c.id} className="min-w-0 break-words">
+                        {cell(c, row)}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
                 {details.length ? (
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                     {details.map((c) => (
@@ -536,6 +579,19 @@ function MobileList<T>({
                       </div>
                     ))}
                   </dl>
+                ) : null}
+                {actions.length ? (
+                  // The buttons act on their own, not as a tap on the row.
+                  // biome-ignore lint/a11y/noStaticElementInteractions: only stops the row's handler.
+                  <div
+                    className="flex flex-wrap items-center justify-end gap-2"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    {actions.map((c) => (
+                      <Fragment key={c.id}>{cell(c, row)}</Fragment>
+                    ))}
+                  </div>
                 ) : null}
               </div>
             </li>

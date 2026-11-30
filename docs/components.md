@@ -496,11 +496,34 @@ dialog's overlay animates as long as its content: Radix releases the scroll
 lock when the overlay unmounts, and releasing it earlier would shift the
 centred content by the scrollbar width.
 
-### `ui/dialog` — `Dialog`, `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogFooter`, `DialogTitle`, `DialogDescription`, `DialogClose`, `DialogOverlay`, `DialogPortal`
+### `ui/dialog` — `Dialog`, `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogBody`, `DialogFooter`, `DialogTitle`, `DialogDescription`, `DialogClose`, `DialogOverlay`, `DialogPortal`
 
 `DialogContent` takes `showCloseButton` (default `true`). `DialogTitle` is
 required (Radix warns otherwise); use `className="sr-only"` to hide it. Width
 via `className="sm:max-w-md"`.
+
+A dialog is a centred modal on every screen, phones included (forms do not
+turn into bottom sheets). It never grows past the screen
+(`max-h: 100dvh - 2rem`): taller content scrolls inside it. Put the fields in
+`DialogBody` so only they scroll while the header and footer stay in place;
+without it the whole dialog scrolls. While the on-screen keyboard is open the
+dialog shrinks to the visible area and stays centred in it
+(`lib/sheet-viewport`). On touch screens it takes the focus itself instead of
+the first field, so the keyboard opens when the user taps a field (an
+`onOpenAutoFocus` that calls `preventDefault()` keeps its own choice).
+
+```tsx
+<DialogContent>
+  <DialogHeader>
+    <DialogTitle>Yeni kullanıcı</DialogTitle>
+  </DialogHeader>
+  <DialogBody className="grid gap-4">…fields…</DialogBody>
+  <DialogFooter>
+    <Button variant="ghost">Vazgeç</Button>
+    <Button>Kullanıcıyı ekle</Button>
+  </DialogFooter>
+</DialogContent>;
+```
 
 ### `ui/sheet` — `Sheet`, `SheetTrigger`, `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`, `SheetDescription`, `SheetClose`
 
@@ -827,7 +850,10 @@ The frame of every content page: header (icon tile, title, tagline, meta,
 actions), a body that fills the width with density-aware gutters, and an
 optional footer of height `--footer-h` (the sidebar footer's height) that can
 stay fixed. On phones the actions move into an extended floating button that
-opens an `ActionSheet`; it hides while the page scrolls down.
+opens an `ActionSheet`; it hides while the page scrolls down. When the page
+has exactly one `PageAction` (directly or inside fragments), the floating
+button is that action: its icon and label, run with one tap, or its link with
+`asChild` (`soleAction(actions)` tells which).
 
 ```tsx
 <PageWrapper
@@ -900,7 +926,8 @@ the default focus on the first focusable element.
 
 ### `common/fab` — `Fab`, `useHideOnScroll`
 
-`Fab` props: `icon` (default plus), `label`, `extended`, `hidden`. It has no
+`Fab` props: `icon` (default plus), `label`, `extended`, `hidden`, `asChild`
+(renders its child, e.g. a router link, as the button). It has no
 position; place it with `className`. `useHideOnScroll(ref)` returns true
 while the nearest scrolling ancestor (or the window) scrolls down.
 
@@ -1314,20 +1341,28 @@ const columns: DataColumn<Project>[] = [
            pagination={{ page, onPageChange: setPage, pageSize: 20, total: q.data?.total ?? 0 }} />
 ```
 
-| Prop                                  | Meaning                                                                                                                                                                                                                                                                                                       |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`                             | `id`, `header` (also the chooser and phone-card label), `value` (sorting and default cell), `cell`, `sortable`, `align` (`end` for numbers and dates, which also get tabular figures), `width`, `hideable` (default true), `hidden` (hidden by default), `mobile` (`title`, `detail`, `hidden`), `className`. |
-| `rows`, `getRowId`, `caption`         | Data, a stable key, the screen-reader caption.                                                                                                                                                                                                                                                                |
-| `sort`, `defaultSort`, `onSortChange` | Controlled or uncontrolled sort. A header click cycles ascending → descending → the data's order; headers carry `aria-sort`. Browser sorting compares numbers, bigints, dates and Turkish text (numeric-aware).                                                                                               |
-| `manual`                              | Server mode: the table neither sorts nor pages; it reports choices.                                                                                                                                                                                                                                           |
-| `pageSize`, `pageSizes`               | Browser paging (resets to page 1 on sort and when the data shrinks).                                                                                                                                                                                                                                          |
-| `pagination`                          | Server paging: `Pagination` props rendered under the table.                                                                                                                                                                                                                                                   |
-| `loading`, `refreshing`               | Skeleton rows on first load; dimmed rows and waiting controls while a new page or sort loads.                                                                                                                                                                                                                 |
-| `empty`, `error`                      | Replace the rows / the table.                                                                                                                                                                                                                                                                                 |
-| `columnsStorageKey`                   | Remembers hidden columns in the browser. The chooser keeps at least one column and offers "Varsayılana dön".                                                                                                                                                                                                  |
-| `toolbar`                             | Controls before the column chooser (search, filters).                                                                                                                                                                                                                                                         |
-| `onRowClick`, `rowClassName`          | Clickable rows (Enter works too).                                                                                                                                                                                                                                                                             |
-| `mobile`                              | Forces the card layout (`true`) or the table (`false`); by default below md the rows become cards and sorting moves into a select.                                                                                                                                                                            |
+| Prop                                  | Meaning                                                                                                                                                                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`                             | `id`, `header` (also the chooser and phone-card label), `value` (sorting and default cell), `cell`, `sortable`, `align` (`end` for numbers and dates, which also get tabular figures), `width`, `hideable` (default true), `hidden` (hidden by default), `mobile` (see below), `className`. |
+| `rows`, `getRowId`, `caption`         | Data, a stable key, the screen-reader caption.                                                                                                                                                                                                                                              |
+| `sort`, `defaultSort`, `onSortChange` | Controlled or uncontrolled sort. A header click cycles ascending → descending → the data's order; headers carry `aria-sort`. Browser sorting compares numbers, bigints, dates and Turkish text (numeric-aware).                                                                             |
+| `manual`                              | Server mode: the table neither sorts nor pages; it reports choices.                                                                                                                                                                                                                         |
+| `pageSize`, `pageSizes`               | Browser paging (resets to page 1 on sort and when the data shrinks).                                                                                                                                                                                                                        |
+| `pagination`                          | Server paging: `Pagination` props rendered under the table.                                                                                                                                                                                                                                 |
+| `loading`, `refreshing`               | Skeleton rows on first load; dimmed rows and waiting controls while a new page or sort loads.                                                                                                                                                                                               |
+| `empty`, `error`                      | Replace the rows / the table.                                                                                                                                                                                                                                                               |
+| `columnsStorageKey`                   | Remembers hidden columns in the browser. The chooser keeps at least one column and offers "Varsayılana dön".                                                                                                                                                                                |
+| `toolbar`                             | Controls before the column chooser (search, filters).                                                                                                                                                                                                                                       |
+| `onRowClick`, `rowClassName`          | Clickable rows (Enter works too).                                                                                                                                                                                                                                                           |
+| `mobile`                              | Forces the card layout (`true`) or the table (`false`); by default below md the rows become cards and sorting moves into a select.                                                                                                                                                          |
+
+Phone cards place each column by its `mobile` role: `title` (the card's
+heading; default the first column), `subtitle` (a muted line under it),
+`trailing` (beside the title: a status badge or a code), `detail` (default:
+a labelled line), `actions` (buttons in a row under the card, without a
+label; tapping them is not a row click) or `hidden`. `mobileLayout(columns)`
+returns the placement. Without roles a card is a title and labelled details,
+as before.
 
 ### `common/pagination` — `Pagination`, `pageWindow`
 

@@ -1,4 +1,5 @@
 import { PlusIcon } from "lucide-react";
+import { Slot } from "radix-ui";
 import { type ComponentProps, type ComponentType, type RefObject, useEffect, useState } from "react";
 import { cn } from "../lib/utils";
 
@@ -6,14 +7,17 @@ import { cn } from "../lib/utils";
  * Floating action button: the main action of a phone screen, in the thumb's
  * reach. Extended FABs carry a label next to the icon. It pops in, shrinks
  * under the finger and slides away while hidden (transform and opacity only).
- * Position it with className (e.g. "fixed right-4 bottom-4").
+ * Position it with className (e.g. "fixed right-4 bottom-4"). With asChild
+ * it renders its child element instead (a link).
  */
 export function Fab({
   icon: Icon = PlusIcon,
   label,
   extended = false,
   hidden = false,
+  asChild = false,
   className,
+  children,
   ...props
 }: ComponentProps<"button"> & {
   icon?: ComponentType<{ className?: string }>;
@@ -22,10 +26,13 @@ export function Fab({
   extended?: boolean;
   /** Slides the button out, e.g. while the page scrolls down. */
   hidden?: boolean;
+  /** Render the child element (a link) as the button. */
+  asChild?: boolean;
 }) {
+  const Comp = asChild ? Slot.Root : "button";
   return (
-    <button
-      type="button"
+    <Comp
+      type={asChild ? undefined : "button"}
       data-slot="fab"
       data-hidden={hidden || undefined}
       aria-label={extended ? undefined : label}
@@ -39,8 +46,9 @@ export function Fab({
       {...props}
     >
       <Icon />
+      <Slot.Slottable>{children}</Slot.Slottable>
       {extended ? label : null}
-    </button>
+    </Comp>
   );
 }
 

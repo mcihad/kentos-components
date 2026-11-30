@@ -6,6 +6,8 @@ import {
   type ComponentType,
   createContext,
   Fragment,
+  isValidElement,
+  type ReactElement,
   type ReactNode,
   useContext,
   useRef,
@@ -350,6 +352,7 @@ function PageFab({
 }) {
   const strip = useRef<HTMLDivElement>(null);
   const hidden = useHideOnScroll(strip);
+  const single = soleAction(children);
   return (
     <div
       ref={strip}
@@ -361,21 +364,77 @@ function PageFab({
           : "bottom-[calc(env(safe-area-inset-bottom)+var(--shell-bottom,0px))]",
       )}
     >
-      <ActionSheet>
-        <ActionSheetTrigger asChild>
-          <Fab
-            icon={icon}
-            label={label}
-            extended
-            hidden={hidden}
-            className="pointer-events-auto absolute right-4 bottom-4"
-          />
-        </ActionSheetTrigger>
-        <ActionSheetContent title={label} description={description}>
-          <SurfaceContext.Provider value="sheet">{children}</SurfaceContext.Provider>
-        </ActionSheetContent>
-      </ActionSheet>
+      {single ? (
+        <SingleActionFab action={single} hidden={hidden} />
+      ) : (
+        <ActionSheet>
+          <ActionSheetTrigger asChild>
+            <Fab
+              icon={icon}
+              label={label}
+              extended
+              hidden={hidden}
+              className="pointer-events-auto absolute right-4 bottom-4"
+            />
+          </ActionSheetTrigger>
+          <ActionSheetContent title={label} description={description}>
+            <SurfaceContext.Provider value="sheet">{children}</SurfaceContext.Provider>
+          </ActionSheetContent>
+        </ActionSheet>
+      )}
     </div>
+  );
+}
+
+/**
+ * The page's only action, when `actions` is exactly one PageAction (directly
+ * or inside fragments). On phones the floating button then is that action:
+ * one tap instead of opening a sheet with a single row.
+ */
+export function soleAction(actions: ReactNode): ReactElement<PageActionProps> | null {
+  const items: ReactNode[] = [];
+  const collect = (node: ReactNode) => {
+    for (const child of Children.toArray(node)) {
+      if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
+        collect(child.props.children);
+      } else {
+        items.push(child);
+      }
+    }
+  };
+  collect(actions);
+  const [only] = items;
+  return items.length === 1 && isValidElement<PageActionProps>(only) && only.type === PageAction
+    ? only
+    : null;
+}
+
+// The floating button runs a sole PageAction itself: its icon, label and
+// handler, or its link (asChild).
+function SingleActionFab({ action, hidden }: { action: ReactElement<PageActionProps>; hidden: boolean }) {
+  const {
+    icon,
+    label,
+    asChild,
+    children,
+    description: _description,
+    variant: _variant,
+    hideLabel: _hideLabel,
+    className: _className,
+    ...props
+  } = action.props;
+  return (
+    <Fab
+      icon={icon}
+      label={label}
+      extended
+      hidden={hidden}
+      asChild={asChild}
+      className="pointer-events-auto absolute right-4 bottom-4"
+      {...props}
+    >
+      {children}
+    </Fab>
   );
 }
 
@@ -386,6 +445,18 @@ type ButtonVariant = "default" | "secondary" | "outline" | "ghost" | "destructiv
  * page's primary action); in a menu an item; in a toolbar an icon button; in
  * the phone sheet a row with its description.
  */
+export type PageActionProps = Omit<ComponentProps<"button">, "title"> & {
+  icon?: Icon;
+  label: string;
+  /** Second line in the phone sheet. */
+  description?: ReactNode;
+  variant?: ButtonVariant;
+  /** Icon-only button with a tooltip in the header. */
+  hideLabel?: boolean;
+  /** Render the child element (a link). */
+  asChild?: boolean;
+};
+
 export function PageAction({
   icon: ActionIcon,
   label,
@@ -397,17 +468,7 @@ export function PageAction({
   children,
   disabled,
   ...props
-}: Omit<ComponentProps<"button">, "title"> & {
-  icon?: Icon;
-  label: string;
-  /** Second line in the phone sheet. */
-  description?: ReactNode;
-  variant?: ButtonVariant;
-  /** Icon-only button with a tooltip in the header. */
-  hideLabel?: boolean;
-  /** Render the child element (a link). */
-  asChild?: boolean;
-}) {
+}: PageActionProps) {
   const surface = useContext(SurfaceContext);
 
   if (surface === "sheet") {

@@ -86,6 +86,43 @@ const columns: DataColumn<Project>[] = [
   { id: "owner", header: "Sorumlu", value: (p) => p.owner, sortable: true, hidden: true },
 ];
 
+// Phone roles: the title with a badge beside it, a muted line under it, one
+// labelled detail and the row's button at the bottom.
+const phoneColumns: DataColumn<Project>[] = [
+  { id: "name", header: "Proje", value: (p) => p.name, mobile: "title" },
+  { id: "platform", header: "Platform", value: (p) => p.platform, mobile: "subtitle" },
+  {
+    id: "errors",
+    header: "Açık hata",
+    value: (p) => p.errors,
+    align: "end",
+    mobile: "trailing",
+    cell: (p) => (
+      <Badge variant={p.errors > 30 ? "danger" : "neutral"} size="sm">
+        {formatNumber(p.errors)} hata
+      </Badge>
+    ),
+  },
+  {
+    id: "lastEvent",
+    header: "Son olay",
+    value: (p) => p.lastEvent,
+    align: "end",
+    cell: (p) => formatRelative(p.lastEvent, now.getTime()),
+  },
+  {
+    id: "actions",
+    header: "İşlemler",
+    mobile: "actions",
+    hideable: false,
+    cell: (p) => (
+      <Button size="sm" variant="outline" onClick={() => toast.success(`${p.name} arşivlendi`)}>
+        Arşivle
+      </Button>
+    ),
+  },
+];
+
 // A fake server: sorts and pages after a short delay, like an API would.
 function fetchPage(page: number, size: number, sort: SortState): Promise<{ rows: Project[]; total: number }> {
   return new Promise((resolve) => {
@@ -332,6 +369,28 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
       >
         <div className="w-full max-w-[390px]">
           <ServerTable mobile />
+        </div>
+      </Demo>
+
+      <Demo
+        title="Telefon satırı"
+        description="Sütunlar telefonda rolleriyle yerleşir: başlık (title), altında soluk satır (subtitle), başlığın yanında durum ya da kod (trailing), etiketli ayrıntı (varsayılan) ve kartın altında etiketsiz düğmeler (actions). Düğmeler satıra dokunmuş sayılmaz."
+        className="justify-center bg-sunken p-4 md:p-8"
+        code={`{ id: "name", header: "Proje", value: (p) => p.name, mobile: "title" },
+{ id: "platform", header: "Platform", value: (p) => p.platform, mobile: "subtitle" },
+{ id: "errors", header: "Açık hata", mobile: "trailing", cell: (p) => <Badge …>{p.errors} hata</Badge> },
+{ id: "lastEvent", header: "Son olay", value: (p) => p.lastEvent },          // etiketli ayrıntı
+{ id: "actions", header: "İşlemler", mobile: "actions", cell: (p) => <Button size="sm" …>Arşivle</Button> },`}
+      >
+        <div className="w-full max-w-[390px]">
+          <DataTable
+            caption="Projeler (telefon)"
+            columns={phoneColumns}
+            rows={all.slice(0, 4)}
+            getRowId={(p) => p.id}
+            mobile
+            className="w-full"
+          />
         </div>
       </Demo>
     </Page>

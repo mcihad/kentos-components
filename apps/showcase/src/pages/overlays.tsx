@@ -1,3 +1,4 @@
+import { Field } from "@kentos/components/common/field";
 import { Kbd } from "@kentos/components/common/kbd";
 import { Button } from "@kentos/components/ui/button";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@kentos/components/ui/command";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -83,6 +85,58 @@ export function OverlaysPage() {
             <DialogFooter>
               <Button variant="ghost">Vazgeç</Button>
               <Button variant="destructive">Kalıcı olarak sil</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </Demo>
+      <Demo
+        title="Uzun form"
+        description="Diyalog ekrandan büyümez: telefonda da ortada açılır, içerik ondan uzunsa içinde kayar. Alanları DialogBody'ye koyun; başlık ve düğmeler yerinde kalır. Klavye açıkken diyalog görünür alanın ortasına sığar; dokunmatik ekranda klavye, alana dokununca açılır."
+        code={`<DialogContent>
+  <DialogHeader>
+    <DialogTitle>Yeni kullanıcı</DialogTitle>
+    <DialogDescription>Hesap kurum adına açılır.</DialogDescription>
+  </DialogHeader>
+  <DialogBody className="grid gap-4">
+    <Field label="Ad soyad" htmlFor="ad"><Input id="ad" /></Field>
+    …
+  </DialogBody>
+  <DialogFooter>
+    <Button variant="ghost">Vazgeç</Button>
+    <Button>Kullanıcıyı ekle</Button>
+  </DialogFooter>
+</DialogContent>`}
+      >
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline">Uzun formu aç</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Yeni kullanıcı</DialogTitle>
+              <DialogDescription>
+                Hesap kurum adına açılır; bilgileri kişi sonradan güncelleyemez.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="grid gap-4">
+              {[
+                ["ad", "Ad soyad"],
+                ["eposta", "E-posta"],
+                ["telefon", "Telefon"],
+                ["birim", "Birim"],
+                ["unvan", "Unvan"],
+                ["sicil", "Sicil numarası"],
+                ["oda", "Oda"],
+                ["dahili", "Dahili numara"],
+              ].map(([id, label]) => (
+                <Field key={id} label={label} htmlFor={`uzun-${id}`}>
+                  <Input id={`uzun-${id}`} />
+                </Field>
+              ))}
+            </DialogBody>
+            <DialogFooter>
+              <Button variant="ghost">Vazgeç</Button>
+              <Button>Kullanıcıyı ekle</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

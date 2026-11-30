@@ -9,6 +9,7 @@
  *   data-keyboard   present while the keyboard covers part of the screen
  *   --kb-inset      how far the keyboard reaches up from the bottom edge
  *   --vv-h          the height that is still visible
+ *   --vv-top        where the visible area starts (the page may be panned)
  *
  * The sheet styles itself from these (bottom offset, height cap) without
  * re-rendering React.
@@ -36,11 +37,13 @@ export function followVisualViewport(el: HTMLElement): () => void {
       el.removeAttribute("data-keyboard");
       el.style.removeProperty("--kb-inset");
       el.style.removeProperty("--vv-h");
+      el.style.removeProperty("--vv-top");
       return;
     }
     el.setAttribute("data-keyboard", "");
     el.style.setProperty("--kb-inset", `${Math.round(inset)}px`);
     el.style.setProperty("--vv-h", `${Math.round(vv.height)}px`);
+    el.style.setProperty("--vv-top", `${Math.round(vv.offsetTop)}px`);
     // Keep the field being typed in visible inside the sheet's scroll area.
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && el.contains(focused) && focused.matches(editable)) {

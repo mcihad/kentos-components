@@ -1,4 +1,5 @@
 import * as React from "react"
+import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport"
 import { cn } from "../lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
@@ -48,21 +49,51 @@ function DialogOverlay({
   )
 }
 
+/**
+ * A centred modal. It never grows past the screen: taller content scrolls
+ * inside it (put the fields in a DialogBody to keep the header and footer in
+ * place). While the on-screen keyboard is open it shrinks to the visible
+ * area and stays centred in it (lib/sheet-viewport). On touch screens it
+ * takes the focus itself instead of the first field, so the keyboard opens
+ * when the user taps a field, not during the opening animation.
+ */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  ref,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const panel = React.useRef<HTMLDivElement | null>(null)
+  const stopFollowing = React.useRef<(() => void) | null>(null)
+  const setPanel = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      stopFollowing.current?.()
+      stopFollowing.current = null
+      panel.current = el
+      if (el) stopFollowing.current = followVisualViewport(el)
+      if (typeof ref === "function") ref(el)
+      else if (ref) ref.current = el
+    },
+    [ref]
+  )
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={setPanel}
         data-slot="dialog-content"
+        onOpenAutoFocus={(e) => {
+          onOpenAutoFocus?.(e)
+          focusSheetOnTouch(e, panel.current)
+        }}
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border bg-card p-6 shadow-(--shadow-xl) duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          "fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-4 overflow-y-auto overscroll-contain rounded-xl border bg-card p-6 shadow-(--shadow-xl) transition-[top,max-height] duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          // Centred in, and no taller than, what the keyboard leaves visible.
+          "data-[keyboard]:top-[calc(var(--vv-top,0px)_+_var(--vv-h)/2)] data-[keyboard]:max-h-[calc(var(--vv-h)_-_1rem)]",
           className
         )}
         {...props}
@@ -86,7 +117,23 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      className={cn("flex shrink-0 flex-col gap-2 text-center sm:text-left", className)}
+      {...props}
+    />
+  )
+}
+
+/**
+ * The scrolling middle of a dialog (form fields, long text) between a header
+ * and footer that stay in place. Without it the whole dialog scrolls.
+ */
+function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-body"
+      // The negative margins move the scrollbar to the dialog's edge and
+      // leave room for the fields' focus rings.
+      className={cn("-mx-6 -my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1", className)}
       {...props}
     />
   )
@@ -104,7 +151,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
@@ -147,6 +194,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

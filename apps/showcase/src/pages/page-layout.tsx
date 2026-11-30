@@ -262,6 +262,32 @@ export function PageLayoutPage() {
         </div>
       </Demo>
       <Demo
+        title="Telefon: tek işlem"
+        description="Sayfanın tek işlemi varsa yüzen düğme o işlemin kendisidir: simgesi ve adıyla görünür, dokununca menü açmadan çalışır (bağlantıysa gider)."
+        className="justify-center bg-sunken p-4 md:p-8"
+        code={`<PageWrapper title="Birimler" actions={<PageAction icon={PlusIcon} label="Birim ekle" variant="default" onClick={add} />}>`}
+      >
+        <div className="isolate h-[min(520px,calc(100svh-11rem))] w-full max-w-[390px] overflow-y-auto overscroll-contain rounded-[2rem] border-8 border-(--border-strong) bg-background shadow-(--shadow-lg)">
+          <PageWrapper
+            mobile
+            className="min-h-full"
+            icon={BoxesIcon}
+            title="Birimler"
+            description="Kurumun birim ağacı"
+            actions={
+              <PageAction
+                icon={PlusIcon}
+                label="Birim ekle"
+                variant="default"
+                onClick={() => toast.success("Birim ekleme açıldı")}
+              />
+            }
+          >
+            <ProjectList />
+          </PageWrapper>
+        </div>
+      </Demo>
+      <Demo
         title="Alttan açılan menü"
         description="Her yerde kullanılabilir. Öğe seçilince menü kapanır; keepOpen ile açık kalır. Geniş ekranda ortada, alttan biraz yukarıda durur."
         code={`<ActionSheet>
