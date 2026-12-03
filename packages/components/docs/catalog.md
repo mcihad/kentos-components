@@ -34,6 +34,7 @@ Shared conventions:
 | KPI numbers                        | `StatStrip` + `Stat`; trends: `Sparkline`, `StackedBars`               |
 | Label–value details                | `DescriptionList`                                                      |
 | Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)    |
+| Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                         |
 
 ## Buttons — [components/buttons.md](components/buttons.md)
 
@@ -163,6 +164,11 @@ Shared conventions:
 - `ui/avatar` Avatar… — picture/initials, status, groups.
 - `common/user-avatar` UserAvatar, UserAvatarGroup — avatar from a person.
 - `common/copy-button` CopyButton, SecretValue, copyText — copy with toast; masked secret.
+
+## Legal references — [components/legal.md](components/legal.md)
+
+- `common/legal-chip` LegalChip, LegalArticle, formatArticles… — legal text + articles as a chip coloured by importance; details in a popover or sheet.
+- `common/kvkk-chip` KvkkChip, kvkkArticleTitle — personal-data (KVKK) notice with its legal grounds.
 
 ## Appearance — [components/appearance.md](components/appearance.md)
 

@@ -48,6 +48,7 @@ import {
   PanelsLeftRightIcon,
   PanelsTopLeftIcon,
   Rows3Icon,
+  ScaleIcon,
   ShapesIcon,
   SquareMenuIcon,
   SunIcon,
@@ -71,6 +72,7 @@ import { FeedbackPage } from "./pages/feedback";
 import { FormsPage } from "./pages/forms";
 import { InputsPage } from "./pages/inputs";
 import { LauncherPage } from "./pages/launcher";
+import { LegalPage } from "./pages/legal";
 import { MenusPage } from "./pages/menus";
 import { NavigationPage } from "./pages/navigation";
 import { OverlaysPage } from "./pages/overlays";
@@ -402,6 +404,14 @@ const pages: ShowcasePage[] = [
     icon: Rows3Icon,
     keywords: ["DataTable", "Pagination", "tablo", "sayfalama", "sıralama", "sütun", "server side", "sunucu"],
     component: DataTablePage,
+  },
+  {
+    id: "legal",
+    label: "Mevzuat ve KVKK",
+    group: "Bileşenler",
+    icon: ScaleIcon,
+    keywords: ["LegalChip", "KvkkChip", "mevzuat", "kanun", "madde", "KVKK", "kişisel veri", "hukuk"],
+    component: LegalPage,
   },
   {
     id: "patterns",
