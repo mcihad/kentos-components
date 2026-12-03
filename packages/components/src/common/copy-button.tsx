@@ -34,7 +34,7 @@ export function CopyButton({
           type="button"
           variant="ghost"
           size="icon"
-          className={cn("size-7 text-muted-foreground", className)}
+          className={cn("size-9 text-muted-foreground md:size-7", className)}
           aria-label={label}
           onClick={async () => {
             if (await copyText(value)) {

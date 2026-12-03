@@ -375,8 +375,8 @@ export function ResizableHandle({
         horizontal ? "w-px cursor-col-resize" : "h-px cursor-row-resize",
         // A wider invisible hit area around the 1px line.
         horizontal
-          ? "after:absolute after:inset-y-0 after:-right-1.5 after:-left-1.5"
-          : "after:absolute after:inset-x-0 after:-top-1.5 after:-bottom-1.5",
+          ? "after:absolute after:inset-y-0 after:-right-1.5 after:-left-1.5 pointer-coarse:after:-right-3 pointer-coarse:after:-left-3"
+          : "after:absolute after:inset-x-0 after:-top-1.5 after:-bottom-1.5 pointer-coarse:after:-top-3 pointer-coarse:after:-bottom-3",
         className,
       )}
       {...props}

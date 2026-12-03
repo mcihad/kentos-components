@@ -164,7 +164,7 @@ export function Step({
     </>
   );
   const headClass = cn(
-    "flex min-w-0 gap-3 rounded-md outline-none",
+    "relative flex min-w-0 gap-3 rounded-md outline-none",
     vertical ? "items-start" : "flex-col items-center text-center sm:flex-row sm:items-start sm:text-left",
   );
   const headEl = href ? (
@@ -173,6 +173,8 @@ export function Step({
       className={cn(
         headClass,
         "focus-visible:shadow-(--focus-shadow) hover:[&>span:last-child>span:first-child]:underline",
+        // Phones: a 40px hit area around the 32px circle.
+        "max-md:after:absolute max-md:after:-inset-1",
       )}
     >
       {head}
@@ -184,6 +186,8 @@ export function Step({
       className={cn(
         headClass,
         "focus-visible:shadow-(--focus-shadow) hover:[&>span:last-child>span:first-child]:underline",
+        // Phones: a 40px hit area around the 32px circle.
+        "max-md:after:absolute max-md:after:-inset-1",
       )}
     >
       {head}
@@ -216,7 +220,7 @@ export function Step({
               ? // From the bottom of this circle to the top of the next one.
                 "absolute top-8 bottom-0 left-[calc(1rem-1px)] w-0.5"
               : // Circle to circle on phones; after the title from sm up.
-                "mt-[0.9375rem] h-0.5 min-w-4 flex-1 self-start sm:ml-3",
+                "mt-[0.9375rem] h-0.5 min-w-2 flex-1 self-start sm:ml-3 sm:min-w-4",
           )}
         />
       ) : null}

@@ -541,7 +541,7 @@ export function PageFooter({
       data-slot="page-footer"
       data-fixed={fixed || undefined}
       className={cn(
-        "mt-auto flex min-h-[calc(var(--footer-h)+env(safe-area-inset-bottom))] shrink-0 items-center justify-between gap-3 border-t bg-(--surface-card) px-4 pb-[env(safe-area-inset-bottom)] md:px-(--gutter) print:hidden",
+        "mt-auto flex min-h-[calc(var(--footer-h)+var(--page-safe-bottom,env(safe-area-inset-bottom)))] shrink-0 items-center justify-between gap-3 border-t bg-(--surface-card) px-4 pb-[var(--page-safe-bottom,env(safe-area-inset-bottom))] md:px-(--gutter) print:hidden",
         fixed && "sticky bottom-(--shell-bottom,0px) z-20",
         className,
       )}
@@ -576,8 +576,8 @@ function PageFab({
       className={cn(
         "pointer-events-none sticky z-30 h-0 print:hidden",
         footerFixed
-          ? "bottom-[calc(var(--footer-h)+env(safe-area-inset-bottom)+var(--shell-bottom,0px))]"
-          : "bottom-[calc(env(safe-area-inset-bottom)+var(--shell-bottom,0px))]",
+          ? "bottom-[calc(var(--footer-h)+var(--page-safe-bottom,env(safe-area-inset-bottom))+var(--shell-bottom,0px))]"
+          : "bottom-[calc(var(--page-safe-bottom,env(safe-area-inset-bottom))+var(--shell-bottom,0px))]",
       )}
     >
       {single ? (

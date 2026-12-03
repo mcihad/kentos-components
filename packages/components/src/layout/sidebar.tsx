@@ -437,7 +437,7 @@ export function SidebarSearch({
         aria-label={placeholder}
         autoComplete="off"
         spellCheck={false}
-        className="h-10 w-full rounded-md border border-(--sidebar-border) bg-(--sidebar-item-hover) pr-9 pl-8 text-(--sidebar-item-active-fg) text-base outline-none transition-colors duration-(--duration-fast) placeholder:text-(--sidebar-fg-muted) hover:border-(--sidebar-accent-fg)/30 focus-visible:border-(--sidebar-accent-fg)/60 focus-visible:bg-(--sidebar-item-active-bg) md:h-(--control-h-sm) md:text-sm [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 w-full rounded-md border border-(--sidebar-border) bg-(--sidebar-item-hover) pr-12 pl-8 text-(--sidebar-item-active-fg) text-base outline-none transition-colors duration-(--duration-fast) placeholder:text-(--sidebar-fg-muted) hover:border-(--sidebar-accent-fg)/30 focus-visible:border-(--sidebar-accent-fg)/60 focus-visible:bg-(--sidebar-item-active-bg) md:h-(--control-h-sm) md:pr-9 md:text-sm [&::-webkit-search-cancel-button]:hidden"
       />
       {query ? (
         <button
@@ -447,7 +447,7 @@ export function SidebarSearch({
             input.current?.focus();
           }}
           aria-label="Aramayı temizle"
-          className="absolute top-[calc(50%+0.25rem)] right-3.5 grid size-7 -translate-y-1/2 place-items-center rounded-sm text-(--sidebar-fg-muted) hover:text-(--sidebar-item-active-fg)"
+          className="absolute top-[calc(50%+0.25rem)] right-2.5 grid size-10 -translate-y-1/2 md:right-3.5 md:size-7 place-items-center rounded-sm text-(--sidebar-fg-muted) hover:text-(--sidebar-item-active-fg)"
         >
           <XIcon className="size-3.5" />
         </button>
@@ -557,7 +557,7 @@ export function SidebarGroup({
     heading = <div aria-hidden className="mx-auto my-1 h-px w-6 bg-(--sidebar-border)" />;
   } else if (label) {
     heading = (
-      <div className="flex h-7 items-center gap-1 pr-1 pl-2.5">
+      <div className={cn("flex h-7 items-center gap-1 pr-1 pl-2.5", collapsible && "max-md:h-10")}>
         {collapsible ? (
           <button
             type="button"

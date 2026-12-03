@@ -1,4 +1,5 @@
 import * as React from "react"
+import { followVisualViewport } from "../lib/sheet-viewport"
 import { attachSwipeDismiss } from "../lib/swipe-dismiss"
 import { cn } from "../lib/utils"
 import { XIcon } from "lucide-react"
@@ -61,23 +62,25 @@ function SheetContent({
 }) {
   const overlay = React.useRef<HTMLDivElement | null>(null)
   const closer = React.useRef<HTMLButtonElement | null>(null)
-  const stopSwipe = React.useRef<(() => void) | null>(null)
+  const detachPanel = React.useRef<(() => void) | null>(null)
   const swipeSide = swipeToClose && (side === "left" || side === "right") ? side : null
 
   const setPanel = React.useCallback(
     (el: HTMLDivElement | null) => {
-      stopSwipe.current?.()
-      stopSwipe.current = null
+      detachPanel.current?.()
+      detachPanel.current = null
       if (typeof ref === "function") ref(el)
       else if (ref) ref.current = el
       if (el && swipeSide)
-        stopSwipe.current = attachSwipeDismiss(el, {
+        detachPanel.current = attachSwipeDismiss(el, {
           side: swipeSide,
           overlay: () => overlay.current,
           onDismiss: () => closer.current?.click(),
         })
+      // A bottom sheet stays above the on-screen keyboard (lib/sheet-viewport).
+      else if (el && side === "bottom") detachPanel.current = followVisualViewport(el)
     },
-    [ref, swipeSide]
+    [ref, swipeSide, side]
   )
 
   return (
@@ -97,9 +100,9 @@ function SheetContent({
           side === "left" &&
             "inset-y-0 left-0 h-full w-3/4 touch-pan-y border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
           side === "top" &&
-            "inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+            "inset-x-0 top-0 h-auto max-h-[92svh] overflow-y-auto overscroll-contain border-b pt-[env(safe-area-inset-top)] data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
           side === "bottom" &&
-            "inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+            "inset-x-0 bottom-0 h-auto max-h-[92svh] overflow-y-auto overscroll-contain border-t pb-[env(safe-area-inset-bottom)] data-[keyboard]:bottom-(--kb-inset) data-[keyboard]:max-h-[calc(var(--vv-h)_-_0.75rem)] data-[keyboard]:pb-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
           className
         )}
         {...props}
@@ -109,7 +112,7 @@ function SheetContent({
           <SheetPrimitive.Close ref={closer} tabIndex={-1} aria-hidden className="hidden" />
         ) : null}
         {showCloseButton && (
-          <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
+          <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 after:absolute after:-inset-3 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
             <XIcon className="size-4" />
             <span className="sr-only">Kapat</span>
           </SheetPrimitive.Close>

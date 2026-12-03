@@ -228,7 +228,7 @@ export function TreeView({
             }}
             style={{ paddingLeft: `calc(${level - 1} * 1.25rem + 0.25rem)` }}
             className={cn(
-              "flex h-8 cursor-pointer select-none items-center gap-1.5 rounded-md pr-2 text-sm transition-colors duration-(--duration-fast)",
+              "flex h-10 cursor-pointer select-none items-center gap-1.5 rounded-md pr-2 text-sm md:h-8 transition-colors duration-(--duration-fast)",
               "hover:bg-(--surface-hover) group-focus-visible/item:shadow-(--focus-shadow)",
               isSelected &&
                 "bg-(--surface-brand-subtle) font-medium text-(--text-brand) hover:bg-(--surface-brand-subtle)",

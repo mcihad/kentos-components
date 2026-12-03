@@ -105,7 +105,7 @@ export function OtpInput({
         }}
         onBlur={() => setFocused(false)}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? value.length)}
-        className="absolute inset-0 h-full w-full cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent"
+        className="absolute inset-0 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none selection:bg-transparent"
         {...props}
       />
     </div>

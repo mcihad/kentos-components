@@ -85,7 +85,7 @@ export function InputGroupButton({ className, ...props }: ComponentProps<"button
       type="button"
       data-slot="input-group-button"
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40 md:size-7 [&>svg]:size-4",
+        "grid size-9 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40 md:size-7 [&>svg]:size-4",
         className,
       )}
       {...props}

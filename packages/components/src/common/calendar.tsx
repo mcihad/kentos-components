@@ -163,7 +163,7 @@ export function Calendar(props: CalendarProps) {
           view === "days" ? `${formatMonthYear(month)}, ay ve yıl seç` : `${month.getFullYear()}, günlere dön`
         }
         onClick={() => setView(view === "days" ? "months" : "days")}
-        className="flex h-8 items-center gap-1 rounded-md px-2 font-semibold text-sm text-strong capitalize outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow)"
+        className="flex h-10 items-center gap-1 rounded-md px-2 font-semibold text-sm text-strong capitalize outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) md:h-8"
       >
         {view === "days"
           ? numberOfMonths === 2
@@ -354,7 +354,7 @@ function NavButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-8 place-items-center rounded-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40 [&>svg]:size-4"
+      className="grid size-10 place-items-center rounded-md text-muted-foreground md:size-8 outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40 [&>svg]:size-4"
     >
       {children}
     </button>

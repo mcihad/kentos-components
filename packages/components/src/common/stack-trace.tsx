@@ -252,7 +252,7 @@ function ExceptionBlock({
                 <button
                   type="button"
                   onClick={() => setUnfolded((prev) => new Set(prev).add(row.key))}
-                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-muted-foreground text-xs outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-[inset_var(--focus-shadow)]"
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-muted-foreground text-xs outline-none max-md:py-2.5 hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-[inset_var(--focus-shadow)]"
                 >
                   <Rows3Icon aria-hidden className="size-3.5" />
                   {row.frames.length} kütüphane karesi gizlendi — göster

@@ -87,7 +87,7 @@ const triggerClass = cn(
   "group-data-[variant=pill]/tabs-list:h-[max(var(--control-h-sm),2.25rem)] group-data-[variant=pill]/tabs-list:rounded-full group-data-[variant=pill]/tabs-list:px-3.5 md:group-data-[variant=pill]/tabs-list:h-(--control-h-sm)",
   "group-data-[variant=pill]/tabs-list:hover:bg-(--surface-hover) group-data-[variant=pill]/tabs-list:hover:text-foreground group-data-[variant=pill]/tabs-list:data-[state=active]:bg-brand-subtle group-data-[variant=pill]/tabs-list:data-[state=active]:text-brand-ink",
   // Vertical: full-width rows; the line variant marks the active one on the left edge
-  "group-data-[orientation=vertical]/tabs:h-auto group-data-[orientation=vertical]/tabs:min-h-(--control-h-md) group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start group-data-[orientation=vertical]/tabs:rounded-md",
+  "group-data-[orientation=vertical]/tabs:h-auto group-data-[orientation=vertical]/tabs:min-h-[max(var(--control-h-md),2.5rem)] md:group-data-[orientation=vertical]/tabs:min-h-(--control-h-md) group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start group-data-[orientation=vertical]/tabs:rounded-md",
   "group-data-[orientation=vertical]/tabs:group-data-[variant=line]/tabs-list:data-[state=active]:bg-(--surface-selected) group-data-[orientation=vertical]/tabs:group-data-[variant=line]/tabs-list:data-[state=active]:shadow-[inset_2px_0_0_var(--tabs-indicator)]",
   // Equal widths
   "group-data-[full=true]/tabs-list:flex-1",
@@ -426,7 +426,7 @@ function TabsTrigger({
         aria-label={closeLabel ?? name}
         disabled={disabled}
         onClick={onClose}
-        className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-active) hover:text-foreground disabled:hidden"
+        className="absolute top-1/2 right-0.5 grid size-8 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-active) hover:text-foreground disabled:hidden md:right-1.5 md:size-6"
       >
         <XIcon className="size-3.5" />
       </button>

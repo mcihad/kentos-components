@@ -15,9 +15,9 @@ const toggleVariants = cva(
           "border border-input bg-transparent shadow-xs hover:bg-accent hover:text-accent-foreground",
       },
       size: {
-        default: "h-9 min-w-9 px-2",
-        sm: "h-8 min-w-8 px-1.5",
-        lg: "h-10 min-w-10 px-2.5",
+        default: "h-10 min-w-10 px-2 md:h-9 md:min-w-9",
+        sm: "h-9 min-w-9 px-1.5 md:h-8 md:min-w-8",
+        lg: "h-11 min-w-11 px-2.5 md:h-10 md:min-w-10",
       },
     },
     defaultVariants: {

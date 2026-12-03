@@ -16,7 +16,7 @@ export function StatStrip({ stats, className }: { stats: Stat[]; className?: str
       {stats.map((s) => (
         <div key={s.label} className="card flex min-w-0 flex-col px-4 py-3.5 sm:p-(--card-p)">
           <dt className="font-medium text-muted-foreground text-sm">{s.label}</dt>
-          <dd className="mt-2 font-semibold text-2xl text-strong leading-none tracking-(--tracking-tight) tabular lg:text-3xl">
+          <dd className="mt-2 break-words font-semibold text-2xl text-strong leading-none tracking-(--tracking-tight) tabular lg:text-3xl">
             {s.value}
           </dd>
           {s.note ? <dd className="mt-2 text-muted-foreground text-sm">{s.note}</dd> : null}

@@ -155,8 +155,13 @@ export function AppShell({
         className={cn(
           "grid min-h-svh w-full grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto_auto] bg-background",
           // Room the bottom tab bar takes on phones; page footers and FABs add it.
-          bottomNav && "max-md:[--shell-bottom:calc(4rem+env(safe-area-inset-bottom))]",
-          bottomNav && mobile && "[--shell-bottom:calc(4rem+env(safe-area-inset-bottom))]",
+          // The bar already clears the home indicator, so they must not
+          // (--page-safe-bottom).
+          bottomNav &&
+            "max-md:[--shell-bottom:calc(4rem+env(safe-area-inset-bottom))] max-md:[--page-safe-bottom:0px]",
+          bottomNav &&
+            mobile &&
+            "[--shell-bottom:calc(4rem+env(safe-area-inset-bottom))] [--page-safe-bottom:0px]",
           height && "min-h-0 overflow-y-auto overscroll-contain",
           className,
         )}
@@ -301,7 +306,8 @@ export function AppShellBrand({
     <Comp
       data-slot="app-shell-brand"
       className={cn(
-        "flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:shadow-(--focus-shadow)",
+        "flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:shadow-(--focus-shadow) max-md:min-h-10",
+        logoOnly && "max-md:min-w-10 max-md:justify-center",
         shell?.has("sidebar") && "md:hidden",
         className,
       )}

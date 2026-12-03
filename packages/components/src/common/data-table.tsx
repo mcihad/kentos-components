@@ -372,7 +372,7 @@ export function DataTable<T>({
                             "size-3.5 shrink-0",
                             active
                               ? "text-brand-ink"
-                              : "opacity-0 group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60",
+                              : "opacity-60 pointer-fine:opacity-0 pointer-fine:group-focus-visible/sort:opacity-60 pointer-fine:group-hover/sort:opacity-60",
                           )}
                         />
                       </button>
@@ -505,7 +505,7 @@ function MobileList<T>({
               const [id, dir] = e.target.value.split(":");
               onSort(id ? { id, desc: dir === "desc" } : null);
             }}
-            className="h-9 min-w-0 flex-1 rounded-md border border-(--input-border) bg-(--input-bg) px-2 text-base text-foreground"
+            className="h-10 min-w-0 flex-1 rounded-md border border-(--input-border) bg-(--input-bg) px-2 text-base text-foreground"
           >
             <option value="">Varsayılan</option>
             {sortable.map((c) => (
@@ -559,7 +559,9 @@ function MobileList<T>({
                   {title || rowTrailing.length ? (
                     <div className="flex min-w-0 items-start justify-between gap-3">
                       {title ? (
-                        <div className="min-w-0 flex-1 font-medium text-md">{cell(title, row)}</div>
+                        <div className="min-w-0 flex-1 break-words font-medium text-md">
+                          {cell(title, row)}
+                        </div>
                       ) : null}
                       {rowTrailing.length ? (
                         // A button here (e.g. a lone icon action) is not a tap on the row.
@@ -590,7 +592,9 @@ function MobileList<T>({
                       {details.map((c) => (
                         <div key={c.id} className="contents">
                           <dt className="text-muted-foreground">{c.header}</dt>
-                          <dd className={cn("min-w-0 text-right", c.align === "end" && "tabular")}>
+                          <dd
+                            className={cn("min-w-0 break-words text-right", c.align === "end" && "tabular")}
+                          >
                             {cell(c, row)}
                           </dd>
                         </div>

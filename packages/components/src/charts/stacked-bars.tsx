@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import { formatCompact, formatNumber, formatShortDate, formatTime } from "../lib/format";
 import { cn } from "../lib/utils";
 
@@ -21,7 +21,7 @@ function tickLabel(t: Date, step: number, span: number): string {
 
 /**
  * Stacked bar chart over uniform time buckets (the first layer sits at the
- * bottom). Hovering a bucket shows its values.
+ * bottom). Hovering or tapping a bucket shows its values.
  */
 export function StackedBars({
   layers,
@@ -46,6 +46,17 @@ export function StackedBars({
     return () => ro.disconnect();
   }, []);
 
+  // Touch: the tooltip stays until a tap outside the chart.
+  const showing = hover !== null;
+  useEffect(() => {
+    if (!showing) return;
+    const away = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" && !ref.current?.contains(e.target as Node)) setHover(null);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [showing]);
+
   const buckets = Math.max(0, ...layers.map((l) => l.points.length));
   const times = layers.find((l) => l.points.length === buckets)?.points.map((p) => p.t) ?? [];
   const totals = Array.from({ length: buckets }, (_, i) =>
@@ -61,6 +72,11 @@ export function StackedBars({
   const span = buckets * step;
   const tickEvery = Math.max(1, Math.ceil(buckets / Math.max(2, Math.floor(width / 90))));
 
+  const pick = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    setHover(Math.min(buckets - 1, Math.max(0, Math.floor(x / band))));
+  };
+
   return (
     <div ref={ref} className={cn("relative select-none", className)} style={{ height }}>
       {width > 0 && buckets > 0 ? (
@@ -69,12 +85,16 @@ export function StackedBars({
           height={height}
           role="img"
           aria-label={`Toplam ${formatNumber(totals.reduce((a, b) => a + b, 0))} olay`}
-          onPointerMove={(e) => {
-            const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
-            setHover(Math.min(buckets - 1, Math.max(0, Math.floor(x / band))));
+          onPointerDown={pick}
+          onPointerMove={pick}
+          // A finger lifting must not hide the values it just asked for; a tap
+          // elsewhere (see the effect above) does.
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse") setHover(null);
           }}
-          onPointerLeave={() => setHover(null)}
-          className="overflow-visible"
+          // The page took the gesture over (a vertical scroll): not a pick.
+          onPointerCancel={() => setHover(null)}
+          className="touch-pan-y overflow-visible"
         >
           <g transform={`translate(0 ${padTop})`}>
             {[0.5, 1].map((f) => (

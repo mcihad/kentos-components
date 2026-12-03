@@ -54,7 +54,7 @@ function Primitive({ value }: { value: unknown }) {
           <button
             type="button"
             onClick={() => setFull(true)}
-            className="rounded-sm font-sans text-link text-xs underline-offset-2 outline-none hover:underline focus-visible:shadow-(--focus-shadow)"
+            className="relative rounded-sm font-sans text-link text-xs underline-offset-2 max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-3 outline-none hover:underline focus-visible:shadow-(--focus-shadow)"
           >
             Tamamını göster ({formatNumber(text.length)} karakter)
           </button>
@@ -114,7 +114,7 @@ function Node({
         aria-expanded={open}
         disabled={entries.length === 0}
         onClick={() => toggle(path)}
-        className="group/row flex min-w-0 max-w-full items-baseline rounded-sm py-px text-left outline-none hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:cursor-default disabled:hover:bg-transparent"
+        className="group/row flex min-w-0 max-w-full items-baseline rounded-sm py-px text-left outline-none max-md:py-2 hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:cursor-default disabled:hover:bg-transparent"
       >
         <span className="grid w-5 shrink-0 place-items-center self-center">
           {entries.length > 0 ? (
@@ -198,7 +198,7 @@ export function JsonViewer({
     });
 
   const toolbarButton =
-    "inline-flex h-7 items-center gap-1 rounded-sm px-1.5 text-muted-foreground text-xs outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow)";
+    "inline-flex h-7 items-center gap-1 rounded-sm px-1.5 max-md:h-10 max-md:min-w-10 max-md:justify-center max-md:px-2.5 text-muted-foreground text-xs outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow)";
 
   return (
     <div

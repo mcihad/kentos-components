@@ -22,7 +22,7 @@ import { cn } from "../lib/utils";
 type Icon = ComponentType<{ className?: string }>;
 
 const chipClass = cn(
-  "group/chip inline-flex h-8 shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border px-3 font-medium text-sm outline-none",
+  "group/chip inline-flex h-10 shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border px-3 font-medium text-sm outline-none md:h-8",
   "border-(--border-default) bg-(--surface-card) text-foreground transition-[color,background-color,border-color,box-shadow] duration-(--duration-fast)",
   "hover:border-(--border-strong) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) active:bg-(--surface-active)",
   "disabled:pointer-events-none disabled:opacity-50",

@@ -300,7 +300,7 @@ export function Combobox({
           className={cn(
             triggerClass,
             "h-[max(var(--control-h-md),2.5rem)] md:h-(--control-h-md)",
-            showClear && "pr-14",
+            showClear && "pr-16 md:pr-14",
           )}
         >
           {Icon ? <Icon className="size-4 text-muted-foreground" /> : null}
@@ -318,7 +318,7 @@ export function Combobox({
             onValueChange(null);
             button.current?.focus();
           }}
-          className="absolute top-1/2 right-7 grid size-7 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) [&>svg]:size-3.5"
+          className="absolute top-1/2 right-7 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:size-7 [&>svg]:size-3.5"
         >
           <XIcon />
         </button>
@@ -402,7 +402,7 @@ export function MultiSelect({
       data-slot="multi-select"
       className={cn(
         triggerClass,
-        "relative min-h-[max(var(--control-h-md),2.5rem)] flex-wrap gap-1 py-1 pr-14 md:min-h-(--control-h-md)",
+        "relative min-h-[max(var(--control-h-md),2.5rem)] flex-wrap gap-1 py-1 pr-16 md:min-h-(--control-h-md) md:pr-14",
         "has-[[data-trigger]:focus-visible]:border-(--input-border-focus) has-[[data-trigger]:focus-visible]:shadow-(--focus-shadow)",
         open && "border-(--input-border-focus)",
         disabled && "cursor-not-allowed bg-(--surface-muted) opacity-70",
@@ -411,14 +411,14 @@ export function MultiSelect({
       )}
     >
       {shown.map((o) => (
-        <Badge key={o.value} variant="secondary" className="max-w-40 gap-0.5 pr-0.5">
+        <Badge key={o.value} variant="secondary" className="h-8 max-w-40 gap-0.5 pr-0.5 md:h-6">
           <span className="truncate">{o.label}</span>
           <button
             type="button"
             aria-label={removeLabel(o.label)}
             disabled={disabled}
             onClick={() => toggle(o.value)}
-            className="relative z-10 grid size-4 place-items-center rounded-sm opacity-60 outline-none hover:bg-(--surface-active) hover:opacity-100 focus-visible:shadow-(--focus-shadow) [&>svg]:size-3"
+            className="relative z-10 grid size-8 place-items-center rounded-sm opacity-60 outline-none hover:bg-(--surface-active) hover:opacity-100 focus-visible:shadow-(--focus-shadow) md:size-4 [&>svg]:size-3"
           >
             <XIcon />
           </button>
@@ -458,7 +458,7 @@ export function MultiSelect({
             onValueChange([]);
             button.current?.focus();
           }}
-          className="absolute top-1/2 right-7 z-10 grid size-7 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) [&>svg]:size-3.5"
+          className="absolute top-1/2 right-7 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:size-7 [&>svg]:size-3.5"
         >
           <XIcon />
         </button>

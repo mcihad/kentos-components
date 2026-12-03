@@ -94,7 +94,7 @@ function DateField({
       aria-label={ariaLabel ? `${ariaLabel}: ${text ?? placeholder}` : undefined}
       aria-invalid={ariaInvalid}
       disabled={disabled}
-      className={cn(triggerClass, onClear && "pr-9")}
+      className={cn(triggerClass, onClear && "pr-11 md:pr-9")}
     >
       <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
       <span className={cn("min-w-0 flex-1 truncate tabular", !text && "text-subtle")}>
@@ -110,7 +110,7 @@ function DateField({
         onClear();
         button.current?.focus();
       }}
-      className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) [&>svg]:size-3.5"
+      className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:size-7 [&>svg]:size-3.5"
     >
       <XIcon />
     </button>
@@ -154,7 +154,7 @@ function DateField({
 }
 
 const footerButton =
-  "h-8 rounded-md px-2.5 font-medium text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40";
+  "h-10 rounded-md px-2.5 font-medium text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40 md:h-8";
 
 /** One day. */
 export function DatePicker({
@@ -321,7 +321,7 @@ export function DateRangePicker({
                   onClick={() => apply(p.range())}
                   className={cn(
                     "shrink-0 whitespace-nowrap rounded-md text-left text-sm outline-none transition-colors duration-(--duration-fast) focus-visible:shadow-(--focus-shadow)",
-                    sheet ? "h-9 rounded-full border px-3.5" : "h-8 px-2.5 hover:bg-(--surface-hover)",
+                    sheet ? "h-10 rounded-full border px-3.5" : "h-8 px-2.5 hover:bg-(--surface-hover)",
                     on &&
                       (sheet
                         ? "border-(--border-brand) bg-(--surface-brand-subtle) font-medium text-(--text-brand)"

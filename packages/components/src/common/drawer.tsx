@@ -365,7 +365,7 @@ export function DrawerContent({
           <DialogPrimitive.Close
             aria-label={closeLabel}
             className={cn(
-              "absolute right-3 grid size-9 place-items-center rounded-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
+              "absolute right-3 grid size-10 place-items-center md:size-9 rounded-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
               effective === "bottom" ? "top-3" : "top-[calc(0.75rem+env(safe-area-inset-top))]",
             )}
           >

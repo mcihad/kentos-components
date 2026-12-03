@@ -138,7 +138,7 @@ export function TagInput({
                 variant="secondary"
                 shape="square"
                 className={cn(
-                  "h-6 max-w-full pr-0.5 text-sm",
+                  "h-8 max-w-full pr-0.5 text-sm md:h-6",
                   armed && i === value.length - 1 && "bg-(--surface-active) shadow-(--focus-shadow)",
                 )}
               >
@@ -151,7 +151,7 @@ export function TagInput({
                       e.stopPropagation();
                       remove(i);
                     }}
-                    className="grid size-5 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow)"
+                    className="grid size-8 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) md:size-5 hover:text-foreground focus-visible:shadow-(--focus-shadow)"
                   >
                     <XIcon className="size-3" />
                   </button>

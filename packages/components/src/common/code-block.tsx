@@ -77,7 +77,7 @@ export function CodeBlock({
               aria-label="Satırları kaydır"
               title="Satırları kaydır"
               onClick={() => setWrapState((w) => !w)}
-              className="grid size-7 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) aria-pressed:bg-(--surface-active) aria-pressed:text-foreground"
+              className="grid size-7 place-items-center rounded-sm max-md:size-9 text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) aria-pressed:bg-(--surface-active) aria-pressed:text-foreground"
             >
               <WrapTextIcon className="size-4" />
             </button>
@@ -85,7 +85,7 @@ export function CodeBlock({
           {copy ? <CopyButton value={code} label="Kodu kopyala" /> : null}
         </figcaption>
       ) : copy ? (
-        <div className="absolute top-1.5 right-1.5 z-10 rounded-md bg-(--code-bg) opacity-0 transition-opacity duration-(--duration-fast) group-hover/code:opacity-100 group-focus-within/code:opacity-100 max-md:opacity-100">
+        <div className="absolute top-1.5 right-1.5 z-10 rounded-md bg-(--code-bg) transition-opacity duration-(--duration-fast) pointer-fine:opacity-0 pointer-fine:group-hover/code:opacity-100 pointer-fine:group-focus-within/code:opacity-100">
           <CopyButton value={code} label="Kodu kopyala" />
         </div>
       ) : null}

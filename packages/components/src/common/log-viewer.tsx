@@ -240,13 +240,13 @@ export function LogViewer({
       {toolbar ? (
         <div className="grid gap-2 border-b p-2">
           {/* Search on the left, view buttons pinned right; level chips below. */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
             <SearchInput
               value={query}
               onValueChange={setQuery}
               placeholder="Günlükte ara"
               aria-label="Günlükte ara"
-              className="min-w-0 flex-1 sm:max-w-64"
+              className="min-w-40 flex-1 sm:max-w-64 md:min-w-0"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -262,7 +262,7 @@ export function LogViewer({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7"
+                  className="size-7 max-md:size-9"
                   aria-label="Önceki eşleşme"
                   disabled={!hits.length}
                   onClick={() => goTo(hit - 1)}
@@ -272,7 +272,7 @@ export function LogViewer({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7"
+                  className="size-7 max-md:size-9"
                   aria-label="Sonraki eşleşme"
                   disabled={!hits.length}
                   onClick={() => goTo(hit + 1)}
@@ -285,7 +285,7 @@ export function LogViewer({
             <Button
               variant="ghost"
               size="icon"
-              className="size-7 text-muted-foreground aria-pressed:bg-(--surface-active) aria-pressed:text-foreground"
+              className="size-7 text-muted-foreground max-md:size-9 aria-pressed:bg-(--surface-active) aria-pressed:text-foreground"
               aria-label="Satırları kaydır"
               aria-pressed={wrap}
               title="Satırları kaydır"
@@ -303,7 +303,7 @@ export function LogViewer({
                   key={level}
                   selected={!hidden.has(level)}
                   count={formatNumber(counts[level])}
-                  className="h-7 px-2.5 text-xs"
+                  className="h-7 px-2.5 text-xs max-md:h-10"
                   onClick={() =>
                     setHidden((prev) => {
                       const next = new Set(prev);
