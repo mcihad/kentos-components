@@ -22,6 +22,8 @@ export function DatesPage() {
   const [meeting, setMeeting] = useState<Date | null>(addDays(today(), 3));
   const [period, setPeriod] = useState<DateRange>({ from: addDays(today(), -6), to: today() });
   const [report, setReport] = useState<DateRange>({ from: null, to: null });
+  const [birth, setBirth] = useState<Date | null>(null);
+  const [start, setStart] = useState<Date | null>(new Date(2024, 8, 2));
 
   return (
     <Page
@@ -29,14 +31,15 @@ export function DatesPage() {
       description={
         <>
           Takvim Türkçedir ve haftalar pazartesi başlar. Günler klavyeyle seçilir: oklar gün ve hafta, Page
-          Up/Down ay (Shift ile yıl), Home/End haftanın başı ve sonu. Başlıktaki ay adına tıklayınca ay ve yıl
-          seçilir. Tarih alanları masaüstünde açılır panel, telefonda alttan açılan sayfadır.
+          Up/Down ay (Shift ile yıl), Home/End haftanın başı ve sonu. Başlıktaki ay adı ay ızgarasını, yıl
+          kaydırılabilir yıl listesini açar; telefonda günlerin üzerinde yana kaydırmak ayı değiştirir. Tarih
+          alanları masaüstünde açılır panel, telefonda alttan açılan sayfadır.
         </>
       }
     >
       <Demo
         title="Takvim"
-        description="Tek gün ya da aralık seçer. Bugün renkli ve noktalıdır; min/max dışındaki ve isDisabled ile kapatılan günler seçilemez."
+        description="Tek gün ya da aralık seçer. Bugün renkli ve noktalıdır; min/max dışındaki ve isDisabled ile kapatılan günler seçilemez. Başlıkta ay ve yıl ayrı düğmelerdir: yıl → ay → gün üç dokunuştur. Yıl listesi min/max ile, yoksa 100 yıl geri ve 30 yıl ileri uzanır."
         className="items-start gap-6"
         code={`<Calendar value={day} onValueChange={setDay} />
 <Calendar mode="range" value={range} onValueChange={setRange} />`}
@@ -90,6 +93,25 @@ export function DatesPage() {
         </Field>
         <Field label="Devre dışı" htmlFor="dp-off">
           <DatePicker id="dp-off" value={today()} onValueChange={() => {}} disabled />
+        </Field>
+      </Demo>
+
+      <Demo
+        title="Yazılabilir tarih"
+        description='editable alanı metin kutusu yapar: rakamlar yazıldıkça noktalar eklenir ("15031987" → "15.03.1987"), tam ve izin verilen bir gün hemen uygulanır; geçersiz ya da seçilemeyen bir gün alanı kırmızı yapar, altına nedenini yazar ve değeri değiştirmez. Ortadaki düzeltmeler Enter ya da alandan çıkınca okunur; "2026-11-26" yapıştırılabilir. Takvim simgeden (ya da Alt+↓) açılır. Doğum tarihi gibi uzak günler için yıl listesiyle birlikte kullanın. "87" gibi iki haneli yıl 1987 okunur.'
+        className="grid w-full max-w-xl gap-4"
+        code={`<DatePicker value={birth} onValueChange={setBirth} editable max={today()} clearable />
+<DatePicker value={start} onValueChange={setStart} editable />`}
+      >
+        <Field
+          label="Doğum tarihi"
+          htmlFor="dp-birth"
+          hint={birth ? `Değer: ${formatDay(birth)}` : "Örn. 15.03.1987 ya da 15031987"}
+        >
+          <DatePicker id="dp-birth" value={birth} onValueChange={setBirth} editable max={today()} clearable />
+        </Field>
+        <Field label="İşe başlama" htmlFor="dp-start">
+          <DatePicker id="dp-start" value={start} onValueChange={setStart} editable />
         </Field>
       </Demo>
 

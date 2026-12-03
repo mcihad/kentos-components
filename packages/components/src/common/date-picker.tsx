@@ -1,13 +1,28 @@
 import { CalendarIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive, Slot } from "radix-ui";
-import { type ReactElement, type ReactNode, useRef, useState } from "react";
 import {
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  compareDays,
   type DateRange,
   type DateRangePreset,
   defaultRangePresets,
   formatDay,
+  formatDayNumeric,
   formatRange,
   isSameDay,
+  maskDayInput,
+  parseDay,
   today,
 } from "../lib/date";
 import { useIsMobile } from "../lib/use-mobile";
@@ -20,7 +35,11 @@ import { Calendar } from "./calendar";
  * calendar, as a dropdown on desktop and a bottom sheet on phones.
  *
  *   <DatePicker value={due} onValueChange={setDue} clearable />
+ *   <DatePicker value={birth} onValueChange={setBirth} editable max={today()} />
  *   <DateRangePicker value={period} onValueChange={setPeriod} />
+ *
+ * With `editable` the field is a text input ("GG.AA.YYYY", dots added while
+ * typing) and the calendar opens from its icon.
  *
  * DateRangePicker lists presets ("Son 7 gün", "Bu ay", …) beside two months;
  * a range is applied when its end is picked or a preset is chosen.
@@ -51,7 +70,15 @@ const triggerClass = cn(
   "aria-invalid:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
 );
 
-/** The field button, an optional clear button, and the dropdown or sheet. */
+const inputWrapClass = cn(
+  "flex h-[max(var(--control-h-md),2.5rem)] w-full min-w-0 items-center rounded-md border border-(--input-border) bg-(--input-bg) text-foreground transition-[color,box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md)",
+  "hover:border-(--input-border-hover) focus-within:border-(--input-border-focus) focus-within:shadow-(--focus-shadow)",
+);
+
+/**
+ * The field (a button, or an input with a calendar button), an optional
+ * clear button, and the dropdown or sheet.
+ */
 function DateField({
   open,
   onOpenChange,
@@ -66,6 +93,10 @@ function DateField({
   ariaLabel,
   ariaInvalid,
   sheet,
+  input,
+  inputRef,
+  invalid,
+  calendarLabel,
   children,
 }: {
   open: boolean;
@@ -81,10 +112,27 @@ function DateField({
   ariaLabel?: string;
   ariaInvalid?: FieldBase["aria-invalid"];
   sheet: boolean;
+  /** A text input instead of the field button; the calendar opens from an icon. */
+  input?: ReactNode;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  invalid?: boolean;
+  calendarLabel?: string;
   children: ReactNode;
 }) {
   const button = useRef<HTMLButtonElement>(null);
-  const field = (
+  const field = input ? (
+    <button
+      ref={button}
+      type="button"
+      aria-label={calendarLabel}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      disabled={disabled}
+      className="grid h-full w-10 shrink-0 place-items-center rounded-l-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:bg-(--surface-hover) focus-visible:text-foreground disabled:pointer-events-none md:w-9 [&>svg]:size-4"
+    >
+      <CalendarIcon aria-hidden />
+    </button>
+  ) : (
     <button
       ref={button}
       id={id}
@@ -102,13 +150,23 @@ function DateField({
       </span>
     </button>
   );
+  const wrapClass = cn(
+    "relative w-full min-w-0",
+    input && inputWrapClass,
+    input && open && "border-(--input-border-focus)",
+    input &&
+      invalid &&
+      "border-destructive focus-within:border-destructive focus-within:shadow-(--shadow-focus-danger)",
+    input && disabled && "cursor-not-allowed bg-(--surface-muted) opacity-70",
+    className,
+  );
   const clear = onClear ? (
     <button
       type="button"
       aria-label={clearLabel}
       onClick={() => {
         onClear();
-        button.current?.focus();
+        (inputRef?.current ?? button.current)?.focus();
       }}
       className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:size-7 [&>svg]:size-3.5"
     >
@@ -118,8 +176,9 @@ function DateField({
 
   if (sheet) {
     return (
-      <div className={cn("relative w-full min-w-0", className)}>
+      <div data-slot="date-field" className={wrapClass}>
         <Slot.Root onClick={() => onOpenChange(true)}>{field as ReactElement}</Slot.Root>
+        {input}
         {clear}
         <ActionSheet open={open} onOpenChange={onOpenChange}>
           <ActionSheetContent title={sheetTitle} bodyClassName="items-center">
@@ -132,8 +191,9 @@ function DateField({
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <PopoverPrimitive.Anchor asChild>
-        <div className={cn("relative w-full min-w-0", className)}>
+        <div data-slot="date-field" className={wrapClass}>
           <PopoverPrimitive.Trigger asChild>{field}</PopoverPrimitive.Trigger>
+          {input}
           {clear}
         </div>
       </PopoverPrimitive.Anchor>
@@ -142,8 +202,13 @@ function DateField({
           align="start"
           sideOffset={4}
           collisionPadding={8}
-          // The calendar focuses its own day.
+          // The calendar focuses its own day; an editable field gets the focus back.
           onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={(e) => {
+            if (!inputRef?.current) return;
+            e.preventDefault();
+            inputRef.current.focus();
+          }}
           className="z-50 w-auto origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-(--shadow-lg) outline-none data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
         >
           {children}
@@ -156,11 +221,15 @@ function DateField({
 const footerButton =
   "h-10 rounded-md px-2.5 font-medium text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40 md:h-8";
 
-/** One day. */
+/** One day; with `editable` it can also be typed. */
 export function DatePicker({
   value,
   onValueChange,
-  placeholder = "Tarih seçin",
+  editable = false,
+  placeholder = editable ? "GG.AA.YYYY" : "Tarih seçin",
+  calendarLabel = "Takvimden seç",
+  invalidLabel = "Geçerli bir tarih yazın (GG.AA.YYYY).",
+  unavailableLabel = "Bu tarih seçilemez.",
   min,
   max,
   isDisabled,
@@ -176,34 +245,156 @@ export function DatePicker({
 }: FieldBase & {
   value: Date | null;
   onValueChange: (value: Date | null) => void;
+  /**
+   * A text input ("GG.AA.YYYY") instead of the field button; the calendar
+   * opens from its icon (or Alt+↓). A complete, allowed date applies at once;
+   * anything else marks the field invalid and keeps the value.
+   */
+  editable?: boolean;
+  /** Name of the calendar button of an editable field. */
+  calendarLabel?: string;
+  /** Shown under an editable field holding text that is not a date. */
+  invalidLabel?: string;
+  /** Shown under an editable field holding a day outside min/max or isDisabled. */
+  unavailableLabel?: string;
   /** A "Bugün" button under the calendar. */
   showToday?: boolean;
-  /** How the field writes the day; "26 Kas 2026" by default. */
+  /** How the field button writes the day; "26 Kas 2026" by default (not used when editable). */
   format?: (day: Date) => string;
 }) {
   const [open, setOpen] = useState(false);
   const sheet = useIsMobile(mobile);
   const now = today();
-  const todayAllowed = (!min || now >= min) && (!max || now <= max) && !(isDisabled?.(now) ?? false);
+  const allowed = (d: Date) =>
+    (!min || compareDays(d, min) >= 0) && (!max || compareDays(d, max) <= 0) && !(isDisabled?.(d) ?? false);
+  const todayAllowed = allowed(now);
+
+  // Editable: the typed text, and why it cannot be applied (if it cannot).
+  const [text, setText] = useState(() => (value ? formatDayNumeric(value) : ""));
+  const [problem, setProblem] = useState<"format" | "unavailable" | null>(null);
+  const typing = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caret = useRef<number | null>(null);
+  const messageId = useId();
+  useEffect(() => {
+    if (typing.current) return;
+    setText(value ? formatDayNumeric(value) : "");
+    setProblem(null);
+  }, [value]);
+  // Keeps the caret where it was when a character is removed mid-text.
+  useLayoutEffect(() => {
+    if (caret.current === null) return;
+    inputRef.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  });
+  const commit = (t: string) => {
+    if (!t) {
+      setProblem(null);
+      if (value) onValueChange(null);
+      return;
+    }
+    const d = parseDay(t);
+    if (!d || !allowed(d)) {
+      setProblem(d ? "unavailable" : "format");
+      return;
+    }
+    setProblem(null);
+    setText(formatDayNumeric(d));
+    if (!isSameDay(d, value)) onValueChange(d);
+  };
+  const committed = value ? formatDayNumeric(value) : "";
+
+  const onType = (e: ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    // A pasted ISO day ("2026-11-26") is read as it is.
+    if (/^\s*\d{4}-\d{1,2}-\d{1,2}\s*$/.test(raw)) {
+      const d = parseDay(raw);
+      if (d) {
+        commit(formatDayNumeric(d));
+        return;
+      }
+    }
+    const at = e.target.selectionStart ?? raw.length;
+    // The mask (dots, padding) works at the end; mid-text edits are only
+    // cleaned, so the caret stays and the day is read on Enter or blur.
+    const next = at >= raw.length ? maskDayInput(raw) : raw.replace(/[^\d.]/g, "").slice(0, 10);
+    if (at < raw.length && next !== raw) caret.current = Math.max(0, at - (raw.length - next.length));
+    setText(next);
+    if (next.length === 10) commit(next);
+    else setProblem(null);
+  };
+
   const choose = (d: Date | null) => {
     onValueChange(d);
+    setText(d ? formatDayNumeric(d) : "");
+    setProblem(null);
     setOpen(false);
   };
-  return (
+
+  const externalInvalid = aria["aria-invalid"] === true || aria["aria-invalid"] === "true";
+  const input = editable ? (
+    <input
+      ref={inputRef}
+      id={id}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      enterKeyHint="done"
+      maxLength={10}
+      placeholder={placeholder}
+      value={text}
+      disabled={disabled}
+      aria-label={aria["aria-label"]}
+      aria-invalid={!!problem || externalInvalid || undefined}
+      aria-describedby={problem ? messageId : undefined}
+      onFocus={() => {
+        typing.current = true;
+      }}
+      onBlur={(e) => {
+        typing.current = false;
+        // Not while the focus moves to the calendar (its button or Alt+↓).
+        const to = e.relatedTarget as HTMLElement | null;
+        if (open || to?.closest("[data-slot=date-field]")) return;
+        commit(text);
+      }}
+      onChange={onType}
+      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === "Enter" && text !== committed) {
+          e.preventDefault();
+          commit(text);
+        } else if (e.key === "Escape" && text !== committed) {
+          setText(committed);
+          setProblem(null);
+        } else if (e.key === "ArrowDown" && e.altKey) {
+          e.preventDefault();
+          setOpen(true);
+        }
+      }}
+      className={cn(
+        "h-full min-w-0 flex-1 bg-transparent pr-2.5 text-base tabular outline-none placeholder:text-(--input-placeholder) disabled:cursor-not-allowed md:text-sm",
+        clearable && value && "pr-11 md:pr-9",
+      )}
+    />
+  ) : undefined;
+  const field = (
     <DateField
       open={open}
       onOpenChange={setOpen}
       text={value ? format(value) : null}
       placeholder={placeholder}
-      sheetTitle={placeholder}
-      onClear={clearable && value && !disabled ? () => onValueChange(null) : undefined}
+      sheetTitle={editable ? "Tarih seçin" : placeholder}
+      onClear={clearable && value && !disabled ? () => choose(null) : undefined}
       clearLabel={clearLabel}
       disabled={disabled}
       id={id}
-      className={className}
+      className={editable ? undefined : className}
       ariaLabel={aria["aria-label"]}
       ariaInvalid={aria["aria-invalid"]}
       sheet={sheet}
+      input={input}
+      inputRef={inputRef}
+      invalid={!!problem || externalInvalid}
+      calendarLabel={calendarLabel}
     >
       <Calendar
         value={value}
@@ -235,6 +426,17 @@ export function DatePicker({
         </div>
       ) : null}
     </DateField>
+  );
+  if (!editable) return field;
+  return (
+    <div data-slot="date-picker" className={cn("grid w-full min-w-0 gap-1.5", className)}>
+      {field}
+      {problem ? (
+        <p id={messageId} role="alert" className="text-destructive text-xs">
+          {problem === "format" ? invalidLabel : unavailableLabel}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

@@ -10,7 +10,7 @@ Chips that tie a record to the legislation behind it. Showcase page:
 details: the heading, a summary, each article's heading, text and a note on
 what it means here, "Atfı kopyala" (copies "3194 sayılı İmar Kanunu m. 21,
 32, 42") and a link to the full text. Popover on desktop, bottom sheet on
-phones.
+phones (dragging its header down closes it).
 
 | Prop          | Type / values                         | Notes                                                    |
 | ------------- | ------------------------------------- | -------------------------------------------------------- |

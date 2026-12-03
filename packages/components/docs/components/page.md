@@ -94,7 +94,9 @@ Bottom sheet on Radix Dialog. `ActionSheetContent` takes `title` (required),
 `ActionSheetItem` takes `icon`, `label`, `description`, `variant`
 (`default | primary | destructive`), `keepOpen`, `asChild`; choosing an item
 closes the sheet. Drag the handle down to dismiss (over 28% of the height or
-a flick); a short drag springs back. Only `transform` and `opacity` animate
+a flick); a short drag springs back. Mark a non-scrolling part of your
+content (a header) with `data-sheet-drag` to make it drag the sheet too;
+controls inside it still work. Only `transform` and `opacity` animate
 (keyframes `kentos-sheet-*` in `tokens.css`, timing `--duration-sheet`,
 `--ease-sheet`); items rise in one after another.
 

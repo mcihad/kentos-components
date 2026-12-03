@@ -63,8 +63,8 @@ Shared conventions:
 
 ## Dates — [components/dates.md](components/dates.md)
 
-- `common/calendar` Calendar — Turkish month grid, single/range.
-- `common/date-picker` DatePicker, DateRangePicker — field + calendar (sheet on phones).
+- `common/calendar` Calendar — Turkish month grid, single/range; month and year pickers, swipe on phones.
+- `common/date-picker` DatePicker, DateRangePicker — field + calendar (sheet on phones); `editable` to type "GG.AA.YYYY".
 - `lib/date` startOfDay, addDays, monthGrid, parseDay, formatRange… — day maths and tr-TR day formats.
 
 ## Feedback — [components/feedback.md](components/feedback.md)

@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   addMonths,
   daysInRange,
+  formatDayNumeric,
   formatRange,
   isBetween,
-  monthGrid,
-  formatDayNumeric,
   maskDayInput,
+  monthGrid,
   parseDay,
   startOfWeek,
   weekdayNames,
@@ -66,8 +66,17 @@ describe("parseDay", () => {
   });
 
   it("puts two-digit years in this or the previous century", () => {
-    expect(parseDay("15.03.87")).toEqual(day(1987, 3, 15));
-    expect(parseDay("1.1.00")).toEqual(day(2000, 1, 1));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 5, 1));
+    try {
+      expect(parseDay("15.03.87")).toEqual(day(1987, 3, 15));
+      expect(parseDay("1.1.00")).toEqual(day(2000, 1, 1));
+      // Up to 20 years ahead stays in this century.
+      expect(parseDay("1.1.46")).toEqual(day(2046, 1, 1));
+      expect(parseDay("1.1.47")).toEqual(day(1947, 1, 1));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -90,7 +90,7 @@ export function Calendar(props: CalendarProps) {
   const month = props.month ? startOfMonth(props.month) : ownMonth;
   const [slide, setSlide] = useState<-1 | 0 | 1>(0);
   const setMonth = (m: Date) => {
-    const first = clampMonth(startOfMonth(m), min, max);
+    const first = clampMonth(startOfMonth(m), min, max, numberOfMonths);
     setSlide(compareDays(first, month) > 0 ? 1 : compareDays(first, month) < 0 ? -1 : 0);
     setOwnMonth(first);
     props.onMonthChange?.(first);
@@ -105,11 +105,12 @@ export function Calendar(props: CalendarProps) {
   const focusView = useRef(false);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   // When the last swipe ended; the click that may follow it picks nothing.
-  const swipedAt = useRef(0);
+  const swipedAt = useRef(Number.NEGATIVE_INFINITY);
 
   const changeView = (next: View) => {
     // Keep the focus in the calendar when the focused cell disappears.
     focusView.current = !!root.current?.contains(document.activeElement);
+    setSlide(0);
     setView(next);
   };
 
@@ -165,9 +166,18 @@ export function Calendar(props: CalendarProps) {
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const target = stepFor(e.key, e.shiftKey, focused);
+    // Alt/Ctrl/Cmd + arrows belong to the browser (back, forward, …).
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    let target = stepFor(e.key, e.shiftKey, focused);
     if (!target) return;
     e.preventDefault();
+    // Arrows walk over unpickable days (weekends, beyond maxDays) to the next pickable one.
+    for (let i = 0; e.key.startsWith("Arrow") && disabled(target) && i < 62; i++) {
+      const further = stepFor(e.key, false, target);
+      if (!further || (min && compareDays(further, min) < 0) || (max && compareDays(further, max) > 0)) break;
+      target = further;
+    }
+    if (e.key.startsWith("Arrow") && disabled(target)) return;
     const next = clampToBounds(target, min, max);
     setFocused(next);
     if (props.mode === "range" && picking) setHover(next);
@@ -246,7 +256,9 @@ export function Calendar(props: CalendarProps) {
           {yearLabel}
         </CaptionButton>
         <span aria-live="polite" className="sr-only">
-          {formatMonthYear(month)}
+          {numberOfMonths === 2
+            ? `${formatMonthYear(month)} – ${formatMonthYear(lastMonth)}`
+            : formatMonthYear(month)}
         </span>
       </div>
       <NavButton
@@ -383,6 +395,7 @@ export function Calendar(props: CalendarProps) {
         {days}
         {view === "months" ? (
           <PickerGrid
+            key={year}
             slot="calendar-months"
             label="Ay seçin"
             className="grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] content-center"
@@ -463,15 +476,18 @@ function PickerGrid({
 }) {
   const [cursor, setCursor] = useState(start);
   const ref = useRef<HTMLDivElement>(null);
+  // The tab stop: the cursor, else the start, else the first pickable cell.
+  const pickable = (i: number) => !!cells[i] && !cells[i].disabled;
+  const stop = pickable(cursor) ? cursor : pickable(start) ? start : cells.findIndex((c) => !c.disabled);
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const el = ref.current;
     if (!el) return;
     const cols = getComputedStyle(el).gridTemplateColumns.split(" ").length || 1;
-    let next = gridStep(e.key, cursor, cells.length, cols);
+    let next = gridStep(e.key, stop, cells.length, cols);
     if (next === null) return;
     e.preventDefault();
     // Skip unpickable cells in the direction of travel.
-    const dir = next < cursor ? -1 : 1;
+    const dir = next < stop ? -1 : 1;
     while (cells[next]?.disabled && next + dir >= 0 && next + dir < cells.length) next += dir;
     if (cells[next]?.disabled) return;
     setCursor(next);
@@ -485,13 +501,13 @@ function PickerGrid({
       aria-label={label}
       data-slot={slot}
       onKeyDown={onKeyDown}
-      className={cn("absolute inset-0 grid gap-1.5 p-0.5", className)}
+      className={cn("absolute inset-0 grid gap-1.5 p-1", className)}
     >
       {cells.map((c, i) => (
         <button
           key={c.id}
           type="button"
-          tabIndex={i === cursor ? 0 : -1}
+          tabIndex={i === stop ? 0 : -1}
           disabled={c.disabled}
           aria-label={c.name}
           aria-pressed={c.selected}
@@ -628,10 +644,12 @@ function clampToBounds(d: Date, min?: Date | null, max?: Date | null): Date {
   return startOfDay(d);
 }
 
-/** The first of a month, kept within the months that min and max touch. */
-function clampMonth(m: Date, min?: Date | null, max?: Date | null): Date {
+/** The first shown month, kept so that the shown months stay within min and max. */
+function clampMonth(m: Date, min?: Date | null, max?: Date | null, shown = 1): Date {
+  const last = max ? addMonths(startOfMonth(max), -(shown - 1)) : null;
+  if (last && compareDays(m, last) > 0)
+    return min && compareDays(last, startOfMonth(min)) < 0 ? startOfMonth(min) : last;
   if (min && compareDays(m, startOfMonth(min)) < 0) return startOfMonth(min);
-  if (max && compareDays(m, startOfMonth(max)) > 0) return startOfMonth(max);
   return m;
 }
 
