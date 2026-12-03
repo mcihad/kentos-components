@@ -5,6 +5,8 @@ import {
   formatRange,
   isBetween,
   monthGrid,
+  formatDayNumeric,
+  maskDayInput,
   parseDay,
   startOfWeek,
   weekdayNames,
@@ -61,5 +63,39 @@ describe("parseDay", () => {
     expect(parseDay("31.02.2026")).toBeNull();
     expect(parseDay("yarın")).toBeNull();
     expect(parseDay("")).toBeNull();
+  });
+
+  it("puts two-digit years in this or the previous century", () => {
+    expect(parseDay("15.03.87")).toEqual(day(1987, 3, 15));
+    expect(parseDay("1.1.00")).toEqual(day(2000, 1, 1));
+  });
+});
+
+describe("formatDayNumeric", () => {
+  it("pads day and month", () => {
+    expect(formatDayNumeric(day(1987, 3, 5))).toBe("05.03.1987");
+    expect(formatDayNumeric(day(2026, 11, 26))).toBe("26.11.2026");
+  });
+});
+
+describe("maskDayInput", () => {
+  it("adds the dots while typing digits", () => {
+    expect(maskDayInput("1")).toBe("1");
+    expect(maskDayInput("15")).toBe("15");
+    expect(maskDayInput("150")).toBe("15.0");
+    expect(maskDayInput("15031987")).toBe("15.03.1987");
+    expect(maskDayInput("15.03.19871")).toBe("15.03.1987");
+  });
+
+  it("pads a one-digit part closed with a separator", () => {
+    expect(maskDayInput("5.")).toBe("05.");
+    expect(maskDayInput("5.3.")).toBe("05.03.");
+    expect(maskDayInput("5/3/87")).toBe("05.03.87");
+  });
+
+  it("drops other characters and repeated separators", () => {
+    expect(maskDayInput("1a5..03")).toBe("15.03");
+    expect(maskDayInput("..")).toBe("");
+    expect(maskDayInput("15.03.")).toBe("15.03.");
   });
 });

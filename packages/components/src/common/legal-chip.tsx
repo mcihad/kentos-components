@@ -215,7 +215,8 @@ function LegalPanel({
   const citation = `${law} ${formatArticles(articles)}`.trim();
   return (
     <div data-slot="legal-panel" className="flex min-h-0 flex-1 flex-col">
-      <header className="shrink-0 px-4 pt-3 pb-3 md:pt-3.5">
+      {/* On phones the header also drags the sheet down (ActionSheet). */}
+      <header data-sheet-drag="" className="shrink-0 px-4 pt-3 pb-3 md:pt-3.5">
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate font-semibold text-(--tone-fg) text-2xs uppercase tracking-caps">
             {kind}

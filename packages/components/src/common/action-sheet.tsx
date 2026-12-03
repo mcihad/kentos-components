@@ -49,6 +49,11 @@ export function ActionSheetClose(props: ComponentProps<typeof DialogPrimitive.Cl
 const dismissShare = 0.28;
 const dismissVelocity = 0.55;
 
+// Where a drag may start: the handle, and any part of the content marked
+// data-sheet-drag (a non-scrolling header), but not a control inside it.
+const dragZone = "[data-slot=action-sheet-handle], [data-sheet-drag]";
+const control = "button, a, input, textarea, select, label, [role=button], [contenteditable=true]";
+
 type Drag = {
   startY: number;
   lastY: number;
@@ -61,7 +66,8 @@ type Drag = {
 /**
  * The sheet: a drag handle, a title (and optional description), the items
  * and a cancel button. Wider than a phone it floats centered above the
- * bottom edge.
+ * bottom edge. Dragging the handle, or a part of the content marked
+ * `data-sheet-drag`, down dismisses it.
  */
 export function ActionSheetContent({
   title,
@@ -72,6 +78,10 @@ export function ActionSheetContent({
   className,
   bodyClassName,
   onOpenAutoFocus,
+  onPointerDown: userPointerDown,
+  onPointerMove: userPointerMove,
+  onPointerUp: userPointerUp,
+  onPointerCancel: userPointerCancel,
   children,
   ...props
 }: Omit<ComponentProps<typeof DialogPrimitive.Content>, "title"> & {
@@ -105,7 +115,9 @@ export function ActionSheetContent({
   }, []);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || !panel.current) return;
+    userPointerDown?.(e);
+    const target = e.target as Element;
+    if (e.button !== 0 || !panel.current || !target.closest(dragZone) || target.closest(control)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = {
       startY: e.clientY,
@@ -118,6 +130,7 @@ export function ActionSheetContent({
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    userPointerMove?.(e);
     const d = drag.current;
     const el = panel.current;
     if (!d || !el) return;
@@ -140,7 +153,9 @@ export function ActionSheetContent({
     }
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.type === "pointercancel") userPointerCancel?.(e);
+    else userPointerUp?.(e);
     const d = drag.current;
     const el = panel.current;
     drag.current = null;
@@ -172,7 +187,13 @@ export function ActionSheetContent({
           onOpenAutoFocus?.(e);
           focusSheetOnTouch(e, panel.current);
         }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
         className={cn(
+          // Drag zones do not pan or scroll the page under the finger.
+          "[&_[data-sheet-drag]]:touch-none",
           "kentos-sheet group/sheet fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(88svh,44rem)] w-full flex-col rounded-t-2xl border border-b-0 bg-(--surface-card) text-foreground shadow-(--shadow-xl) outline-none sm:bottom-4 sm:max-w-md sm:rounded-2xl sm:border-b",
           // Above the on-screen keyboard and no taller than what stays visible
           // (see lib/sheet-viewport).
@@ -183,10 +204,6 @@ export function ActionSheetContent({
       >
         <div
           data-slot="action-sheet-handle"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
           className="shrink-0 cursor-grab touch-none select-none pt-2.5 active:cursor-grabbing"
         >
           <div aria-hidden className="mx-auto h-1.5 w-10 rounded-full bg-(--border-strong)" />

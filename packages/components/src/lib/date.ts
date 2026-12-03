@@ -137,7 +137,9 @@ export function formatRange(from: Date, to: Date): string {
 
 /**
  * Reads a typed day: "26.11.2026", "26/11/2026", "26-11-26", "2026-11-26".
- * Returns null for anything else or an impossible date (31.02).
+ * A two-digit year up to 20 years ahead is this century, otherwise the
+ * previous one ("26" → 2026, "87" → 1987). Returns null for anything else
+ * or an impossible date (31.02).
  */
 export function parseDay(text: string): Date | null {
   const t = text.trim();
@@ -150,12 +152,53 @@ export function parseDay(text: string): Date | null {
     [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
   } else if (tr) {
     [d, m, y] = [Number(tr[1]), Number(tr[2]), Number(tr[3])];
-    if (y < 100) y += 2000;
+    if (y < 100) y = fullYear(y);
   } else {
     return null;
   }
   const date = new Date(y, m - 1, d);
   return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ? date : null;
+}
+
+function fullYear(yy: number): number {
+  const now = new Date().getFullYear();
+  const century = Math.floor(now / 100) * 100;
+  return century + yy > now + 20 ? century - 100 + yy : century + yy;
+}
+
+/** A day as typed in a date field: "05.03.1987". */
+export function formatDayNumeric(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+}
+
+/**
+ * Shapes what is typed into a date field as "GG.AA.YYYY": keeps digits,
+ * adds the dots ("15031987" → "15.03.1987"), and pads a one-digit day or
+ * month closed with a separator ("5.3." → "05.03.").
+ */
+export function maskDayInput(text: string): string {
+  let out = "";
+  let part = 0; // 0 day, 1 month, 2 year
+  let digits = 0;
+  for (const ch of text) {
+    if (ch >= "0" && ch <= "9") {
+      if (part < 2 && digits === 2) {
+        out += ".";
+        part += 1;
+        digits = 0;
+      }
+      if (part === 2 && digits === 4) break;
+      out += ch;
+      digits += 1;
+    } else if (".,/- ".includes(ch) && part < 2 && digits > 0) {
+      if (digits === 1) out = `${out.slice(0, -1)}0${out.slice(-1)}`;
+      out += ".";
+      part += 1;
+      digits = 0;
+    }
+  }
+  return out;
 }
 
 /** A named range offered next to a range calendar ("Son 7 gün"). */
