@@ -24,6 +24,8 @@ Shared conventions:
 | A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)            |
 | Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows |
 | Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …      |
+| Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                 |
+| Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`          |
 | 2–4 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`      |
 | Pick from many (searchable)        | `Combobox`, `MultiSelect`                                              |
 | Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                    |
@@ -45,7 +47,7 @@ Shared conventions:
 
 - `ui/input` Input — native input; 16px text on phones.
 - `ui/textarea` Textarea — auto-growing, `minRows`/`maxRows`, `showCount`.
-- `common/input-group` InputGroup…, SearchInput, PasswordInput, NumberInput — inputs with addons; ready-made search/password/number.
+- `common/input-group` InputGroup…, ButtonInput, SearchInput, PasswordInput, NumberInput — inputs with addons or joined buttons (with shortcuts); ready-made search/password/number.
 - `common/otp-input` OtpInput — one-time code boxes (SMS autofill).
 - `ui/label` Label — Radix label.
 - `common/field` Field, FormError — label + control + hint/error wiring.
@@ -54,6 +56,13 @@ Shared conventions:
 - `ui/radio-group` RadioGroup, RadioGroupItem — exclusive options.
 - `common/segmented` Segmented, SegmentedOption — 2–4 exclusive options as a track.
 - `ui/toggle` Toggle; `ui/toggle-group` ToggleGroup — pressed-state buttons.
+
+## Money and calculator — [components/money.md](components/money.md)
+
+- `common/currency-input` CurrencyInput — amounts grouped while typing, any currency; optional calculator (sheet on phones).
+- `common/calculator` Calculator — keypad with history and percentages; confirm shortcut.
+- `lib/money` formatMoney, formatAmount, parseAmount, maskAmount… — money text.
+- `lib/calculator` evaluate, pressKey, formatExpression — exact decimal arithmetic.
 
 ## Choices — [components/choices.md](components/choices.md)
 
@@ -181,7 +190,7 @@ Shared conventions:
 - `lib/search` foldText, matchesQuery — Turkish-aware filtering.
 - `lib/theme` useAppearance, configureAppearance… — appearance store ([theming.md](theming.md)).
 - `lib/use-mobile` useIsMobile — the phone/desktop switch (768px).
-- `lib/shortcut` useShortcutFocus — "/" to focus search.
+- `lib/shortcut` useShortcuts, useShortcutFocus, formatShortcut… — keyboard shortcuts and their keycap texts.
 - `lib/sheet-viewport` followVisualViewport, focusSheetOnTouch — sheets above the keyboard.
 - `lib/swipe-dismiss` attachSwipeDismiss — swipe to close side panels.
 

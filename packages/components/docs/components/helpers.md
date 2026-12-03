@@ -53,12 +53,20 @@ read it. Under server rendering it is `false` (desktop markup) until
 hydration. Prefer CSS breakpoints (`md:`) for layout; use the hook only when
 the component tree differs (popover vs bottom sheet).
 
-## `lib/shortcut` — `useShortcutFocus`, `isTypingTarget`
+## `lib/shortcut` — `useShortcutFocus`, `useShortcuts`, `ShortcutBinding`, `matchesShortcut`, `typesText`, `formatShortcut`, `ariaShortcut`, `isTypingTarget`
 
-`useShortcutFocus(key, onKey)` calls `onKey` when `key` is pressed outside a
-field without a modifier (e.g. `"/"` focuses a search box); `undefined`
-disables it. `isTypingTarget(target)` is true for inputs, textareas, selects
-and editable elements.
+Shortcuts are strings: `"/"`, `"enter"`, `"escape"`, `"mod+k"`,
+`"shift+mod+c"`, `"alt+n"` (`mod` is ⌘ or Ctrl; symbol keys ignore Shift, so
+`"/"` works on Turkish keyboards).
+
+| Export                             | Use                                                                                                                                                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useShortcutFocus(key, onKey)`     | one unmodified key outside fields (`"/"` focuses a search box); `undefined` disables it                                                                                                                                       |
+| `useShortcuts(bindings, owner?)`   | page-wide `ShortcutBinding[]` (`shortcut`, `run`); mod/alt fire anywhere (unless Alt is typing a character into a field), other keys not while typing; a held key runs once; silent while `owner` is hidden or behind a modal |
+| `matchesShortcut(event, shortcut)` | for your own `onKeyDown`                                                                                                                                                                                                      |
+| `typesText(shortcut)`              | true when it types a character, so it cannot work inside a field                                                                                                                                                              |
+| `formatShortcut`, `ariaShortcut`   | keycap text for `Kbd` (`"⌘K"`); the `aria-keyshortcuts` value                                                                                                                                                                 |
+| `isTypingTarget(target)`           | inputs, textareas, selects and editable elements                                                                                                                                                                              |
 
 ## `lib/sheet-viewport` — `followVisualViewport`, `focusSheetOnTouch`
 

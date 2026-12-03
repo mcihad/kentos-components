@@ -17,12 +17,12 @@ the warning colour at 90%).
 <Textarea value={v} onChange={(e) => setV(e.target.value)} maxLength={140} showCount />
 ```
 
-## `common/input-group` — `InputGroup`, `InputGroupInput`, `InputGroupAddon`, `InputGroupButton`, `SearchInput`, `PasswordInput`, `NumberInput`
+## `common/input-group` — `InputGroup`, `InputGroupInput`, `InputGroupAddon`, `InputGroupButton`, `InputGroupAction`, `ButtonInput`, `InputAction`, `SearchInput`, `PasswordInput`, `NumberInput`
 
-An input with icons, text or small buttons attached. The group draws the
-border, hover, focus ring, disabled and invalid state (`aria-invalid` on the
-inner input); the inner input is bare. Use it instead of absolutely
-positioned icons.
+An input with icons, text or buttons attached. The group draws the border,
+hover, focus ring, disabled and invalid state (`aria-invalid` on the inner
+input); the inner input is bare. Use it instead of absolutely positioned
+icons or a `Button` placed beside an `Input`.
 
 ```tsx
 <InputGroup>
@@ -38,6 +38,82 @@ positioned icons.
   </InputGroupAddon>
 </InputGroup>
 ```
+
+### Buttons joined to the field: `ButtonInput`
+
+Full-height buttons on either side, drawn as one control with the field.
+
+```tsx
+<ButtonInput
+  aria-label="Adres"
+  prefix={<MapPinIcon />}
+  shortcut="/" // focuses the field
+  value={address}
+  onValueChange={setAddress}
+  actions={[
+    { label: "Konumumu kullan", icon: LocateFixedIcon, align: "start", iconOnly: true, onSelect: locate },
+    {
+      label: "Temizle",
+      icon: XIcon,
+      iconOnly: true,
+      shortcut: "escape",
+      disabled: !address,
+      onSelect: clear,
+    },
+    { label: "Gönder", icon: SendIcon, variant: "default", shortcut: "mod+enter", onSelect: send },
+  ]}
+/>;
+```
+
+| Prop               | Type                      | Notes                                                                                              |
+| ------------------ | ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `actions`          | `readonly InputAction[]`  | in reading order; required                                                                         |
+| `shortcut`         | `string`                  | focuses the field from anywhere; keycap hint until focused                                         |
+| `prefix`, `suffix` | `ReactNode`               | icon or text before / after the value                                                              |
+| `onValueChange`    | `(value: string) => void` | beside the native `value`, `defaultValue`, `onChange`                                              |
+| `disabled`         | `boolean`                 | disables the buttons too; use `readOnly` for a field only its buttons change                       |
+| `className`        | `string`                  | the whole control; `inputClassName` the inner input; other props (`id`, `type`, …) go to the input |
+
+| `InputAction`      | Notes                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `label`            | button text, or the name and tooltip of an icon-only button; required                                  |
+| `icon`, `iconOnly` | `iconOnly` needs `icon` and a `TooltipProvider`                                                        |
+| `align`            | `"start"` (left) or `"end"` (right, default)                                                           |
+| `variant`          | `ghost` (default), `secondary`, `default` (the view's primary action), `destructive`                   |
+| `shortcut`         | presses the button: `"enter"`, `"escape"`, `"mod+k"` ([lib/shortcut](helpers.md))                      |
+| `shortcutScope`    | `"field"` (default): while the input is focused; `"page"`: anywhere, e.g. `"mod+s"`                    |
+| `onSelect`, `type` | `type="submit"` sends the surrounding form; the default never does                                     |
+| `disabled`         | its shortcut is off too, so the key keeps its native effect (Escape on an empty field closes a dialog) |
+| `loading`, `id`    | spinner and wait (the shortcut presses nothing); `id` keeps identity when labels change                |
+
+An enabled `"escape"` action runs before a surrounding dialog or sheet would
+close.
+
+Rules: at most three or four buttons (more belong in a menu); a field-scoped
+shortcut cannot be a typed character (`"k"`, `"/"`); avoid combinations the
+browser keeps (`mod+t`, `mod+n`, `mod+w`) and, in fields people type in,
+`alt+letter` (⌥C is "ç" on macOS). Phones: buttons are touch size,
+those with an `icon` show only the icon, keycap hints are hidden — give every
+text button an icon when there are several.
+
+For other compositions (a menu button in the field) use the part,
+`InputGroupAction` (`Button` props without `size`; `align`, default `"end"`).
+Write start actions before the input and end actions after it.
+
+```tsx
+<InputGroup>
+  <ActionMenu entries={protocols} title="Protokol">
+    <InputGroupAction align="start">
+      https://
+      <ChevronDownIcon />
+    </InputGroupAction>
+  </ActionMenu>
+  <InputGroupInput aria-label="Alan adı" />
+  <InputGroupAction onClick={verify}>Doğrula</InputGroupAction>
+</InputGroup>;
+```
+
+### Ready-made fields
 
 Ready-made fields (other input props pass through to the inner input, so
 `id`, `placeholder`, `aria-label`, `autoComplete` work as usual):

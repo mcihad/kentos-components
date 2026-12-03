@@ -26,6 +26,7 @@ import { Toaster, type ToastTone } from "@kentos/components/ui/sonner";
 import { TooltipProvider } from "@kentos/components/ui/tooltip";
 import {
   AppWindowIcon,
+  BanknoteIcon,
   BellIcon,
   BookOpenIcon,
   CalendarDaysIcon,
@@ -74,6 +75,7 @@ import { InputsPage } from "./pages/inputs";
 import { LauncherPage } from "./pages/launcher";
 import { LegalPage } from "./pages/legal";
 import { MenusPage } from "./pages/menus";
+import { MoneyPage } from "./pages/money";
 import { NavigationPage } from "./pages/navigation";
 import { OverlaysPage } from "./pages/overlays";
 import { OverviewPage } from "./pages/overview";
@@ -144,6 +146,10 @@ const pages: ShowcasePage[] = [
     icon: TextCursorInputIcon,
     keywords: [
       "InputGroup",
+      "ButtonInput",
+      "InputGroupAction",
+      "düğmeli alan",
+      "kısayol",
       "SearchInput",
       "PasswordInput",
       "NumberInput",
@@ -156,6 +162,24 @@ const pages: ShowcasePage[] = [
       "2FA",
     ],
     component: InputsPage,
+  },
+  {
+    id: "money",
+    label: "Para girişi",
+    group: "Bileşenler",
+    icon: BanknoteIcon,
+    keywords: [
+      "CurrencyInput",
+      "Calculator",
+      "formatMoney",
+      "para",
+      "tutar",
+      "döviz",
+      "kuruş",
+      "ondalık",
+      "hesap makinesi",
+    ],
+    component: MoneyPage,
   },
   {
     id: "choices",

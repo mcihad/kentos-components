@@ -1,6 +1,9 @@
+import { ActionMenu } from "@kentos/components/common/action-menu";
 import { Field } from "@kentos/components/common/field";
 import {
+  ButtonInput,
   InputGroup,
+  InputGroupAction,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
@@ -10,7 +13,18 @@ import {
 } from "@kentos/components/common/input-group";
 import { OtpInput } from "@kentos/components/common/otp-input";
 import { Textarea } from "@kentos/components/ui/textarea";
-import { AtSignIcon, CopyIcon, GlobeIcon, MailIcon } from "lucide-react";
+import {
+  AtSignIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  GlobeIcon,
+  LocateFixedIcon,
+  MailIcon,
+  SearchIcon,
+  SendIcon,
+  XIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
@@ -20,6 +34,18 @@ const districts = ["Seyhan", "Çukurova", "Yüreğir", "Sarıçam", "Karaisalı"
 /** Inputs with addons and the ready-made search, password, number, textarea and code fields. */
 export function InputsPage() {
   const [query, setQuery] = useState("");
+  const [parcel, setParcel] = useState("");
+  const [address, setAddress] = useState("Reşatbey Mahallesi");
+  const [email, setEmail] = useState("ayse.yilmaz@adana.bel.tr");
+  const [sending, setSending] = useState(false);
+  const [protocol, setProtocol] = useState("https://");
+  const sendInvite = () => {
+    setSending(true);
+    setTimeout(() => {
+      setSending(false);
+      toast.success("Davet gönderildi");
+    }, 1500);
+  };
   const [amount, setAmount] = useState<number | null>(1250.5);
   const [days, setDays] = useState<number | null>(30);
   const [note, setNote] = useState("");
@@ -33,9 +59,9 @@ export function InputsPage() {
       title="Girdiler"
       description={
         <>
-          Simgeli, ön ekli ya da içinde düğme olan alanlar <code className="font-mono">InputGroup</code> ile
-          kurulur: kenarlık, odak halkası ve hatalı durum grubun üstündedir, içteki alan çıplak kalır. Arama,
-          parola, sayı ve tek kullanımlık kod için hazır bileşenler vardır.
+          Simgeli, ön ekli ya da düğmeli alanlar <code className="font-mono">InputGroup</code> ile kurulur:
+          kenarlık, odak halkası ve hatalı durum grubun üstündedir, içteki alan çıplak kalır. Düğmeli alan,
+          arama, parola, sayı ve tek kullanımlık kod için hazır bileşenler vardır.
         </>
       }
     >
@@ -113,6 +139,188 @@ export function InputsPage() {
             <InputGroupAddon align="end">.kentos.dev</InputGroupAddon>
           </InputGroup>
         </Field>
+      </Demo>
+
+      <Demo
+        title="Düğmeli alan"
+        description="Düğmeler alanın kenarlarına bitişir ve tek parça görünür; sağa (varsayılan) ya da sola, bir veya birkaç tane eklenir. Her düğmeye kısayol verilebilir: varsayılan olarak alanda yazarken, shortcutScope=&quot;page&quot; ile sayfanın her yerinde çalışır. shortcut alana odaklanır. Telefonda simgeli düğmeler yalnız simge gösterir, kısayol ipuçları gizlenir."
+        className="grid w-full max-w-xl gap-4"
+        code={`<ButtonInput
+  aria-label="Parsel ara"
+  prefix={<SearchIcon />}
+  placeholder="Ada / parsel"
+  shortcut="/"
+  value={parcel}
+  onValueChange={setParcel}
+  actions={[{ label: "Ara", variant: "default", shortcut: "enter", onSelect: search }]}
+/>
+
+<ButtonInput
+  aria-label="Başvuru bağlantısı"
+  readOnly
+  value={url}
+  actions={[
+    { label: "Kopyala", icon: CopyIcon, iconOnly: true, shortcut: "mod+shift+l", shortcutScope: "page", onSelect: copy },
+    { label: "Aç", icon: ExternalLinkIcon, iconOnly: true, onSelect: open },
+  ]}
+/>
+
+<ButtonInput
+  aria-label="Adres"
+  value={address}
+  onValueChange={setAddress}
+  actions={[
+    { label: "Konumumu kullan", icon: LocateFixedIcon, align: "start", iconOnly: true, onSelect: locate },
+    { label: "Temizle", icon: XIcon, iconOnly: true, shortcut: "escape", disabled: !address, onSelect: clear },
+    { label: "Gönder", icon: SendIcon, variant: "secondary", shortcut: "mod+enter", onSelect: send },
+  ]}
+/>`}
+      >
+        <Field label="Parsel" htmlFor="bi-parcel" hint="/ alana odaklanır, Enter arar.">
+          <ButtonInput
+            id="bi-parcel"
+            prefix={<SearchIcon />}
+            placeholder="Ada / parsel"
+            shortcut="/"
+            value={parcel}
+            onValueChange={setParcel}
+            actions={[
+              {
+                label: "Ara",
+                variant: "default",
+                shortcut: "enter",
+                onSelect: () => toast(parcel ? `“${parcel}” aranıyor` : "Ada ve parsel yazın."),
+              },
+            ]}
+          />
+        </Field>
+        <Field label="Başvuru bağlantısı" htmlFor="bi-link" hint="⇧⌘L sayfanın her yerinde kopyalar.">
+          <ButtonInput
+            id="bi-link"
+            readOnly
+            value="https://izci.kentos.dev/s/7f3a9c"
+            inputClassName="font-mono"
+            actions={[
+              {
+                label: "Kopyala",
+                icon: CopyIcon,
+                iconOnly: true,
+                shortcut: "mod+shift+l",
+                shortcutScope: "page",
+                onSelect: () => toast.success("Bağlantı kopyalandı"),
+              },
+              {
+                label: "Aç",
+                icon: ExternalLinkIcon,
+                iconOnly: true,
+                onSelect: () => toast("Bağlantı yeni sekmede açılır"),
+              },
+            ]}
+          />
+        </Field>
+        <Field label="Adres" htmlFor="bi-address" hint="Escape temizler, ⌘↵ gönderir.">
+          <ButtonInput
+            id="bi-address"
+            placeholder="Mahalle, sokak, numara"
+            value={address}
+            onValueChange={setAddress}
+            actions={[
+              {
+                label: "Konumumu kullan",
+                icon: LocateFixedIcon,
+                align: "start",
+                iconOnly: true,
+                onSelect: () => setAddress("Döşeme Mahallesi, Turhan Cemal Beriker Bulvarı"),
+              },
+              {
+                label: "Temizle",
+                icon: XIcon,
+                iconOnly: true,
+                shortcut: "escape",
+                disabled: !address,
+                onSelect: () => setAddress(""),
+              },
+              {
+                label: "Gönder",
+                icon: SendIcon,
+                variant: "secondary",
+                shortcut: "mod+enter",
+                onSelect: () => toast.success("Adres gönderildi"),
+              },
+            ]}
+          />
+        </Field>
+        <Field label="Davet" htmlFor="bi-invite" hint="Gönderilirken düğme bekler.">
+          <ButtonInput
+            id="bi-invite"
+            type="email"
+            prefix={<MailIcon />}
+            value={email}
+            onValueChange={setEmail}
+            actions={[{ label: "Davet et", shortcut: "enter", loading: sending, onSelect: sendInvite }]}
+          />
+        </Field>
+        <Field label="Hatalı" htmlFor="bi-bad" error="Bu kod bulunamadı.">
+          <ButtonInput
+            id="bi-bad"
+            aria-invalid
+            defaultValue="BLD-000"
+            actions={[{ label: "Doğrula", variant: "secondary" }]}
+          />
+        </Field>
+        <Field label="Devre dışı" htmlFor="bi-off">
+          <ButtonInput
+            id="bi-off"
+            disabled
+            prefix={<GlobeIcon />}
+            defaultValue="adana.bel.tr"
+            actions={[
+              { label: "Kopyala", icon: CopyIcon, iconOnly: true, align: "start" },
+              { label: "Kaydet", variant: "default" },
+            ]}
+          />
+        </Field>
+      </Demo>
+
+      <Demo
+        title="Kendi düzeniniz"
+        description="InputGroupAction aynı bitişik düğmeyi InputGroup içine tek tek koyar; menü gibi başka parçalarla birleşir. Başa gelenler alandan önce, sona gelenler sonra yazılır."
+        className="grid w-full max-w-xl gap-4"
+        code={`<InputGroup>
+  <ActionMenu entries={protocols} title="Protokol">
+    <InputGroupAction align="start" aria-label={\`Protokol: \${protocol}\`}>
+      {protocol}
+      <ChevronDownIcon />
+    </InputGroupAction>
+  </ActionMenu>
+  <InputGroupInput aria-label="Alan adı" placeholder="alan-adi.bel.tr" />
+  <InputGroupAction onClick={verify}>Doğrula</InputGroupAction>
+</InputGroup>`}
+      >
+        <InputGroup>
+          <ActionMenu
+            title="Protokol"
+            entries={[
+              {
+                type: "radio",
+                label: "Protokol",
+                value: protocol,
+                onValueChange: setProtocol,
+                options: [
+                  { value: "https://", label: "https://" },
+                  { value: "http://", label: "http://" },
+                ],
+              },
+            ]}
+          >
+            <InputGroupAction align="start" aria-label={`Protokol: ${protocol}`}>
+              {protocol}
+              <ChevronDownIcon />
+            </InputGroupAction>
+          </ActionMenu>
+          <InputGroupInput aria-label="Alan adı" placeholder="alan-adi.bel.tr" />
+          <InputGroupAction onClick={() => toast.success("Alan adı doğrulandı")}>Doğrula</InputGroupAction>
+        </InputGroup>
       </Demo>
 
       <Demo
