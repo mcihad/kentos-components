@@ -11,6 +11,7 @@ import {
 import { cn } from "../lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { ActionMenu, type MenuEntry } from "./action-menu";
 
 /*
  * A row of controls: one tab stop, arrow keys move between the controls.
@@ -53,9 +54,11 @@ const collapseEmpty = "[&:not(:has(>:not([data-slot=toolbar-separator],:empty)))
 
 const frame = "rounded-md border border-(--border-default) bg-(--neutral-bg) p-0.5 shadow-(--shadow-xs)";
 
+// Below md the row is 6px taller than a touch target, so controls inside a
+// frame (1px border, 2px padding) still reach 36 / 40px (DESIGN.md M2).
 const heights: Record<Size, string> = {
-  sm: "h-[max(var(--control-h-sm),2.25rem)] md:h-(--control-h-sm)",
-  md: "h-[max(var(--control-h-md),2.5rem)] md:h-(--control-h-md)",
+  sm: "h-[max(var(--control-h-sm),2.625rem)] md:h-(--control-h-sm)",
+  md: "h-[max(var(--control-h-md),2.875rem)] md:h-(--control-h-md)",
 };
 
 function controlClass(size: Size, framed: boolean, tone: ToolbarTone) {
@@ -109,6 +112,8 @@ export function Toolbar({
           data-size={size}
           className={cn(
             "inline-flex shrink-0 items-center",
+            // Phones: too many controls scroll inside the toolbar (DESIGN.md M7).
+            "max-md:scrollbar-none max-md:max-w-full max-md:shrink max-md:overflow-x-auto",
             heights[size],
             framed ? cn(frame, "gap-0.5") : "gap-2",
             collapseEmpty,
@@ -203,7 +208,9 @@ export function ToolbarButton({
 
 /**
  * A button that opens a menu: the label with a chevron, or only the icon
- * (label in a tooltip) unless showLabel. Children are DropdownMenu items.
+ * (label in a tooltip) unless showLabel. Describe the menu with `entries`
+ * (MenuEntry[]) to get a dropdown on desktop and a bottom sheet on phones;
+ * children (DropdownMenu items) stay a dropdown everywhere.
  */
 export function ToolbarMenu({
   icon: MenuIcon,
@@ -215,6 +222,7 @@ export function ToolbarMenu({
   hidden = false,
   className,
   contentClassName,
+  entries,
   children,
 }: {
   icon?: Icon;
@@ -227,30 +235,55 @@ export function ToolbarMenu({
   hidden?: boolean;
   className?: string;
   contentClassName?: string;
-  /** DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator… */
-  children: ReactNode;
+  /** The menu as data (ActionMenu): a bottom sheet on phones. Preferred. */
+  entries?: readonly MenuEntry[];
+  /** DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator… (when no entries). */
+  children?: ReactNode;
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
   if (hidden) return null;
   const iconOnly = !!MenuIcon && !showLabel;
+  const button = (
+    <ToolbarPrimitive.Button
+      data-slot="toolbar-menu"
+      data-tone={tone}
+      aria-label={iconOnly ? label : undefined}
+      disabled={disabled}
+      className={cn(controlClass(size, framed, tone), className)}
+    >
+      {MenuIcon ? <MenuIcon /> : null}
+      {iconOnly ? null : (
+        <>
+          {label}
+          <ChevronDownIcon className="-mr-0.5 size-3.5 opacity-60" />
+        </>
+      )}
+    </ToolbarPrimitive.Button>
+  );
+  if (entries) {
+    // ActionMenu's trigger slot passes through TooltipTrigger to the button.
+    const menu = (inner: ReactElement) => (
+      <ActionMenu
+        entries={entries}
+        title={label}
+        align={align}
+        contentClassName={cn("min-w-52", contentClassName)}
+      >
+        {inner}
+      </ActionMenu>
+    );
+    if (!iconOnly) return menu(button);
+    return (
+      <Tooltip>
+        {menu(<TooltipTrigger asChild>{button}</TooltipTrigger>)}
+        <TooltipContent side="bottom">{label}</TooltipContent>
+      </Tooltip>
+    );
+  }
   const trigger = (
     <DropdownMenuTrigger asChild disabled={disabled}>
-      <ToolbarPrimitive.Button
-        data-slot="toolbar-menu"
-        data-tone={tone}
-        aria-label={iconOnly ? label : undefined}
-        disabled={disabled}
-        className={cn(controlClass(size, framed, tone), className)}
-      >
-        {MenuIcon ? <MenuIcon /> : null}
-        {iconOnly ? null : (
-          <>
-            {label}
-            <ChevronDownIcon className="-mr-0.5 size-3.5 opacity-60" />
-          </>
-        )}
-      </ToolbarPrimitive.Button>
+      {button}
     </DropdownMenuTrigger>
   );
   return (

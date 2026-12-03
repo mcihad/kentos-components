@@ -10,16 +10,8 @@ import { Fragment, type ReactNode, useEffect, useId, useMemo, useState } from "r
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
 import { Skeleton } from "../ui/skeleton";
+import { ActionMenu, type MenuEntry } from "./action-menu";
 import { Pagination, type PaginationProps } from "./pagination";
 import { EmptyState } from "./states";
 import { tdClass, thClass, theadClass, trClass } from "./table";
@@ -262,46 +254,41 @@ export function DataTable<T>({
     <Pagination itemLabel={itemLabel} disabled={refreshing} {...pagination} />
   ) : null;
 
+  // A dropdown on desktop, a bottom sheet on phones (ActionMenu).
+  const columnEntries: MenuEntry[] = [
+    { type: "label", label: "Gösterilen sütunlar" },
+    ...hideable.map((c): MenuEntry => {
+      const on = !hidden.includes(c.id);
+      return {
+        type: "checkbox",
+        label: c.header,
+        checked: on,
+        // At least one column stays.
+        disabled: on && visible.length === 1,
+        onCheckedChange: (v) => saveHidden(v ? hidden.filter((h) => h !== c.id) : [...hidden, c.id]),
+      };
+    }),
+    { type: "separator" },
+    { label: "Varsayılana dön", icon: RotateCcwIcon, onSelect: () => saveHidden(defaults) },
+  ];
   const chooser =
     hideable.length > 1 ? (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="ml-auto">
-            <Columns3Icon />
-            Sütunlar
-            {hidden.length ? (
-              <span className="rounded-full bg-(--surface-active) px-1.5 text-2xs tabular">
-                {columns.length - hidden.length}/{columns.length}
-              </span>
-            ) : null}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-52">
-          <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
-            Gösterilen sütunlar
-          </DropdownMenuLabel>
-          {hideable.map((c) => {
-            const on = !hidden.includes(c.id);
-            return (
-              <DropdownMenuCheckboxItem
-                key={c.id}
-                checked={on}
-                // At least one column stays.
-                disabled={on && visible.length === 1}
-                onSelect={(e) => e.preventDefault()}
-                onCheckedChange={(v) => saveHidden(v ? hidden.filter((h) => h !== c.id) : [...hidden, c.id])}
-              >
-                {c.header}
-              </DropdownMenuCheckboxItem>
-            );
-          })}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => saveHidden(defaults)}>
-            <RotateCcwIcon />
-            Varsayılana dön
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionMenu
+        entries={columnEntries}
+        title="Gösterilen sütunlar"
+        mobile={mobile}
+        contentClassName="min-w-52"
+      >
+        <Button variant="ghost" size="sm" className="ml-auto">
+          <Columns3Icon />
+          Sütunlar
+          {hidden.length ? (
+            <span className="rounded-full bg-(--surface-active) px-1.5 text-2xs tabular">
+              {columns.length - hidden.length}/{columns.length}
+            </span>
+          ) : null}
+        </Button>
+      </ActionMenu>
     ) : null;
 
   const emptyNode = empty ?? <EmptyState icon={InboxIcon} title="Kayıt yok" className="py-12" />;

@@ -112,6 +112,9 @@ Radix label; pair with `htmlFor`.
 ```
 
 `SelectTrigger` takes `size="sm" | "default"`. Item values must be non-empty strings.
+Below `md` `SelectContent` opens as a bottom sheet (40px rows over a dimmed
+backdrop); `sheet` forces it (`true`) or the floating list (`false`). For
+long or searchable lists use `Combobox`.
 
 ## `ui/checkbox` — `Checkbox`; `ui/switch` — `Switch`
 
@@ -148,5 +151,6 @@ A row of native radio buttons for 2–4 exclusive options (keyboard: arrows).
 
 ## `ui/toggle` — `Toggle`, `toggleVariants`; `ui/toggle-group` — `ToggleGroup`, `ToggleGroupItem`
 
-`variant`: `default | outline`; `size`: `sm | default | lg`. `ToggleGroup`
+`variant`: `default | outline`; `size`: `sm | default | lg` (density
+heights `--control-h-*` like `Button`, at least 36/40/44px below `md`). `ToggleGroup`
 takes `type="single" | "multiple"` and passes `variant`/`size` to items.

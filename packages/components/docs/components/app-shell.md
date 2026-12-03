@@ -37,6 +37,11 @@ register with the shell and adapt to each other.
 </AppShell>;
 ```
 
+**Phones.** The app bar clears the status bar (`env(safe-area-inset-top)`)
+when the app runs full screen (installed PWA with `viewport-fit=cover`); with
+`AppShellBottomNav` page footers and floating buttons sit above the tab bar,
+which alone clears the home indicator.
+
 **Page in the app bar.** With `pageHeader="bar"` pages draw no big header:
 the app bar shows where the page is (`AppShellBreadcrumb`) and the page
 opens with a slim row on a thin rule, its icon, title and `meta` on the left

@@ -100,7 +100,7 @@ export function RelativeTime({
   );
   if (!tooltip || !valid) return element;
   return (
-    <Tooltip>
+    <Tooltip openOnTap>
       <TooltipTrigger asChild>{element}</TooltipTrigger>
       <TooltipContent>{exact}</TooltipContent>
     </Tooltip>

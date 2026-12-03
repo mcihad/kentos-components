@@ -119,7 +119,10 @@ while the nearest scrolling ancestor (or the window) scrolls down.
 Radix Toolbar: one tab stop, arrow keys move between the controls. By
 default the controls share one bordered frame; with `framed={false}` framed
 groups and standalone buttons sit side by side (a page's secondary actions
-in a frame, the primary one beside it).
+in a frame, the primary one beside it). Below `md` its controls reach touch
+size (36px `sm`, 40px `md`) and a toolbar wider than the screen scrolls
+sideways inside itself; give its flex or grid parent `min-w-0` so the parent
+does not grow instead.
 
 ```tsx
 <Toolbar aria-label="Proje işlemleri" size="md" framed={false}>
@@ -144,14 +147,14 @@ in a frame, the primary one beside it).
 </Toolbar>;
 ```
 
-| Part                                       | Props and behaviour                                                                                                                                                                                  |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Toolbar`                                  | `aria-label` (required), `size` (`sm` default: compact controls in content, the height of small buttons; `md`: a page's actions, the height of default buttons), `framed` (default `true`).          |
-| `ToolbarButton`                            | `icon`, `label`, `showLabel` (with an icon and no `showLabel` the label is a tooltip), `tone` (`neutral`, `primary`: filled, `danger`: red), `disabled`, `hidden` (not rendered), `asChild` (links). |
-| `ToolbarMenu`                              | A button opening a dropdown: `icon`, `label`, `showLabel` (label with a chevron), `tone`, `align`, `disabled`, `hidden`; children are `DropdownMenu` items.                                          |
-| `ToolbarGroup`                             | Related controls (`role="group"`, give it an `aria-label`); `framed` draws its own frame in a `framed={false}` toolbar.                                                                              |
-| `ToolbarSeparator`                         | A vertical divider. It shows only between two visible controls: leave a control out and no separator is stranded at an edge or doubled.                                                              |
-| `ToolbarToggleGroup` / `ToolbarToggleItem` | Exclusive or independent toggles (`icon`, `label`, `showLabel`).                                                                                                                                     |
+| Part                                       | Props and behaviour                                                                                                                                                                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Toolbar`                                  | `aria-label` (required), `size` (`sm` default: compact controls in content, the height of small buttons; `md`: a page's actions, the height of default buttons), `framed` (default `true`).                                                                                          |
+| `ToolbarButton`                            | `icon`, `label`, `showLabel` (with an icon and no `showLabel` the label is a tooltip), `tone` (`neutral`, `primary`: filled, `danger`: red), `disabled`, `hidden` (not rendered), `asChild` (links).                                                                                 |
+| `ToolbarMenu`                              | A button opening a menu: `icon`, `label`, `showLabel` (label with a chevron), `tone`, `align`, `disabled`, `hidden`. Prefer `entries` (`MenuEntry[]`, as `ActionMenu`): a dropdown on desktop, a bottom sheet on phones. Children (`DropdownMenu` items) stay a dropdown everywhere. |
+| `ToolbarGroup`                             | Related controls (`role="group"`, give it an `aria-label`); `framed` draws its own frame in a `framed={false}` toolbar.                                                                                                                                                              |
+| `ToolbarSeparator`                         | A vertical divider. It shows only between two visible controls: leave a control out and no separator is stranded at an edge or doubled.                                                                                                                                              |
+| `ToolbarToggleGroup` / `ToolbarToggleItem` | Exclusive or independent toggles (`icon`, `label`, `showLabel`).                                                                                                                                                                                                                     |
 
 A toolbar or group with no visible control left draws nothing, so a user
 without any of the permissions sees no empty frame. Leave controls out with

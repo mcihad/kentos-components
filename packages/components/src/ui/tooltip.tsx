@@ -15,16 +15,79 @@ function TooltipProvider({
   )
 }
 
+// Set by a Tooltip with openOnTap: how its trigger opens it on touch screens.
+const TapContext = React.createContext<{
+  isOpen: () => boolean
+  open: () => void
+} | null>(null)
+
+/**
+ * Radix tooltip. Tooltips open on hover and keyboard focus only, so they
+ * never reach touch screens; with `openOnTap` a tap on the trigger opens it
+ * and a tap elsewhere closes it. Use that for text that labels something
+ * that is not a control (an avatar's name, a time's exact date); never on
+ * buttons, whose tap is their action.
+ */
 function Tooltip({
+  openOnTap = false,
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+}: React.ComponentProps<typeof TooltipPrimitive.Root> & {
+  /** On touch screens a tap on the trigger opens the tooltip. */
+  openOnTap?: boolean
+}) {
+  const [uncontrolled, setUncontrolled] = React.useState(defaultOpen)
+  const open = openProp ?? uncontrolled
+  const openRef = React.useRef(open)
+  openRef.current = open
+  const setOpen = React.useCallback(
+    (next: boolean) => {
+      if (openProp === undefined) setUncontrolled(next)
+      onOpenChange?.(next)
+    },
+    [openProp, onOpenChange]
+  )
+  const tap = React.useMemo(
+    () => (openOnTap ? { isOpen: () => openRef.current, open: () => setOpen(true) } : null),
+    [openOnTap, setOpen]
+  )
+  return (
+    <TapContext.Provider value={tap}>
+      <TooltipPrimitive.Root data-slot="tooltip" open={open} onOpenChange={setOpen} {...props} />
+    </TapContext.Provider>
+  )
 }
 
 function TooltipTrigger({
+  onPointerDown,
+  onClick,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
+  const tap = React.useContext(TapContext)
+  // A touch tap that found the tooltip closed opens it; one that found it
+  // open lets Radix close it (on pointer down) as usual.
+  const opensOnTap = React.useRef(false)
+  return (
+    <TooltipPrimitive.Trigger
+      data-slot="tooltip-trigger"
+      onPointerDown={(e) => {
+        opensOnTap.current = tap !== null && e.pointerType !== "mouse" && !tap.isOpen()
+        onPointerDown?.(e)
+      }}
+      onClick={(e) => {
+        onClick?.(e)
+        if (opensOnTap.current && !e.defaultPrevented) {
+          // Skips Radix's close-on-click.
+          e.preventDefault()
+          tap?.open()
+        }
+        opensOnTap.current = false
+      }}
+      {...props}
+    />
+  )
 }
 
 function TooltipContent({

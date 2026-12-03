@@ -103,11 +103,26 @@ to the sheet title is dropped. Props: `title` (sheet heading),
 ## `ui/tooltip` — `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider`
 
 Needs one `TooltipProvider` at the root. Tooltips are for short hints, never
-the only place of essential information.
+the only place of essential information. They open on hover and keyboard
+focus, so touch screens never see them; `<Tooltip openOnTap>` also opens on
+a tap (and closes on a tap elsewhere). Use it for text that labels
+something that is not a control (an avatar's name, a time's exact date);
+never on buttons, whose tap is their action.
+
+```tsx
+<Tooltip openOnTap>
+  <TooltipTrigger asChild>
+    <span>{initials}</span>
+  </TooltipTrigger>
+  <TooltipContent>Ayşe Yılmaz</TooltipContent>
+</Tooltip>;
+```
 
 ## `ui/hover-card` — `HoverCard`, `HoverCardTrigger`, `HoverCardContent`
 
-Preview of a link's target on hover.
+Preview of a link's target on hover. Hover only: on touch screens the tap
+follows the link, so the trigger must be a link to the full content and the
+card must hold nothing that is not also there.
 
 ## `ui/command` — `Command`, `CommandDialog`, `CommandInput`, `CommandList`, `CommandEmpty`, `CommandGroup`, `CommandItem`, `CommandShortcut`, `CommandSeparator`
 

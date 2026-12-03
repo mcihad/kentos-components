@@ -48,7 +48,7 @@ Shared conventions:
 - `common/otp-input` OtpInput — one-time code boxes (SMS autofill).
 - `ui/label` Label — Radix label.
 - `common/field` Field, FormError — label + control + hint/error wiring.
-- `ui/select` Select… — native-feel Radix select.
+- `ui/select` Select… — short option lists; bottom sheet on phones.
 - `ui/checkbox` Checkbox; `ui/switch` Switch — boolean controls.
 - `ui/radio-group` RadioGroup, RadioGroupItem — exclusive options.
 - `common/segmented` Segmented, SegmentedOption — 2–4 exclusive options as a track.
@@ -84,8 +84,8 @@ Shared conventions:
 - `ui/dropdown-menu` DropdownMenu… — desktop menu (prefer `ActionMenu`).
 - `ui/context-menu` ContextMenu… — right-click / long-press menu.
 - `common/action-menu` ActionMenu, ActionContextMenu, MenuEntry — menus as data; dropdown or bottom sheet by device.
-- `ui/tooltip` Tooltip… — short hints (needs `TooltipProvider`).
-- `ui/hover-card` HoverCard… — link preview on hover.
+- `ui/tooltip` Tooltip… — short hints (needs `TooltipProvider`); `openOnTap` for touch.
+- `ui/hover-card` HoverCard… — link preview on hover (desktop only by nature).
 - `ui/command` Command, CommandDialog… — command palette (cmdk).
 
 ## Dialogs — [components/dialogs.md](components/dialogs.md)
@@ -108,7 +108,7 @@ Shared conventions:
 - `layout/page` PageWrapper, PageAction, PageActionMenu, PageActionToolbar… — page header, body, footer; actions become FAB + sheet on phones.
 - `common/action-sheet` ActionSheet… — bottom sheet of actions.
 - `common/fab` Fab, useHideOnScroll — floating action button.
-- `common/toolbar` Toolbar, ToolbarButton, ToolbarMenu… — one-tab-stop toolbar.
+- `common/toolbar` Toolbar, ToolbarButton, ToolbarMenu… — one-tab-stop toolbar; scrolls inside on phones.
 
 ## Content layout — [components/content.md](components/content.md)
 

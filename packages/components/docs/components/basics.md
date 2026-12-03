@@ -9,7 +9,8 @@ Small parts reused across lists, filter bars and wizards. Showcase page:
 date) in a `<time dateTime>` and keeps it current: every instance shares
 one ticker (15 s, only while the tab is visible). Props: `date` (Date,
 ISO string or ms), `live` (default true; false freezes it), `tooltip`
-(default true: the exact date and time on hover; false puts it in `title`).
+(default true: the exact date and time on hover, or on a tap on touch
+screens; false puts it in `title`).
 The first render shows the absolute date so server and client agree.
 `useNow(live)` exposes the shared clock.
 

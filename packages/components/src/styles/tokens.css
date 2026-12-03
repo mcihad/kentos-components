@@ -1177,3 +1177,14 @@
     }
   }
 }
+
+/* Select as a bottom sheet on phones (ui/select SelectContent): Radix places
+   its popper wrapper with inline styles; pin it to the bottom edge instead. */
+[data-radix-popper-content-wrapper]:has(> [data-select-sheet]) {
+  /* biome-ignore lint/complexity/noImportantStyles: overrides Radix's inline style */
+  inset: auto 0 0 !important;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides Radix's inline style */
+  min-width: 0 !important;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides Radix's inline style */
+  transform: none !important;
+}

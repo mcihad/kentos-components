@@ -80,7 +80,12 @@ function Badge({
     <Comp
       data-slot="badge"
       data-variant={variant}
-      className={cn(badgeVariants({ variant, size, shape }), onRemove && "pr-0.5", className)}
+      className={cn(
+        badgeVariants({ variant, size, shape }),
+        // Removable chips grow to a touch target on phones (DESIGN.md M2).
+        onRemove && "pr-0.5 max-md:h-9 max-md:pl-3",
+        className,
+      )}
       {...props}
     >
       {dot ? (
@@ -101,7 +106,7 @@ function Badge({
             e.stopPropagation();
             onRemove();
           }}
-          className="ml-0.5 grid size-[1.25em] shrink-0 place-items-center rounded-full opacity-70 outline-none transition-opacity hover:bg-current/15 hover:opacity-100 focus-visible:shadow-(--focus-shadow)"
+          className="ml-0.5 grid size-[1.25em] shrink-0 place-items-center rounded-full opacity-70 outline-none transition-opacity hover:bg-current/15 hover:opacity-100 focus-visible:shadow-(--focus-shadow) max-md:size-8"
         >
           <XIcon className="size-[0.85em]" />
         </button>

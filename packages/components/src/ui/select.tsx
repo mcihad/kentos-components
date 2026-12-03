@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useIsMobile } from "../lib/use-mobile"
 import { cn } from "../lib/utils"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Select as SelectPrimitive } from "radix-ui"
@@ -47,13 +48,55 @@ function SelectTrigger({
   )
 }
 
+/**
+ * The option list: a list beside the trigger on desktop, a bottom sheet on
+ * phones (below md), like Combobox and DatePicker. `sheet` forces either.
+ */
 function SelectContent({
   className,
   children,
   position = "item-aligned",
   align = "center",
+  sheet,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
+}: React.ComponentProps<typeof SelectPrimitive.Content> & {
+  /** true: always a bottom sheet; false: never. Default: below md. */
+  sheet?: boolean
+}) {
+  const asSheet = useIsMobile(sheet)
+  if (asSheet) {
+    // The popper wrapper is pinned to the bottom edge by a rule in
+    // styles/tokens.css ([data-select-sheet]). The portal takes one child, and
+    // a closed list leaves it, so the backdrop shows only while the sheet is
+    // in the wrapper; a tap on it is outside the list and closes it.
+    return (
+      <SelectPrimitive.Portal>
+        <div className="group/select-sheet contents">
+          <div
+            aria-hidden
+            className="fixed inset-0 z-50 hidden animate-in bg-(--surface-overlay) duration-200 fade-in-0 group-has-[[data-select-sheet]]/select-sheet:block"
+          />
+          <SelectPrimitive.Content
+          data-slot="select-content"
+          data-select-sheet=""
+          className={cn(
+            "relative z-50 flex max-h-[min(70svh,32rem)] w-full flex-col overflow-hidden rounded-t-2xl border border-b-0 bg-(--surface-card) pb-[env(safe-area-inset-bottom)] text-popover-foreground shadow-(--shadow-xl) duration-(--duration-sheet) ease-(--ease-sheet) data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom",
+            className
+          )}
+          position="popper"
+          {...props}
+        >
+          <div aria-hidden className="mx-auto mt-2.5 mb-1 h-1.5 w-10 shrink-0 rounded-full bg-(--border-strong)" />
+          <SelectScrollUpButton />
+          <SelectPrimitive.Viewport className="overscroll-contain p-2">
+            {children}
+          </SelectPrimitive.Viewport>
+          <SelectScrollDownButton />
+          </SelectPrimitive.Content>
+        </div>
+      </SelectPrimitive.Portal>
+    )
+  }
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content

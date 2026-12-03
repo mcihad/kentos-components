@@ -72,7 +72,7 @@ export function UserAvatar({
   );
   if (!tooltip) return avatar;
   return (
-    <Tooltip>
+    <Tooltip openOnTap>
       <TooltipTrigger asChild>{avatar}</TooltipTrigger>
       <TooltipContent>
         {name}
@@ -112,7 +112,7 @@ export function UserAvatarGroup({
         <UserAvatar key={i} name={p.name} src={p.src} size={size} tooltip />
       ))}
       {rest.length ? (
-        <Tooltip>
+        <Tooltip openOnTap>
           <TooltipTrigger asChild>
             <AvatarGroupCount size={size} aria-label={`${rest.length} kişi daha`} tabIndex={0}>
               +{rest.length}

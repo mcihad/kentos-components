@@ -41,16 +41,20 @@ enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
   `after:absolute after:-inset-2`), not their look. Keep 8px between targets.
 - **M3 No hover-only affordances.** Anything revealed on hover is always
   visible on touch: hide it only with `pointer-fine:opacity-0` plus a
-  `group-hover`/`focus-within` reveal. Tooltips never carry essential text.
+  `group-hover`/`focus-within` reveal. Tooltips never carry essential text;
+  tooltips on non-controls (avatars, times) use `openOnTap`. `HoverCard`
+  only previews what its link opens.
 - **M4 Inputs at 16px on phones** (iOS zooms below it); the kit's inputs do
   this. `textsize-small` applies from `md` only.
 - **M5 Adapt, don't shrink.** On phones, popovers and dropdowns become
-  bottom sheets (`ActionMenu`, `Combobox`, `DatePicker`, `Drawer` do it),
+  bottom sheets (`ActionMenu`, `Select`, `Combobox`, `DatePicker`, `Drawer`,
+  `ToolbarMenu` with `entries` do it),
   side panels become sheets, tables become cards (`DataTable` `mobile`
   roles), page actions become a FAB with a sheet (`PageWrapper`), split
   views stack (`Resizable`). Use these components instead of re-solving it.
 - **M6 Viewport.** Use `svh`/`dvh`, never `vh` or `h-screen`. Fixed bottom
-  elements add `env(safe-area-inset-bottom)` (and top ones the top inset).
+  elements add `env(safe-area-inset-bottom)` (and top ones the top inset;
+  apps set `viewport-fit=cover` so the insets are real).
   Bottom sheets stay above the on-screen keyboard (`lib/sheet-viewport`).
 - **M7 One column, no sideways page scroll.** Content fits 360px. Wide
   content scrolls inside its own container (`overflow-x-auto`,

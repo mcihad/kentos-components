@@ -20,7 +20,9 @@ rows; the sorted column turns `text-strong` with its arrow in the accent.
 Toolbar, header, cells and footer share one 16px inset, so the search
 field, labels and values line up. End-aligned columns (numbers, dates) use
 tabular figures and never wrap. The column chooser and the pagination use
-ghost buttons; with a single page the pagination shows no navigation.
+ghost buttons; with a single page the pagination shows no navigation. The
+column chooser is an `ActionMenu`: a dropdown on desktop, a bottom sheet on
+phones.
 
 ```tsx
 const columns: DataColumn<Project>[] = [
@@ -127,7 +129,7 @@ Types: `AvatarSize` (`xs`…`2xl`), `AvatarShape` (`circle | square`), `AvatarSt
 Without a picture the initials (one letter at `xs`) appear on a soft fill
 in one of the eight categorical colours, chosen from the name
 (`avatarTone`), so a person keeps their colour everywhere. `tooltip` shows
-the name and status on hover. `UserAvatarGroup` shows `max` avatars, folds
+the name and status on hover, or on a tap on touch screens. `UserAvatarGroup` shows `max` avatars, folds
 the rest into "+N" with their names in its tooltip, and leaves status dots
 out (they would be covered).
 

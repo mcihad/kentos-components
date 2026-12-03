@@ -132,20 +132,21 @@ function PageToolbarExample() {
           <Label htmlFor="toolbar-selected">Satır seçili</Label>
         </div>
       </div>
-      <div className="flex justify-end">
+      <div className="flex min-w-0 justify-end">
         <Toolbar aria-label="Proje işlemleri" size="md" framed={false}>
           <ToolbarGroup framed>
             <ToolbarButton icon={RefreshCwIcon} label="Yenile" onClick={say("Liste yenilendi")} />
             <ToolbarButton icon={FilterIcon} label="Filtrele" showLabel onClick={say("Filtreler")} />
             <ToolbarSeparator />
-            <ToolbarMenu icon={DownloadIcon} label="Dışa aktar" showLabel>
-              <DropdownMenuItem onSelect={say("CSV hazırlanıyor")}>
-                <FileTextIcon /> CSV dosyası
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={say("Excel hazırlanıyor")}>
-                <FileSpreadsheetIcon /> Excel dosyası
-              </DropdownMenuItem>
-            </ToolbarMenu>
+            <ToolbarMenu
+              icon={DownloadIcon}
+              label="Dışa aktar"
+              showLabel
+              entries={[
+                { label: "CSV dosyası", icon: FileTextIcon, onSelect: say("CSV hazırlanıyor") },
+                { label: "Excel dosyası", icon: FileSpreadsheetIcon, onSelect: say("Excel hazırlanıyor") },
+              ]}
+            />
             <ToolbarSeparator />
             <ToolbarButton
               icon={ArchiveIcon}
@@ -197,9 +198,10 @@ const pageToolbarCode = `<Toolbar aria-label="Proje işlemleri" size="md" framed
     <ToolbarButton icon={RefreshCwIcon} label="Yenile" onClick={refetch} />
     <ToolbarButton icon={FilterIcon} label="Filtrele" showLabel onClick={openFilters} />
     <ToolbarSeparator />
-    <ToolbarMenu icon={DownloadIcon} label="Dışa aktar" showLabel>
-      <DropdownMenuItem onSelect={exportCsv}><FileTextIcon /> CSV dosyası</DropdownMenuItem>
-    </ToolbarMenu>
+    {/* entries: a dropdown on desktop, a bottom sheet on phones */}
+    <ToolbarMenu icon={DownloadIcon} label="Dışa aktar" showLabel entries={[
+      { label: "CSV dosyası", icon: FileTextIcon, onSelect: exportCsv },
+    ]} />
     <ToolbarSeparator />
     <ToolbarButton icon={ArchiveIcon} label="Arşivle" showLabel hidden={!can("proje.arsivle")} disabled={!selection} />
     <ToolbarButton icon={Trash2Icon} label="Sil" showLabel tone="danger" hidden={!can("proje.sil")} disabled={!selection} />

@@ -33,7 +33,8 @@ Statuses, counts and tags. `variant`: solid `default` (brand) and
 `warning`, `danger` (status tokens, readable in every theme); quiet
 `outline`, `ghost`, `link`. `size`: `sm | md | lg`; `shape`: `pill | square`
 (versions, identifiers). `dot` leads with a dot (`pulse` for live states),
-`icon` with an icon, `onRemove` adds a remove button (filter chips, tags).
+`icon` with an icon, `onRemove` adds a remove button (filter chips, tags);
+below `md` a removable badge grows to 36px with a 32px remove button.
 
 ```tsx
 <Badge variant="success" dot>Çözüldü</Badge>

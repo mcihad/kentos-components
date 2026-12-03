@@ -57,6 +57,7 @@ export function FormsPage() {
       </Demo>
       <Demo
         title="Seçim kutusu"
+        description="Kısa seçenek listeleri için. Telefonda liste alttan açılan bir sayfa olur; uzun ya da aranabilir listeler için Combobox kullanın."
         className="grid w-full max-w-xl gap-4"
         code={`<Select defaultValue="production">
   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>

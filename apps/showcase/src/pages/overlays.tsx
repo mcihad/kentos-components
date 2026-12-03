@@ -212,12 +212,17 @@ export function OverlaysPage() {
       </Demo>
       <Demo
         title="İpucu ve önizleme kartı"
-        description="İpucu (Tooltip) kısa açıklama içindir ve TooltipProvider gerektirir; HoverCard bir bağlantının önizlemesini gösterir."
+        description="İpucu (Tooltip) kısa açıklama içindir ve TooltipProvider gerektirir. İpuçları dokunmatik ekranda açılmaz; düğme olmayan bir öğeyi (zaman, avatar) açıklayan ipucu openOnTap ile dokununca açılır. HoverCard bir bağlantının önizlemesidir; telefonda dokunuş bağlantıyı açar."
         code={`<TooltipProvider>…</TooltipProvider> // uygulama kökünde
 
 <Tooltip>
   <TooltipTrigger asChild><Button size="icon" variant="ghost" aria-label="Ayarlar"><SettingsIcon /></Button></TooltipTrigger>
   <TooltipContent>Ayarlar</TooltipContent>
+</Tooltip>
+
+<Tooltip openOnTap>
+  <TooltipTrigger asChild><span>3 dk önce</span></TooltipTrigger>
+  <TooltipContent>3 Aralık 2026 14:32</TooltipContent>
 </Tooltip>`}
       >
         <Tooltip>
@@ -227,6 +232,14 @@ export function OverlaysPage() {
             </Button>
           </TooltipTrigger>
           <TooltipContent>Ayarlar</TooltipContent>
+        </Tooltip>
+        <Tooltip openOnTap>
+          <TooltipTrigger asChild>
+            <span className="text-muted-foreground text-sm underline decoration-dotted underline-offset-4">
+              3 dk önce
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>3 Aralık 2026 14:32</TooltipContent>
         </Tooltip>
         <HoverCard>
           <HoverCardTrigger asChild>

@@ -245,7 +245,7 @@ export function AppShellHeader({
     <header
       data-slot="app-shell-header"
       className={cn(
-        "sticky top-0 z-30 flex h-(--topbar-h) min-w-0 shrink-0 items-center gap-1.5 border-(--topbar-border) border-b bg-(--topbar-bg) px-2 shadow-(--topbar-shadow) [grid-area:header] md:gap-3 md:px-4 print:hidden",
+        "sticky top-0 z-30 flex h-[calc(var(--topbar-h)+env(safe-area-inset-top))] min-w-0 shrink-0 items-center gap-2 border-(--topbar-border) border-b bg-(--topbar-bg) px-2 pt-[env(safe-area-inset-top)] shadow-(--topbar-shadow) [grid-area:header] md:gap-3 md:px-4 print:hidden",
         className,
       )}
       {...props}

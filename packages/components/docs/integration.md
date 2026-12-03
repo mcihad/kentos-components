@@ -62,7 +62,16 @@ tokens, and declares `@source "../"` so Tailwind scans the kit's components.
 Do **not** import `tailwindcss` again in the app. The app's own files are
 found by Tailwind's automatic source detection as before.
 
-## 3. Theme before first paint
+## 3. Viewport and theme before first paint
+
+Phone-first layouts need the safe-area insets (notch, home indicator), so
+the app's `index.html` declares:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+```
+
+### Theme
 
 Copy `packages/components/src/theme-init.js` to the app's `public/` and load
 it in `<head>` with the app's storage key:
