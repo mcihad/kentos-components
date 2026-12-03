@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!packages/components/src/ui"]
+    "includes": ["**", "!**/dist", "!packages/components/src/ui", "!.claude", "!plugins"]
   },
   "formatter": {
     "indentStyle": "space",

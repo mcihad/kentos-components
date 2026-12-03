@@ -1,0 +1,12 @@
+{
+  "name": "kentos-components",
+  "description": "Claude Code plugins of the KentOS component kit.",
+  "owner": { "name": "KentOS" },
+  "plugins": [
+    {
+      "name": "kentos-ui",
+      "source": "./plugins/kentos-ui",
+      "description": "Build KentOS application screens with @kentos/components."
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+# Page frame and actions
+
+## `layout/page`
+
+`PageWrapper`, `PageHeader`, `PageBreadcrumb`, `PageActions`, `PageBody`, `PageFooter`,
+`PageAction`, `PageActionMenu`, `PageActionToolbar`, `PageActionSeparator`,
+`PageActionDesktop`.
+
+The frame of every content page: header (icon tile, title, tagline, meta,
+actions), a body that fills the width with density-aware gutters, and an
+optional footer of height `--footer-h` (the sidebar footer's height) that can
+stay fixed. On phones the actions move into an extended floating button that
+opens an `ActionSheet`; it hides while the page scrolls down. When the page
+has exactly one `PageAction` (directly or inside fragments), the floating
+button is that action: its icon and label, run with one tap, or its link with
+`asChild` (`soleAction(actions)` tells which).
+
+In an `AppShell` with `pageHeader="bar"` there is no header by default: the
+app bar shows where the page is (see `layout/app-shell`), the title and
+description remain for screen readers (`h1` and paragraph, visually hidden;
+keep the description plain text and put chips or links in `meta`).
+`showHeader` draws the header for one page; `showHeader={false}` hides it in
+any shell. Without a header the page opens with a slim row on a thin rule:
+on the left the icon (in a small tile) and the title, a 2px accent line under
+them sitting on the rule like the current tab, and the meta beside them; on
+the right the filters and the actions as a `Toolbar` (`common/toolbar`): the secondary actions in one
+frame (`PageAction` a labelled button unless `hideLabel`, `PageActionMenu` a
+dropdown, `PageActionToolbar` a group of icon buttons, `PageActionSeparator`
+a divider), the primary action (`variant="default"`, passed directly) beside
+it as a filled button. On phones the meta and filters open the page and the
+actions are the floating button. In bar mode a header drawn with
+`showHeader` shows its actions as the same toolbar.
+
+Every action takes `hidden` (left out everywhere, e.g. `hidden={!can("…")}`)
+and `disabled` (shown inactive); a disabled `PageActionMenu` disables its
+actions in the phone sheet. Hidden actions do not count for the floating
+button: none left, no button; one left, the button is that action.
+
+```tsx
+<PageWrapper
+  icon={BoxesIcon}
+  title="Projeler"
+  description="Hata ve olay toplayan uygulamalarınız"
+  meta={<Badge variant="outline">9</Badge>}
+  actions={
+    <>
+      <PageActionToolbar label="Liste">
+        <PageAction icon={RefreshCwIcon} label="Yenile" onClick={refetch} />
+        <PageActionSeparator />
+        <PageAction
+          icon={DownloadIcon}
+          label="Dışa aktar"
+          description="CSV dosyası olarak indir"
+          onClick={exportCsv}
+        />
+      </PageActionToolbar>
+      <PageActionMenu icon={EllipsisIcon} label="Diğer işlemler" hideLabel>
+        <PageAction icon={Trash2Icon} label="Seçilenleri sil" variant="destructive" onClick={remove} />
+      </PageActionMenu>
+      <PageAction icon={PlusIcon} label="Proje oluştur" variant="default" onClick={create} />
+    </>
+  }
+  footer={<Pagination />}
+  showFooter
+  footerFixed
+>
+  …
+</PageWrapper>;
+```
+
+| Part                     | Props and behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PageWrapper`            | `icon`, `title`, `description`, `meta`, `breadcrumb` (a `PageBreadcrumb`), `filters` (selects that stay visible on phones: beside the actions on desktop, a scrolling row under the heading on phones), `actions`, `actionsLabel` (FAB and sheet title, default "İşlemler"), `fabIcon`, `showHeader` (default: shown, hidden in bar mode), `footer`, `showFooter` (default `false`: the footer is hidden until enabled), `footerFixed`, `padded` (false for edge-to-edge content), `mobile` (force layout; follows the shell's `mobile` otherwise), `bodyClassName`. Minimum height: viewport minus `--topbar-h`; pass `className="min-h-full"` inside a fixed-height preview. Without `title` no header is drawn. |
+| `PageHeader`             | `icon`, `title`, `description`, `meta`, `actions` (desktop only), `children` (tabs or filters under the heading).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `PageBreadcrumb`         | Children are links and the current page; chevrons between them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `PageBody`, `PageFooter` | Body with `padded`; footer with `fixed` (sticky to the bottom of the scroll container, so it also works in framed previews). Footer lays out its children `justify-between`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `PageAction`             | `icon`, `label`, `description` (sheet only), `variant` (`outline` default; `default` for the page's one primary action, which also goes first in the sheet; `destructive`), `hideLabel` (icon button with tooltip), `asChild` (links), `disabled`, `onClick`, `hidden` (left out everywhere). In the page toolbar a labelled button (icon only with `hideLabel`); the primary one stands beside the frame.                                                                                                                                                                                                                                                                                                         |
+| `PageActionMenu`         | `icon`, `label`, `variant`, `hideLabel`, `align`, `disabled` (also disables its actions in the sheet), `hidden`; children are `PageAction`s. Dropdown in the header and the page toolbar, titled group in the sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `PageActionToolbar`      | `label`, `hidden`; children are `PageAction`s (icon buttons) or toolbar controls. Joined toolbar in the header, a group in the page toolbar, titled group in the sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `PageActionSeparator`    | Divider for the surface it is on; in the page toolbar it shows only between two visible actions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `PageActionDesktop`      | Children appear in the header only (e.g. a search field).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+
+Rules: one `variant="default"` action per page; give actions that end up in
+the sheet a `description` when the label alone is ambiguous; keep the
+footer to one row (pagination, totals, save/cancel).
+
+Type: `PageActionProps` (the props of `PageAction`).
+
+## `common/action-sheet` — `ActionSheet`, `ActionSheetTrigger`, `ActionSheetContent`, `ActionSheetItem`, `ActionSheetGroup`, `ActionSheetSeparator`, `ActionSheetClose`
+
+Bottom sheet on Radix Dialog. `ActionSheetContent` takes `title` (required),
+`description`, `hideTitle`, `cancelLabel` ("Vazgeç"), `showCancel`,
+`bodyClassName` (the scrolling area around the children).
+`ActionSheetItem` takes `icon`, `label`, `description`, `variant`
+(`default | primary | destructive`), `keepOpen`, `asChild`; choosing an item
+closes the sheet. Drag the handle down to dismiss (over 28% of the height or
+a flick); a short drag springs back. Only `transform` and `opacity` animate
+(keyframes `kentos-sheet-*` in `tokens.css`, timing `--duration-sheet`,
+`--ease-sheet`); items rise in one after another.
+
+On-screen keyboard (`lib/sheet-viewport`, also used by bottom `Drawer`s):
+on touch screens the sheet focuses itself on opening instead of its first
+field, so the keyboard does not pop up mid-slide (Android opens it even for
+programmatic focus); the user taps the field to type. While the keyboard is
+up, `followVisualViewport` sets `data-keyboard`, `--kb-inset` and `--vv-h`
+on the sheet: it sits on top of the keyboard, is capped to the visible
+height and keeps the focused field in view. Mouse and keyboard users keep
+the default focus on the first focusable element.
+
+## `common/fab` — `Fab`, `useHideOnScroll`
+
+`Fab` props: `icon` (default plus), `label`, `extended`, `hidden`, `asChild`
+(renders its child, e.g. a router link, as the button). It has no
+position; place it with `className`. `useHideOnScroll(ref)` returns true
+while the nearest scrolling ancestor (or the window) scrolls down.
+
+## `common/toolbar` — `Toolbar`, `ToolbarButton`, `ToolbarMenu`, `ToolbarGroup`, `ToolbarToggleGroup`, `ToolbarToggleItem`, `ToolbarSeparator`, type `ToolbarTone`
+
+Radix Toolbar: one tab stop, arrow keys move between the controls. By
+default the controls share one bordered frame; with `framed={false}` framed
+groups and standalone buttons sit side by side (a page's secondary actions
+in a frame, the primary one beside it).
+
+```tsx
+<Toolbar aria-label="Proje işlemleri" size="md" framed={false}>
+  <ToolbarGroup framed>
+    <ToolbarButton icon={RefreshCwIcon} label="Yenile" onClick={refetch} />
+    <ToolbarSeparator />
+    <ToolbarMenu icon={DownloadIcon} label="Dışa aktar" showLabel>
+      <DropdownMenuItem onSelect={exportCsv}>CSV dosyası</DropdownMenuItem>
+    </ToolbarMenu>
+    <ToolbarSeparator />
+    <ToolbarButton
+      icon={Trash2Icon}
+      label="Sil"
+      showLabel
+      tone="danger"
+      hidden={!canDelete}
+      disabled={!selection}
+      onClick={remove}
+    />
+  </ToolbarGroup>
+  <ToolbarButton icon={PlusIcon} label="Proje oluştur" showLabel tone="primary" onClick={create} />
+</Toolbar>;
+```
+
+| Part                                       | Props and behaviour                                                                                                                                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Toolbar`                                  | `aria-label` (required), `size` (`sm` default: compact controls in content, the height of small buttons; `md`: a page's actions, the height of default buttons), `framed` (default `true`).          |
+| `ToolbarButton`                            | `icon`, `label`, `showLabel` (with an icon and no `showLabel` the label is a tooltip), `tone` (`neutral`, `primary`: filled, `danger`: red), `disabled`, `hidden` (not rendered), `asChild` (links). |
+| `ToolbarMenu`                              | A button opening a dropdown: `icon`, `label`, `showLabel` (label with a chevron), `tone`, `align`, `disabled`, `hidden`; children are `DropdownMenu` items.                                          |
+| `ToolbarGroup`                             | Related controls (`role="group"`, give it an `aria-label`); `framed` draws its own frame in a `framed={false}` toolbar.                                                                              |
+| `ToolbarSeparator`                         | A vertical divider. It shows only between two visible controls: leave a control out and no separator is stranded at an edge or doubled.                                                              |
+| `ToolbarToggleGroup` / `ToolbarToggleItem` | Exclusive or independent toggles (`icon`, `label`, `showLabel`).                                                                                                                                     |
+
+A toolbar or group with no visible control left draws nothing, so a user
+without any of the permissions sees no empty frame. Leave controls out with
+`hidden` or by not rendering them; only `hidden` ones count as absent for
+the separators when they would otherwise render.

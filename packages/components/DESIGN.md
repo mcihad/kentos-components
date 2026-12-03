@@ -1,0 +1,169 @@
+# KentOS design
+
+The visual language and interaction rules of KentOS applications: what to
+build and why. Values live in `src/styles/tokens.css` (reference:
+[docs/tokens.md](docs/tokens.md)); components in
+[docs/catalog.md](docs/catalog.md). Rules here are numbered so reviews can
+cite them ("breaks M3").
+
+## 1. Character
+
+Municipal and administrative software used all day, on office desktops and
+in the field on phones. Calm, dense but readable, trustworthy. The interface
+recedes; the user's records and next action stand out.
+
+1. **One primary action per view.** One `variant="default"` button (or FAB);
+   everything else is secondary, outline or ghost.
+2. **Accent means "act here".** Brand colour marks the primary action,
+   selection, focus and links, nothing decorative. The user picks the
+   accent; never assume navy.
+3. **Honest states.** Every view designs its loading, empty, error and
+   success states. No silent failures, no spinners without a reason.
+4. **Turkish, plainly.** Interface copy is Turkish, sentence case, plain
+   verbs (§7).
+5. **The user's appearance wins.** Mode, typeface, text size, density,
+   corners, accent and elevation are user choices applied by token scopes;
+   components never fix what a scope controls.
+
+## 2. Mobile first (M)
+
+Every component and page is designed for a 360px phone first, then
+enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
+
+- **M1 Base = phone.** Unprefixed classes describe the phone; `sm:` `md:`
+  `lg:` add space and columns. A desktop-only layout with `max-md:` patches
+  is a smell; use `max-*` only for small overrides.
+- **M2 Touch targets.** Below `md` controls grow to touch size whatever the
+  density: default 40px, `sm` 36px, `lg` 44px
+  (`h-[max(var(--control-h-md),2.5rem)] md:h-(--control-h-md)`, as `Button`
+  does); bottom nav and FAB 56px. `xs` / `icon-xs` (24px) are not standalone
+  phone targets. Small visuals extend their hit area (padding or
+  `after:absolute after:-inset-2`), not their look. Keep 8px between targets.
+- **M3 No hover-only affordances.** Anything revealed on hover is always
+  visible on touch: hide it only with `pointer-fine:opacity-0` plus a
+  `group-hover`/`focus-within` reveal. Tooltips never carry essential text.
+- **M4 Inputs at 16px on phones** (iOS zooms below it); the kit's inputs do
+  this. `textsize-small` applies from `md` only.
+- **M5 Adapt, don't shrink.** On phones, popovers and dropdowns become
+  bottom sheets (`ActionMenu`, `Combobox`, `DatePicker`, `Drawer` do it),
+  side panels become sheets, tables become cards (`DataTable` `mobile`
+  roles), page actions become a FAB with a sheet (`PageWrapper`), split
+  views stack (`Resizable`). Use these components instead of re-solving it.
+- **M6 Viewport.** Use `svh`/`dvh`, never `vh` or `h-screen`. Fixed bottom
+  elements add `env(safe-area-inset-bottom)` (and top ones the top inset).
+  Bottom sheets stay above the on-screen keyboard (`lib/sheet-viewport`).
+- **M7 One column, no sideways page scroll.** Content fits 360px. Wide
+  content scrolls inside its own container (`overflow-x-auto`,
+  `scrollbar-none fade-end` for chip strips). List cards run edge to edge
+  below `sm` (`max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0`).
+- **M8 Thumb reach.** The main phone action sits at the bottom (FAB, sheet
+  buttons, page footer); app sections in `AppShellBottomNav` (at most five).
+  Destructive actions are never the easiest tap.
+- **M9 Gestures are extras.** Swipe to close, long-press menus and pull
+  handles always have a button equivalent.
+- **M10 Cheap on phones.** Animate `transform` and `opacity` only; respect
+  `prefers-reduced-motion` (the duration tokens do); virtualise long lists
+  (`VirtualList`, `LogViewer`); no layout shift when data arrives
+  (`Skeleton` shaped like the content).
+
+Check every change at **360×800**, **390×844**, **768** and **1280** wide, in
+light and dark mode, with the showcase's "Görünüm" panel at `larger` text
+and `compact` density.
+
+## 3. Visual language
+
+| Aspect    | Rule                                                                                                                                           |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Colour    | By role, never by value: `--surface-*`, `--text-*`, `--border-*`, `--status-*`, brand. Coloured text uses `*-fg`/`*-ink` tokens (4.5:1).       |
+| Status    | success/warning/danger/info/neutral as `bg`/`fg`/`border` triples; always with text or an icon, never colour alone.                            |
+| Type      | Sans (Jakarta default) for UI, mono for code and identifiers only. Scale `text-2xs` 12 → `text-3xl` 30; body `text-md` 15; nothing below 12px. |
+| Headings  | `text-strong`, semibold, `tracking-tight`; sentence case. No all-caps except tiny `tracking-caps` labels.                                      |
+| Numbers   | `tabular` in tables and stats, aligned to the end; formatted by `lib/format` (Turkish separators).                                             |
+| Space     | `--gutter`, `--card-p`, control heights from density; Tailwind spacing (`gap-*`, `p-*`) on the 4px grid in between.                            |
+| Radius    | `rounded-md` controls, `rounded-lg` cards and menus, `rounded-xl`/`2xl` sheets and FAB; scopes reshape them.                                   |
+| Elevation | `card` utility (border/shadow by `elevation-*`); overlays `shadow-lg`. Shadows are accent-tinted, black in dark mode.                          |
+| Motion    | `--duration-fast` hover, `--duration-base` state, `--duration-panel`/`--ease-sheet` sheets. Purposeful, short, reduced-motion aware.           |
+| Icons     | `lucide-react`, 16px (`size-4`) in controls, 20–24px in empty states and FAB; decorative icons `aria-hidden`; icon props take components.      |
+
+## 4. Layout and pages
+
+- **Shell.** Every app is an `AppShell`: `AppShellSidebar` for admin tools
+  (or `AppShellNav` in the bar for small sites), `AppShellHeader` starting
+  with `AppShellMenuButton` and ending with `AppShellActions`,
+  `AppShellMain` around the routes, `AppShellBottomNav` on phone-first apps.
+  Add regions instead of writing frames.
+- **Page.** Every content page is a `PageWrapper`: icon, title, one-line
+  tagline; actions as `PageAction*` (primary rightmost, `variant="default"`);
+  full-width body; `filters` and `breadcrumb` slots; `showFooter` for
+  pagination or save/cancel. Phones get the actions as a FAB + sheet.
+- **Page in the app bar** (`AppShell pageHeader="bar"`): `AppShellBreadcrumb`
+  in the bar; on the page a slim title row with `meta` and the actions as a
+  toolbar. The description stays plain text (screen-reader only); visible
+  chips and links go in `meta`. Unavailable actions: `hidden` if the user
+  may never use them, `disabled` if not now.
+- **Records.** `DataTable`: sentence-case labels on a light band, numbers
+  and dates end-aligned and tabular, the primary column
+  `font-medium text-strong`, row actions as ghost buttons or `ActionMenu`;
+  toolbar, header and cells share one 16px inset. Cards on phones.
+- **Lists.** A `card` with `divide-y` rows.
+- **Forms.** One column, `max-w-2xl`, `grid gap-5`, a `Field` for every
+  control, submit at the end (sticky footer on phones for long forms).
+  Dangerous actions in their own section
+  (`rounded-lg border border-destructive/35 px-5 py-4`) with a destructive
+  button and a confirming dialog.
+- **States.** `EmptyState` says what is missing and offers one action;
+  `ErrorState` says what failed and offers a retry; loading is a `Skeleton`
+  shaped like the content.
+
+## 5. Telling and asking
+
+- Result of an action → toast ("Kaydedildi").
+- A state that stays → `Alert` on the page.
+- Before destructive or far-reaching actions → `ConfirmDialog` /
+  `dialogs.confirm`; irreversible deletions with `tone="danger"` and
+  `confirmText`.
+- Work that must block the screen → `BusyDialog` / `ProgressDialog` only.
+- Never the browser's `alert`, `confirm` or `prompt`.
+
+## 6. Extending the kit
+
+- A component belongs in the kit when two applications need it and it
+  knows no API, router or domain. Otherwise it stays in the app, built from
+  kit parts.
+- Compose before you create: check [docs/catalog.md](docs/catalog.md) and
+  extend a component with a prop or variant before adding a sibling.
+- A new component is phone-first (§2), token-only (§3), accessible (§8),
+  Turkish by default (§7), takes plain values (`Date`, `number`,
+  `ReactNode`, icon components) and forwards `className` and native props.
+- No new token without a role: add semantic tokens (light and `.dark`) to
+  `tokens.css` and [docs/tokens.md](docs/tokens.md); never use palette ramps
+  in components.
+
+## 7. Copy (Turkish)
+
+- Sentence case, plain verbs, no filler: "Proje oluştur", "Değişiklikleri
+  kaydet". One verb through a flow: "Kaydet" → toast "Kaydedildi".
+- Errors say what happened and what to do, without apologising:
+  "Bağlantı kurulamadı. GitHub erişim anahtarını yenileyin." Never only "Bir
+  hata oluştu".
+- Empty states invite the next step: "Henüz proje yok. İlk projenizi
+  oluşturun."
+- Name things as users do ("bildirimler", not "webhook yapılandırması").
+- Numbers and dates through `lib/format` / `lib/date`; never
+  `toLocaleString()` without `"tr-TR"`. Casing with
+  `toLocaleUpperCase("tr-TR")` (İ/ı).
+
+## 8. Accessibility
+
+- Every control has a visible label or `aria-label` (icon buttons,
+  segmented groups take `label`).
+- Dialogs and sheets have a title (`sr-only` if hidden) and ideally a
+  description.
+- Focus is visible: `focus-visible:shadow-(--focus-shadow)` on custom
+  controls; never remove outlines without a replacement.
+- Keep Radix semantics and keyboard behaviour; one tab stop per composite
+  (toolbar, radio group, tree).
+- Contrast 4.5:1 for text (use `*-fg`/`*-ink`), 3:1 for control borders and
+  icons; colour is never the only signal.
+- Motion respects `prefers-reduced-motion`; text resizes to 125% without
+  clipping.

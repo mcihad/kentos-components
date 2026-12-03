@@ -1,0 +1,53 @@
+# Buttons
+
+## `ui/button` — `Button`, `buttonVariants`
+
+| Prop          | Values                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `variant`     | `default` (primary, one per view), `secondary`, `outline`, `ghost`, `destructive` (irreversible actions), `link` |
+| `size`        | `xs`, `sm`, `default`, `lg`, `icon`, `icon-xs`, `icon-sm`, `icon-lg`                                             |
+| `asChild`     | render the child (links)                                                                                         |
+| `loading`     | disables the button, sets `aria-busy`, shows a spinner (replacing the button's own icons)                        |
+| `loadingText` | label while `loading` ("Kaydediliyor…"); without it the label stays                                              |
+
+```tsx
+<Button><PlusIcon />Proje oluştur</Button>
+<Button variant="outline" size="sm">Vazgeç</Button>
+<Button variant="ghost" size="icon" aria-label="Ayarlar"><SettingsIcon /></Button>
+<Button loading={save.isPending} loadingText="Kaydediliyor…"><SaveIcon />Kaydet</Button>
+```
+
+Rules: label says the action ("Kaydet", "Hatayı çöz"); icon-only buttons need
+`aria-label`; while pending use `loading` (not a hand-made spinner).
+`buttonVariants({ variant, size })` gives the classes for non-button elements.
+`loading` is ignored with `asChild`.
+
+## `common/button-group` — `ButtonGroup`, `SplitButton`
+
+`ButtonGroup` draws adjacent buttons as one control: borders merge and only
+the outer corners stay round. `orientation="horizontal" | "vertical"`.
+
+```tsx
+<ButtonGroup>
+  <Button variant="outline" size="icon-sm" aria-label="Uzaklaş">
+    <ZoomOutIcon />
+  </Button>
+  <Button variant="outline" size="sm">
+    %100
+  </Button>
+  <Button variant="outline" size="icon-sm" aria-label="Yakınlaş">
+    <ZoomInIcon />
+  </Button>
+</ButtonGroup>;
+```
+
+`SplitButton` is the main action plus a chevron that opens an `ActionMenu`
+(dropdown on desktop, bottom sheet on phones).
+
+| Prop                                 | Type                                                          | Notes                                              |
+| ------------------------------------ | ------------------------------------------------------------- | -------------------------------------------------- |
+| `label`, `icon`, `onClick`           | main action                                                   | required except `icon`                             |
+| `entries`                            | `MenuEntry[]`                                                 | same entries as `ActionMenu`                       |
+| `menuLabel`                          | `string`                                                      | chevron's name and sheet title; "Diğer seçenekler" |
+| `variant`, `size`                    | `default\|outline\|secondary\|destructive`, `sm\|default\|lg` |                                                    |
+| `loading`, `loadingText`, `disabled` |                                                               | loading also locks the chevron                     |

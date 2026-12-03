@@ -7,9 +7,10 @@
     "build": "pnpm -C apps/showcase build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -C packages/components test",
-    "lint": "biome check .",
+    "lint": "biome check . && node scripts/kit-lint.mjs",
+    "docs:check": "node scripts/docs-check.mjs",
     "format": "biome check --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm docs:check && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8"

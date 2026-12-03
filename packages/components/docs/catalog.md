@@ -1,0 +1,184 @@
+# Catalog
+
+Every public module of `@kentos/components`, one line each. Find the module
+here, then read only its area file in [components/](components/) for props
+and examples. Import path: `@kentos/components/<module>` (no barrel file).
+`node scripts/docs-check.mjs` keeps this list complete.
+
+Shared conventions:
+
+- Primitives (`ui/`) are shadcn/ui (new-york) on Radix: Radix props plus
+  `className` (merged with `cn()`), `data-slot="<part>"` on every part,
+  `asChild` to render as the child (a router link).
+- Default texts are Turkish ("Kapat", "Kopyala", "Yeniden dene").
+- Heights follow the density tokens (`--control-h-*`); never set fixed
+  heights. Below `md` controls grow to touch size by themselves.
+- Adaptive components switch at `md` (768px, `lib/use-mobile`): popovers
+  and menus become bottom sheets, tables become cards, page actions a FAB.
+
+## Choosing
+
+| Need                               | Use                                                                    |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| App frame, navigation              | `AppShell` + `Sidebar` (admin) or `AppShellNav` / `AppShellBottomNav`  |
+| A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)            |
+| Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows |
+| Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …      |
+| 2–4 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`      |
+| Pick from many (searchable)        | `Combobox`, `MultiSelect`                                              |
+| Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                    |
+| Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`            |
+| Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`               |
+| Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                      |
+| Nothing to show / failed / loading | `EmptyState` / `ErrorState` / `Skeleton` shaped like the content       |
+| KPI numbers                        | `StatStrip` + `Stat`; trends: `Sparkline`, `StackedBars`               |
+| Label–value details                | `DescriptionList`                                                      |
+| Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)    |
+
+## Buttons — [components/buttons.md](components/buttons.md)
+
+- `ui/button` Button, buttonVariants — variants, sizes, icon buttons, `loading`.
+- `common/button-group` ButtonGroup, SplitButton — joined buttons; main action + menu chevron.
+
+## Form controls — [components/form-controls.md](components/form-controls.md)
+
+- `ui/input` Input — native input; 16px text on phones.
+- `ui/textarea` Textarea — auto-growing, `minRows`/`maxRows`, `showCount`.
+- `common/input-group` InputGroup…, SearchInput, PasswordInput, NumberInput — inputs with addons; ready-made search/password/number.
+- `common/otp-input` OtpInput — one-time code boxes (SMS autofill).
+- `ui/label` Label — Radix label.
+- `common/field` Field, FormError — label + control + hint/error wiring.
+- `ui/select` Select… — native-feel Radix select.
+- `ui/checkbox` Checkbox; `ui/switch` Switch — boolean controls.
+- `ui/radio-group` RadioGroup, RadioGroupItem — exclusive options.
+- `common/segmented` Segmented, SegmentedOption — 2–4 exclusive options as a track.
+- `ui/toggle` Toggle; `ui/toggle-group` ToggleGroup — pressed-state buttons.
+
+## Choices — [components/choices.md](components/choices.md)
+
+- `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
+- `common/combobox` Combobox, MultiSelect — searchable pickers (sheet on phones).
+- `ui/slider` Slider — one or two thumbs.
+
+## Dates — [components/dates.md](components/dates.md)
+
+- `common/calendar` Calendar — Turkish month grid, single/range.
+- `common/date-picker` DatePicker, DateRangePicker — field + calendar (sheet on phones).
+- `lib/date` startOfDay, addDays, monthGrid, parseDay, formatRange… — day maths and tr-TR day formats.
+
+## Feedback — [components/feedback.md](components/feedback.md)
+
+- `ui/alert` Alert… — inline message that stays on the page.
+- `ui/badge` Badge, BadgeAnchor, formatCount — status, count, tag.
+- `ui/skeleton` Skeleton — loading placeholder.
+- `ui/sonner` Toaster, ToastTone — toasts (mount once).
+- `common/spinner` Spinner — rotating indicator.
+- `ui/progress` Progress — progress bar, indeterminate with `null`.
+- `common/states` EmptyState, ErrorState — nothing to show / failed with retry.
+
+## Overlays — [components/overlays.md](components/overlays.md)
+
+- `ui/dialog` Dialog… — modal; scrolls, stays above the keyboard.
+- `ui/sheet` Sheet… — side or bottom panel, swipe to close.
+- `ui/popover` Popover… — anchored floating panel.
+- `ui/dropdown-menu` DropdownMenu… — desktop menu (prefer `ActionMenu`).
+- `ui/context-menu` ContextMenu… — right-click / long-press menu.
+- `common/action-menu` ActionMenu, ActionContextMenu, MenuEntry — menus as data; dropdown or bottom sheet by device.
+- `ui/tooltip` Tooltip… — short hints (needs `TooltipProvider`).
+- `ui/hover-card` HoverCard… — link preview on hover.
+- `ui/command` Command, CommandDialog… — command palette (cmdk).
+
+## Dialogs — [components/dialogs.md](components/dialogs.md)
+
+- `ui/alert-dialog` AlertDialog… — Radix alert dialog.
+- `common/dialogs` MessageDialog, ConfirmDialog, InputDialog, BusyDialog, ProgressDialog, LoadingDialog, CountdownDialog — ready dialogs for common moments.
+- `common/drawer` Drawer… — edge panel; bottom sheet on phones.
+- `common/dialog-host` DialogHost, dialogs — the same dialogs as awaitable calls.
+
+## Application shell — [components/app-shell.md](components/app-shell.md)
+
+- `layout/app-shell` AppShell, AppShellSidebar, AppShellHeader, AppShellMain, AppShellBottomNav, useAppShell… — the app frame by regions.
+
+## Application sidebar — [components/sidebar.md](components/sidebar.md)
+
+- `layout/sidebar` SidebarProvider, Sidebar, SidebarItem, SidebarGroup, SidebarUser… — dark rail; drawer on phones.
+
+## Page frame and actions — [components/page.md](components/page.md)
+
+- `layout/page` PageWrapper, PageAction, PageActionMenu, PageActionToolbar… — page header, body, footer; actions become FAB + sheet on phones.
+- `common/action-sheet` ActionSheet… — bottom sheet of actions.
+- `common/fab` Fab, useHideOnScroll — floating action button.
+- `common/toolbar` Toolbar, ToolbarButton, ToolbarMenu… — one-tab-stop toolbar.
+
+## Content layout — [components/content.md](components/content.md)
+
+- `ui/card` Card… — the basic surface.
+- `ui/accordion` Accordion… — collapsible sections.
+- `common/description-list` DescriptionList, DescriptionItem — label–value pairs.
+- `common/timeline` Timeline, TimelineItem — events on a line.
+
+## Basics — [components/basics.md](components/basics.md)
+
+- `common/relative-time` RelativeTime, useNow — "5 dk önce", live.
+- `common/filter-chip` FilterChip, FilterChipGroup — toggle chips above a list.
+- `common/tag-input` TagInput — free-text tags.
+- `common/stepper` Stepper, Step — multi-step progress.
+- `common/tree-view` TreeView — ARIA tree.
+
+## Code and data — [components/code.md](components/code.md)
+
+- `lib/highlight` highlightLines, languageOf — small syntax highlighter.
+- `common/code-block` CodeBlock — read-only code with copy.
+- `common/json-viewer` JsonViewer — collapsible JSON.
+- `common/stack-trace` StackTrace — exception frames.
+- `common/log-viewer` LogViewer — virtualised log lines.
+- `lib/use-virtual` useVirtualizer — windowing hook.
+
+## Panels and long lists — [components/panels.md](components/panels.md)
+
+- `common/resizable` ResizablePanelGroup, ResizablePanel, ResizableHandle — split views (stacked on phones).
+- `common/virtual-list` VirtualList — windowed list.
+
+## Module launcher — [components/launcher.md](components/launcher.md)
+
+- `common/module-launcher` ModuleLauncher, ModuleGrid, ModuleTile, searchModules — searchable app grid.
+
+## Navigation and layout — [components/navigation.md](components/navigation.md)
+
+- `ui/tabs` Tabs…, TabsNav — page sections; link tabs.
+- `ui/breadcrumb` Breadcrumb… — parent pages trail.
+- `ui/collapsible` Collapsible… — show/hide region.
+- `ui/scroll-area` ScrollArea — styled scroll container.
+- `ui/separator` Separator — rule.
+- `common/kbd` Kbd — keyboard key.
+
+## Data display — [components/data-display.md](components/data-display.md)
+
+- `common/stat-strip` StatStrip, Stat — KPI cards grid.
+- `common/data-table` DataTable, DataColumn — sortable records table; cards on phones.
+- `common/pagination` Pagination, pageWindow — pages and page size.
+- `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.
+- `charts/stacked-bars` StackedBars — stacked bars over time (SVG).
+- `charts/sparkline` Sparkline — tiny trend line (SVG).
+- `ui/avatar` Avatar… — picture/initials, status, groups.
+- `common/user-avatar` UserAvatar, UserAvatarGroup — avatar from a person.
+- `common/copy-button` CopyButton, SecretValue, copyText — copy with toast; masked secret.
+
+## Appearance — [components/appearance.md](components/appearance.md)
+
+- `common/appearance-panel` AppearancePanel — every appearance choice.
+
+## Helpers — [components/helpers.md](components/helpers.md)
+
+- `lib/utils` cn — class merging.
+- `lib/format` formatNumber, formatDate, formatRelative… — tr-TR formatting.
+- `lib/search` foldText, matchesQuery — Turkish-aware filtering.
+- `lib/theme` useAppearance, configureAppearance… — appearance store ([theming.md](theming.md)).
+- `lib/use-mobile` useIsMobile — the phone/desktop switch (768px).
+- `lib/shortcut` useShortcutFocus — "/" to focus search.
+- `lib/sheet-viewport` followVisualViewport, focusSheetOnTouch — sheets above the keyboard.
+- `lib/swipe-dismiss` attachSwipeDismiss — swipe to close side panels.
+
+Tokens: [tokens.md](tokens.md). Appearance: [theming.md](theming.md).
+Wiring an app: [integration.md](integration.md). Design rules:
+[../DESIGN.md](../DESIGN.md).

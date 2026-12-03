@@ -1,0 +1,78 @@
+# Helpers
+
+## `lib/utils` — `cn(...classes)`
+
+`clsx` + `tailwind-merge`: later classes win over earlier conflicting ones.
+
+## `lib/format` (tr-TR)
+
+| Function                                                     | Example                                             |
+| ------------------------------------------------------------ | --------------------------------------------------- |
+| `formatNumber(n)`                                            | `12.345`                                            |
+| `formatCompact(n)`                                           | `1,2 Mn` (exact below 10.000)                       |
+| `formatPercent(ratio)`                                       | `%12,5`                                             |
+| `formatBytes(n)`                                             | `1,4 MB`                                            |
+| `formatDuration(ms)`                                         | `3 dk 12 sn`                                        |
+| `formatDateTime(d)` / `formatDate(d)` / `formatShortDate(d)` | `26 Eylül 2026 14:32:05` / `26 Eyl 2026` / `26 Eyl` |
+| `formatTime(d)` / `formatClock(d)`                           | `14:32` / `14:32:05`                                |
+| `formatRelative(d, now?)`                                    | `az önce`, `5 dk önce`, `2 gün sonra`               |
+| `initials(name)`                                             | `AY`                                                |
+
+Numbers accept `number | bigint` (`Numeric`); dates are `Date`.
+
+The date and time formatters take an optional `{ timeZone }`
+(`formatDate(d, { timeZone: "Europe/Istanbul" })`). Without it they use the
+runtime's zone, which differs between a server and a browser; server-rendered
+applications pass the zone. A calendar day stored as midnight UTC is formatted
+with `{ timeZone: "UTC" }`.
+
+Type: `DateFormatOptions` (`{ timeZone?: string }`).
+
+## `lib/search`
+
+`foldText(text)` (Turkish lowercase without diacritics, index-preserving),
+`matchesQuery(query, label, keywords?)`, `matchRange(text, query)` — for
+client-side filters such as the sidebar search.
+
+## `lib/theme`
+
+`useAppearance()`, `setAppearance`, `resetAppearance`, `setTheme`,
+`configureAppearance`, `classesOf`, `defaultAppearance` and the types
+`Appearance`, `ThemeMode`, `FontChoice`, `Density`, `Radius`, `Accent`,
+`Elevation`. See [theming.md](../theming.md).
+
+Also `MonoChoice` and `TextSize`.
+
+## `lib/use-mobile` — `useIsMobile`, `mobileQuery`
+
+`useIsMobile(force?)` is true below the `md` breakpoint (768px), updated
+live; `mobileQuery` is the media query (`(max-width: 767px)`). This is the
+kit's single phone/desktop switch: adaptive components (`ActionMenu`,
+`Combobox`, `DatePicker`, `Drawer`, `DataTable`, the shell and page frame)
+read it. Under server rendering it is `false` (desktop markup) until
+hydration. Prefer CSS breakpoints (`md:`) for layout; use the hook only when
+the component tree differs (popover vs bottom sheet).
+
+## `lib/shortcut` — `useShortcutFocus`, `isTypingTarget`
+
+`useShortcutFocus(key, onKey)` calls `onKey` when `key` is pressed outside a
+field without a modifier (e.g. `"/"` focuses a search box); `undefined`
+disables it. `isTypingTarget(target)` is true for inputs, textareas, selects
+and editable elements.
+
+## `lib/sheet-viewport` — `followVisualViewport`, `focusSheetOnTouch`
+
+Keeps bottom sheets usable with the on-screen keyboard.
+`followVisualViewport(el)` tracks `window.visualViewport` and writes
+`data-keyboard`, `--kb-inset`, `--vv-h` and `--vv-top` on the element (no
+React re-render); returns the cleanup. `focusSheetOnTouch(event, panel)` is
+an `onOpenAutoFocus` handler that focuses the panel instead of its first
+field on touch screens, so the keyboard does not open mid-animation. Used by
+`Dialog`, `Drawer` and `ActionSheet`; use it in custom bottom sheets.
+
+## `lib/swipe-dismiss` — `attachSwipeDismiss`
+
+`attachSwipeDismiss(panel, { side, overlay, onDismiss })` adds swipe-to-close
+to a panel sliding in from the left or right edge (touch and pen only; the
+panel follows the finger, closes past 30% or on a flick). Returns the
+cleanup. Used by `Sheet`, `Drawer` and the phone sidebar.

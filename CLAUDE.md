@@ -1,14 +1,17 @@
-# CLAUDE.md — kentos-components
+@AGENTS.md
 
-Read **[AGENTS.md](AGENTS.md)** first: it is the single source of truth for
-working on this repository (rules, map, commands, definition of done).
+## Claude Code harness
 
-The rules most often broken, repeated here because this file is always loaded:
-
-- Interface text is **Turkish**; **all code is English**.
-- Inside `packages/components/src`, import with **relative paths**, never `@/`.
-- Use **tokens** (`--surface-*`, `--text-*`, `--control-h-*`, `text-sm`), never
-  hex colours, palette ramps or `text-[Npx]` in components.
-- The kit knows nothing about izci or any API; applications wrap it.
-- Every new or changed component gets a **showcase demo** and an entry in
-  `docs/components.md`; finish with `pnpm check` green and consumers building.
+- **Rules** in `.claude/rules/` load by themselves when you open matching
+  files; do not read them up front.
+- **Hook:** every Edit/Write of a `.ts`/`.tsx` file runs
+  `scripts/kit-lint.mjs` on it. Fix what it reports; silence a finding only
+  with `// kit-lint-ignore <rule>: <reason>`.
+- **Skills:** `/kit-component` (add or change a component, end to end),
+  `/mobile-audit <component|page>` (phone-first check and fixes).
+- **Agents:** `kit-scout` (haiku; "which component/prop/token for X?") keeps
+  lookups out of your context; `kit-reviewer` reviews the diff against
+  AGENTS.md and DESIGN.md before you report done.
+- **Save tokens:** catalog first, one area doc, `rg` instead of reading
+  folders; never read `pnpm-lock.yaml`, `tokens.css` whole (search it) or
+  showcase pages you are not changing.

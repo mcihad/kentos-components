@@ -2,12 +2,12 @@
 
 KentOS uygulamalarının ortak tasarım sistemi: renk ve ölçü tokenları, kullanıcının seçtiği temalar (açık/koyu, yazı tipi, yoğunluk, köşeler, ana renk, kart görünümü) ve Radix üzerine kurulu, Tailwind CSS v4 ile biçimlenen React bileşenleri. [İzci](../kentos-izci)'nin arayüzü bu setle yapılır.
 
-| Klasör                | İçerik                                                                                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/components` | `@kentos/components` paketi: 25 temel bileşen (shadcn/ui), ortak bileşenler, grafikler, tema ve biçimlendirme yardımcıları, CSS tokenları ve yazı tipleri. |
-| `apps/showcase`       | Vitrin sitesi: her bileşenin canlı örneği ve kodu, renk ve tokenlar, görünüm seçenekleri, sayfa kalıpları.                                                 |
-| `docs`                | Ayrıntılı başvuru (İngilizce): entegrasyon, bileşenler, tokenlar, temalar, kalıplar, katkı.                                                                |
-| `AGENTS.md`           | Yapay zekâ ajanları ve geliştiriciler için kurallar ve komutlar.                                                                                           |
+| Klasör                   | İçerik                                                                                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/components`    | `@kentos/components` paketi: temel bileşenler (shadcn/ui), ortak bileşenler, uygulama kabuğu, grafikler, tema ve biçimlendirme yardımcıları, CSS tokenları, yazı tipleri ve İngilizce başvuru belgeleri (`docs/`). |
+| `apps/showcase`          | Vitrin sitesi: her bileşenin canlı örneği ve kodu, renk ve tokenlar, görünüm seçenekleri, sayfa kalıpları.                                                                                                         |
+| `AGENTS.md`, `DESIGN.md` | Yapay zekâ ajanları ve geliştiriciler için kurallar, komutlar ve tasarım dili (mobil öncelikli).                                                                                                                   |
+| `.claude/`, `plugins/`   | Claude Code düzeni: kurallar, skill'ler, ajanlar, düzenleme sonrası denetim; uygulamalar için `kentos-ui` eklentisi.                                                                                               |
 
 ## Vitrin
 
@@ -36,7 +36,20 @@ import { Button } from "@kentos/components/ui/button";
 <Button>Kaydet</Button>;
 ```
 
-Tema, yazı tipleri, `Toaster` ve ayrıntılar: [docs/integration.md](docs/integration.md).
+Uygulamanın yapay zekâ ajanları kiti `node_modules/@kentos/components/AGENTS.md` dosyasından öğrenir; uygulamanın `CLAUDE.md` dosyasına şu satırı ekleyin:
+
+```md
+UI is built with the KentOS kit: @node_modules/@kentos/components/AGENTS.md
+```
+
+Claude Code için ekran kurma skill'i ve bileşen arama ajanı (makine başına bir kez):
+
+```bash
+claude plugin marketplace add mcihad/kentos-components
+claude plugin install kentos-ui@kentos-components
+```
+
+Tema, yazı tipleri, `Toaster` ve ayrıntılar: [packages/components/docs/integration.md](packages/components/docs/integration.md).
 
 ## Komutlar
 

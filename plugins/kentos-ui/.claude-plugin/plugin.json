@@ -1,0 +1,8 @@
+{
+  "name": "kentos-ui",
+  "version": "0.1.0",
+  "description": "Build KentOS application screens with @kentos/components: a screen-building skill and a cheap component lookup agent.",
+  "author": {
+    "name": "KentOS"
+  }
+}

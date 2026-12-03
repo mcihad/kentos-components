@@ -1,3 +1,4 @@
+// kit-lint-ignore-file palette-ramp: each swatch shows its accent's own colour, not the current accent.
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { type Accent, type FontChoice, type MonoChoice, useAppearance } from "../lib/theme";

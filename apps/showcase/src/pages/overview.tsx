@@ -84,7 +84,9 @@ export function OverviewPage() {
           <p>
             Bileşenler alt yollardan alınır, örneğin{" "}
             <code className="font-mono">import {"{ Button }"} from "@kentos/components/ui/button"</code>.
-            Ayrıntılar deponun <code className="font-mono">docs/</code> klasöründe ve yapay zekâ ajanları için{" "}
+            Ayrıntılar paketin <code className="font-mono">docs/</code> klasöründe (önce{" "}
+            <code className="font-mono">docs/catalog.md</code>), tasarım kuralları{" "}
+            <code className="font-mono">DESIGN.md</code>, yapay zekâ ajanları için kurallar{" "}
             <code className="font-mono">AGENTS.md</code> dosyasındadır.
           </p>
         </div>

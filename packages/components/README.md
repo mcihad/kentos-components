@@ -1,6 +1,9 @@
 # @kentos/components
 
 The KentOS design system as TypeScript and CSS source for Vite + React 19 +
-Tailwind CSS v4 applications. See the repository's [AGENTS.md](../../AGENTS.md)
-and [docs/](../../docs) for integration, the component reference and the
-tokens.
+Tailwind CSS v4 applications.
+
+- [AGENTS.md](AGENTS.md) — rules for using the kit (start here, agents too).
+- [DESIGN.md](DESIGN.md) — design language, mobile-first rules, page patterns.
+- [docs/catalog.md](docs/catalog.md) — every component, one line each.
+- [docs/integration.md](docs/integration.md) — wiring an application.

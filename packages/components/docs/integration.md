@@ -106,15 +106,9 @@ Show toasts with `toast()` from `sonner`.
 ## 5. Imports
 
 Every file is an entry point; there is no barrel file (keeps bundles small):
-
-| Path                               | Content                                                                                                        |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `@kentos/components/ui/<name>`     | Primitives: `button`, `dialog`, `select`, …                                                                    |
-| `@kentos/components/common/<name>` | `field`, `stat-strip`, `states`, `segmented`, `kbd`, `copy-button`, `user-avatar`, `appearance-panel`, `table` |
-| `@kentos/components/layout/<name>` | `sidebar` (application sidebar)                                                                                |
-| `@kentos/components/charts/<name>` | `stacked-bars`, `sparkline`                                                                                    |
-| `@kentos/components/lib/<name>`    | `utils` (`cn`), `theme`, `format`, `search`                                                                    |
-| `@kentos/components/styles/<file>` | `index.css`, `tokens.css`, `fonts.css`                                                                         |
+`@kentos/components/{ui,common,layout,charts,lib}/<file>` and
+`@kentos/components/styles/<file>.css`. [catalog.md](catalog.md) lists every
+module.
 
 ## 6. Adapting application types
 
@@ -158,3 +152,31 @@ with server rendering. What that takes:
   when the shell always has a sidebar. `sidebarStorageKey` reads
   localStorage in the first render; leave it unset under server rendering
   (a collapsed rail would not match the server's markup).
+
+## 8. Coding agents in the application
+
+The package ships its agent guide and docs, so an application's agents read
+them from `node_modules/@kentos/components/` (after adding or removing kit
+files, re-sync the app: `pnpm install --force`):
+
+| File              | Read it                                               |
+| ----------------- | ----------------------------------------------------- |
+| `AGENTS.md`       | always: rules for using the kit (~1k tokens)          |
+| `DESIGN.md`       | before designing a screen                             |
+| `docs/catalog.md` | to find a component; then one `docs/components/` file |
+
+Add to the application's `CLAUDE.md` (Claude Code expands `@` imports; other
+agents follow the link):
+
+```md
+UI is built with the KentOS kit: @node_modules/@kentos/components/AGENTS.md
+```
+
+Claude Code users can also install the kit's plugin once per machine; it
+adds the `kentos-ui:build-screen` skill and the `kentos-ui:kit-scout` agent
+(cheap component lookups) to every project:
+
+```bash
+claude plugin marketplace add mcihad/kentos-components   # or a local checkout: /path/to/kentos-components
+claude plugin install kentos-ui@kentos-components
+```

@@ -1,0 +1,138 @@
+# Data display
+
+## `common/stat-strip` — `StatStrip`, `Stat`
+
+```tsx
+<StatStrip stats={[{ label: "Olay", value: formatCompact(48210), note: "kotanın %48'i" }]} />;
+```
+
+A responsive grid of cards (2 → 3 → 4/5/6 columns by count).
+
+## `common/data-table` — `DataTable`, types `DataColumn`, `SortState`, `SortValue`
+
+A plain table for showing records (not a spreadsheet): sortable columns, a
+column chooser, pagination, loading/refreshing/empty/error states, row
+clicks, and a card list on phones. No table library: columns are plain
+objects. The header is a quiet band of labels: a light fill
+(`--table-header-bg`), sentence-case `text-xs` labels in the muted colour,
+shorter than the rows, a rule under it firmer than the hairlines between
+rows; the sorted column turns `text-strong` with its arrow in the accent.
+Toolbar, header, cells and footer share one 16px inset, so the search
+field, labels and values line up. End-aligned columns (numbers, dates) use
+tabular figures and never wrap. The column chooser and the pagination use
+ghost buttons; with a single page the pagination shows no navigation.
+
+```tsx
+const columns: DataColumn<Project>[] = [
+  { id: "name", header: "Proje", value: (p) => p.name, sortable: true, hideable: false, mobile: "title" },
+  { id: "events", header: "Olay", value: (p) => p.events, sortable: true, align: "end",
+    cell: (p) => formatNumber(p.events) },
+  { id: "owner", header: "Sorumlu", value: (p) => p.owner, hidden: true },
+];
+
+// In the browser
+<DataTable columns={columns} rows={projects} getRowId={(p) => p.id} pageSize={20} pageSizes={[20, 50]}
+           defaultSort={{ id: "events", desc: true }} columnsStorageKey="projects-columns" itemLabel="proje" />
+
+// On the server
+<DataTable columns={columns} rows={q.data?.rows ?? []} getRowId={(p) => p.id} manual
+           sort={sort} onSortChange={(s) => { setSort(s); setPage(1); }}
+           loading={q.isPending} refreshing={q.isFetching && !q.isPending}
+           pagination={{ page, onPageChange: setPage, pageSize: 20, total: q.data?.total ?? 0 }} />
+```
+
+| Prop                                  | Meaning                                                                                                                                                                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`                             | `id`, `header` (also the chooser and phone-card label), `value` (sorting and default cell), `cell`, `sortable`, `align` (`end` for numbers and dates, which also get tabular figures), `width`, `hideable` (default true), `hidden` (hidden by default), `mobile` (see below), `className`. |
+| `rows`, `getRowId`, `caption`         | Data, a stable key, the screen-reader caption.                                                                                                                                                                                                                                              |
+| `sort`, `defaultSort`, `onSortChange` | Controlled or uncontrolled sort. A header click cycles ascending → descending → the data's order; headers carry `aria-sort`. Browser sorting compares numbers, bigints, dates and Turkish text (numeric-aware).                                                                             |
+| `manual`                              | Server mode: the table neither sorts nor pages; it reports choices.                                                                                                                                                                                                                         |
+| `pageSize`, `pageSizes`               | Browser paging (resets to page 1 on sort and when the data shrinks).                                                                                                                                                                                                                        |
+| `pagination`                          | Server paging: `Pagination` props rendered under the table.                                                                                                                                                                                                                                 |
+| `loading`, `refreshing`               | Skeleton rows on first load; dimmed rows and waiting controls while a new page or sort loads.                                                                                                                                                                                               |
+| `empty`, `error`                      | Replace the rows / the table.                                                                                                                                                                                                                                                               |
+| `columnsStorageKey`                   | Remembers hidden columns in the browser. The chooser keeps at least one column and offers "Varsayılana dön".                                                                                                                                                                                |
+| `toolbar`                             | Controls before the column chooser (search, filters).                                                                                                                                                                                                                                       |
+| `onRowClick`, `rowClassName`          | Clickable rows (Enter works too).                                                                                                                                                                                                                                                           |
+| `mobile`                              | Forces the card layout (`true`) or the table (`false`); by default below md the rows become cards and sorting moves into a select.                                                                                                                                                          |
+
+Phone cards place each column by its `mobile` role: `title` (the card's
+heading; default the first column), `subtitle` (a muted line under it),
+`trailing` (beside the title: a status badge or a code), `detail` (default:
+a labelled line), `actions` (buttons in a row under the card, without a
+label; tapping them is not a row click) or `hidden`. A lone icon action
+reads best as `trailing` (tapping it is not a row click either). A subtitle
+or trailing column with a `value` that is empty for a row is left out of that
+card instead of showing a dash. `mobileLayout(columns)` returns the
+placement. Without roles a card is a title and labelled details, as before.
+
+Types: `DataTableProps<T>`; `MobileRole` (`title | subtitle | trailing | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers).
+
+## `common/pagination` — `Pagination`, `pageWindow`
+
+`page` (1-based), `onPageChange`, `pageSize`, `pageSizes` +
+`onPageSizeChange` (a "20 / sayfa" select), `itemLabel`, `disabled`, and
+either `total` (numbered: "21–40 / 245 hata", first/previous, page numbers
+with gaps, next/last; on phones "2 / 13") or `hasNextPage` (cursor APIs:
+previous/next only). With a single page the navigation is left out (and in
+cursor mode the "Sayfa 1" label too). `pageWindow(page, pageCount)` returns
+the numbers and gaps shown.
+
+Type: `PaginationProps`.
+
+## `common/table` — `theadClass`, `thClass`, `trClass`, `tdClass`
+
+Class strings for native tables, matching `DataTable`: a header band of
+sentence-case labels (light fill, muted `text-xs`, a firm rule under it),
+16px cell inset, density-driven row height, quiet hover. Numbers:
+`text-right tabular whitespace-nowrap`. On phones, render a list instead
+of the table (`md:hidden` list + `hidden md:block` table).
+
+## `charts/stacked-bars` — `StackedBars`, `BarLayer`, `Point`
+
+```tsx
+<StackedBars
+  height={180}
+  step={3_600_000}
+  layers={[{ key: "accepted", label: "Kabul edilen", color: "var(--primary)", points }]}
+/>;
+```
+
+`Point = { t: Date; v: number }`; `step` is the bucket width in ms (used for
+the axis and the hover label). Colours are CSS colours, preferably tokens.
+
+## `charts/sparkline` — `Sparkline`
+
+`points: Point[]`, optional `label` (accessible text; default "Toplam N"),
+`height`. Inherits `currentColor` (`className="text-primary"`).
+
+## `ui/avatar` — `Avatar`, `AvatarImage`, `AvatarFallback`, `AvatarStatusDot`, `AvatarBadge`, `AvatarGroup`, `AvatarGroupCount`
+
+`Avatar` `size`: `xs | sm | default | lg | xl | 2xl` (20–64px); `shape`:
+`circle` (people) or `square` (organizations, projects). `AvatarStatusDot`
+`status`: `online | away | busy | offline`. `AvatarGroup` overlaps its
+children with a ring in the surface colour; `AvatarGroupCount` closes it
+with "+N".
+
+Types: `AvatarSize` (`xs`…`2xl`), `AvatarShape` (`circle | square`), `AvatarStatus` (`online | away | busy | offline`); `avatarStatusLabels` maps a status to its Turkish label ("Çevrimiçi", …).
+
+## `common/user-avatar` — `UserAvatar`, `UserAvatarGroup`, `avatarTone`, type `AvatarPerson`
+
+```tsx
+<UserAvatar name="Ayşe Yılmaz" src={user.avatarUrl} size="lg" status="online" tooltip />
+<UserAvatar name="Nilüfer Belediyesi" shape="square" />
+<UserAvatarGroup label="Atananlar" people={assignees} max={4} />
+```
+
+Without a picture the initials (one letter at `xs`) appear on a soft fill
+in one of the eight categorical colours, chosen from the name
+(`avatarTone`), so a person keeps their colour everywhere. `tooltip` shows
+the name and status on hover. `UserAvatarGroup` shows `max` avatars, folds
+the rest into "+N" with their names in its tooltip, and leaves status dots
+out (they would be covered).
+
+## `common/copy-button` — `CopyButton`, `SecretValue`, `copyText`
+
+`CopyButton value label?` copies and toasts "Kopyalandı"; `SecretValue value`
+shows a key/DSN in a code box with a copy button; `copyText(text, done?)` for
+custom triggers.

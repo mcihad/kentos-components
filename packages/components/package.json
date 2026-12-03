@@ -9,6 +9,9 @@
   ],
   "files": [
     "src",
+    "docs",
+    "AGENTS.md",
+    "DESIGN.md",
     "README.md"
   ],
   "exports": {
