@@ -137,7 +137,7 @@ function FrameRow({ frame, open, onToggle }: { frame: StackFrame; open: boolean;
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span
             className={cn(
-              "break-words font-mono text-[0.8125rem]",
+              "break-words font-mono text-xs",
               frame.inApp ? "font-semibold text-strong" : "text-muted-foreground",
             )}
           >

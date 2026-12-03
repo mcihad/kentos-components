@@ -267,7 +267,8 @@ export function ConfirmDialog({
   // Case does not matter: e-mail addresses and slugs are typed as people remember them.
   const blocked =
     confirmDisabled ||
-    (confirmText !== undefined && typed.trim().toLowerCase() !== confirmText.toLowerCase());
+    (confirmText !== undefined &&
+      typed.trim().toLocaleLowerCase("tr") !== confirmText.toLocaleLowerCase("tr"));
   const run = async () => {
     if (blocked || pending) return;
     setError(undefined);

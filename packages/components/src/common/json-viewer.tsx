@@ -228,7 +228,7 @@ export function JsonViewer({
           <CopyButton value={json} label="JSON'u kopyala" />
         </div>
       ) : null}
-      <ul className="overflow-x-auto px-2 py-2 font-mono text-[0.8125rem] leading-6">
+      <ul className="overflow-x-auto px-2 py-2 font-mono text-xs leading-6">
         <Node
           name={null}
           value={value}

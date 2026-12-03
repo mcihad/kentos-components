@@ -92,7 +92,7 @@ export function CodeBlock({
       <div className="overflow-auto overscroll-contain" style={maxHeight ? { maxHeight } : undefined}>
         <pre
           className={cn(
-            "min-w-full py-2.5 font-mono text-[0.8125rem] leading-6",
+            "min-w-full py-2.5 font-mono text-xs leading-6",
             wrap ? "whitespace-pre-wrap break-all" : "w-max whitespace-pre",
           )}
         >
