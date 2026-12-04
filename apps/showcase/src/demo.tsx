@@ -30,11 +30,14 @@ export function Page({
   title,
   description,
   actions,
+  showHeader,
   children,
 }: {
   title: string;
   description: ReactNode;
   actions?: ReactNode;
+  /** false opens the page with the slim title row instead of the big header. */
+  showHeader?: boolean;
   children: ReactNode;
 }) {
   const { icon, prev, next } = useContext(PageMetaContext);
@@ -44,6 +47,7 @@ export function Page({
       title={title}
       description={description}
       actions={actions}
+      showHeader={showHeader}
       footerFixed
       footer={
         <>

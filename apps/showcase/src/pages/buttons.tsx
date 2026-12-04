@@ -1,4 +1,5 @@
 import { ButtonGroup, SplitButton } from "@kentos/components/common/button-group";
+import { PageAction, PageActionMenu, PageActionSeparator } from "@kentos/components/layout/page";
 import { Button } from "@kentos/components/ui/button";
 import {
   ArrowDownIcon,
@@ -7,8 +8,11 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   DownloadIcon,
+  EllipsisIcon,
   FileIcon,
+  LinkIcon,
   PlusIcon,
+  PrinterIcon,
   RefreshCwIcon,
   SaveIcon,
   SettingsIcon,
@@ -19,6 +23,13 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
+
+function copyLink() {
+  navigator.clipboard.writeText(window.location.href).then(
+    () => toast("Bağlantı kopyalandı"),
+    () => toast("Bağlantı kopyalanamadı"),
+  );
+}
 
 /** Buttons: variants, sizes and icons. */
 export function ButtonsPage() {
@@ -31,15 +42,32 @@ export function ButtonsPage() {
   return (
     <Page
       title="Düğmeler"
-      description={
+      description="Düğme çeşitleri, boyutları ve simgeli düğmeler."
+      showHeader={false}
+      actions={
         <>
-          Bir sayfada tek bir birincil düğme olur; diğer eylemler <code className="font-mono">outline</code>{" "}
-          ya da <code className="font-mono">ghost</code> kullanır. Düğme metni eylemi söyler ("Kaydet",
-          "Hatayı çöz"); "Tamam" ya da "Gönder" gibi belirsiz metinlerden kaçının. Yükseklikler yoğunluk
-          seçimine uyar; dokunmatik ekranlarda en az 36-44 piksel kalır.
+          <PageAction icon={RefreshCwIcon} label="Yenile" onClick={() => toast("Sayfa yenilendi")} />
+          <PageAction icon={DownloadIcon} label="Dışa aktar" onClick={() => toast("Dışa aktarma başladı")} />
+          <PageActionSeparator />
+          <PageActionMenu icon={EllipsisIcon} label="Diğer işlemler" hideLabel>
+            <PageAction icon={LinkIcon} label="Bağlantıyı kopyala" onClick={copyLink} />
+            <PageAction icon={PrinterIcon} label="Yazdır" onClick={() => window.print()} />
+          </PageActionMenu>
+          <PageAction
+            icon={PlusIcon}
+            label="Yeni kayıt"
+            variant="default"
+            onClick={() => toast("Yeni kayıt açıldı")}
+          />
         </>
       }
     >
+      <p className="max-w-3xl text-muted-foreground text-sm leading-relaxed">
+        Bir sayfada tek bir birincil düğme olur; diğer eylemler <code className="font-mono">outline</code> ya
+        da <code className="font-mono">ghost</code> kullanır. Düğme metni eylemi söyler ("Kaydet", "Hatayı
+        çöz"); "Tamam" ya da "Gönder" gibi belirsiz metinlerden kaçının. Yükseklikler yoğunluk seçimine uyar;
+        dokunmatik ekranlarda en az 36-44 piksel kalır.
+      </p>
       <Demo
         title="Varyantlar"
         description="default birincil eylemdir; destructive geri alınamaz işlemler (silme) içindir."
