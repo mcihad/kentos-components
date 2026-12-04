@@ -56,6 +56,7 @@ position. With `onSourceChange` the source view is a `MarkdownEditor`
 | Prop                                                      | Behaviour                                                                                |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `source`                                                  | The Markdown text.                                                                       |
+| `onSourceChange`                                          | Makes the source view an editor.                                                         |
 | `title`, `filename`                                       | Header; the title defaults to the first `#` heading.                                     |
 | `maxHeight`                                               | Scrolls inside with a progress line; without it the page scrolls and the contents stick. |
 | `toc`, `tocDepth`                                         | Contents (default on, to level 3); shown from two sections up.                           |
@@ -85,13 +86,17 @@ always). Every command edits the field as typing does, so ⌘Z works.
 | `value`, `defaultValue`, `onValueChange`                  | The text, controlled or not.                                                                          |
 | `views`, `defaultView`                                    | `"write"`, `"split"`, `"preview"` (all by default). `"split"` shows only when the editor is wide.     |
 | `height`                                                  | CSS height of the whole editor (default `min(28rem, 75dvh)`); the text and the preview scroll inside. |
-| `label`, `placeholder`, `emptyText`                       | Name of the field, its placeholder, the empty preview.                                                |
+| `label`, `placeholder`, `emptyText`                       | Field name ("Markdown metni" unless `id` / `aria-labelledby`), placeholder, empty preview.            |
 | `onSave`                                                  | ⌘/Ctrl+S in the text.                                                                                 |
 | `headingOffset`, `idPrefix`, `renderLink`, `resolveImage` | For the preview, as on `Markdown`.                                                                    |
 | other textarea props                                      | `name`, `id`, `required`, `disabled`, `readOnly`, `aria-*` go to the textarea (works inside `Field`). |
 
 Phone: the toolbar scrolls sideways, menus are bottom sheets, text is 16px,
-and the preview replaces the text instead of sitting beside it.
+and the preview replaces the text instead of sitting beside it. A narrow
+editor on a desktop wraps its toolbar.
+
+Rules: inside a dialog Escape closes the dialog, so there Tab leaves the field
+only from a line that is not a list item.
 
 ## `lib/markdown-edit` — `toggleMark`, `toggleLines`, `insertLink`, `insertSnippet`, `insertCallout`, `continueList`, `indentList`, `markdownStats`
 

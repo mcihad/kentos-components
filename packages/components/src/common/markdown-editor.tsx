@@ -312,7 +312,13 @@ export function MarkdownEditor({
                   value={name}
                   icon={viewLabels[name].icon}
                   label={viewLabels[name].label}
-                  className={name === "split" ? "@max-3xl:hidden" : undefined}
+                  // Narrow, a split view shows the text alone: "Yaz" is what is on.
+                  className={cn(
+                    name === "split" && "@max-3xl:hidden",
+                    name === "write" &&
+                      view === "split" &&
+                      "@max-3xl:bg-(--surface-selected) @max-3xl:text-strong",
+                  )}
                 />
               ))}
             </ToolbarToggleGroup>
