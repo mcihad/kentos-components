@@ -1,15 +1,29 @@
 import {
   ActivityIcon,
+  AppWindowIcon,
   ArchiveRestoreIcon,
   ArrowRightIcon,
+  AtSignIcon,
+  BracesIcon,
   ChevronDownIcon,
+  ClockIcon,
   CpuIcon,
+  FingerprintIcon,
+  GitCompareArrowsIcon,
+  GlobeIcon,
   HistoryIcon,
+  IdCardIcon,
+  KeyRoundIcon,
+  LockIcon,
   type LucideIcon,
+  MailIcon,
+  MessageSquareQuoteIcon,
   MinusIcon,
+  MonitorSmartphoneIcon,
   PencilIcon,
   PlusIcon,
   SearchXIcon,
+  TagIcon,
   Trash2Icon,
   TriangleAlertIcon,
   Undo2Icon,
@@ -55,7 +69,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/colla
 import { Skeleton } from "../ui/skeleton";
 import { Textarea } from "../ui/textarea";
 import { CopyButton } from "./copy-button";
-import { DescriptionItem, DescriptionList } from "./description-list";
 import { ConfirmDialog } from "./dialogs";
 import { Field } from "./field";
 import { FilterChipGroup, FilterChipItem } from "./filter-chip";
@@ -132,20 +145,14 @@ const defaultLabels = {
   reason: "Gerekçe",
   details: "Ayrıntılar",
   actor: "İşlemi yapan",
-  source: "Kaynak",
   metadata: "Ek bilgiler",
   raw: "Ham kayıt",
   recordId: "Kayıt kimliği",
-  action: "İşlem",
-  status: "Durum",
   time: "Zaman",
-  entityType: "Varlık türü",
-  entityName: "Varlık",
   entityId: "Varlık kimliği",
   version: "Sürüm",
-  name: "Ad",
-  role: "Görev",
   email: "E-posta",
+  sendMail: "E-posta gönder",
   actorId: "Kullanıcı kimliği",
   channel: "Kanal",
   ip: "IP adresi",
@@ -788,11 +795,89 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
   );
 }
 
+/** One line of the record's facts. */
+type Fact = { icon: LucideIcon; label: string; value: ReactNode; copy?: string; mono?: boolean };
+
+// Label and value on one line, the value moving under only when it cannot fit.
+function Facts({ facts, copy, className }: { facts: Fact[]; copy: string; className?: string }) {
+  return (
+    <dl className={cn("min-w-0 divide-y overflow-hidden rounded-xl border", className)}>
+      {facts.map(({ icon: Icon, label, value, copy: text, mono }) => (
+        <div
+          key={label}
+          className={cn(
+            "flex min-h-11 flex-wrap items-center gap-x-3 py-1 pl-3 text-sm",
+            text ? "pr-1.5" : "pr-3",
+          )}
+        >
+          <dt className="flex min-w-0 max-w-full items-center gap-2.5 text-muted-foreground [overflow-wrap:anywhere]">
+            <Icon aria-hidden className="size-4 shrink-0" />
+            {label}
+          </dt>
+          <dd className="ml-auto flex min-w-0 max-w-full items-center justify-end gap-1 text-right">
+            <span
+              className={cn(
+                "min-w-0 font-medium text-strong [overflow-wrap:anywhere]",
+                mono && "font-mono text-xs",
+              )}
+            >
+              {value}
+            </span>
+            {text ? <CopyButton value={text} label={`${label}: ${copy}`} /> : null}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// A link only for one plain address: anything else could add recipients or
+// fields to the message, and a broken character would stop the rendering.
+function mailLink(email: string | undefined): string | undefined {
+  if (!email || !/^[^\s@,;<>\p{Cs}]+@[^\s@,;<>\p{Cs}]+$/u.test(email)) return undefined;
+  return `mailto:${email.split("@").map(encodeURIComponent).join("@")}`;
+}
+
+// Who did it, with a way to reach them.
+function Person({ actor, labels }: { actor: AuditActor; labels: AuditLabels }) {
+  const mail = mailLink(actor.email);
+  const facts: Fact[] = [];
+  if (actor.email)
+    facts.push({ icon: AtSignIcon, label: labels.email, value: actor.email, copy: actor.email });
+  if (actor.id)
+    facts.push({ icon: IdCardIcon, label: labels.actorId, value: actor.id, copy: actor.id, mono: true });
+  return (
+    <div className="min-w-0 overflow-hidden rounded-xl border">
+      <div className="flex min-w-0 items-center gap-3 bg-(--surface-muted)/60 px-3 py-3">
+        <ActorAvatar actor={actor} className="size-11" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-md text-strong [overflow-wrap:anywhere]">{actor.name}</p>
+          {actor.role ? (
+            <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">{actor.role}</p>
+          ) : null}
+        </div>
+        {mail ? (
+          <Button asChild variant="outline" size="icon" className="shrink-0 bg-card">
+            <a href={mail} aria-label={`${labels.sendMail}: ${actor.name}`}>
+              <MailIcon />
+            </a>
+          </Button>
+        ) : null}
+      </div>
+      {facts.length ? (
+        <Facts facts={facts} copy={labels.copy} className="rounded-none border-0 border-t" />
+      ) : null}
+    </div>
+  );
+}
+
 function IdChip({ label, value, copy }: { label: string; value: string; copy: string }) {
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border bg-(--surface-muted)/60 py-0.5 pr-0.5 pl-2.5 text-xs">
-      <span className="shrink-0 text-muted-foreground">{label}</span>
-      <code className="truncate font-mono text-strong">{value}</code>
+    <span className="flex min-w-0 items-center gap-1 rounded-lg border bg-(--surface-muted)/60 py-1 pr-1 pl-3 text-xs @md:inline-flex @md:max-w-full @md:py-0.5 @md:pl-2.5">
+      <span className="grid min-w-0 flex-1 @md:flex @md:items-center @md:gap-1.5">
+        <span className="truncate text-muted-foreground">{label}</span>
+        <code className="break-all font-mono text-strong @md:truncate">{value}</code>
+      </span>
       <CopyButton value={value} label={`${label}: ${copy}`} />
     </span>
   );
@@ -1279,21 +1364,41 @@ export function AuditViewer({
       </Alert>
     );
   };
-  const item = (label: string, value: ReactNode, mono = false) =>
-    isBlank(value) ? null : (
-      <DescriptionItem key={label} label={label} mono={mono} className="min-w-0 [overflow-wrap:anywhere]">
-        {value}
-      </DescriptionItem>
-    );
-  const sourceItems = source
-    ? [
-        item(labels.channel, source.channel),
-        item(labels.ip, source.ip, true),
-        item(labels.userAgent, source.userAgent),
-        item(labels.requestId, source.requestId, true),
-        item(labels.sessionId, source.sessionId, true),
-      ].filter(Boolean)
-    : [];
+  const known = (facts: (Fact | false | undefined)[]) =>
+    facts.filter((fact): fact is Fact => !!fact && !isBlank(fact.value));
+  const details = known([
+    { icon: ClockIcon, label: labels.time, value: formatDateTime(entry.at, { timeZone }) },
+    entry.version && {
+      icon: GitCompareArrowsIcon,
+      label: labels.version,
+      value: `${entry.version.from ?? "—"} → ${entry.version.to ?? "—"}`,
+      mono: true,
+    },
+    { icon: MonitorSmartphoneIcon, label: labels.channel, value: source?.channel },
+    { icon: AppWindowIcon, label: labels.userAgent, value: source?.userAgent },
+    { icon: GlobeIcon, label: labels.ip, value: source?.ip, copy: source?.ip, mono: true },
+    {
+      icon: FingerprintIcon,
+      label: labels.requestId,
+      value: source?.requestId,
+      copy: source?.requestId,
+      mono: true,
+    },
+    {
+      icon: KeyRoundIcon,
+      label: labels.sessionId,
+      value: source?.sessionId,
+      copy: source?.sessionId,
+      mono: true,
+    },
+  ]);
+  const extra = known(
+    Object.entries(entry.metadata ?? {}).map(([key, value]) => ({
+      icon: TagIcon,
+      label: key,
+      value: typeof value === "boolean" ? (value ? labels.yes : labels.no) : String(value),
+    })),
+  );
 
   return (
     <article
@@ -1332,7 +1437,7 @@ export function AuditViewer({
             </div>
             <StatusMark status={status} labels={labels} />
           </div>
-          <div className="flex min-w-0 flex-wrap gap-2">
+          <div className="grid min-w-0 grid-cols-2 gap-2 @md:flex @md:flex-wrap">
             <IdChip label={labels.recordId} value={entry.id} copy={labels.copy} />
             <IdChip label={labels.entityId} value={entity.id} copy={labels.copy} />
           </div>
@@ -1347,7 +1452,20 @@ export function AuditViewer({
           {entry.reverts ? link(entry.reverts, "info", labels.revertsTitle) : null}
         </header>
 
-        <div className="grid gap-6 p-4 @xl:p-5">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-4 @xl:p-5">
+          {entry.reason ? (
+            <section className="flex min-w-0 gap-3 rounded-xl border border-(--border-brand)/20 bg-brand-subtle px-3.5 py-3">
+              <MessageSquareQuoteIcon aria-hidden className="mt-0.5 size-4.5 shrink-0 text-brand-ink" />
+              <div className="min-w-0">
+                <h3 className="font-semibold text-2xs text-brand-ink uppercase tracking-(--tracking-caps)">
+                  {labels.reason}
+                </h3>
+                <blockquote className="mt-0.5 text-sm text-strong leading-relaxed [overflow-wrap:anywhere]">
+                  {entry.reason}
+                </blockquote>
+              </div>
+            </section>
+          ) : null}
           <Section
             title={labels.changes}
             aside={
@@ -1360,59 +1478,29 @@ export function AuditViewer({
               <p className="text-muted-foreground text-sm">{labels.noChanges}</p>
             )}
           </Section>
-          {entry.reason ? (
-            <Section title={labels.reason}>
-              <blockquote className="border-(--border-brand)/35 border-l-3 pl-3 text-sm [overflow-wrap:anywhere]">
-                {entry.reason}
-              </blockquote>
+          {actor ? (
+            <Section title={labels.actor}>
+              <Person actor={actor} labels={labels} />
             </Section>
           ) : null}
           <Section title={labels.details}>
-            <DescriptionList layout="grid" columns={2}>
-              {item(labels.recordId, entry.id, true)}
-              {item(labels.action, actionName(entry.action, labels))}
-              {item(labels.status, labels.statuses[status])}
-              {item(labels.time, formatDateTime(entry.at, { timeZone }))}
-              {item(labels.entityType, entity.typeLabel ?? entity.type)}
-              {item(labels.entityId, entity.id, true)}
-              {item(labels.entityName, entity.label)}
-              {entry.version
-                ? item(labels.version, `${entry.version.from ?? "—"} → ${entry.version.to ?? "—"}`, true)
-                : null}
-            </DescriptionList>
+            <Facts facts={details} copy={labels.copy} />
           </Section>
-          {actor ? (
-            <Section title={labels.actor}>
-              <DescriptionList layout="grid" columns={2}>
-                {item(labels.name, actor.name)}
-                {item(labels.role, actor.role)}
-                {item(labels.email, actor.email)}
-                {item(labels.actorId, actor.id, true)}
-              </DescriptionList>
-            </Section>
-          ) : null}
-          {sourceItems.length ? (
-            <Section title={labels.source}>
-              <DescriptionList layout="grid" columns={2}>
-                {sourceItems}
-              </DescriptionList>
-            </Section>
-          ) : null}
-          {entry.metadata && Object.keys(entry.metadata).length ? (
+          {extra.length ? (
             <Section title={labels.metadata}>
-              <DescriptionList layout="grid" columns={2}>
-                {Object.entries(entry.metadata).map(([key, value]) =>
-                  item(key, typeof value === "boolean" ? (value ? labels.yes : labels.no) : String(value)),
-                )}
-              </DescriptionList>
+              <Facts facts={extra} copy={labels.copy} />
             </Section>
           ) : null}
-          <Collapsible>
-            <CollapsibleTrigger className="group/raw flex min-h-10 w-full items-center gap-2 rounded-md text-left font-semibold text-2xs text-muted-foreground uppercase tracking-(--tracking-caps) outline-none hover:text-foreground focus-visible:shadow-(--focus-shadow) md:min-h-8">
-              <ChevronDownIcon className="size-4 transition-transform duration-(--duration-fast) group-data-[state=closed]/raw:-rotate-90" />
-              {labels.raw}
+          <Collapsible className="min-w-0 overflow-hidden rounded-xl border">
+            <CollapsibleTrigger className="group/raw flex min-h-12 w-full items-center gap-2.5 px-3 text-left font-medium text-sm text-strong outline-none hover:bg-(--surface-hover) focus-visible:shadow-[inset_var(--focus-shadow)]">
+              <BracesIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <span className="flex-1">{labels.raw}</span>
+              <ChevronDownIcon
+                aria-hidden
+                className="size-4 text-muted-foreground transition-transform duration-(--duration-fast) group-data-[state=closed]/raw:-rotate-90"
+              />
             </CollapsibleTrigger>
-            <CollapsibleContent className="pt-2">
+            <CollapsibleContent className="border-t p-3">
               <JsonViewer value={rawRecord(entry)} label={labels.raw} />
             </CollapsibleContent>
           </Collapsible>
@@ -1420,10 +1508,11 @@ export function AuditViewer({
       </div>
 
       {onRevert ? (
-        <footer className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] @xl:px-5">
+        <footer className="flex shrink-0 items-center justify-end gap-3 border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] @xl:px-5">
           {/* Said in words: a disabled button explains nothing on touch. */}
           {block ? (
-            <p className="mr-auto min-w-0 text-muted-foreground text-xs">
+            <p className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground text-xs">
+              <LockIcon aria-hidden className="size-4 shrink-0" />
               {block === "blocked"
                 ? (entry.revertBlockedReason ?? labels.blocks.blocked)
                 : labels.blocks[block]}
@@ -1433,6 +1522,8 @@ export function AuditViewer({
             variant="outline"
             disabled={block !== null}
             onClick={(e) => revert.ask(entry, e.currentTarget)}
+            // Under the thumb across a phone; beside the reason when it cannot be pressed.
+            className={block ? "shrink-0" : "w-full @md:w-auto"}
           >
             <Undo2Icon />
             {labels.revert}

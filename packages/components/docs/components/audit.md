@@ -42,7 +42,15 @@ It is built for records with hundreds of columns: from nine fields a search
 and a kind filter, `group` on a change makes folding sections (closed above 60
 fields), rows come 100 at a time, and a created or deleted record shows one
 value column. Both components fill the height they are given and scroll
-inside. Phones: show the list,
+inside.
+
+Below the changes the viewer shows who did it as a card (with a mail link
+when the address is a single plain one),
+then time, version and source as rows (IP, request and session can be
+copied), extra information
+and the raw record; the reason stands above the changes. In a narrow pane
+the two id chips share a line and "Geri al" takes the whole width; when a
+record cannot be reverted the reason sits beside the disabled button. Phones: show the list,
 and the viewer in a bottom `Drawer`; desktop: side by side (`Resizable`).
 `status` changes show as before → after pills, long texts mark changed words,
 `sensitive` values are masked everywhere (the raw record too). Masking is

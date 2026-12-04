@@ -68,6 +68,18 @@ describe("AuditViewer", () => {
     expect(out).toMatch(/disabled=""[^>]*>(?:(?!<\/button>).)*Geri al/);
   });
 
+  it("links only a plain e-mail address", () => {
+    const withMail = (email: string) =>
+      render(<AuditViewer entry={{ ...entry, actor: { name: "Ayşe", email } }} />);
+    expect(withMail("ayse@kentos.dev")).toContain('href="mailto:ayse@kentos.dev"');
+    expect(withMail("a?b#c@kentos.dev")).toContain('href="mailto:a%3Fb%23c@kentos.dev"');
+    for (const hostile of ["a@b.co,x@evil.co", "a@b.co?cc=x@evil.co", "yok", "a b@c.co", "\ud800@b.co"]) {
+      const out = withMail(hostile);
+      expect(out, hostile).not.toContain("mailto:");
+      expect(out).toContain("Ayşe");
+    }
+  });
+
   it("asks for a selection when there is no record", () => {
     expect(render(<AuditViewer entry={null} />)).toContain("Ayrıntıları görmek için");
   });
