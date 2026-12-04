@@ -90,24 +90,6 @@ sentence-case labels (light fill, muted `text-xs`, a firm rule under it),
 `text-right tabular whitespace-nowrap`. On phones, render a list instead
 of the table (`md:hidden` list + `hidden md:block` table).
 
-## `charts/stacked-bars` — `StackedBars`, `BarLayer`, `Point`
-
-```tsx
-<StackedBars
-  height={180}
-  step={3_600_000}
-  layers={[{ key: "accepted", label: "Kabul edilen", color: "var(--primary)", points }]}
-/>;
-```
-
-`Point = { t: Date; v: number }`; `step` is the bucket width in ms (used for
-the axis and the hover label). Colours are CSS colours, preferably tokens.
-
-## `charts/sparkline` — `Sparkline`
-
-`points: Point[]`, optional `label` (accessible text; default "Toplam N"),
-`height`. Inherits `currentColor` (`className="text-primary"`).
-
 ## `ui/avatar` — `Avatar`, `AvatarImage`, `AvatarFallback`, `AvatarStatusDot`, `AvatarBadge`, `AvatarGroup`, `AvatarGroupCount`
 
 `Avatar` `size`: `xs | sm | default | lg | xl | 2xl` (20–64px); `shape`:

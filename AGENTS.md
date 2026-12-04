@@ -2,7 +2,7 @@
 
 The KentOS design system: one package, `@kentos/components` (tokens and theme
 scopes in Tailwind CSS v4, shadcn/ui primitives on Radix, composites, the
-application shell, charts, Turkish formatting), shipped as TypeScript source,
+application shell, Apache ECharts charts, Turkish formatting), shipped as TypeScript source,
 plus its showcase. This file is for agents working **on** the kit; using it
 in an application: [packages/components/AGENTS.md](packages/components/AGENTS.md).
 
@@ -14,13 +14,15 @@ in an application: [packages/components/AGENTS.md](packages/components/AGENTS.md
 | Find a component, its props      | [catalog.md](packages/components/docs/catalog.md), then one `docs/components/<area>.md`            |
 | Add or change a component        | [kit-component skill](.claude/skills/kit-component/SKILL.md) (procedure and templates)             |
 | Check a component on phones      | [mobile-audit skill](.claude/skills/mobile-audit/SKILL.md)                                         |
+| Draw or change a chart           | DESIGN.md §9, [charts.md](packages/components/docs/components/charts.md)                           |
 | Tokens, appearance scopes        | [tokens.md](packages/components/docs/tokens.md), [theming.md](packages/components/docs/theming.md) |
 | How applications consume the kit | [integration.md](packages/components/docs/integration.md)                                          |
 
 Scoped rules for the files you edit live in `.claude/rules/` (Claude Code
 loads the matching one automatically; other agents read it by area):
 `kit-source.md` (src/), `ui-primitives.md` (src/ui/), `styles.md` (tokens,
-theme), `showcase.md` (apps/showcase), `docs.md` (docs, guides).
+theme), `charts.md` (charts), `showcase.md` (apps/showcase), `docs.md` (docs,
+guides).
 
 Do not read whole folders or `pnpm-lock.yaml`; search with `rg` and open the
 one file you need.
@@ -32,7 +34,7 @@ one file you need.
 | `packages/components/src/ui/`     | shadcn/Radix primitives (shadcn code style, not Biome-formatted)  |
 | `packages/components/src/common/` | Composites built from primitives                                  |
 | `packages/components/src/layout/` | `app-shell`, `sidebar`, `page` (the application frame)            |
-| `packages/components/src/charts/` | SVG charts, no chart library                                      |
+| `packages/components/src/charts/` | `echart` (Apache ECharts); two small SVG charts                   |
 | `packages/components/src/lib/`    | Framework-free helpers and hooks (`cn`, theme, format, date, …)   |
 | `packages/components/src/styles/` | `index.css` (apps import this), `tokens.css`, `fonts.css`         |
 | `packages/components/docs/`       | Reference shipped with the package (English)                      |
@@ -64,6 +66,11 @@ one file you need.
 8. **Accessibility.** Keep Radix semantics; icon-only buttons need
    `aria-label`; dialogs and sheets need a title; text ≥ 12px; text contrast
    4.5:1 with the `*-fg` / `*-ink` tokens.
+9. **Charts are Apache ECharts.** Never write a chart from scratch (SVG,
+   canvas or CSS) and add no other chart library: draw with `charts/echart`
+   (`EChart`) and import `echarts` only in `lib/echarts.ts`. `stacked-bars`
+   and `sparkline` are old, small exceptions: do not extend them or add more
+   (DESIGN.md §9, `kit-lint`).
 
 ## Commands
 

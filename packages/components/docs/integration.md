@@ -13,6 +13,8 @@ classes the kit uses.
   `lucide-react`, `sonner`, `cmdk`, `tailwindcss`. The kit brings its own
   `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css` and the
   Fontsource packages.
+- Optional peer `echarts` (^6.1): `pnpm add echarts` in applications that use
+  [`charts/echart`](components/charts.md) or `lib/echarts`.
 
 ## 1. Dependency
 

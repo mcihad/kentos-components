@@ -31,6 +31,9 @@ whole `docs/` folder.
 - Every state: loading (`Skeleton` shaped like content), empty
   (`EmptyState` with one action), error (`ErrorState` with retry),
   success (`toast()`); confirmations with `ConfirmDialog` / `dialogs.confirm`.
+- Charts: always Apache ECharts through `EChart`
+  (`@kentos/components/charts/echart`; the app installs `echarts`). Never
+  hand-draw a chart or add another chart library (`DESIGN.md` §9).
 - App types stay in the app: map API errors to text, API dates to `Date`,
   in thin wrappers next to the screen.
 - Turkish UI text: sentence case, plain verbs ("Kaydet" → "Kaydedildi");

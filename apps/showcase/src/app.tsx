@@ -33,6 +33,7 @@ import {
   BookOpenIcon,
   CalendarDaysIcon,
   ChartColumnIcon,
+  ChartSplineIcon,
   CodeXmlIcon,
   CompassIcon,
   DatabaseIcon,
@@ -70,6 +71,7 @@ import { type PageMeta, PageMetaContext, ToastToneContext } from "./demo";
 import { AuditPage } from "./pages/audit";
 import { BasicsPage } from "./pages/basics";
 import { ButtonsPage } from "./pages/buttons";
+import { ChartsPage } from "./pages/charts";
 import { ChoicesPage } from "./pages/choices";
 import { CodePage } from "./pages/code";
 import { ContentPage } from "./pages/content";
@@ -360,6 +362,15 @@ const pages: ShowcasePage[] = [
     icon: HistoryIcon,
     keywords: ["AuditList", "AuditViewer", "audit", "denetim", "geri al", "değişiklik", "geçmiş", "log"],
     component: AuditPage,
+  },
+  {
+    id: "charts",
+    label: "Grafikler",
+    group: "Bileşenler",
+    branch: "content",
+    icon: ChartSplineIcon,
+    keywords: ["EChart", "ECharts", "grafik", "chart", "sankey", "radar", "takvim", "ısı haritası"],
+    component: ChartsPage,
   },
   {
     id: "legal",

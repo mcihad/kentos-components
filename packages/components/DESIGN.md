@@ -171,3 +171,25 @@ and `compact` density.
   icons; colour is never the only signal.
 - Motion respects `prefers-reduced-motion`; text resizes to 125% without
   clipping.
+
+## 9. Charts
+
+- **Apache ECharts, always.** A chart is an ECharts option drawn by `EChart`
+  ([docs/components/charts.md](docs/components/charts.md)). Nobody writes a
+  chart engine, hand-draws axes in SVG or canvas, or adds a second chart
+  library. A single figure is not a chart: use `Stat`.
+- **Colour has a job.** Identity: `theme.palette` in order; the same thing
+  keeps its colour, and past eight the rest fold into "Diğer". Magnitude: one
+  hue, `theme.sequence`. State: status colours with a label. Never brand or
+  accent colours for series, never a hex value in an option.
+- **One value axis.** Two measures of different scale are two charts.
+- **Never colour alone.** Two or more series get a legend or names on the
+  marks; every chart gives its `table`; use `patterns` when fills touch and
+  must survive print or colour blindness.
+- **Phone first.** Branch on `theme.narrow`: fewer ticks, a shorter range,
+  names on the marks. Values on tap, nothing only on hover, no pinch or drag
+  needed, and the page still scrolls over a chart. Heights in rem.
+- **Artistic, then honest.** Gradients, glows and staggered entrances are
+  welcome; they never distort a value. Bars start at zero, units are named,
+  numbers go through `lib/format`, invented figures say "Örnek veri" on the
+  chart itself.

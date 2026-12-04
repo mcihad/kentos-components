@@ -22,6 +22,10 @@ application: `node_modules/@kentos/components/`).
   `Field` / `EmptyState`. Do not re-create a component the catalog has; wrap
   it in the app when you need app types (map API errors to `ErrorState`'s
   `message`, API series to `Point[]`).
+- **Charts are Apache ECharts** through `EChart` (`charts/echart`; the app
+  installs `echarts`). Never hand-draw a chart and never add another chart
+  library ([docs/components/charts.md](docs/components/charts.md),
+  DESIGN.md §9).
 - Style with tokens only: `bg-card`, `text-muted-foreground`,
   `text-status-danger-fg`, `h-(--control-h-md)`, `text-sm`. No hex colours,
   no `text-[13px]`, no Tailwind palette (`bg-blue-500`), no palette ramps

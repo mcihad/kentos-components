@@ -16,7 +16,8 @@ not apply.
 - Kit or app? Kit only if two applications need it and it knows no API,
   router or domain (DESIGN.md §6). Otherwise build it in the app.
 - Folder: `ui/` shadcn primitive · `common/` composite · `layout/` app frame
-  · `charts/` SVG chart · `lib/` framework-free helper or hook.
+  · `charts/` Apache ECharts only, never a chart written from scratch
+  (`.claude/rules/charts.md`) · `lib/` framework-free helper or hook.
 - Changing an export's name or props? It is public API: find consumers
   (`rg "@kentos/components/<dir>/<file>"` in `../kentos-izci/web/src` and
   other apps) and update them in the same change.

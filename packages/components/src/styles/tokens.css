@@ -306,6 +306,13 @@
      do not brighten, and mixed from the rail so every accent follows. */
   --sidebar-tree-line: color-mix(in srgb, var(--sidebar-fg) 22%, var(--sidebar-bg));
 
+  /* One hue from faint to strong, for magnitude in charts (lib/chart-theme). */
+  --chart-seq-1: var(--navy-400);
+  --chart-seq-2: var(--navy-500);
+  --chart-seq-3: var(--navy-600);
+  --chart-seq-4: var(--navy-700);
+  --chart-seq-5: var(--navy-900);
+
   --topbar-bg: var(--neutral-0);
   --topbar-border: var(--border-subtle);
   /* A light shadow under the app bar and over the phone tab bar, tinted
@@ -395,6 +402,11 @@
   --sidebar-bg: var(--chrome-800);
   --sidebar-fg: #e5eaf2;
   --sidebar-border: rgb(255 255 255 / 0.07);
+  --chart-seq-1: var(--navy-700);
+  --chart-seq-2: var(--navy-600);
+  --chart-seq-3: var(--navy-500);
+  --chart-seq-4: var(--navy-300);
+  --chart-seq-5: var(--navy-100);
   --sidebar-menu-bg: var(--chrome-600);
   --topbar-bg: var(--chrome-800);
   --topbar-border: rgb(255 255 255 / 0.07);

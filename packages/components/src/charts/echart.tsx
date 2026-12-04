@@ -1,0 +1,244 @@
+// kit-lint-ignore echarts-import: types only, erased at build.
+import type { EChartsOption } from "echarts";
+// kit-lint-ignore echarts-import: types only, erased at build.
+import type { EChartsType } from "echarts/core";
+import { ChevronDownIcon } from "lucide-react";
+import { type ComponentProps, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ChartTheme, echartsTheme, readChartTheme } from "../lib/chart-theme";
+import { cn } from "../lib/utils";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
+import { Skeleton } from "../ui/skeleton";
+
+/*
+ * Every chart is Apache ECharts through this component. It loads ECharts when
+ * the first chart appears, gives it the kit's theme and redraws when the
+ * appearance changes (mode, accent, typeface, text size), follows its own
+ * width, stops animating under reduced motion and can show the same data as a
+ * table. Options come from a function of the theme, so colours stay tokens:
+ *
+ *   const usage = (t: ChartTheme) => ({ xAxis: { type: "category" }, … });
+ *   <EChart label="Aylık su tüketimi" option={usage} height="20rem" />
+ *
+ * Keep the option (or the function) stable between renders: a new one redraws.
+ */
+
+export type { ChartTheme, EChartsOption };
+
+/** The drawn chart, as `onReady` receives it. */
+export type EChartInstance = EChartsType;
+
+/** The chart's data as a table, for reading without colour or pointer. */
+export type ChartTable = { head: string[]; rows: ReactNode[][] };
+
+type Library = typeof import("../lib/echarts")["echarts"];
+
+// Counts the changes a canvas cannot follow by itself: a different look on
+// <html> (mode, accent, type, size), the motion preference and web fonts.
+function useRedrawSignal(box: RefObject<HTMLDivElement | null>) {
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let current: ChartTheme | null = null;
+    const look = () => {
+      current = readChartTheme(el);
+      return JSON.stringify({ ...current, narrow: false });
+    };
+    let last = look();
+    const redraw = () => setRevision((n) => n + 1);
+    // Other things also touch <html>; only a different look redraws.
+    const changed = () => {
+      const next = look();
+      if (next === last) return;
+      last = next;
+      redraw();
+    };
+    const page = new MutationObserver(changed);
+    page.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "style", "data-theme"],
+    });
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    motion.addEventListener("change", changed);
+    // A canvas keeps the fallback font if it was drawn before its font arrived.
+    const arrived = (event: Event) => {
+      const faces = (event as FontFaceSetLoadEvent).fontfaces;
+      if (faces.some((face) => current?.fontFamily.includes(face.family.replace(/["']/g, "")))) redraw();
+    };
+    document.fonts?.addEventListener("loadingdone", arrived);
+    return () => {
+      page.disconnect();
+      motion.removeEventListener("change", changed);
+      document.fonts?.removeEventListener("loadingdone", arrived);
+    };
+  }, [box]);
+  return revision;
+}
+
+/** An Apache ECharts chart in the kit's theme. `label` names it for screen readers. */
+export function EChart({
+  option,
+  label,
+  height = "18rem",
+  table,
+  patterns = false,
+  onReady,
+  errorText = "Grafik yüklenemedi. Sayfayı yenileyin.",
+  tableText = "Veriyi tablo olarak göster",
+  className,
+  ...props
+}: Omit<ComponentProps<"figure">, "children"> & {
+  option: EChartsOption | ((theme: ChartTheme) => EChartsOption);
+  label: string;
+  /** CSS height of the drawing. */
+  height?: string;
+  /** The same numbers as a table, behind a toggle. */
+  table?: ChartTable;
+  /** Fills series with patterns too, so they differ without colour. */
+  patterns?: boolean;
+  /** Once for each instance (a changed appearance makes a new one): attach events here. */
+  onReady?: (chart: EChartInstance) => void;
+  errorText?: string;
+  tableText?: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [library, setLibrary] = useState<Library | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [chart, setChart] = useState<EChartInstance | null>(null);
+  const [narrow, setNarrow] = useState(false);
+  const revision = useRedrawSignal(box);
+  const announced = useRef<EChartInstance | null>(null);
+  // Series the reader switched on or off in a legend, kept across redraws.
+  const chosen = useRef<Record<string, boolean>>({});
+  const ready = useRef(onReady);
+  useEffect(() => {
+    ready.current = onReady;
+  });
+
+  useEffect(() => {
+    let alive = true;
+    import("../lib/echarts").then(
+      ({ echarts }) => alive && setLibrary(() => echarts),
+      () => alive && setFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // A theme is fixed at creation: a new appearance makes a new instance.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the revision is the trigger.
+  useEffect(() => {
+    const el = box.current;
+    if (!library || !el) return;
+    const theme = readChartTheme(el);
+    const instance = library.init(el, echartsTheme(theme), { locale: "TR" });
+    instance.on("legendselectchanged", (event) => {
+      chosen.current = { ...(event as { selected: Record<string, boolean> }).selected };
+    });
+    // A hidden chart has no width to judge.
+    if (el.clientWidth) setNarrow(theme.narrow);
+    setChart(instance);
+    const size = new ResizeObserver(() => {
+      if (!el.clientWidth) return;
+      // The observer also reports the first size; resizing then cuts the entrance.
+      if (el.clientWidth !== instance.getWidth() || el.clientHeight !== instance.getHeight())
+        instance.resize();
+      setNarrow(el.clientWidth < 480);
+    });
+    size.observe(el);
+    return () => {
+      size.disconnect();
+      instance.dispose();
+      setChart(null);
+    };
+  }, [library, revision]);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!chart || chart.isDisposed() || !el) return;
+    const theme = { ...readChartTheme(el), narrow };
+    const built = typeof option === "function" ? option(theme) : option;
+    chart.setOption(
+      {
+        ...built,
+        ...(theme.reducedMotion ? { animation: false } : null),
+        ...(patterns ? { aria: { enabled: true, label: { enabled: false }, decal: { show: true } } } : null),
+      },
+      { notMerge: true },
+    );
+    for (const [name, on] of Object.entries(chosen.current)) {
+      chart.dispatchAction({ type: on ? "legendSelect" : "legendUnSelect", name });
+    }
+    if (announced.current !== chart) {
+      announced.current = chart;
+      ready.current?.(chart);
+    }
+  }, [chart, option, narrow, patterns]);
+
+  return (
+    <figure data-slot="echart" className={cn("grid min-w-0 gap-2", className)} {...props}>
+      <div className="relative min-w-0" style={{ height }}>
+        <div ref={box} role="img" aria-label={label} className="size-full" />
+        {failed ? (
+          <p className="absolute inset-0 grid place-content-center px-4 text-center text-muted-foreground text-sm">
+            {errorText}
+          </p>
+        ) : chart ? null : (
+          <Skeleton className="absolute inset-0" />
+        )}
+      </div>
+      {table ? (
+        <Collapsible className="min-w-0">
+          <CollapsibleTrigger className="group/table flex min-h-10 items-center gap-1.5 rounded-md text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:shadow-(--focus-shadow) md:min-h-8">
+            <ChevronDownIcon
+              aria-hidden
+              className="size-4 transition-transform duration-(--duration-fast) group-data-[state=closed]/table:-rotate-90"
+            />
+            {tableText}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="relative max-h-72 overflow-auto rounded-lg border">
+              <table className="w-full border-collapse text-sm">
+                <caption className="sr-only">{label}</caption>
+                <thead className="sticky top-0 bg-(--table-header-bg)">
+                  <tr>
+                    {table.head.map((cell, k) => (
+                      <th
+                        // biome-ignore lint/suspicious/noArrayIndexKey: columns are fixed; two may share a name.
+                        key={k}
+                        scope="col"
+                        className={cn(
+                          "border-b px-3 py-2 font-semibold text-(--table-head-fg) text-xs",
+                          k === 0 ? "text-left" : "text-right",
+                        )}
+                      >
+                        {cell}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {table.rows.map((row, r) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: rows are the data's order.
+                    <tr key={r}>
+                      {row.map((cell, k) => (
+                        <td
+                          // biome-ignore lint/suspicious/noArrayIndexKey: columns are fixed.
+                          key={k}
+                          className={cn("px-3 py-1.5", k === 0 ? "text-left" : "text-right tabular")}
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      ) : null}
+    </figure>
+  );
+}

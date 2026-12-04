@@ -80,6 +80,18 @@ const rules = [
     msg: "use ConfirmDialog / dialogs.confirm / toast, never the browser's dialogs",
   },
   {
+    id: "chart-library",
+    scopes: [KIT, SHOWCASE],
+    re: /(?:from\s+|import\s+|import\s*\(\s*)["'](?:recharts|chart\.js|react-chartjs-2|d3(?:-[a-z-]+)?|victory[a-z-]*|@nivo\/[\w-]+|highcharts[\w-]*|apexcharts|react-apexcharts|echarts-for-react|plotly\.js[\w-]*|react-plotly\.js|@visx\/[\w-]+|uplot)(?:\/[^"']*)?["']/,
+    msg: "charts are Apache ECharts through charts/echart; no other chart library (AGENTS.md rule 9)",
+  },
+  {
+    id: "echarts-import",
+    scopes: [KIT, SHOWCASE],
+    re: /(?:from\s+|import\s+|import\s*\(\s*)["']echarts(?:\/[^"']*)?["']/,
+    msg: "import echarts only in lib/echarts.ts; draw with charts/echart (types: EChartsOption)",
+  },
+  {
     id: "locale",
     scopes: [KIT, SHOWCASE],
     re: /\.toLocale(?:Date|Time)?String\(\s*(?:\)|(?!["'`]tr))/,

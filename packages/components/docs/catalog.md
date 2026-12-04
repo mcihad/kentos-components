@@ -34,7 +34,8 @@ Shared conventions:
 | Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`                  |
 | Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                         |
 | Nothing to show / failed / loading | `EmptyState` / `ErrorState` / `Skeleton` shaped like the content          |
-| KPI numbers                        | `StatStrip` + `Stat`; trends: `Sparkline`, `StackedBars`                  |
+| KPI numbers                        | `StatStrip` + `Stat`; a trend inside one: `Sparkline`                     |
+| A chart of any kind                | `EChart` with an ECharts option (never hand-drawn, no other library)      |
 | Label–value details                | `DescriptionList`                                                         |
 | Change history of records, undo    | `AuditList` + `AuditViewer`                                               |
 | Markdown text: reports, guides     | `Markdown`; a whole document: `MarkdownViewer`; writing: `MarkdownEditor` |
@@ -178,14 +179,22 @@ Shared conventions:
 - `ui/separator` Separator — rule.
 - `common/kbd` Kbd — keyboard key.
 
+## Charts — [components/charts.md](components/charts.md)
+
+Every chart is Apache ECharts; do not draw one by hand or add a library.
+
+- `charts/echart` EChart — any ECharts option in the kit's theme, with a data table.
+- `lib/chart-theme` ChartTheme, withAlpha, verticalFade, escapeHtml… — chart colours from tokens.
+- `lib/echarts` echarts — the kit's ECharts build (Turkish locale).
+- `charts/stacked-bars` StackedBars — small stacked bars over time (SVG).
+- `charts/sparkline` Sparkline — tiny trend line (SVG).
+
 ## Data display — [components/data-display.md](components/data-display.md)
 
 - `common/stat-strip` StatStrip, Stat — KPI cards grid.
 - `common/data-table` DataTable, DataColumn — sortable records table; cards on phones.
 - `common/pagination` Pagination, pageWindow — pages and page size.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.
-- `charts/stacked-bars` StackedBars — stacked bars over time (SVG).
-- `charts/sparkline` Sparkline — tiny trend line (SVG).
 - `ui/avatar` Avatar… — picture/initials, status, groups.
 - `common/user-avatar` UserAvatar, UserAvatarGroup — avatar from a person.
 - `common/copy-button` CopyButton, SecretValue, copyText — copy with toast; masked secret.

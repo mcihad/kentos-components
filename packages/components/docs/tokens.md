@@ -49,6 +49,7 @@ tint instead, or the accent will stop at the sidebar.
 | `--danger-ink`, `--danger-fg`                                              | destructive actions                             | `text-destructive`, `bg-destructive`                                       |
 | `--status-{success,warning,danger,info,neutral}-{bg,fg,border}`            | alerts, badges, banners                         | `bg-status-warning-bg text-status-warning-fg border-status-warning-border` |
 | `--focus-ring`, `--focus-shadow`                                           | focus indication                                | `focus-visible:shadow-(--focus-shadow)`                                    |
+| `--chart-seq-1` … `--chart-seq-5`                                          | one hue, faint to strong, for magnitude charts  | read by `lib/chart-theme` (`theme.sequence`)                               |
 
 Rules:
 
