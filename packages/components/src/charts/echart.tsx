@@ -83,7 +83,7 @@ export function EChart({
   table,
   patterns = false,
   onReady,
-  errorText = "Grafik yüklenemedi. Sayfayı yenileyin.",
+  errorText = "Grafik gösterilemedi. Sayfayı yenileyin.",
   tableText = "Veriyi tablo olarak göster",
   className,
   ...props
@@ -98,12 +98,15 @@ export function EChart({
   patterns?: boolean;
   /** Once for each instance (a changed appearance makes a new one): attach events here. */
   onReady?: (chart: EChartInstance) => void;
+  /** Shown instead of a chart that cannot be loaded or drawn. */
   errorText?: string;
   tableText?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [library, setLibrary] = useState<Library | null>(null);
   const [failed, setFailed] = useState(false);
+  // A drawing that throws must cost only its own box, never the page.
+  const [broken, setBroken] = useState(false);
   const [chart, setChart] = useState<EChartInstance | null>(null);
   const [narrow, setNarrow] = useState(false);
   const revision = useRedrawSignal(box);
@@ -132,7 +135,14 @@ export function EChart({
     const el = box.current;
     if (!library || !el) return;
     const theme = readChartTheme(el);
-    const instance = library.init(el, echartsTheme(theme), { locale: "TR" });
+    let instance: EChartInstance;
+    try {
+      instance = library.init(el, echartsTheme(theme), { locale: "TR" });
+    } catch (error) {
+      console.error(error);
+      setBroken(true);
+      return;
+    }
     instance.on("legendselectchanged", (event) => {
       chosen.current = { ...(event as { selected: Record<string, boolean> }).selected };
     });
@@ -157,22 +167,30 @@ export function EChart({
   useEffect(() => {
     const el = box.current;
     if (!chart || chart.isDisposed() || !el) return;
-    const theme = { ...readChartTheme(el), narrow };
-    const built = typeof option === "function" ? option(theme) : option;
-    chart.setOption(
-      {
-        ...built,
-        ...(theme.reducedMotion ? { animation: false } : null),
-        ...(patterns ? { aria: { enabled: true, label: { enabled: false }, decal: { show: true } } } : null),
-      },
-      { notMerge: true },
-    );
-    for (const [name, on] of Object.entries(chosen.current)) {
-      chart.dispatchAction({ type: on ? "legendSelect" : "legendUnSelect", name });
-    }
-    if (announced.current !== chart) {
-      announced.current = chart;
-      ready.current?.(chart);
+    try {
+      const theme = { ...readChartTheme(el), narrow };
+      const built = typeof option === "function" ? option(theme) : option;
+      chart.setOption(
+        {
+          ...built,
+          ...(theme.reducedMotion ? { animation: false } : null),
+          ...(patterns
+            ? { aria: { enabled: true, label: { enabled: false }, decal: { show: true } } }
+            : null),
+        },
+        { notMerge: true },
+      );
+      for (const [name, on] of Object.entries(chosen.current)) {
+        chart.dispatchAction({ type: on ? "legendSelect" : "legendUnSelect", name });
+      }
+      if (announced.current !== chart) {
+        announced.current = chart;
+        ready.current?.(chart);
+      }
+      setBroken(false);
+    } catch (error) {
+      console.error(error);
+      setBroken(true);
     }
   }, [chart, option, narrow, patterns]);
 
@@ -180,7 +198,7 @@ export function EChart({
     <figure data-slot="echart" className={cn("grid min-w-0 gap-2", className)} {...props}>
       <div className="relative min-w-0" style={{ height }}>
         <div ref={box} role="img" aria-label={label} className="size-full" />
-        {failed ? (
+        {failed || broken ? (
           <p className="absolute inset-0 grid place-content-center px-4 text-center text-muted-foreground text-sm">
             {errorText}
           </p>

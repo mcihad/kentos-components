@@ -8,7 +8,7 @@ application that draws charts runs `pnpm add echarts`. Design rules:
 ## `charts/echart` — `EChart`, `EChartsOption`, `ChartTheme`, `ChartTable`, `EChartInstance`
 
 Any ECharts option in the kit's theme. ECharts loads with the first chart, as a
-chunk of its own (about 125 kB gzipped). The chart redraws when mode, accent,
+chunk of its own (about 280 kB gzipped). The chart redraws when mode, accent,
 typeface or text size changes on `<html>`, follows its width, drops animation
 under reduced motion and offers its data as a table.
 
@@ -44,7 +44,7 @@ const usage = (t: ChartTheme): EChartsOption => ({
 | `table`     | `ChartTable` `{ head, rows }`: the same numbers, behind "Veriyi tablo olarak göster" (`tableText`) |
 | `patterns`  | fills series with patterns so they differ without colour                                           |
 | `onReady`   | the `EChartInstance`, once per instance (a changed appearance makes a new one): attach events here |
-| `errorText` | shown if ECharts cannot be loaded                                                                  |
+| `errorText` | shown in place of a chart that cannot be loaded or drawn (the error goes to the console)           |
 
 Rules:
 

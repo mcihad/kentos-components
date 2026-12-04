@@ -32,6 +32,10 @@ Tokens only (`kit-lint` enforces): `bg-card`, `bg-(--surface-muted)`,
 `shadow-(--shadow-lg)`, `duration-(--duration-fast)`, `text-sm`. Missing a
 token? Add a semantic one (see `.claude/rules/styles.md`).
 
+The package declares only CSS as having side effects. A setup written as a
+bare statement beside a re-export is dropped from production builds: do it in
+the code that makes the export (see `lib/echarts.ts`).
+
 Tests: pure logic (`lib/`, helpers such as `pageWindow`, `mobileLayout`) gets
 a colocated `*.test.ts(x)` (vitest). Run `pnpm test`.
 
