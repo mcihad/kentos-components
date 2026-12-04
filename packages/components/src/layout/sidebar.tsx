@@ -15,6 +15,7 @@ import {
   createContext,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -36,6 +37,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "../ui/sheet";
@@ -60,6 +65,16 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/
  *     </Sidebar>
  *     <SidebarInset><header><SidebarTrigger /></header>…</SidebarInset>
  *   </SidebarProvider>
+ *
+ * Deeper hierarchies are a tree menu, drawn with connector lines:
+ *
+ *   <SidebarTree>
+ *     <SidebarTreeBranch icon={BuildingIcon} label="İmar">
+ *       <SidebarTreeBranch label="Ruhsatlar">
+ *         <SidebarItem label="Yapı ruhsatı" asChild><Link to="/permits" /></SidebarItem>
+ *       </SidebarTreeBranch>
+ *     </SidebarTreeBranch>
+ *   </SidebarTree>
  */
 
 /** Any icon component, e.g. from lucide-react. */
@@ -93,10 +108,18 @@ export function useSidebar(): SidebarState {
   return ctx;
 }
 
-// Where an item is rendered: in the rail, nested under a collapsible, or in
-// the flyout menu a collapsible opens on the icon rail.
-type Level = { nested: boolean; parentMatched: boolean; flyout: boolean };
-const LevelContext = createContext<Level>({ nested: false, parentMatched: false, flyout: false });
+// Where an item is rendered: in the rail, nested under a collapsible or a tree
+// branch, or in the flyout menu those open on the icon rail.
+type Level = {
+  nested: boolean;
+  parentMatched: boolean;
+  flyout: boolean;
+  /** Inside a SidebarTree, `depth` branches down. */
+  tree: boolean;
+  depth: number;
+};
+const topLevel: Level = { nested: false, parentMatched: false, flyout: false, tree: false, depth: 0 };
+const LevelContext = createContext<Level>(topLevel);
 
 function readStored(key: string | undefined, fallback: boolean) {
   if (!key) return fallback;
@@ -629,6 +652,23 @@ const itemClass = cn(
 const badgeClass =
   "ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-(--sidebar-item-active-bg) px-1.5 font-semibold text-(--sidebar-item-active-fg) text-2xs tabular";
 
+// Rows of a tree menu. Top rows carry their icon on a tile; nested rows are a
+// step lower and hang on the connector lines. The lines and the styles of the
+// way to the current page live with [data-sidebar-tree-line] in tokens.css.
+const treeRowClass = cn(
+  "relative flex h-[max(var(--control-h-md),2.5rem)] w-full shrink-0 items-center gap-2.5 rounded-md px-2 text-left font-medium text-(--sidebar-fg) text-sm outline-none transition-colors duration-(--duration-fast) md:h-(--control-h-md)",
+  "hover:bg-(--sidebar-item-hover) hover:text-(--sidebar-item-active-fg) focus-visible:shadow-(--focus-shadow) data-[state=open]:text-(--sidebar-item-active-fg)",
+  "[&_svg]:opacity-85 hover:[&_svg]:opacity-100",
+  "before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-(--sidebar-accent-fg) before:opacity-0 before:transition-opacity",
+  "data-[active=true]:bg-(--sidebar-item-active-bg) data-[active=true]:font-semibold data-[active=true]:text-(--sidebar-item-active-fg) data-[active=true]:before:opacity-100 data-[active=true]:[&_svg]:opacity-100",
+  "aria-[current=page]:bg-(--sidebar-item-active-bg) aria-[current=page]:font-semibold aria-[current=page]:text-(--sidebar-item-active-fg) aria-[current=page]:before:opacity-100 aria-[current=page]:[&_svg]:opacity-100",
+  "data-[nested=true]:h-(--tree-row) data-[nested=true]:gap-2 data-[nested=true]:px-2.5 data-[nested=true]:font-normal data-[nested=true]:before:hidden",
+  "data-[icon-only=true]:justify-center data-[icon-only=true]:px-0 data-[icon-only=true]:before:hidden",
+);
+
+const treeTileClass =
+  "relative grid size-6 shrink-0 place-items-center rounded-sm bg-(--sidebar-item-hover) transition-colors duration-(--duration-fast)";
+
 function Highlight({ text, query }: { text: string; query: string }) {
   const range = matchRange(text, query);
   if (!range) return text;
@@ -696,7 +736,17 @@ export function SidebarItem({
   if (level.flyout) {
     return (
       <DropdownMenuItem asChild>
-        <Comp data-slot="sidebar-item" onClick={handleClick} className={className} {...extra} {...props}>
+        <Comp
+          data-slot="sidebar-item"
+          onClick={handleClick}
+          className={cn(
+            level.tree &&
+              "w-full aria-[current=page]:bg-(--surface-brand-subtle) aria-[current=page]:font-medium aria-[current=page]:text-(--text-brand) data-[active=true]:bg-(--surface-brand-subtle) data-[active=true]:font-medium data-[active=true]:text-(--text-brand)",
+            className,
+          )}
+          {...extra}
+          {...props}
+        >
           {Icon ? <Icon className="size-4" /> : null}
           <Slot.Slottable>{children}</Slot.Slottable>
           <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -706,22 +756,28 @@ export function SidebarItem({
     );
   }
 
+  const tile = level.tree && !level.nested;
+
   const element = (
     <Comp
       data-slot="sidebar-item"
       data-sidebar-action=""
       data-sidebar-leaf=""
       data-sidebar-match=""
+      data-sidebar-tree-row={level.tree ? "" : undefined}
       data-icon-only={railIcon || undefined}
       data-nested={level.nested || undefined}
       aria-label={railIcon ? label : undefined}
       onClick={handleClick}
-      className={cn(itemClass, className)}
+      className={cn(level.tree ? treeRowClass : itemClass, className)}
       {...extra}
       {...props}
     >
       {Icon ? (
-        <span className="relative flex shrink-0">
+        <span
+          data-sidebar-tree-tile={tile ? "" : undefined}
+          className={cn("relative flex shrink-0", tile && treeTileClass)}
+        >
           <Icon className="size-4" />
           {railIcon && showBadge ? (
             <span className="absolute -top-1 -right-1 size-2 rounded-full bg-(--sidebar-accent-fg) ring-2 ring-(--sidebar-bg)" />
@@ -730,7 +786,7 @@ export function SidebarItem({
       ) : null}
       <Slot.Slottable>{children}</Slot.Slottable>
       {railIcon ? null : (
-        <span className="min-w-0 flex-1 truncate">
+        <span className="min-w-0 flex-1 truncate" onPointerEnter={level.tree ? titleWhenCut : undefined}>
           <Highlight text={label} query={query} />
         </span>
       )}
@@ -738,8 +794,7 @@ export function SidebarItem({
     </Comp>
   );
 
-  if (!railIcon) return element;
-  return (
+  const row = railIcon ? (
     <Tooltip>
       <TooltipTrigger asChild>{element}</TooltipTrigger>
       <TooltipContent side="right">
@@ -747,10 +802,54 @@ export function SidebarItem({
         {showBadge ? <span className="ml-1.5 opacity-70">{badge}</span> : null}
       </TooltipContent>
     </Tooltip>
+  ) : (
+    element
+  );
+  if (!level.tree) return row;
+  return (
+    <TreeNode depth={level.depth} hidden={props.hidden}>
+      {row}
+    </TreeNode>
   );
 }
 
 const activeSelector = '[aria-current="page"],[data-active="true"]';
+
+// Opens a branch when something inside it becomes the current page, also after
+// client-side navigation, which re-renders only the link. `childList` also
+// reacts to current items added later (menus loaded from a server); `target`
+// starts over when the observed element is swapped; `paused` looks away while
+// a search takes items out, so it does not reopen what the user closed.
+function useOpenForCurrent(
+  ref: RefObject<Element | null>,
+  setOpen: (open: boolean) => void,
+  { childList = false, target, paused = false }: { childList?: boolean; target?: unknown; paused?: boolean },
+) {
+  const had = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new target is the trigger.
+  useLayoutEffect(() => {
+    had.current = false;
+  }, [target]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: target changes what ref points at.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || paused) return;
+    const check = () => {
+      const has = el.querySelector(activeSelector) !== null;
+      if (has && !had.current) setOpen(true);
+      had.current = has;
+    };
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(el, {
+      subtree: true,
+      childList,
+      attributes: true,
+      attributeFilter: ["aria-current", "data-active"],
+    });
+    return () => observer.disconnect();
+  }, [childList, target, paused]);
+}
 
 /**
  * An item with nested items that folds open; it opens by itself when one of
@@ -783,28 +882,7 @@ export function SidebarCollapsible({
   const ownMatch = searching && matchesQuery(query, label, keywords);
   const showBadge = badge !== undefined && badge !== null && badge !== false;
 
-  // Open when a nested item becomes the current page (also after client-side
-  // navigation, which re-renders only the link). Re-run when the rail mode
-  // swaps the observed element.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: iconOnly changes what ref points at.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let had = false;
-    const check = () => {
-      const has = el.querySelector(activeSelector) !== null;
-      if (has && !had) setOpen(true);
-      had = has;
-    };
-    check();
-    const observer = new MutationObserver(check);
-    observer.observe(el, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["aria-current", "data-active"],
-    });
-    return () => observer.disconnect();
-  }, [iconOnly]);
+  useOpenForCurrent(ref, setOpen, { target: iconOnly });
 
   if (iconOnly) {
     return (
@@ -828,7 +906,7 @@ export function SidebarCollapsible({
         </Tooltip>
         <DropdownMenuContent side="right" align="start" className="min-w-52">
           <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">{label}</DropdownMenuLabel>
-          <LevelContext.Provider value={{ nested: true, parentMatched: true, flyout: true }}>
+          <LevelContext.Provider value={{ ...topLevel, nested: true, parentMatched: true, flyout: true }}>
             {children}
           </LevelContext.Provider>
         </DropdownMenuContent>
@@ -863,11 +941,233 @@ export function SidebarCollapsible({
           forceMount
           className="ml-[1.1875rem] grid gap-0.5 border-(--sidebar-border) border-l pl-2.5 data-[state=closed]:hidden"
         >
-          <LevelContext.Provider value={{ nested: true, parentMatched: ownMatch, flyout: false }}>
+          <LevelContext.Provider value={{ ...topLevel, nested: true, parentMatched: ownMatch }}>
             {children}
           </LevelContext.Provider>
         </CollapsibleContent>
       </div>
+    </Collapsible>
+  );
+}
+
+// Deep rows cut long labels off; a pointer on one gets it whole.
+function titleWhenCut(e: PointerEvent<HTMLElement>) {
+  const el = e.currentTarget;
+  el.title = el.scrollWidth > el.clientWidth ? (el.textContent ?? "") : "";
+}
+
+// One row of a tree menu with the strokes that hang it on its parent's trunk.
+function TreeNode({ depth, className, children, ...props }: ComponentProps<"li"> & { depth: number }) {
+  return (
+    <li
+      {...props}
+      data-slot="sidebar-tree-node"
+      className={cn("relative min-w-0", depth > 0 && "pt-(--tree-gap)", className)}
+    >
+      {depth > 0 ? (
+        <>
+          <span aria-hidden data-sidebar-tree-line="in" />
+          <span aria-hidden data-sidebar-tree-line="turn" />
+          <span aria-hidden data-sidebar-tree-line="out" />
+        </>
+      ) : null}
+      {children}
+    </li>
+  );
+}
+
+// → opens a closed branch, then steps into it; ← closes it, then steps out.
+function moveInTree(e: KeyboardEvent<HTMLElement>, searching: boolean) {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  // Alt and ⌘ with an arrow are the browser's back and forward.
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const row = (e.target as Element).closest<HTMLElement>("[data-sidebar-action]");
+  const node = row?.closest("[data-slot=sidebar-tree-node]");
+  if (!row || !node || row.dataset.iconOnly) return;
+  // null on a leaf; a search holds every branch open.
+  const expanded = row.getAttribute("aria-expanded");
+  e.preventDefault();
+  if (e.key === "ArrowRight") {
+    if (expanded === "false") row.click();
+    else if (expanded === "true") actionsOf(node)[1]?.focus();
+  } else if (expanded === "true" && !searching) row.click();
+  else {
+    const parent = node.parentElement?.closest("[data-slot=sidebar-tree-node]");
+    parent?.querySelector<HTMLElement>(":scope > [data-sidebar-action]")?.focus();
+  }
+}
+
+/**
+ * A multi-level menu drawn as a tree: SidebarTreeBranch and SidebarItem
+ * children hang on connector lines, and the way to the current page is lit in
+ * the accent. → and ← open, close and move between levels. Put it in a
+ * SidebarGroup inside SidebarContent.
+ */
+export function SidebarTree({ className, children, onKeyDown, ...props }: ComponentProps<"ul">) {
+  const { query } = useSidebar();
+  return (
+    <ul
+      data-slot="sidebar-tree"
+      onKeyDown={(e) => {
+        onKeyDown?.(e);
+        if (!e.defaultPrevented) moveInTree(e, query.trim() !== "");
+      }}
+      className={cn("grid min-w-0 gap-0.5", className)}
+      {...props}
+    >
+      <LevelContext.Provider value={{ ...topLevel, tree: true }}>{children}</LevelContext.Provider>
+    </ul>
+  );
+}
+
+/**
+ * A branch of a SidebarTree: a row that folds its items and further branches,
+ * at any depth. It opens by itself on the way to the current page and during a
+ * search. On the icon rail a top branch opens a menu with submenus.
+ */
+export function SidebarTreeBranch({
+  icon: Icon,
+  label,
+  keywords,
+  badge,
+  defaultOpen = false,
+  className,
+  children,
+}: {
+  /** Needed on top branches: the icon rail shows nothing else. */
+  icon?: SidebarIcon;
+  label: string;
+  keywords?: readonly string[];
+  badge?: ReactNode;
+  defaultOpen?: boolean;
+  className?: string;
+  /** SidebarItem and SidebarTreeBranch elements. */
+  children: ReactNode;
+}) {
+  const { iconOnly, query } = useSidebar();
+  const level = useContext(LevelContext);
+  const [open, setOpen] = useState(defaultOpen);
+  // Only a branch the user opened slides in; the others are simply there.
+  const [animate, setAnimate] = useState(false);
+  const ref = useRef<HTMLLIElement>(null);
+  const hidden = useNoMatch(ref, query);
+  const searching = query.trim() !== "";
+  const matched = level.parentMatched || (searching && matchesQuery(query, label, keywords));
+  const showBadge = badge !== undefined && badge !== null && badge !== false;
+  const top = level.depth === 0;
+  const inside: Level = {
+    nested: true,
+    parentMatched: matched,
+    flyout: level.flyout,
+    tree: true,
+    depth: level.depth + 1,
+  };
+  useOpenForCurrent(ref, setOpen, { childList: true, paused: searching });
+
+  if (level.flyout) {
+    return (
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger className={className}>
+          {Icon ? <Icon className="size-4" /> : null}
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+          {showBadge ? <span className="text-muted-foreground text-xs tabular">{badge}</span> : null}
+        </DropdownMenuSubTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuSubContent className="max-h-(--radix-dropdown-menu-content-available-height) min-w-52 overflow-y-auto">
+            <LevelContext.Provider value={inside}>{children}</LevelContext.Provider>
+          </DropdownMenuSubContent>
+        </DropdownMenuPortal>
+      </DropdownMenuSub>
+    );
+  }
+
+  const rail = iconOnly && top;
+  const tileIcon = Icon ? <Icon className="size-4" /> : <ChevronRightIcon className="size-4" />;
+
+  return (
+    <Collapsible
+      open={searching || open}
+      onOpenChange={(next) => {
+        setAnimate(true);
+        setOpen(next);
+      }}
+      asChild
+    >
+      <TreeNode ref={ref} depth={level.depth} hidden={hidden} className={className}>
+        {rail ? (
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    data-sidebar-action=""
+                    data-sidebar-tree-branch=""
+                    data-icon-only="true"
+                    aria-label={label}
+                    className={treeRowClass}
+                  >
+                    <span data-sidebar-tree-tile="" className={treeTileClass}>
+                      {tileIcon}
+                      {showBadge ? (
+                        <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-(--sidebar-accent-fg) ring-2 ring-(--sidebar-bg)" />
+                      ) : null}
+                    </span>
+                  </button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="right">{label}</TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent side="right" align="start" className="min-w-56">
+              <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
+                {label}
+              </DropdownMenuLabel>
+              <LevelContext.Provider value={{ ...inside, parentMatched: true, flyout: true }}>
+                {children}
+              </LevelContext.Provider>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              data-sidebar-action=""
+              data-sidebar-tree-branch=""
+              data-sidebar-match={searching && matched ? "" : undefined}
+              data-nested={!top || undefined}
+              className={cn(treeRowClass, "group/branch data-[nested=true]:font-medium")}
+            >
+              {Icon && top ? (
+                <span data-sidebar-tree-tile="" className={treeTileClass}>
+                  <Icon className="size-4" />
+                </span>
+              ) : Icon ? (
+                <Icon className="size-4 shrink-0" />
+              ) : null}
+              <span className="min-w-0 flex-1 truncate" onPointerEnter={titleWhenCut}>
+                <Highlight text={label} query={query} />
+              </span>
+              {showBadge ? <span className={badgeClass}>{badge}</span> : null}
+              <span aria-hidden data-sidebar-tree-dot="" />
+              <ChevronRightIcon className="size-3.5 shrink-0 text-(--sidebar-fg-muted) transition-transform duration-(--duration-fast) group-data-[state=open]/branch:rotate-90" />
+            </button>
+          </CollapsibleTrigger>
+        )}
+        {/* Stays mounted when closed or on the rail, so the current page is still found. */}
+        <CollapsibleContent
+          forceMount
+          hidden={rail}
+          className={cn(
+            "data-[state=closed]:hidden",
+            animate &&
+              "duration-(--duration-base) data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-1",
+          )}
+        >
+          <ul className={cn("grid min-w-0 pb-0.5", top ? "pl-8" : "pl-[1.625rem]")}>
+            <LevelContext.Provider value={{ ...inside, flyout: false }}>{children}</LevelContext.Provider>
+          </ul>
+        </CollapsibleContent>
+      </TreeNode>
     </Collapsible>
   );
 }

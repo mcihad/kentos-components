@@ -89,7 +89,9 @@ export function CodeBlock({
           <CopyButton value={code} label="Kodu kopyala" />
         </div>
       ) : null}
-      <div className="overflow-auto overscroll-contain" style={maxHeight ? { maxHeight } : undefined}>
+      {/* Only sideways: containing the vertical axis too would swallow the wheel
+          of a block that has nothing to scroll, and stop the page under it. */}
+      <div className="overflow-auto overscroll-x-contain" style={maxHeight ? { maxHeight } : undefined}>
         <pre
           className={cn(
             "min-w-full py-2.5 font-mono text-xs leading-6",

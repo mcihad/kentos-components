@@ -76,7 +76,7 @@ Rules:
 | `--tracking-tight`, `--tracking-caps`                                                     | letter spacing for headings and caps labels                                                                                                                    |
 | `--table-header-bg`, `--table-row-hover`                                                  | the light band behind table column labels; the row hover                                                                                                       |
 | `--table-head-fg`, `--table-head-rule`                                                    | accent-mixed label colour and rule for custom table heads; `DataTable` and `common/table` use muted labels on `--table-header-bg`                              |
-| `--sidebar-*`, `--topbar-*`, `--table-*`, `--tabs-*`, `--tooltip-*`, `--input-*`          | component-specific tokens                                                                                                                                      |
+| `--sidebar-*`, `--topbar-*`, `--table-*`, `--tabs-*`, `--tooltip-*`, `--input-*`          | component-specific tokens (`--sidebar-tree-line`: tree menu connectors, mixed from the rail in light and dark)                                                 |
 
 Use them through Tailwind's arbitrary-value syntax: `h-(--control-h-md)`,
 `px-(--gutter)`, `duration-(--duration-fast)`.

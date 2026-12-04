@@ -4,8 +4,9 @@
 
 `SidebarProvider`, `Sidebar`, `SidebarInset`, `SidebarHeader`, `SidebarBrand`,
 `SidebarSearch`, `SidebarContent`, `SidebarGroup`, `SidebarItem`,
-`SidebarCollapsible`, `SidebarSeparator`, `SidebarFooter`, `SidebarUser`,
-`SidebarTrigger`, `useSidebar`, type `SidebarIcon`.
+`SidebarCollapsible`, `SidebarTree`, `SidebarTreeBranch`, `SidebarSeparator`,
+`SidebarFooter`, `SidebarUser`, `SidebarTrigger`, `useSidebar`, type
+`SidebarIcon`.
 
 The application's left navigation: a dark rail (colours from `--sidebar-*`,
 widths `--sidebar-w` / `--sidebar-w-collapsed`). On desktop it collapses to
@@ -74,7 +75,45 @@ and shows an empty state.
 | `SidebarTrigger`               | Button for the top bar: collapses on desktop (tooltip with ⌘B), opens the drawer on phones.                                                                                                                                                                               |
 | `useSidebar()`                 | `collapsed`, `setCollapsed`, `toggle`, `isMobile`, `responsive` (`mobile` not forced; the rail is then also hidden below md by CSS, so server-rendered pages do not show it on phones before hydration), `openMobile`, `setOpenMobile`, `query`, `setQuery`, `iconOnly`.  |
 
+### Tree menu
+
+For hierarchies deeper than one level: a `SidebarTree` inside a
+`SidebarGroup`, holding `SidebarTreeBranch` rows at any depth and
+`SidebarItem` leaves, joined by connector lines. The strokes leading to the
+current page and the branches above it are lit in `--sidebar-accent-fg`;
+branches on the way open by themselves, and a closed one hiding the page shows
+a dot. Search, footer and drawer work as above; on the icon rail a top branch
+is a menu with submenus (inside it only the current page is marked, not the
+submenu leading to it). → opens a branch or enters it, ← closes it or goes to
+the parent.
+
+```tsx
+<SidebarGroup label="Modüller">
+  <SidebarTree aria-label="Modüller">
+    <SidebarTreeBranch icon={Building2Icon} label="İmar ve şehircilik">
+      <SidebarTreeBranch label="Ruhsatlar">
+        <SidebarItem label="Yapı ruhsatı" badge={12} asChild>
+          <Link to="/permits/building" />
+        </SidebarItem>
+      </SidebarTreeBranch>
+      <SidebarItem label="Numarataj" asChild>
+        <Link to="/numbering" />
+      </SidebarItem>
+    </SidebarTreeBranch>
+  </SidebarTree>
+</SidebarGroup>;
+```
+
+| Part                | Props and behaviour                                                                                                                       |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `SidebarTree`       | The root list (native `ul` props; give it `aria-label`). Children are `SidebarTreeBranch` and `SidebarItem`.                              |
+| `SidebarTreeBranch` | `icon` (required on top branches), `label` (searched), `keywords`, `badge`, `defaultOpen`. Folds only: it is not a link.                  |
+| `SidebarItem`       | Same props as above; inside a tree it hangs on the connector lines. Top leaves carry an icon on a tile; nested ones usually have no icon. |
+
 Rules: every item has an icon at the top level (the rail shows only icons);
 labels are short nouns ("Hatalar", not "Hataları görüntüle"); add
-`keywords` for synonyms and English terms users may type; at most one level
-of nesting.
+`keywords` for synonyms and English terms users may type.
+`SidebarCollapsible` holds one level of nesting; for more use the tree, and
+keep it to three or four levels (deep labels truncate on narrow rails). A
+branch with a page of its own gets that page as its first leaf ("Genel
+bakış"). Do not put a `SidebarCollapsible` inside a tree.

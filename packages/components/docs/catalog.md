@@ -18,25 +18,27 @@ Shared conventions:
 
 ## Choosing
 
-| Need                               | Use                                                                    |
-| ---------------------------------- | ---------------------------------------------------------------------- |
-| App frame, navigation              | `AppShell` + `Sidebar` (admin) or `AppShellNav` / `AppShellBottomNav`  |
-| A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)            |
-| Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows |
-| Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …      |
-| Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                 |
-| Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`          |
-| 2–4 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`      |
-| Pick from many (searchable)        | `Combobox`, `MultiSelect`                                              |
-| Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                    |
-| Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`            |
-| Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`               |
-| Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                      |
-| Nothing to show / failed / loading | `EmptyState` / `ErrorState` / `Skeleton` shaped like the content       |
-| KPI numbers                        | `StatStrip` + `Stat`; trends: `Sparkline`, `StackedBars`               |
-| Label–value details                | `DescriptionList`                                                      |
-| Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)    |
-| Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                         |
+| Need                               | Use                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| App frame, navigation              | `AppShell` + `Sidebar` (admin) or `AppShellNav` / `AppShellBottomNav`     |
+| Menu deeper than one level         | `SidebarTree` + `SidebarTreeBranch` inside the `Sidebar`                  |
+| A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)               |
+| Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows    |
+| Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …         |
+| Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                    |
+| Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`             |
+| 2–4 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`         |
+| Pick from many (searchable)        | `Combobox`, `MultiSelect`                                                 |
+| Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                       |
+| Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`               |
+| Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`                  |
+| Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                         |
+| Nothing to show / failed / loading | `EmptyState` / `ErrorState` / `Skeleton` shaped like the content          |
+| KPI numbers                        | `StatStrip` + `Stat`; trends: `Sparkline`, `StackedBars`                  |
+| Label–value details                | `DescriptionList`                                                         |
+| Markdown text: reports, guides     | `Markdown`; a whole document: `MarkdownViewer`; writing: `MarkdownEditor` |
+| Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)       |
+| Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                            |
 
 ## Buttons — [components/buttons.md](components/buttons.md)
 
@@ -111,7 +113,7 @@ Shared conventions:
 
 ## Application sidebar — [components/sidebar.md](components/sidebar.md)
 
-- `layout/sidebar` SidebarProvider, Sidebar, SidebarItem, SidebarGroup, SidebarUser… — dark rail; drawer on phones.
+- `layout/sidebar` SidebarProvider, Sidebar, SidebarItem, SidebarGroup, SidebarTree, SidebarTreeBranch, SidebarUser… — dark rail, flat or multi-level tree menu; drawer on phones.
 
 ## Page frame and actions — [components/page.md](components/page.md)
 
@@ -143,6 +145,14 @@ Shared conventions:
 - `common/stack-trace` StackTrace — exception frames.
 - `common/log-viewer` LogViewer — virtualised log lines.
 - `lib/use-virtual` useVirtualizer — windowing hook.
+
+## Markdown — [components/markdown.md](components/markdown.md)
+
+- `common/markdown` Markdown — Markdown as typeset content, safe for untrusted text.
+- `common/markdown-viewer` MarkdownViewer — document viewer: contents, source view or editor, copy.
+- `common/markdown-editor` MarkdownEditor — Markdown field with toolbar, shortcuts, preview.
+- `lib/markdown` parseMarkdown, markdownOutline, safeUrl… — the parser.
+- `lib/markdown-edit` toggleMark, toggleLines, continueList… — editing commands.
 
 ## Panels and long lists — [components/panels.md](components/panels.md)
 

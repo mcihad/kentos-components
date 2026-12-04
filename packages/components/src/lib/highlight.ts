@@ -53,6 +53,7 @@ export function languageOf(name: string | undefined | null): Language {
     case "json":
       return "json";
     case "cs":
+    case "c#":
     case "csharp":
       return "csharp";
     case "py":
@@ -64,6 +65,7 @@ export function languageOf(name: string | undefined | null): Language {
     case "shell":
       return "bash";
     case "go":
+    case "golang":
       return "go";
     case "sql":
       return "sql";

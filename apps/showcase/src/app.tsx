@@ -32,6 +32,7 @@ import {
   CalendarDaysIcon,
   ChartColumnIcon,
   CodeXmlIcon,
+  FileTextIcon,
   FolderOpenIcon,
   FormInputIcon,
   LayersIcon,
@@ -39,6 +40,7 @@ import {
   LayoutListIcon,
   LayoutTemplateIcon,
   ListChecksIcon,
+  ListTreeIcon,
   type LucideIcon,
   MessageSquareWarningIcon,
   MoonIcon,
@@ -74,6 +76,7 @@ import { FormsPage } from "./pages/forms";
 import { InputsPage } from "./pages/inputs";
 import { LauncherPage } from "./pages/launcher";
 import { LegalPage } from "./pages/legal";
+import { MarkdownPage } from "./pages/markdown";
 import { MenusPage } from "./pages/menus";
 import { MoneyPage } from "./pages/money";
 import { NavigationPage } from "./pages/navigation";
@@ -84,6 +87,7 @@ import { PanelsPage } from "./pages/panels";
 import { PatternsPage } from "./pages/patterns";
 import { ShellPage } from "./pages/shell";
 import { SidebarPage } from "./pages/sidebar";
+import { SidebarTreePage } from "./pages/sidebar-tree";
 import { TabsPage } from "./pages/tabs";
 import { ThemingPage } from "./pages/theming";
 import { TokensPage } from "./pages/tokens";
@@ -267,6 +271,24 @@ const pages: ShowcasePage[] = [
     component: CodePage,
   },
   {
+    id: "markdown",
+    label: "Markdown",
+    group: "Bileşenler",
+    icon: FileTextIcon,
+    keywords: [
+      "Markdown",
+      "MarkdownViewer",
+      "MarkdownEditor",
+      "parseMarkdown",
+      "belge",
+      "rapor",
+      "kılavuz",
+      "editör",
+      "md",
+    ],
+    component: MarkdownPage,
+  },
+  {
     id: "panels",
     label: "Paneller ve listeler",
     group: "Bileşenler",
@@ -396,6 +418,14 @@ const pages: ShowcasePage[] = [
     icon: PanelLeftIcon,
     keywords: ["Sidebar", "menü", "navigasyon"],
     component: SidebarPage,
+  },
+  {
+    id: "sidebar-tree",
+    label: "Ağaç menü",
+    group: "Bileşenler",
+    icon: ListTreeIcon,
+    keywords: ["SidebarTree", "SidebarTreeBranch", "kenar çubuğu", "ağaç", "tree", "menü"],
+    component: SidebarTreePage,
   },
   {
     id: "page",

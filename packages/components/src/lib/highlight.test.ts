@@ -10,6 +10,8 @@ describe("languageOf", () => {
   it("maps extensions and names", () => {
     expect(languageOf("src/api/client.ts")).toBe("ts");
     expect(languageOf("Program.cs")).toBe("csharp");
+    expect(languageOf("c#")).toBe("csharp");
+    expect(languageOf("golang")).toBe("go");
     expect(languageOf("app.py")).toBe("python");
     expect(languageOf("data.json")).toBe("json");
     expect(languageOf("README")).toBe("plain");
