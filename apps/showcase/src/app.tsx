@@ -39,6 +39,7 @@ import {
   FileTextIcon,
   FolderOpenIcon,
   FormInputIcon,
+  HistoryIcon,
   LayersIcon,
   LayoutGridIcon,
   LayoutListIcon,
@@ -66,6 +67,7 @@ import {
 } from "lucide-react";
 import { type ComponentType, useEffect, useState } from "react";
 import { type PageMeta, PageMetaContext, ToastToneContext } from "./demo";
+import { AuditPage } from "./pages/audit";
 import { BasicsPage } from "./pages/basics";
 import { ButtonsPage } from "./pages/buttons";
 import { ChoicesPage } from "./pages/choices";
@@ -349,6 +351,15 @@ const pages: ShowcasePage[] = [
     icon: Rows3Icon,
     keywords: ["DataTable", "Pagination", "tablo", "sayfalama", "sıralama", "sütun", "server side", "sunucu"],
     component: DataTablePage,
+  },
+  {
+    id: "audit",
+    label: "Denetim kaydı",
+    group: "Bileşenler",
+    branch: "content",
+    icon: HistoryIcon,
+    keywords: ["AuditList", "AuditViewer", "audit", "denetim", "geri al", "değişiklik", "geçmiş", "log"],
+    component: AuditPage,
   },
   {
     id: "legal",

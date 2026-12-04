@@ -15,8 +15,14 @@ const folds: Record<string, string> = {
   û: "u",
 };
 
+const foldable = new RegExp(`[${Object.keys(folds).join("")}]`, "g");
+
 /** Lowercases with Turkish rules and drops diacritics: "Müşteriler" → "musteriler". */
 export function foldText(text: string): string {
+  // In one pass when lowercasing keeps every position, which is nearly always;
+  // long histories are folded whole on the first search.
+  const whole = text.toLocaleLowerCase("tr");
+  if (whole.length === text.length) return whole.replace(foldable, (ch) => folds[ch] ?? ch);
   let out = "";
   for (const ch of text) {
     const lower = ch.toLocaleLowerCase("tr");

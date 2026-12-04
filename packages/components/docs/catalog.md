@@ -36,6 +36,7 @@ Shared conventions:
 | Nothing to show / failed / loading | `EmptyState` / `ErrorState` / `Skeleton` shaped like the content          |
 | KPI numbers                        | `StatStrip` + `Stat`; trends: `Sparkline`, `StackedBars`                  |
 | Label–value details                | `DescriptionList`                                                         |
+| Change history of records, undo    | `AuditList` + `AuditViewer`                                               |
 | Markdown text: reports, guides     | `Markdown`; a whole document: `MarkdownViewer`; writing: `MarkdownEditor` |
 | Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)       |
 | Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                            |
@@ -153,6 +154,11 @@ Shared conventions:
 - `common/markdown-editor` MarkdownEditor — Markdown field with toolbar, shortcuts, preview.
 - `lib/markdown` parseMarkdown, markdownOutline, safeUrl… — the parser.
 - `lib/markdown-edit` toggleMark, toggleLines, continueList… — editing commands.
+
+## Audit log — [components/audit.md](components/audit.md)
+
+- `common/audit-log` AuditList, AuditViewer — history of changes: list, field-by-field detail, revert.
+- `lib/audit` diffRecords, revertPlan, groupAuditByDay… — audit records and what reverting does.
 
 ## Panels and long lists — [components/panels.md](components/panels.md)
 
