@@ -17,6 +17,8 @@ import {
   SidebarHeader,
   SidebarItem,
   SidebarSearch,
+  SidebarTree,
+  SidebarTreeBranch,
 } from "@kentos/components/layout/sidebar";
 import { useAppearance } from "@kentos/components/lib/theme";
 import { BreadcrumbItem, BreadcrumbPage, BreadcrumbSeparator } from "@kentos/components/ui/breadcrumb";
@@ -32,6 +34,8 @@ import {
   CalendarDaysIcon,
   ChartColumnIcon,
   CodeXmlIcon,
+  CompassIcon,
+  DatabaseIcon,
   FileTextIcon,
   FolderOpenIcon,
   FormInputIcon,
@@ -54,6 +58,7 @@ import {
   ScaleIcon,
   ShapesIcon,
   SquareMenuIcon,
+  SquarePenIcon,
   SunIcon,
   SwatchBookIcon,
   TableIcon,
@@ -92,10 +97,19 @@ import { TabsPage } from "./pages/tabs";
 import { ThemingPage } from "./pages/theming";
 import { TokensPage } from "./pages/tokens";
 
+/** The branches of the menu tree; a page without one sits at the top of its group. */
+const branches = {
+  forms: { label: "Formlar", icon: SquarePenIcon },
+  content: { label: "İçerik ve veri", icon: DatabaseIcon },
+  layers: { label: "Katmanlar ve bildirim", icon: LayersIcon },
+  app: { label: "Uygulama ve gezinme", icon: CompassIcon },
+};
+
 type ShowcasePage = {
   id: string;
   label: string;
   group: string;
+  branch?: keyof typeof branches;
   icon: LucideIcon;
   /** Component names on the page, so the menu search finds them. */
   keywords: string[];
@@ -131,6 +145,7 @@ const pages: ShowcasePage[] = [
     id: "buttons",
     label: "Düğmeler",
     group: "Bileşenler",
+    branch: "forms",
     icon: MousePointerClickIcon,
     keywords: ["Button", "ButtonGroup", "SplitButton", "loading", "yükleniyor", "buton"],
     component: ButtonsPage,
@@ -139,6 +154,7 @@ const pages: ShowcasePage[] = [
     id: "forms",
     label: "Form elemanları",
     group: "Bileşenler",
+    branch: "forms",
     icon: FormInputIcon,
     keywords: ["Input", "Select", "Checkbox", "Switch", "RadioGroup", "Field", "Segmented", "Textarea"],
     component: FormsPage,
@@ -147,6 +163,7 @@ const pages: ShowcasePage[] = [
     id: "inputs",
     label: "Girdiler",
     group: "Bileşenler",
+    branch: "forms",
     icon: TextCursorInputIcon,
     keywords: [
       "InputGroup",
@@ -171,6 +188,7 @@ const pages: ShowcasePage[] = [
     id: "money",
     label: "Para girişi",
     group: "Bileşenler",
+    branch: "forms",
     icon: BanknoteIcon,
     keywords: [
       "CurrencyInput",
@@ -189,6 +207,7 @@ const pages: ShowcasePage[] = [
     id: "choices",
     label: "Seçim bileşenleri",
     group: "Bileşenler",
+    branch: "forms",
     icon: ListChecksIcon,
     keywords: [
       "Combobox",
@@ -208,6 +227,7 @@ const pages: ShowcasePage[] = [
     id: "dates",
     label: "Tarihler",
     group: "Bileşenler",
+    branch: "forms",
     icon: CalendarDaysIcon,
     keywords: ["Calendar", "DatePicker", "DateRangePicker", "takvim", "tarih", "aralık", "dönem"],
     component: DatesPage,
@@ -216,6 +236,7 @@ const pages: ShowcasePage[] = [
     id: "content",
     label: "İçerik düzeni",
     group: "Bileşenler",
+    branch: "content",
     icon: LayoutListIcon,
     keywords: [
       "Card",
@@ -233,6 +254,7 @@ const pages: ShowcasePage[] = [
     id: "basics",
     label: "Temel parçalar",
     group: "Bileşenler",
+    branch: "content",
     icon: ShapesIcon,
     keywords: [
       "RelativeTime",
@@ -254,6 +276,7 @@ const pages: ShowcasePage[] = [
     id: "code",
     label: "Kod ve veri",
     group: "Bileşenler",
+    branch: "content",
     icon: CodeXmlIcon,
     keywords: [
       "CodeBlock",
@@ -274,6 +297,7 @@ const pages: ShowcasePage[] = [
     id: "markdown",
     label: "Markdown",
     group: "Bileşenler",
+    branch: "content",
     icon: FileTextIcon,
     keywords: [
       "Markdown",
@@ -292,6 +316,7 @@ const pages: ShowcasePage[] = [
     id: "panels",
     label: "Paneller ve listeler",
     group: "Bileşenler",
+    branch: "content",
     icon: PanelsLeftRightIcon,
     keywords: [
       "ResizablePanelGroup",
@@ -308,26 +333,37 @@ const pages: ShowcasePage[] = [
     component: PanelsPage,
   },
   {
-    id: "launcher",
-    label: "Modül ekranı",
+    id: "data",
+    label: "Veri gösterimi",
     group: "Bileşenler",
-    icon: LayoutGridIcon,
-    keywords: [
-      "ModuleLauncher",
-      "ModuleGrid",
-      "ModuleTile",
-      "uygulama",
-      "başlatıcı",
-      "launcher",
-      "dashboard",
-      "modül",
-    ],
-    component: LauncherPage,
+    branch: "content",
+    icon: ChartColumnIcon,
+    keywords: ["StatStrip", "tablo", "grafik", "StackedBars", "Sparkline", "Avatar", "CopyButton"],
+    component: DataPage,
+  },
+  {
+    id: "data-table",
+    label: "Veri tablosu",
+    group: "Bileşenler",
+    branch: "content",
+    icon: Rows3Icon,
+    keywords: ["DataTable", "Pagination", "tablo", "sayfalama", "sıralama", "sütun", "server side", "sunucu"],
+    component: DataTablePage,
+  },
+  {
+    id: "legal",
+    label: "Mevzuat ve KVKK",
+    group: "Bileşenler",
+    branch: "content",
+    icon: ScaleIcon,
+    keywords: ["LegalChip", "KvkkChip", "mevzuat", "kanun", "madde", "KVKK", "kişisel veri", "hukuk"],
+    component: LegalPage,
   },
   {
     id: "feedback",
     label: "Geri bildirim",
     group: "Bileşenler",
+    branch: "layers",
     icon: BellIcon,
     keywords: [
       "Alert",
@@ -346,6 +382,7 @@ const pages: ShowcasePage[] = [
     id: "overlays",
     label: "Katmanlar",
     group: "Bileşenler",
+    branch: "layers",
     icon: LayersIcon,
     keywords: ["Dialog", "Sheet", "Popover", "DropdownMenu", "Tooltip", "HoverCard", "Command"],
     component: OverlaysPage,
@@ -354,6 +391,7 @@ const pages: ShowcasePage[] = [
     id: "drawer",
     label: "Çekmece",
     group: "Bileşenler",
+    branch: "layers",
     icon: PanelRightIcon,
     keywords: ["Drawer", "panel", "yan panel", "bottom sheet", "resizable", "boyut", "inspector"],
     component: DrawerPage,
@@ -362,6 +400,7 @@ const pages: ShowcasePage[] = [
     id: "menus",
     label: "Menüler",
     group: "Bileşenler",
+    branch: "layers",
     icon: SquareMenuIcon,
     keywords: [
       "DropdownMenu",
@@ -378,6 +417,7 @@ const pages: ShowcasePage[] = [
     id: "dialogs",
     label: "Diyaloglar",
     group: "Bileşenler",
+    branch: "layers",
     icon: MessageSquareWarningIcon,
     keywords: [
       "AlertDialog",
@@ -396,17 +436,10 @@ const pages: ShowcasePage[] = [
     component: DialogsPage,
   },
   {
-    id: "tabs",
-    label: "Sekmeler",
-    group: "Bileşenler",
-    icon: FolderOpenIcon,
-    keywords: ["Tabs", "TabsList", "TabsTrigger", "TabsNav", "sekme", "rozet", "kapatılabilir", "lazy"],
-    component: TabsPage,
-  },
-  {
     id: "shell",
     label: "Uygulama kabuğu",
     group: "Bileşenler",
+    branch: "app",
     icon: AppWindowIcon,
     keywords: ["AppShell", "app bar", "üst çubuk", "alt menü", "bottom nav", "banner", "iskelet", "layout"],
     component: ShellPage,
@@ -415,6 +448,7 @@ const pages: ShowcasePage[] = [
     id: "sidebar",
     label: "Kenar çubuğu",
     group: "Bileşenler",
+    branch: "app",
     icon: PanelLeftIcon,
     keywords: ["Sidebar", "menü", "navigasyon"],
     component: SidebarPage,
@@ -423,6 +457,7 @@ const pages: ShowcasePage[] = [
     id: "sidebar-tree",
     label: "Ağaç menü",
     group: "Bileşenler",
+    branch: "app",
     icon: ListTreeIcon,
     keywords: ["SidebarTree", "SidebarTreeBranch", "kenar çubuğu", "ağaç", "tree", "menü"],
     component: SidebarTreePage,
@@ -431,6 +466,7 @@ const pages: ShowcasePage[] = [
     id: "page",
     label: "Sayfa düzeni",
     group: "Bileşenler",
+    branch: "app",
     icon: PanelsTopLeftIcon,
     keywords: ["PageWrapper", "PageAction", "Toolbar", "ActionSheet", "Fab", "footer", "alt menü"],
     component: PageLayoutPage,
@@ -439,33 +475,37 @@ const pages: ShowcasePage[] = [
     id: "navigation",
     label: "Gezinme ve düzen",
     group: "Bileşenler",
+    branch: "app",
     icon: LayoutTemplateIcon,
     keywords: ["Collapsible", "ScrollArea", "Separator", "Kbd"],
     component: NavigationPage,
   },
   {
-    id: "data",
-    label: "Veri gösterimi",
+    id: "tabs",
+    label: "Sekmeler",
     group: "Bileşenler",
-    icon: ChartColumnIcon,
-    keywords: ["StatStrip", "tablo", "grafik", "StackedBars", "Sparkline", "Avatar", "CopyButton"],
-    component: DataPage,
+    branch: "app",
+    icon: FolderOpenIcon,
+    keywords: ["Tabs", "TabsList", "TabsTrigger", "TabsNav", "sekme", "rozet", "kapatılabilir", "lazy"],
+    component: TabsPage,
   },
   {
-    id: "data-table",
-    label: "Veri tablosu",
+    id: "launcher",
+    label: "Modül ekranı",
     group: "Bileşenler",
-    icon: Rows3Icon,
-    keywords: ["DataTable", "Pagination", "tablo", "sayfalama", "sıralama", "sütun", "server side", "sunucu"],
-    component: DataTablePage,
-  },
-  {
-    id: "legal",
-    label: "Mevzuat ve KVKK",
-    group: "Bileşenler",
-    icon: ScaleIcon,
-    keywords: ["LegalChip", "KvkkChip", "mevzuat", "kanun", "madde", "KVKK", "kişisel veri", "hukuk"],
-    component: LegalPage,
+    branch: "app",
+    icon: LayoutGridIcon,
+    keywords: [
+      "ModuleLauncher",
+      "ModuleGrid",
+      "ModuleTile",
+      "uygulama",
+      "başlatıcı",
+      "launcher",
+      "dashboard",
+      "modül",
+    ],
+    component: LauncherPage,
   },
   {
     id: "patterns",
@@ -508,6 +548,20 @@ export function App() {
     next: neighbour(pages[index + 1]),
   };
   const groups = [...new Set(pages.map((p) => p.group))];
+  // Pages inside a branch go without icons: the connector lines place them.
+  const menuItem = (p: ShowcasePage) => (
+    <SidebarItem
+      key={p.id}
+      icon={p.branch ? undefined : p.icon}
+      label={p.label}
+      keywords={p.keywords}
+      active={active === p.id}
+      asChild
+    >
+      {/* biome-ignore lint/a11y/useAnchorContent: SidebarItem renders the icon and label inside. */}
+      <a href={`#/${p.id}`} />
+    </SidebarItem>
+  );
   return (
     <TooltipProvider>
       <AppShell sidebarStorageKey="kentos-showcase-sidebar">
@@ -527,21 +581,21 @@ export function App() {
           <SidebarContent label="Bölümler" emptyText="Eşleşen bileşen yok">
             {groups.map((g) => (
               <SidebarGroup key={g} label={g}>
-                {pages
-                  .filter((p) => p.group === g)
-                  .map((p) => (
-                    <SidebarItem
-                      key={p.id}
-                      icon={p.icon}
-                      label={p.label}
-                      keywords={p.keywords}
-                      active={active === p.id}
-                      asChild
-                    >
-                      {/* biome-ignore lint/a11y/useAnchorContent: SidebarItem renders the icon and label inside. */}
-                      <a href={`#/${p.id}`} />
-                    </SidebarItem>
-                  ))}
+                <SidebarTree aria-label={g}>
+                  {pages
+                    .filter((p) => p.group === g)
+                    .map((p, i, list) => {
+                      if (!p.branch) return menuItem(p);
+                      // The branch stands where its first page does.
+                      if (list.findIndex((other) => other.branch === p.branch) !== i) return null;
+                      const { label, icon } = branches[p.branch];
+                      return (
+                        <SidebarTreeBranch key={p.branch} icon={icon} label={label}>
+                          {list.filter((other) => other.branch === p.branch).map((other) => menuItem(other))}
+                        </SidebarTreeBranch>
+                      );
+                    })}
+                </SidebarTree>
               </SidebarGroup>
             ))}
           </SidebarContent>
@@ -554,6 +608,14 @@ export function App() {
           <AppShellBreadcrumb>
             <BreadcrumbItem>{page?.group}</BreadcrumbItem>
             <BreadcrumbSeparator />
+            {page?.branch ? (
+              <>
+                <BreadcrumbItem>
+                  <span className="truncate">{branches[page.branch].label}</span>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+              </>
+            ) : null}
             <BreadcrumbItem>
               <BreadcrumbPage>{page?.label}</BreadcrumbPage>
             </BreadcrumbItem>
