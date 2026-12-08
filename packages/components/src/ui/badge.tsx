@@ -13,7 +13,7 @@ import { cn } from "../lib/utils";
  */
 
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap border font-medium tabular leading-none transition-[color,background-color,box-shadow] duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none [&>svg]:pointer-events-none [&>svg]:shrink-0",
+  "inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap border font-medium tabular leading-none transition-[color,background-color,box-shadow] duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none [&>svg]:pointer-events-none [&>svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -97,7 +97,16 @@ function Badge({
         </span>
       ) : null}
       {Icon ? <Icon /> : null}
-      <Slot.Slottable>{children}</Slot.Slottable>
+      <Slot.Slottable>
+        {!asChild && isText(children) ? (
+          // Its own box, so a label longer than the room ends in an ellipsis; loose
+          // text in a flex row cannot shrink. leading-normal keeps the clip below
+          // the descenders (ş, ç, ğ, y), which a 1em box would cut.
+          <span className="min-w-0 truncate leading-normal">{children}</span>
+        ) : (
+          children
+        )}
+      </Slot.Slottable>
       {onRemove ? (
         <button
           type="button"
@@ -113,6 +122,12 @@ function Badge({
       ) : null}
     </Comp>
   );
+}
+
+// Plain text, alone or in pieces ({count} kişi): the label a badge can shorten.
+function isText(node: React.ReactNode): boolean {
+  if (typeof node === "string" || typeof node === "number") return true;
+  return Array.isArray(node) && node.length > 0 && node.every((n) => typeof n === "string" || typeof n === "number");
 }
 
 /** Formats a count for a badge: 120 → "99+" with the default max. */
@@ -154,7 +169,8 @@ function BadgeAnchor({
           data-slot="badge-anchor-count"
           className={cn(
             badgeVariants({ variant, size: "sm" }),
-            "pointer-events-none absolute -top-1 -right-1 min-w-5 animate-in shadow-[0_0_0_2px_var(--surface-card)] duration-200 zoom-in-50",
+            // max-w-none: a corner count may overhang a small child ("99+" on an avatar).
+            "pointer-events-none absolute -top-1 -right-1 min-w-5 max-w-none animate-in shadow-[0_0_0_2px_var(--surface-card)] duration-200 zoom-in-50",
             dot && "size-2.5 min-w-0 p-0",
           )}
         >

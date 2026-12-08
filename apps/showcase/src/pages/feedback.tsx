@@ -7,6 +7,7 @@ import { Skeleton } from "@kentos/components/ui/skeleton";
 import {
   BellIcon,
   BugIcon,
+  Building2Icon,
   CircleCheckIcon,
   InfoIcon,
   MessageSquareIcon,
@@ -100,7 +101,7 @@ export function FeedbackPage() {
       </Demo>
       <Demo
         title="Rozetler"
-        description="Durum, sayı ve etiketler. Yumuşak tonlar durum tokenlarını kullanır (her temada okunur); dolu varyantlar dikkat çekmesi gereken sayılar içindir. Nokta canlı durumlarda yanıp söner; onRemove süzgeç ve etiketleri kaldırılabilir yapar; BadgeAnchor bir simgenin köşesine sayı koyar."
+        description="Durum, sayı ve etiketler. Yumuşak tonlar durum tokenlarını kullanır (her temada okunur); dolu varyantlar dikkat çekmesi gereken sayılar içindir. Nokta canlı durumlarda yanıp söner; onRemove süzgeç ve etiketleri kaldırılabilir yapar; BadgeAnchor bir simgenin köşesine sayı koyar. Rozet kapsayıcısından geniş olmaz: sığmayan etiket üç noktayla biter."
         className="grid w-full gap-5"
         code={`<Badge variant="success" dot>Çözüldü</Badge>
 <Badge variant="danger" dot pulse>Canlı</Badge>
@@ -111,7 +112,12 @@ export function FeedbackPage() {
 
 <BadgeAnchor count={12} label="12 okunmamış bildirim">
   <Button variant="ghost" size="icon" aria-label="Bildirimler"><BellIcon /></Button>
-</BadgeAnchor>`}
+</BadgeAnchor>
+
+{/* Dar yerde uzun etiket kısalır; içeriğe göre genişleyen kapsayıcıya min-w-0 */}
+<div className="grid w-56 min-w-0">
+  <Badge variant="secondary">Akıllı Şehir ve Kent Bilgi Sistemleri Müdürlüğü</Badge>
+</div>`}
       >
         <div className="flex flex-wrap items-center gap-2">
           <Badge>Varsayılan</Badge>
@@ -171,6 +177,14 @@ export function FeedbackPage() {
               Süzgeçleri geri getir
             </Button>
           ) : null}
+        </div>
+        <div className="grid w-56 min-w-0 gap-1.5 rounded-md border border-dashed p-2">
+          <Badge variant="secondary" icon={Building2Icon}>
+            Akıllı Şehir ve Kent Bilgi Sistemleri Müdürlüğü
+          </Badge>
+          <Badge variant="outline" shape="square" className="font-mono">
+            sb_login_admin_spa.permissions.read
+          </Badge>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <BadgeAnchor count={3} label="3 okunmamış bildirim">

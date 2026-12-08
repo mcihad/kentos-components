@@ -513,7 +513,7 @@ export function DrawerHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="drawer-header"
-      className={cn("grid shrink-0 gap-1 border-b px-5 pt-4 pb-3.5 pr-14", className)}
+      className={cn("grid shrink-0 grid-cols-1 gap-1 border-b px-5 pt-4 pb-3.5 pr-14", className)}
       {...props}
     />
   );
@@ -523,7 +523,7 @@ export function DrawerTitle({ className, ...props }: ComponentProps<typeof Dialo
   return (
     <DialogPrimitive.Title
       data-slot="drawer-title"
-      className={cn("font-semibold text-lg text-strong leading-snug", className)}
+      className={cn("font-semibold text-lg text-strong leading-snug [overflow-wrap:anywhere]", className)}
       {...props}
     />
   );
@@ -536,7 +536,7 @@ export function DrawerDescription({
   return (
     <DialogPrimitive.Description
       data-slot="drawer-description"
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn("text-muted-foreground text-sm [overflow-wrap:anywhere]", className)}
       {...props}
     />
   );

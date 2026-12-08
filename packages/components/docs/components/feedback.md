@@ -36,6 +36,12 @@ Statuses, counts and tags. `variant`: solid `default` (brand) and
 `icon` with an icon, `onRemove` adds a remove button (filter chips, tags);
 below `md` a removable badge grows to 36px with a 32px remove button.
 
+A badge is never wider than its container: a text label longer than the room
+ends in an ellipsis (an element child is clipped). A container that takes its
+width from its content (a grid `auto` column, a flex item) still needs
+`min-w-0`, or it grows to the label first: on a phone one long department name
+then widens the whole page.
+
 ```tsx
 <Badge variant="success" dot>Çözüldü</Badge>
 <Badge variant="danger" dot pulse>Canlı</Badge>
