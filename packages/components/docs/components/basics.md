@@ -95,6 +95,65 @@ writes "Adım 2/4: …" underneath.
 
 Type: `StepState` (`complete | current | upcoming | error`).
 
+## `common/wizard` — `Wizard`, `WizardStep`, `wizardNav`, `canJumpTo`, `clampStep`, `settleCheck`, `runCheck`, types `WizardCheck`, `WizardCheckFn`, `WizardOutcome`, `WizardNav`
+
+A multi-step form: the `Stepper`, one `WizardStep` at a time, "Geri" and
+"İleri" below. Use it when a form is too long for one screen or its steps
+depend on each other; a short form is a page with a `Field` per control.
+When `onComplete` succeeds, replace the wizard (with `SuccessState` or a new
+page): "Gönder" stays active otherwise and the form could be sent twice.
+
+| Prop                                     | Type / values              | Notes                                                                          |
+| ---------------------------------------- | -------------------------- | ------------------------------------------------------------------------------ |
+| `value`, `onValueChange`                 | `number`, `(step) => void` | controlled step index; `defaultValue` (0) when uncontrolled                    |
+| `onComplete`                             | `WizardCheckFn`            | runs when the last step passes; same results as `validate`                     |
+| `completeLabel`                          | `string`                   | the last step's button, "Gönder"; also `nextLabel` "İleri", `backLabel` "Geri" |
+| `progressLabel`                          | `(step, total) => string`  | phone header, "Adım 2 / 4" (`step` counts from 1); `label` names the stepper   |
+| `failedMessage`, `completeFailedMessage` | `string`                   | shown when a `validate` / `onComplete` throws or rejects                       |
+
+`WizardStep` takes `title` (stepper and heading), `description`, `validate`
+and the step's fields as children. `validate` (`WizardCheckFn`, sync or
+async) runs before "İleri": return a message to block and show it in the form
+error above the buttons, `false` to block while the fields show their own
+errors, anything else (`undefined`, `true`) to pass. Async validation shows
+the button's `loading` state and disables "Geri". A throw or rejection blocks
+with `failedMessage`. While a message shows, the stepper marks the step as
+failed.
+
+```tsx
+<Wizard value={step} onValueChange={setStep} onComplete={submit} className="max-w-2xl">
+  <WizardStep title="Başvuran" validate={() => (name ? undefined : "Adınızı ve soyadınızı yazın.")}>
+    <Field label="Ad soyad" htmlFor="name">
+      <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
+    </Field>
+  </WizardStep>
+  <WizardStep title="Onay">…</WizardStep>
+</Wizard>;
+```
+
+Behaviour: the root is a `<form>` (Enter in a field presses "İleri"; do not
+nest it in another form). Editing a field clears the message. Moving to a
+step moves focus to its heading. Only
+the current step is mounted: keep field values in state, not in the DOM.
+"İleri" always validates; the stepper only goes back to passed steps (no
+forward jumps past an unvalidated step). After `onComplete` passes, swap the
+wizard for a `SuccessState` (`common/states`).
+
+Phones: no stepper; a header with "Adım 2 / 4", the step title and a thin
+progress bar. The buttons stick to the bottom of the scrolling area (above
+`--shell-bottom` and the safe area), split 50/50 (a lone "İleri" is full
+width); from `md` they sit at the end, primary rightmost. The buttons stick
+at `--wizard-bottom` (default `--shell-bottom`, else 0): inside a scroll
+container of its own set `className="[--wizard-bottom:0px]"`, above a fixed
+page footer set it to the footer's height. Sticky positioning does nothing
+inside an ancestor with `overflow: hidden`.
+
+Pure helpers (tested): `wizardNav(current, count)` returns `WizardNav`
+(`first`, `last`, `back`, `next`, `progress`); `canJumpTo(target, current,
+count)` (back only); `clampStep`; `settleCheck(result)` turns a
+`WizardCheck` into a `WizardOutcome`; `runCheck(check, failedMessage)` runs a
+`WizardCheckFn` (sync results stay sync).
+
 ## `common/tree-view` — `TreeView`, `TreeNode`
 
 WAI-ARIA tree from `nodes` (`id`, `label`, `text` for type-ahead, `icon`,

@@ -103,13 +103,34 @@ Radix progress bar: `value` and `max`; `value={null}` sweeps
 indeterminately. The indicator moves with `transform`; colour with
 `indicatorClassName`.
 
-## `common/states` — `EmptyState`, `ErrorState`
+## `common/states` — `EmptyState`, `ErrorState`, `SuccessState`
 
 ```tsx
 <EmptyState icon={SearchXIcon} title="Eşleşen hata yok" action={<Button size="sm">Filtreleri temizle</Button>}>
   Aramayı genişletin.
 </EmptyState>
 <ErrorState message="Sunucuya ulaşılamadı." onRetry={refetch} retryLabel="Yeniden dene" />
+<SuccessState
+  title="Başvurunuz alındı"
+  reference={{ label: "Takip no", value: "2026-000123" }}
+  actions={<Button onClick={reset}>Yeni başvuru</Button>}
+>
+  Sonucu e-posta ile bildireceğiz.
+</SuccessState>
 ```
 
 `ErrorState` takes a ready `message`; applications map their errors to text.
+
+`SuccessState` closes a flow that finished (the end of a `Wizard`, a payment).
+It has `role="status"`; the title is a `string`, the description its children.
+
+| Prop        | Type / values                      | Notes                                                     |
+| ----------- | ---------------------------------- | --------------------------------------------------------- |
+| `icon`      | `LucideIcon`                       | default `CircleCheckIcon`, in the success status tokens   |
+| `reference` | `{ label: string; value: string }` | a number to keep: mono, tabular, with a `CopyButton`      |
+| `copyLabel` | `string`                           | the copy button's accessible name, "Kopyala"              |
+| `actions`   | `ReactNode`                        | next steps; stacked full width on phones, a row from `sm` |
+
+Rules: one success state per flow, replacing the form (not beside it); put
+long text in `Alert`, not here. A transient result without a next step is a
+`toast`.

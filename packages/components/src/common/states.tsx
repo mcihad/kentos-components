@@ -1,7 +1,8 @@
-import { InboxIcon, type LucideIcon } from "lucide-react";
+import { CircleCheckIcon, InboxIcon, type LucideIcon } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
+import { CopyButton } from "./copy-button";
 
 /** Shown when a list has nothing to show; says what to do next. */
 export function EmptyState({
@@ -53,6 +54,69 @@ export function ErrorState({
         <Button variant="outline" size="sm" onClick={onRetry}>
           {retryLabel}
         </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Shown when an action finished (an application was received, a payment went
+ * through): says what happened, optionally the reference number to quote
+ * with a copy button, and what to do next. Announced as a status.
+ */
+export function SuccessState({
+  icon: Icon = CircleCheckIcon,
+  title,
+  children,
+  reference,
+  copyLabel = "Kopyala",
+  actions,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"div">, "title"> & {
+  icon?: LucideIcon;
+  title: string;
+  children?: React.ReactNode;
+  /** A number the user keeps, e.g. `{ label: "Takip no", value: "2026-000123" }`. */
+  reference?: { label: string; value: string };
+  /** Accessible name of the reference's copy button. */
+  copyLabel?: string;
+  /** Next steps (buttons or links); full width on phones. */
+  actions?: React.ReactNode;
+}) {
+  return (
+    <div
+      role="status"
+      data-slot="success-state"
+      className={cn("flex flex-col items-center gap-2.5 px-6 py-12 text-center", className)}
+      {...props}
+    >
+      <span className="mb-0.5 grid size-12 place-items-center rounded-lg bg-status-success-bg text-status-success-fg">
+        <Icon aria-hidden className="size-6" strokeWidth={1.75} />
+      </span>
+      <div className="max-w-sm space-y-1">
+        <p className="font-semibold text-md text-strong">{title}</p>
+        {children ? <div className="text-muted-foreground text-sm leading-relaxed">{children}</div> : null}
+      </div>
+      {reference ? (
+        <div
+          data-slot="success-state-reference"
+          className="mt-1 flex max-w-full items-center gap-1 rounded-md border bg-sunken py-0.5 pr-0.5 pl-3"
+        >
+          <span className="shrink-0 text-muted-foreground text-sm">{reference.label}</span>
+          <code className="tabular min-w-0 truncate font-mono font-semibold text-sm text-strong">
+            {reference.value}
+          </code>
+          <CopyButton value={reference.value} label={copyLabel} className="size-10 md:size-8" />
+        </div>
+      ) : null}
+      {actions ? (
+        <div
+          data-slot="success-state-actions"
+          className="mt-2 flex w-full max-w-sm flex-col gap-2 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center max-sm:[&>*]:w-full"
+        >
+          {actions}
+        </div>
       ) : null}
     </div>
   );

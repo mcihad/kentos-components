@@ -26,21 +26,27 @@ Shared conventions:
 | Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows    |
 | Search and filters above a list    | `FilterBar` (facet chips; sheets on phones), in `DataTable`'s `toolbar`   |
 | Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …         |
+| Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)      |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                    |
+| Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`      |
 | Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`             |
+| Phone, TC kimlik no, IBAN          | `PhoneInput` / `TcknInput` / `IbanInput`; KVKK display: `maskPhone`       |
 | 2–4 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`         |
 | Pick from many (searchable)        | `Combobox`, `MultiSelect`                                                 |
 | Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                       |
 | Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`               |
 | Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`                  |
+| Bell with unread count; offline    | `NotificationPanel` (bell + list); `ConnectionBanner` (offline)           |
 | Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                         |
-| Nothing to show / failed / loading | `EmptyState` / `ErrorState` / `Skeleton` shaped like the content          |
+| Empty / failed / success / loading | `EmptyState` / `ErrorState` / `SuccessState` / content-shaped `Skeleton`  |
 | KPI numbers                        | `StatStrip` + `Stat`; a trend inside one: `Sparkline`                     |
 | A chart of any kind                | `EChart` with an ECharts option (never hand-drawn, no other library)      |
 | Label–value details                | `DescriptionList`                                                         |
+| Edit a detail value in place       | `InlineEdit` inside a `DescriptionItem` (pencil, ✓ / ×, async save)       |
 | Change history of records, undo    | `AuditList` + `AuditViewer`                                               |
 | Markdown text: reports, guides     | `Markdown`; a whole document: `MarkdownViewer`; writing: `MarkdownEditor` |
 | Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)       |
+| A time, or a day with a time       | `TimePicker`; `DateTimePicker` (`DatePicker` for a bare day)              |
 | Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                            |
 
 ## Buttons — [components/buttons.md](components/buttons.md)
@@ -54,6 +60,7 @@ Shared conventions:
 - `ui/textarea` Textarea — auto-growing, `minRows`/`maxRows`, `showCount`.
 - `common/input-group` InputGroup…, ButtonInput, SearchInput, PasswordInput, NumberInput — inputs with addons or joined buttons (with shortcuts); ready-made search/password/number.
 - `common/otp-input` OtpInput — one-time code boxes (SMS autofill).
+- `common/signature-pad` SignaturePad, signatureToSvg, signatureToPath, normalizeSignature… — draw a signature with finger, pen or mouse; stroke data.
 - `ui/label` Label — Radix label.
 - `common/field` Field, FormError — label + control + hint/error wiring.
 - `ui/select` Select… — short option lists; bottom sheet on phones.
@@ -61,6 +68,16 @@ Shared conventions:
 - `ui/radio-group` RadioGroup, RadioGroupItem — exclusive options.
 - `common/segmented` Segmented, SegmentedOption — 2–4 exclusive options as a track.
 - `ui/toggle` Toggle; `ui/toggle-group` ToggleGroup — pressed-state buttons.
+
+## Turkish identity and contact fields — [components/tr-fields.md](components/tr-fields.md)
+
+- `common/phone-input` PhoneInput, phoneMessages — Turkish phone number as 10 national digits, written "0532 123 45 67"; reads "+90 …" pastes.
+- `common/tckn-input` TcknInput, tcknMessages — TC kimlik no as 11 digits; checksum verified when the field is left.
+- `common/iban-input` IbanInput, ibanMessages — Turkish IBAN with a fixed "TR", groups of four, mod 97 check.
+- `lib/phone` parsePhone, formatPhone, phoneProblem, phoneE164, maskPhone… — phone rules without a field.
+- `lib/tckn` parseTckn, tcknProblem, isValidTckn, maskTckn… — TC kimlik no checksum and KVKK mask.
+- `lib/iban` normalizeIban, formatIban, ibanProblem, ibanBankCode, maskIban… — IBAN grouping, mod 97-10, bank code.
+- `lib/input-mask` useMaskedInput, maskInput, maskPaste — caret-keeping masks for fields whose text has separators.
 
 ## Money and calculator — [components/money.md](components/money.md)
 
@@ -79,7 +96,10 @@ Shared conventions:
 
 - `common/calendar` Calendar — Turkish month grid, single/range; month and year pickers, swipe on phones.
 - `common/date-picker` DatePicker, DateRangePicker — field + calendar (sheet on phones); `editable` to type "GG.AA.YYYY".
+- `common/time-picker` TimePicker — time of day "09:30" by `step`, `min`/`max`; list on desktop, hour/minute sheet on phones; `editable` to type "SS:DD".
+- `common/date-time-picker` DateTimePicker — `Date` edited as date + time fields on one row.
 - `lib/date` startOfDay, addDays, monthGrid, parseDay, formatRange… — day maths and tr-TR day formats.
+- `lib/time` parseTime, formatTime, timeOptions, applyDay… — time of day as minutes; parsing, "SS:DD" mask, option lists.
 
 ## Feedback — [components/feedback.md](components/feedback.md)
 
@@ -89,7 +109,7 @@ Shared conventions:
 - `ui/sonner` Toaster, ToastTone — toasts (mount once).
 - `common/spinner` Spinner — rotating indicator.
 - `ui/progress` Progress — progress bar, indeterminate with `null`.
-- `common/states` EmptyState, ErrorState — nothing to show / failed with retry.
+- `common/states` EmptyState, ErrorState, SuccessState — nothing to show / failed with retry / done, with a reference to keep.
 
 ## Overlays — [components/overlays.md](components/overlays.md)
 
@@ -109,6 +129,12 @@ Shared conventions:
 - `common/dialogs` MessageDialog, ConfirmDialog, InputDialog, BusyDialog, ProgressDialog, LoadingDialog, CountdownDialog — ready dialogs for common moments.
 - `common/drawer` Drawer… — edge panel; bottom sheet on phones.
 - `common/dialog-host` DialogHost, dialogs — the same dialogs as awaitable calls.
+
+## Notifications and connection — [components/notifications.md](components/notifications.md)
+
+- `common/notification-panel` NotificationPanel, NotificationList, NotificationItem, groupNotificationsByDay… — bell with unread count (popover; bottom sheet on phones) and the day-grouped list.
+- `common/connection-banner` ConnectionBanner — offline warning and "reconnected" confirmation strip for the shell's banner area.
+- `lib/use-online` useOnline — live `navigator.onLine`.
 
 ## Application shell — [components/app-shell.md](components/app-shell.md)
 
@@ -130,6 +156,7 @@ Shared conventions:
 - `ui/card` Card… — the basic surface.
 - `ui/accordion` Accordion… — collapsible sections.
 - `common/description-list` DescriptionList, DescriptionItem — label–value pairs.
+- `common/inline-edit` InlineEdit, checkInlineEdit… — a value edited in place (pencil, ✓ / ×, async save).
 - `common/timeline` Timeline, TimelineItem — events on a line.
 
 ## Basics — [components/basics.md](components/basics.md)
@@ -139,7 +166,13 @@ Shared conventions:
 - `common/filter-chip` FilterChip, FilterChipGroup — toggle chips above a list.
 - `common/tag-input` TagInput — free-text tags.
 - `common/stepper` Stepper, Step — multi-step progress.
+- `common/wizard` Wizard, WizardStep, wizardNav… — multi-step form: stepper (compact header on phones), per-step validation, sticky Geri / İleri.
 - `common/tree-view` TreeView — ARIA tree.
+
+## Files and images — [components/files.md](components/files.md)
+
+- `common/file-upload` FileUpload, validateFiles, matchesAccept, describeAccept… — attach files: tap box (drop zone on desktop), camera, type/size/count checks, per-file progress, retry, cancel.
+- `common/image-viewer` ImageViewer, ImageGallery, clampView, zoomAt, swipeDecision… — full-screen photo viewer (swipe, pinch, double-tap, keys) and a thumbnail grid that opens it.
 
 ## Code and data — [components/code.md](components/code.md)
 

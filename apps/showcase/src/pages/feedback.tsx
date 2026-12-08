@@ -1,5 +1,5 @@
 import { Segmented } from "@kentos/components/common/segmented";
-import { EmptyState, ErrorState } from "@kentos/components/common/states";
+import { EmptyState, ErrorState, SuccessState } from "@kentos/components/common/states";
 import { Alert, AlertActions, AlertDescription, AlertDismiss, AlertTitle } from "@kentos/components/ui/alert";
 import { Badge, BadgeAnchor } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
@@ -13,6 +13,7 @@ import {
   MessageSquareIcon,
   OctagonXIcon,
   SearchXIcon,
+  SendIcon,
   SparklesIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -339,6 +340,43 @@ toast.promise(save(), {
           onRetry={() => toast("Yeniden deneniyor…")}
           className="card"
         />
+      </Demo>
+      <Demo
+        title="Başarı durumu"
+        description="Bir akış bittiğinde formun yerine geçer (örneğin sihirbazın sonunda): ne olduğunu söyler, saklanacak numarayı kopyalama düğmesiyle verir ve sonraki adımı sunar. Takip no tek aralıklı yazıyla ve rakamlar hizalı gösterilir. Telefonda eylem düğmeleri tam genişlikte alt alta dizilir."
+        className="grid w-full gap-4 md:grid-cols-2"
+        code={`<SuccessState
+  title="Başvurunuz alındı"
+  reference={{ label: "Takip no", value: "2026-000123" }}
+  actions={
+    <>
+      <Button>Başvuruyu görüntüle</Button>
+      <Button variant="outline">Yeni başvuru</Button>
+    </>
+  }
+>
+  Sonucu e-posta ile bildireceğiz. Takip numaranızla durumu istediğiniz zaman sorgulayabilirsiniz.
+</SuccessState>
+<SuccessState icon={SendIcon} title="Mesajınız gönderildi">
+  Ekibimiz en geç iki iş günü içinde dönecek.
+</SuccessState>`}
+      >
+        <SuccessState
+          title="Başvurunuz alındı"
+          reference={{ label: "Takip no", value: "2026-000123" }}
+          className="card"
+          actions={
+            <>
+              <Button>Başvuruyu görüntüle</Button>
+              <Button variant="outline">Yeni başvuru</Button>
+            </>
+          }
+        >
+          Sonucu e-posta ile bildireceğiz. Takip numaranızla durumu istediğiniz zaman sorgulayabilirsiniz.
+        </SuccessState>
+        <SuccessState icon={SendIcon} title="Mesajınız gönderildi" className="card">
+          Ekibimiz en geç iki iş günü içinde dönecek.
+        </SuccessState>
       </Demo>
     </Page>
   );

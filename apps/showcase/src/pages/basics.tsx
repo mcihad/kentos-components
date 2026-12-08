@@ -1,11 +1,18 @@
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
+import { Field } from "@kentos/components/common/field";
 import { FilterBar, type FilterFacet, type FilterValues } from "@kentos/components/common/filter-bar";
 import { FilterChip, FilterChipGroup, FilterChipItem } from "@kentos/components/common/filter-chip";
 import { RelativeTime } from "@kentos/components/common/relative-time";
+import { SuccessState } from "@kentos/components/common/states";
 import { Step, Stepper } from "@kentos/components/common/stepper";
 import { TagInput } from "@kentos/components/common/tag-input";
 import { type TreeNode, TreeView } from "@kentos/components/common/tree-view";
+import { Wizard, WizardStep } from "@kentos/components/common/wizard";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
+import { Checkbox } from "@kentos/components/ui/checkbox";
+import { Input } from "@kentos/components/ui/input";
+import { Label } from "@kentos/components/ui/label";
 import {
   AppWindowIcon,
   BugIcon,
@@ -18,7 +25,7 @@ import {
   UserIcon,
   UsersIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Demo, Page } from "../demo";
 
 const minute = 60_000;
@@ -103,7 +110,151 @@ const accounts = [
   { name: "Zeynep Şahin", status: "active", app: "Su abonelik", group: "fen", locked: false },
 ];
 
-/** RelativeTime, FilterBar, FilterChip, TagInput, Stepper and TreeView. */
+type PermitForm = { name: string; phone: string; shop: string; taxNo: string; consent: boolean };
+const emptyPermit: PermitForm = { name: "", phone: "", shop: "", taxNo: "", consent: false };
+const digits = (text: string) => text.replace(/\D/g, "");
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A three-step business permit application that ends in a SuccessState. */
+function PermitWizard({ startAt = 0, initial }: { startAt?: number; initial?: Partial<PermitForm> }) {
+  const id = useId();
+  const [step, setStep] = useState(startAt);
+  const [form, setForm] = useState<PermitForm>({ ...emptyPermit, ...initial });
+  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  const [reference, setReference] = useState<string | null>(null);
+  const set = (patch: Partial<PermitForm>) => setForm((f) => ({ ...f, ...patch }));
+
+  if (reference) {
+    return (
+      <SuccessState
+        className="card w-full"
+        title="Başvurunuz alındı"
+        reference={{ label: "Takip no", value: reference }}
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => {
+              setForm(emptyPermit);
+              setErrors({});
+              setStep(0);
+              setReference(null);
+            }}
+          >
+            Yeni başvuru
+          </Button>
+        }
+      >
+        Ruhsat başvurunuzu aldık. Sonucu e-posta ile bildireceğiz; takip numaranızla durumu
+        sorgulayabilirsiniz.
+      </SuccessState>
+    );
+  }
+
+  return (
+    <Wizard
+      value={step}
+      onValueChange={setStep}
+      label="Ruhsat başvurusu"
+      className="w-full max-w-2xl"
+      onComplete={async () => {
+        await wait(700);
+        setReference("2026-000123");
+      }}
+    >
+      <WizardStep
+        title="Başvuran"
+        description="Başvuruyu yapan kişinin bilgileri."
+        validate={() => {
+          const next = {
+            name: form.name.trim() ? undefined : "Ad soyadı yazın.",
+            phone: digits(form.phone).length >= 10 ? undefined : "Telefonu alan koduyla, 10 haneli yazın.",
+          };
+          setErrors(next);
+          // false blocks without a message: the fields show their own errors.
+          return !next.name && !next.phone;
+        }}
+      >
+        <Field label="Ad soyad" htmlFor={`${id}-name`} error={errors.name}>
+          <Input
+            id={`${id}-name`}
+            autoComplete="name"
+            value={form.name}
+            aria-invalid={Boolean(errors.name)}
+            onChange={(e) => {
+              set({ name: e.target.value });
+              setErrors((x) => ({ ...x, name: undefined }));
+            }}
+          />
+        </Field>
+        <Field label="Cep telefonu" htmlFor={`${id}-phone`} error={errors.phone} hint="Örnek: 0532 123 45 67">
+          <Input
+            id={`${id}-phone`}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={form.phone}
+            aria-invalid={Boolean(errors.phone)}
+            onChange={(e) => {
+              set({ phone: e.target.value });
+              setErrors((x) => ({ ...x, phone: undefined }));
+            }}
+          />
+        </Field>
+      </WizardStep>
+      <WizardStep
+        title="İşyeri"
+        description="Ruhsat alınacak işyeri."
+        validate={async () => {
+          if (!form.shop.trim()) return "İşyeri adını yazın.";
+          if (digits(form.taxNo).length !== 10) return "Vergi numarası 10 haneli olmalı.";
+          await wait(600); // the lookup that shows the button's loading state
+          return form.taxNo.endsWith("0000")
+            ? "Bu vergi numarasıyla kayıtlı bir işyeri bulunamadı."
+            : undefined;
+        }}
+      >
+        <Field label="İşyeri adı" htmlFor={`${id}-shop`}>
+          <Input id={`${id}-shop`} value={form.shop} onChange={(e) => set({ shop: e.target.value })} />
+        </Field>
+        <Field label="Vergi numarası" htmlFor={`${id}-tax`} hint="10 haneli numarayı yazın.">
+          <Input
+            id={`${id}-tax`}
+            inputMode="numeric"
+            maxLength={10}
+            value={form.taxNo}
+            onChange={(e) => set({ taxNo: digits(e.target.value) })}
+          />
+        </Field>
+      </WizardStep>
+      <WizardStep
+        title="Onay"
+        description="Bilgileri kontrol edin ve gönderin."
+        validate={() => (form.consent ? undefined : "Göndermek için onay kutusunu işaretleyin.")}
+      >
+        <DescriptionList divided labelWidth="8rem" className="rounded-lg border px-4">
+          <DescriptionItem label="Ad soyad">{form.name}</DescriptionItem>
+          <DescriptionItem label="Telefon">{form.phone}</DescriptionItem>
+          <DescriptionItem label="İşyeri">{form.shop}</DescriptionItem>
+          <DescriptionItem label="Vergi no" mono>
+            {form.taxNo}
+          </DescriptionItem>
+        </DescriptionList>
+        <div className="flex items-start gap-3">
+          <Checkbox
+            id={`${id}-consent`}
+            checked={form.consent}
+            onCheckedChange={(checked) => set({ consent: checked === true })}
+          />
+          <Label htmlFor={`${id}-consent`} className="text-sm leading-snug">
+            Bilgilerin doğruluğunu onaylıyor, KVKK aydınlatma metnini okuduğumu kabul ediyorum.
+          </Label>
+        </div>
+      </WizardStep>
+    </Wizard>
+  );
+}
+
+/** RelativeTime, FilterBar, FilterChip, TagInput, Stepper, Wizard and TreeView. */
 export function BasicsPage() {
   const [filters, setFilters] = useState<string[]>(["open"]);
   const [level, setLevel] = useState("all");
@@ -329,6 +480,81 @@ export function BasicsPage() {
             <p className="text-muted-foreground">Yeni hatalar için e-posta ve Slack.</p>
           </Step>
         </Stepper>
+      </Demo>
+
+      <Demo
+        title="Sihirbaz"
+        description="Uzun ya da adımları birbirine bağlı formlar için: adım başına doğrulamalı çok adımlı form. validate mesaj döndürürse İleri durur ve mesaj düğmelerin üstünde görünür; false döndürürse alanlar kendi hatasını gösterir; async olursa düğme yüklenir (İşyeri adımı). Geçilen adımlara Stepper'dan dönülebilir; yeni adımda odak başlığa gider. Son adım Gönder: onComplete bitince sihirbazın yerine SuccessState gelir. Telefonda Stepper yerine “Adım 1 / 3”, adım başlığı ve ince bir ilerleme çubuğu görünür; düğmeler yarı yarıya bölünür ve kaydırma alanının altına yapışır."
+        className="grid w-full"
+        code={`<Wizard
+  value={step}
+  onValueChange={setStep}
+  label="Ruhsat başvurusu"
+  onComplete={async () => {
+    await submit(form);
+    setReference("2026-000123");
+  }}
+>
+  <WizardStep
+    title="Başvuran"
+    description="Başvuruyu yapan kişinin bilgileri."
+    validate={() => {
+      const next = validatePerson(form);
+      setErrors(next);
+      return !next.name && !next.phone; // false: alanlar kendi hatasını gösterir
+    }}
+  >
+    <Field label="Ad soyad" htmlFor="name" error={errors.name}>
+      <Input id="name" value={form.name} onChange={…} />
+    </Field>
+    …
+  </WizardStep>
+  <WizardStep
+    title="İşyeri"
+    validate={async () => {
+      if (!form.shop.trim()) return "İşyeri adını yazın.";
+      return (await findTaxpayer(form.taxNo)) ? undefined : "Vergi numarası bulunamadı.";
+    }}
+  >
+    …
+  </WizardStep>
+  <WizardStep
+    title="Onay"
+    validate={() => (form.consent ? undefined : "Göndermek için onay kutusunu işaretleyin.")}
+  >
+    <DescriptionList divided>…</DescriptionList>
+    <Checkbox … />
+  </WizardStep>
+</Wizard>
+
+{reference ? (
+  <SuccessState
+    title="Başvurunuz alındı"
+    reference={{ label: "Takip no", value: reference }}
+    actions={<Button variant="outline" onClick={reset}>Yeni başvuru</Button>}
+  >
+    …
+  </SuccessState>
+) : null}`}
+      >
+        <PermitWizard />
+      </Demo>
+
+      <Demo
+        title="Sihirbaz: ikinci adım"
+        description="İkinci adımdan başlayan örnek (defaultValue ya da value={1}): ilerleme çubuğu yarıda, Geri görünür ve Stepper'da ilk adım tamamlanmış, tıklanabilir. Telefonda kaydırma alanının kendi yüksekliği olduğu için düğmeler alanın altında yapışık kalır; ekran kenarına değil bu alanın altına yapışması için sarmalayıcıda --wizard-bottom: 0px verilir."
+        className="grid w-full"
+        code={`<div className="[--wizard-bottom:0px] max-md:h-[26rem] max-md:overflow-y-auto">
+  <Wizard value={step} onValueChange={setStep} label="Ruhsat başvurusu" onComplete={submit}>
+    <WizardStep title="Başvuran">…</WizardStep>
+    <WizardStep title="İşyeri" description="Ruhsat alınacak işyeri.">…</WizardStep>
+    <WizardStep title="Onay">…</WizardStep>
+  </Wizard>
+</div>`}
+      >
+        <div className="w-full max-md:h-[26rem] max-md:overflow-y-auto max-md:rounded-md max-md:border max-md:px-3 max-md:pt-3 max-md:[--wizard-bottom:0px]">
+          <PermitWizard startAt={1} initial={{ name: "Ayşe Yılmaz", phone: "0532 123 45 67" }} />
+        </div>
       </Demo>
 
       <Demo

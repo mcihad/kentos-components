@@ -1,4 +1,5 @@
 import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
+import { InlineEdit } from "@kentos/components/common/inline-edit";
 import { Timeline, TimelineItem } from "@kentos/components/common/timeline";
 import {
   Accordion,
@@ -29,7 +30,57 @@ import {
   ShieldIcon,
   UserPlusIcon,
 } from "lucide-react";
+import { useState } from "react";
 import { Demo, Page } from "../demo";
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A record's details with values edited in place; saves are simulated. */
+function InlineEditDemo() {
+  const [name, setName] = useState("Ayşe Yılmaz");
+  const [address, setAddress] = useState("Atatürk Mah. 12. Sok. No: 4\nNilüfer / Bursa");
+  const [email, setEmail] = useState("");
+  const saving = (set: (value: string) => void) => async (next: string) => {
+    await wait(700);
+    set(next);
+  };
+  return (
+    <DescriptionList layout="rows" divided className="w-full max-w-2xl">
+      <DescriptionItem label="Ad">
+        <InlineEdit
+          label="Ad"
+          value={name}
+          onSave={saving(setName)}
+          validate={(v) => (v.length < 2 ? "Ad en az 2 karakter olmalı." : null)}
+          defaultEditing
+        />
+      </DescriptionItem>
+      <DescriptionItem label="Telefon">
+        <InlineEdit
+          label="Telefon"
+          type="tel"
+          value="0532 111 22 33"
+          onSave={async () => {
+            await wait(700);
+            throw new Error("Ağ hatası (taklit)");
+          }}
+        />
+      </DescriptionItem>
+      <DescriptionItem label="Adres">
+        <InlineEdit label="Adres" multiline value={address} onSave={saving(setAddress)} />
+      </DescriptionItem>
+      <DescriptionItem label="E-posta">
+        <InlineEdit
+          label="E-posta"
+          type="email"
+          value={email}
+          onSave={saving(setEmail)}
+          validate={(v) => (v && !/^\S+@\S+\.\S+$/.test(v) ? "Geçerli bir e-posta adresi yazın." : null)}
+        />
+      </DescriptionItem>
+    </DescriptionList>
+  );
+}
 
 /** Card, Accordion, DescriptionList and Timeline. */
 export function ContentPage() {
@@ -265,6 +316,37 @@ export function ContentPage() {
             </DescriptionList>
           </CardContent>
         </Card>
+      </Demo>
+
+      <Demo
+        title="Yerinde düzenleme"
+        description="Detay sayfalarında bir değeri sayfadan çıkmadan değiştirir; DescriptionItem içinde kullanılır. Kalem telefonda her zaman görünür, fareyle yalnızca üzerine gelince ya da odaklanınca belirir; ✓ ve × düğmeleri telefonda 40 piksel. Enter kaydeder (çok satırlı alanda Ctrl/⌘+Enter), Esc vazgeçer. “Ad” düzenleme modunda açılır ve 2 karakterden kısa adı reddeder; “Telefon” hep kaydedilemez (ağ hatası taklidi): kalemle açıp ✓’e basınca alan hata mesajıyla açık kalır; “E-posta” boş olduğu için “Boş” yazar."
+        className="grid w-full"
+        code={`const [name, setName] = useState("Ayşe Yılmaz");
+const [address, setAddress] = useState("Atatürk Mah. 12. Sok. No: 4\\nNilüfer / Bursa");
+
+<DescriptionList layout="rows" divided>
+  <DescriptionItem label="Ad">
+    <InlineEdit
+      label="Ad"
+      value={name}
+      onSave={async (next) => { await kaydet(next); setName(next); }}
+      validate={(v) => (v.length < 2 ? "Ad en az 2 karakter olmalı." : null)}
+      defaultEditing
+    />
+  </DescriptionItem>
+  <DescriptionItem label="Telefon">
+    <InlineEdit label="Telefon" type="tel" value="0532 111 22 33" onSave={kaydetBasarisiz} />
+  </DescriptionItem>
+  <DescriptionItem label="Adres">
+    <InlineEdit label="Adres" multiline value={address} onSave={…} />
+  </DescriptionItem>
+  <DescriptionItem label="E-posta">
+    <InlineEdit label="E-posta" type="email" value="" onSave={…} />
+  </DescriptionItem>
+</DescriptionList>`}
+      >
+        <InlineEditDemo />
       </Demo>
 
       <Demo

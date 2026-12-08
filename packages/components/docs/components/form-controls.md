@@ -154,6 +154,58 @@ shrink to fit narrow screens.
 | `mode`                   | `"numeric" \| "alphanumeric"` | alphanumeric upper-cases letters |
 | `groupSize`              | `number`                      | a dash after every n boxes       |
 
+## `common/signature-pad` — `SignaturePad`, `isSignatureEmpty`, `normalizeSignature`, `signatureFrame`, `toSignaturePoint`, `fromSignaturePoint`, `signatureToPath`, `signatureToSvg`, types `SignatureData`, `SignatureStroke`, `SignaturePoint`, `SignatureFrame`
+
+A signature surface for field work (delivery receipts, notification
+records): draw with a finger, pen or mouse. Drawing has no keyboard path, so
+offer another way (a typed name, a photo of a signed paper) where the law
+allows it. Strokes are plain point data
+(`SignatureData`: x and y as 0–1 fractions of the pad, plus the pad's
+`ratio`), so the value saves as JSON, redraws crisply at any size and pixel
+density (a `ResizeObserver` repaints it), and keeps its shape when a phone
+signature is shown on a wide pad. Strokes are smoothed with quadratic curves
+through the midpoints. The pen colour is read from a token on every draw, so
+dark mode and accents follow.
+
+```tsx
+<SignaturePad value={signature} onValueChange={setSignature} aria-label="Teslim alan imzası" />;
+
+// Saving or showing it: a cropped SVG that takes the text colour.
+<div dangerouslySetInnerHTML={{ __html: signatureToSvg(signature) }} />;
+```
+
+| Prop                      | Type                            | Notes                                                                                   |
+| ------------------------- | ------------------------------- | --------------------------------------------------------------------------------------- |
+| `value`, `onValueChange`  | `SignatureData \| null`         | controlled; `null` is empty; after every stroke, undo and clear                         |
+| `defaultValue`            | `SignatureData \| null`         | uncontrolled start                                                                      |
+| `height`                  | `number` (rem)                  | default 12                                                                              |
+| `penWidth`, `penToken`    | `number`, CSS property          | 2.5px; default `--text-strong`                                                          |
+| `disabled`, `readOnly`    | `boolean`                       | disabled keeps dimmed buttons; readOnly shows only the signature                        |
+| `aria-label`              | `string`                        | default "İmza"; `aria-labelledby`, `aria-describedby`, `aria-invalid` go to the surface |
+| `placeholder`             | `string`                        | "Buraya imzalayın" while empty, on the baseline                                         |
+| `undoLabel`, `clearLabel` | `string`                        | "Geri al", "Temizle"                                                                    |
+| `signedText`, `emptyText` | `(strokes) => string`, `string` | the surface is `role="img"`; this is its description for screen readers                 |
+
+Helpers (pure, tested):
+
+| Function                                                   | Does                                                                                                                                                 |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isSignatureEmpty(value)`                                  | no value, or no stroke with a point                                                                                                                  |
+| `normalizeSignature(input)`                                | cleans data from outside (drops bad points, rounds to 4 decimals); `null` if nothing is left                                                         |
+| `signatureToPath(value, height = 100)`                     | SVG path `d` of the smoothed strokes; `""` when empty                                                                                                |
+| `signatureToSvg(value, options)`                           | standalone SVG cropped to the strokes; options `height` 160, `strokeWidth` 2.5, `padding` 8, `color` `currentColor`, `label` "İmza"; `""` when empty |
+| `signatureFrame`, `toSignaturePoint`, `fromSignaturePoint` | pad pixels ↔ signature points (type `SignatureFrame`); for custom drawing or hit testing                                                             |
+
+Phones: the surface is the only part with `touch-action: none`, so the page
+still scrolls over everything else; "Geri al" and "Temizle" are 40px tall and
+share the row. Rules: a `Field` label cannot point at the surface (it is not
+a labelable element), so give `aria-label` or `aria-labelledby`; the pad
+needs a pointer, so keep a way to continue without a signature where the
+process allows it; inline `signatureToSvg` output takes the text colour
+(`currentColor`), but as a file or `<img>` pass a real `color` (for example
+`black`), because there is no text colour to inherit. The output holds only
+numbers and escaped `color`/`label`.
+
 ## `ui/label` — `Label`
 
 Radix label; pair with `htmlFor`.

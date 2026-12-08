@@ -79,6 +79,59 @@ line under the value), `mono` (keys, hashes, URLs).
 </DescriptionList>;
 ```
 
+## `common/inline-edit` — `InlineEdit`, `checkInlineEdit`, `saveInlineEdit`, `inlineEditKeyAction`, type `InlineEditCheck`
+
+A value you change in place, for detail pages: put it inside a
+`DescriptionItem`. View mode shows the value (muted "Boş" when empty) and a
+pencil named "{label} düzenle"; the pencil opens an input (a textarea with
+`multiline`) with save (✓) and cancel (×) buttons. Enter saves (Ctrl/⌘+Enter
+when `multiline`), Escape cancels, leaving the text unchanged just closes.
+`onSave` may return a promise: the ✓ button spins and the field waits; if it
+rejects the field stays open with "Kaydedilemedi. Yeniden deneyin." and
+focus returns to it; on success it closes and focus returns to the pencil.
+
+```tsx
+<DescriptionItem label="Telefon">
+  <InlineEdit
+    label="Telefon"
+    type="tel"
+    value={phone}
+    onSave={async (next) => {
+      await api.savePhone(next);
+      setPhone(next);
+    }}
+    validate={(v) =>
+      /^\d{10,11}$/.test(v.replace(/\s/g, "")) ? null : "Geçerli bir telefon numarası yazın."
+    }
+  />
+</DescriptionItem>;
+```
+
+| Prop                                                 | Type                                      | Notes                                                                                  |
+| ---------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| `label`                                              | `string`                                  | required; names the pencil and the field                                               |
+| `value`, `defaultValue`                              | `string`                                  | the saved value; leave `value` out and the component keeps it                          |
+| `onSave`                                             | `(value) => unknown`                      | required; gets the trimmed text; a promise makes the field wait                        |
+| `validate`                                           | `(value) => string \| null`               | a sentence refuses the (trimmed) value; shown under the field                          |
+| `editing`, `defaultEditing`, `onEditingChange`       | `boolean`, `boolean`, `(editing) => void` | controlled or uncontrolled edit mode; `defaultEditing` opens it without stealing focus |
+| `multiline`, `rows`                                  | `boolean`, `number`                       | textarea, 2 lines to start, grows to 8                                                 |
+| `type`, `inputMode`, `maxLength`, `placeholder`      | native                                    | for the input                                                                          |
+| `display`, `emptyText`, `readOnly`                   | `ReactNode`, `string`, `boolean`          | what the view shows instead of the raw text; "Boş"; no pencil                          |
+| `editLabel`, `saveLabel`, `cancelLabel`, `errorText` | `(label) => string`, `string` …           | "{label} düzenle", "Kaydet", "Vazgeç", "Kaydedilemedi. Yeniden deneyin."               |
+
+Helpers (pure, tested): `checkInlineEdit(draft, value, validate)` returns an
+`InlineEditCheck` (`unchanged`, `invalid` with `message`, or `ready` with the
+trimmed `value`); `saveInlineEdit(value, onSave)` resolves `true` or `false`
+when `onSave` threw or rejected; `inlineEditKeyAction(event, multiline)`
+returns `"save"`, `"cancel"` or `null`.
+
+Phones: the pencil is always visible (a mouse sees it on hover or focus) and
+has a 40px hit area; ✓ and × are 40px, beside a single-line field and under a
+multi-line one. Rules: refuse bad input with `validate`, not by rejecting
+`onSave` (a rejection always reads "Kaydedilemedi"); there is no save on
+blur, so a tap on ✓ is the only way to commit; for a whole form use
+`Field` and a save button instead.
+
 ## `common/timeline` — `Timeline`, `TimelineItem`
 
 Events along a vertical line (`<ol>`). `Timeline compact` uses small dots.

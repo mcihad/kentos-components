@@ -30,6 +30,7 @@ import {
   AppWindowIcon,
   BanknoteIcon,
   BellIcon,
+  BellRingIcon,
   BookOpenIcon,
   CalendarDaysIcon,
   ChartColumnIcon,
@@ -41,6 +42,7 @@ import {
   FolderOpenIcon,
   FormInputIcon,
   HistoryIcon,
+  IdCardIcon,
   LayersIcon,
   LayoutGridIcon,
   LayoutListIcon,
@@ -56,6 +58,7 @@ import {
   PanelRightIcon,
   PanelsLeftRightIcon,
   PanelsTopLeftIcon,
+  PaperclipIcon,
   Rows3Icon,
   ScaleIcon,
   ShapesIcon,
@@ -81,6 +84,7 @@ import { DatesPage } from "./pages/dates";
 import { DialogsPage } from "./pages/dialogs";
 import { DrawerPage } from "./pages/drawer";
 import { FeedbackPage } from "./pages/feedback";
+import { FilesPage } from "./pages/files";
 import { FormsPage } from "./pages/forms";
 import { InputsPage } from "./pages/inputs";
 import { LauncherPage } from "./pages/launcher";
@@ -89,6 +93,7 @@ import { MarkdownPage } from "./pages/markdown";
 import { MenusPage } from "./pages/menus";
 import { MoneyPage } from "./pages/money";
 import { NavigationPage } from "./pages/navigation";
+import { NotificationsPage } from "./pages/notifications";
 import { OverlaysPage } from "./pages/overlays";
 import { OverviewPage } from "./pages/overview";
 import { PageLayoutPage } from "./pages/page-layout";
@@ -100,6 +105,7 @@ import { SidebarTreePage } from "./pages/sidebar-tree";
 import { TabsPage } from "./pages/tabs";
 import { ThemingPage } from "./pages/theming";
 import { TokensPage } from "./pages/tokens";
+import { TrFieldsPage } from "./pages/tr-fields";
 
 /** The branches of the menu tree; a page without one sits at the top of its group. */
 const branches = {
@@ -160,7 +166,20 @@ const pages: ShowcasePage[] = [
     group: "Bileşenler",
     branch: "forms",
     icon: FormInputIcon,
-    keywords: ["Input", "Select", "Checkbox", "Switch", "RadioGroup", "Field", "Segmented", "Textarea"],
+    keywords: [
+      "Input",
+      "Select",
+      "Checkbox",
+      "Switch",
+      "RadioGroup",
+      "Field",
+      "Segmented",
+      "Textarea",
+      "SignaturePad",
+      "imza",
+      "tutanak",
+      "signatureToSvg",
+    ],
     component: FormsPage,
   },
   {
@@ -189,6 +208,33 @@ const pages: ShowcasePage[] = [
     component: InputsPage,
   },
   {
+    id: "tr-fields",
+    label: "Kimlik ve iletişim alanları",
+    group: "Bileşenler",
+    branch: "forms",
+    icon: IdCardIcon,
+    keywords: [
+      "PhoneInput",
+      "TcknInput",
+      "IbanInput",
+      "phoneMessages",
+      "tcknMessages",
+      "ibanMessages",
+      "useMaskedInput",
+      "formatPhone",
+      "maskPhone",
+      "maskTckn",
+      "maskIban",
+      "telefon",
+      "TC kimlik no",
+      "kimlik",
+      "IBAN",
+      "KVKK",
+      "maske",
+    ],
+    component: TrFieldsPage,
+  },
+  {
     id: "money",
     label: "Para girişi",
     group: "Bileşenler",
@@ -206,6 +252,30 @@ const pages: ShowcasePage[] = [
       "hesap makinesi",
     ],
     component: MoneyPage,
+  },
+  {
+    id: "files",
+    label: "Dosya ve görsel",
+    group: "Bileşenler",
+    branch: "forms",
+    icon: PaperclipIcon,
+    keywords: [
+      "FileUpload",
+      "ImageViewer",
+      "ImageGallery",
+      "validateFiles",
+      "dosya",
+      "yükleme",
+      "ek",
+      "belge",
+      "fotoğraf",
+      "kamera",
+      "görsel",
+      "galeri",
+      "sürükle bırak",
+      "yakınlaştır",
+    ],
+    component: FilesPage,
   },
   {
     id: "choices",
@@ -233,7 +303,20 @@ const pages: ShowcasePage[] = [
     group: "Bileşenler",
     branch: "forms",
     icon: CalendarDaysIcon,
-    keywords: ["Calendar", "DatePicker", "DateRangePicker", "takvim", "tarih", "aralık", "dönem"],
+    keywords: [
+      "Calendar",
+      "DatePicker",
+      "DateRangePicker",
+      "TimePicker",
+      "DateTimePicker",
+      "takvim",
+      "tarih",
+      "saat",
+      "zaman",
+      "randevu",
+      "aralık",
+      "dönem",
+    ],
     component: DatesPage,
   },
   {
@@ -248,6 +331,9 @@ const pages: ShowcasePage[] = [
       "Accordion",
       "akordeon",
       "DescriptionList",
+      "InlineEdit",
+      "yerinde düzenleme",
+      "satır içi düzenleme",
       "Timeline",
       "zaman çizelgesi",
       "dl",
@@ -274,6 +360,9 @@ const pages: ShowcasePage[] = [
       "Stepper",
       "adım",
       "sihirbaz",
+      "Wizard",
+      "WizardStep",
+      "çok adımlı form",
       "TreeView",
       "ağaç",
     ],
@@ -400,8 +489,32 @@ const pages: ShowcasePage[] = [
       "bildirim",
       "EmptyState",
       "ErrorState",
+      "SuccessState",
+      "başarı",
+      "tamamlandı",
     ],
     component: FeedbackPage,
+  },
+  {
+    id: "notifications",
+    label: "Bildirimler ve bağlantı",
+    group: "Bileşenler",
+    branch: "layers",
+    icon: BellRingIcon,
+    keywords: [
+      "NotificationPanel",
+      "NotificationList",
+      "ConnectionBanner",
+      "useOnline",
+      "bildirim",
+      "bildirimler",
+      "zil",
+      "okunmamış",
+      "bağlantı",
+      "çevrimdışı",
+      "internet",
+    ],
+    component: NotificationsPage,
   },
   {
     id: "overlays",

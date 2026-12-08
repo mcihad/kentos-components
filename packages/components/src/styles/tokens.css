@@ -217,6 +217,15 @@
   --surface-selected: var(--navy-50);
   --surface-brand-subtle: var(--navy-50);
   --surface-overlay: color-mix(in oklab, var(--tint-950) 55%, transparent);
+  /* Photo viewer: dark in every theme, so photos read the same in light and dark. */
+  --media-backdrop: color-mix(in oklab, #000000 95%, transparent);
+  --media-scrim: color-mix(in oklab, #000000 55%, transparent);
+  --media-control: color-mix(in oklab, #000000 45%, transparent);
+  --media-control-hover: color-mix(in oklab, #ffffff 15%, transparent);
+  --media-fg: #ffffff;
+  --media-fg-muted: color-mix(in oklab, #ffffff 85%, transparent);
+  --media-border: color-mix(in oklab, #ffffff 40%, transparent);
+  --media-ring: color-mix(in oklab, #ffffff 80%, transparent);
 
   --text-strong: var(--navy-900);
   --text-body: var(--neutral-900);

@@ -50,6 +50,7 @@ tint instead, or the accent will stop at the sidebar.
 | `--status-{success,warning,danger,info,neutral}-{bg,fg,border}`            | alerts, badges, banners                         | `bg-status-warning-bg text-status-warning-fg border-status-warning-border` |
 | `--focus-ring`, `--focus-shadow`                                           | focus indication                                | `focus-visible:shadow-(--focus-shadow)`                                    |
 | `--chart-seq-1` … `--chart-seq-5`                                          | one hue, faint to strong, for magnitude charts  | read by `lib/chart-theme` (`theme.sequence`)                               |
+| `--media-{backdrop,scrim,control,control-hover,fg,fg-muted,border,ring}`   | photo viewer, dark in both modes                | `bg-(--media-backdrop) text-(--media-fg)`                                  |
 
 Rules:
 
