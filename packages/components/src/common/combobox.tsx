@@ -332,7 +332,7 @@ export function Combobox({
           data-placeholder={selected ? undefined : ""}
           className={cn(
             triggerClass,
-            "h-[max(var(--control-h-md),2.5rem)] md:h-(--control-h-md)",
+            "relative h-[max(var(--control-h-md),2.5rem)] pr-9 md:h-(--control-h-md)",
             showClear && "pr-16 md:pr-14",
           )}
         >
@@ -340,7 +340,8 @@ export function Combobox({
           <span className={cn("min-w-0 flex-1 truncate", !selected && "text-subtle")}>
             {selected ? selected.label : placeholder}
           </span>
-          <ChevronsUpDownIcon className="size-4 text-muted-foreground" />
+          {/* Pinned to the edge so the clear button sits beside it, as in MultiSelect. */}
+          <ChevronsUpDownIcon className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         </button>
       </TriggerSlot>
       {showClear ? (
