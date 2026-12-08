@@ -21,8 +21,12 @@ Toolbar, header, cells and footer share one 16px inset, so the search
 field, labels and values line up. End-aligned columns (numbers, dates) use
 tabular figures and never wrap. The column chooser and the pagination use
 ghost buttons; with a single page the pagination shows no navigation. The
-column chooser is an `ActionMenu`: a dropdown on desktop, a bottom sheet on
-phones.
+column chooser is an `ActionMenu` at the end of the toolbar, level with its
+first row of controls. Phones have no chooser: each row is a card whose
+fields the columns' `mobile` roles already choose, and a choice made on a
+wider screen still applies. The toolbar grows to the full width before the
+chooser takes room from it, so a search field and filter chips are never
+squeezed beside it.
 
 ```tsx
 const columns: DataColumn<Project>[] = [
@@ -54,7 +58,7 @@ const columns: DataColumn<Project>[] = [
 | `loading`, `refreshing`               | Skeleton rows on first load; dimmed rows and waiting controls while a new page or sort loads.                                                                                                                                                                                               |
 | `empty`, `error`                      | Replace the rows / the table.                                                                                                                                                                                                                                                               |
 | `columnsStorageKey`                   | Remembers hidden columns in the browser. The chooser keeps at least one column and offers "Varsayılana dön".                                                                                                                                                                                |
-| `toolbar`                             | Controls before the column chooser (search, filters).                                                                                                                                                                                                                                       |
+| `toolbar`                             | Controls before the column chooser (search, a `FilterBar`); they get the full width on phones.                                                                                                                                                                                              |
 | `onRowClick`, `rowClassName`          | Clickable rows (Enter works too).                                                                                                                                                                                                                                                           |
 | `mobile`                              | Forces the card layout (`true`) or the table (`false`); by default below md the rows become cards and sorting moves into a select.                                                                                                                                                          |
 

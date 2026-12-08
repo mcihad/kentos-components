@@ -271,8 +271,11 @@ export function DataTable<T>({
     { type: "separator" },
     { label: "Varsayılana dön", icon: RotateCcwIcon, onSelect: () => saveHidden(defaults) },
   ];
+  // Phones show each row as a card whose fields the columns' `mobile` roles already choose, so the
+  // chooser would spend a whole toolbar row on a setting the card barely shows. A choice made on a
+  // wider screen still applies here.
   const chooser =
-    hideable.length > 1 ? (
+    hideable.length > 1 && !isMobile ? (
       <ActionMenu
         entries={columnEntries}
         title="Gösterilen sütunlar"
@@ -433,9 +436,17 @@ export function DataTable<T>({
   return (
     <div data-slot="data-table" className={cn("card min-w-0 overflow-hidden", className)}>
       {toolbar || chooser ? (
-        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
-          {toolbar}
-          {chooser}
+        // The toolbar gets a slot that grows but never shares a phone's width with the chooser:
+        // squeezed beside it, a search field and its filter chips were left half a screen wide.
+        // The chooser sits at the end, level with the first row of controls (the search field),
+        // however many rows of filters wrap beneath.
+        <div className="flex flex-wrap items-start gap-2 border-b px-4 py-2.5">
+          {toolbar ? <div className="min-w-0 flex-[1_1_18rem]">{toolbar}</div> : null}
+          {chooser ? (
+            <div className="ml-auto flex min-h-[max(var(--control-h-md),2.5rem)] shrink-0 items-center md:min-h-(--control-h-md)">
+              {chooser}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {body}
