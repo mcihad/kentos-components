@@ -96,7 +96,11 @@ function BreadcrumbEllipsis({ className, ...props }: ComponentProps<"span">) {
     <span
       data-slot="breadcrumb-ellipsis"
       aria-hidden="true"
-      className={cn("flex size-6 items-center justify-center", className)}
+      className={cn(
+        // A 24px mark with a 40px hit area on phones (32px from md) for the trigger it sits in.
+        "relative flex size-6 items-center justify-center after:absolute after:-inset-2 after:content-[''] md:after:-inset-1",
+        className,
+      )}
       {...props}
     >
       <EllipsisIcon className="size-4" />

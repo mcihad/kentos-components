@@ -72,15 +72,15 @@ Where a page sits: links to the pages above it, then the current page
 </Breadcrumb>;
 ```
 
-| Part                  | Props and behaviour                                                                                             |
-| --------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Breadcrumb`          | `<nav>`, `aria-label` "Konum" by default.                                                                       |
-| `BreadcrumbList`      | `<ol>`, muted `text-sm`; wraps (pass `flex-nowrap` to keep one line; items then truncate).                      |
-| `BreadcrumbItem`      | `<li>`; text without a link is a level that has no page.                                                        |
-| `BreadcrumbLink`      | A page above; `asChild` for router links. Hover and focus states.                                               |
-| `BreadcrumbPage`      | The current page: `aria-current="page"`, not a link, stronger text. Always last.                                |
-| `BreadcrumbSeparator` | Presentational `<li>` with a chevron; children replace it.                                                      |
-| `BreadcrumbEllipsis`  | Levels left out of a long trail; put it in a `DropdownMenuTrigger` with an `aria-label` listing them in a menu. |
+| Part                  | Props and behaviour                                                                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Breadcrumb`          | `<nav>`, `aria-label` "Konum" by default.                                                                                                                                        |
+| `BreadcrumbList`      | `<ol>`, muted `text-sm`; wraps (pass `flex-nowrap` to keep one line; items then truncate).                                                                                       |
+| `BreadcrumbItem`      | `<li>`; text without a link is a level that has no page.                                                                                                                         |
+| `BreadcrumbLink`      | A page above; `asChild` for router links. Hover and focus states.                                                                                                                |
+| `BreadcrumbPage`      | The current page: `aria-current="page"`, not a link, stronger text. Always last.                                                                                                 |
+| `BreadcrumbSeparator` | Presentational `<li>` with a chevron; children replace it.                                                                                                                       |
+| `BreadcrumbEllipsis`  | Levels left out of a long trail; put it in a `DropdownMenuTrigger` with an `aria-label` listing them in a menu. Its hit area is 40px on phones, so the trigger needs no padding. |
 
 ## `ui/collapsible` — `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent`
 
