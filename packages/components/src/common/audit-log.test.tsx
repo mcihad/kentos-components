@@ -49,6 +49,12 @@ describe("AuditList", () => {
 });
 
 describe("AuditViewer", () => {
+  it("marks a record only when it departs from applied, as the list does", () => {
+    expect(render(<AuditViewer entry={entry} />)).not.toContain("Uygulandı");
+    expect(render(<AuditViewer entry={{ ...entry, revertedBy: "AUD-2" }} />)).toContain("Geri alındı");
+    expect(render(<AuditViewer entry={{ ...entry, status: "failed" }} />)).toContain("Başarısız");
+  });
+
   it("shows every value but the sensitive ones", () => {
     const out = render(<AuditViewer entry={entry} onRevert={noop} />);
     expect(out).toContain("Onaylandı");

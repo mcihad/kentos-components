@@ -52,6 +52,8 @@ and the raw record; the reason stands above the changes. In a narrow pane
 the two id chips share a line and "Geri al" takes the whole width; when a
 record cannot be reverted the reason sits beside the disabled button. Phones: show the list,
 and the viewer in a bottom `Drawer`; desktop: side by side (`Resizable`).
+A record is marked only when it was reverted or failed, in the list and the
+viewer alike: "applied" is every record's ordinary state and carries no badge.
 `status` changes show as before → after pills, long texts mark changed words,
 `sensitive` values are masked everywhere (the raw record too). Masking is
 display only: do not send the browser what the user may not see.

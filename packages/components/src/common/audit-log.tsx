@@ -1435,7 +1435,8 @@ export function AuditViewer({
                 <RelativeTime date={entry.at} />
               </p>
             </div>
-            <StatusMark status={status} labels={labels} />
+            {/* As in the row: "applied" is every record's ordinary state, so only a departure from it is marked. */}
+            {status === "applied" ? null : <StatusMark status={status} labels={labels} />}
           </div>
           <div className="grid min-w-0 grid-cols-2 gap-2 @md:flex @md:flex-wrap">
             <IdChip label={labels.recordId} value={entry.id} copy={labels.copy} />
