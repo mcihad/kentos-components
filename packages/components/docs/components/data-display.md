@@ -6,7 +6,12 @@
 <StatStrip stats={[{ label: "Olay", value: formatCompact(48210), note: "kotanın %48'i" }]} />;
 ```
 
-A responsive grid of cards (2 → 3 → 4/5/6 columns by count).
+A responsive grid of cards whose columns follow the count, so no row ends in a
+hole: two to a row on phones with an odd last card spanning the row; three
+stats go 2 → 3, four stay two by two until four fit (`lg`), five go
+2 → 3 + 2 → 5, six go 2 → 3 → 6. Seven or more fall back to 2 → 3 → 4 and
+may leave a short last row. Pass `className` only to add to the grid, not to
+set its columns.
 
 ## `common/data-table` — `DataTable`, types `DataColumn`, `SortState`, `SortValue`
 
