@@ -1,3 +1,4 @@
+import { ShieldIcon } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -49,5 +50,36 @@ describe("SidebarTree", () => {
     const html = render(true);
     expect(html).toContain('aria-label="İmar"');
     expect(html).toContain('aria-haspopup="menu"');
+  });
+});
+
+describe("Sidebar badges", () => {
+  const render = (defaultCollapsed = false) =>
+    renderToStaticMarkup(
+      <SidebarProvider mobile={false} defaultCollapsed={defaultCollapsed}>
+        <Sidebar>
+          <SidebarContent>
+            <SidebarTree aria-label="Modüller">
+              <SidebarTreeBranch icon={ShieldIcon} label="Güvenlik" badge={4} badgeTone="danger" defaultOpen>
+                <SidebarItem label="Olaylar" badge={4} badgeTone="danger" />
+                <SidebarItem label="Oturumlar" badge={12} />
+              </SidebarTreeBranch>
+            </SidebarTree>
+          </SidebarContent>
+        </Sidebar>
+      </SidebarProvider>,
+    );
+
+  it("paints a danger badge red and leaves the other counts quiet", () => {
+    const html = render();
+    expect(count(html, 'data-tone="danger"')).toBe(2);
+    expect(count(html, "bg-(--danger-bg)")).toBe(2);
+    expect(count(html, 'data-tone="default"')).toBe(1);
+  });
+
+  it("keeps the red on the icon rail, where the badge is a dot", () => {
+    const html = render(true);
+    expect(html).toContain("bg-(--sidebar-danger)");
+    expect(html).not.toContain("bg-(--danger-bg)");
   });
 });

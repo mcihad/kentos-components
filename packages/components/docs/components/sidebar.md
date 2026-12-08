@@ -5,8 +5,8 @@
 `SidebarProvider`, `Sidebar`, `SidebarInset`, `SidebarHeader`, `SidebarBrand`,
 `SidebarSearch`, `SidebarContent`, `SidebarGroup`, `SidebarItem`,
 `SidebarCollapsible`, `SidebarTree`, `SidebarTreeBranch`, `SidebarSeparator`,
-`SidebarFooter`, `SidebarUser`, `SidebarTrigger`, `useSidebar`, type
-`SidebarIcon`.
+`SidebarFooter`, `SidebarUser`, `SidebarTrigger`, `useSidebar`, types
+`SidebarIcon`, `SidebarBadgeTone`.
 
 The application's left navigation: a dark rail (colours from `--sidebar-*`,
 widths `--sidebar-w` / `--sidebar-w-collapsed`). On desktop it collapses to
@@ -69,8 +69,8 @@ and shows an empty state.
 | `SidebarSearch`                | `placeholder` (default "Menüde ara"). Enter opens the first match, ↓ moves into the list, Esc clears. On the rail: a button that expands and focuses.                                                                                                                     |
 | `SidebarContent`               | `label` (nav name, default "Ana menü"), `emptyText`. Scrolls; ↑ ↓ Home End move between items.                                                                                                                                                                            |
 | `SidebarGroup`                 | `label`, `action` (control beside the label), `collapsible`, `defaultOpen`. Divider on the rail; hidden when a search finds nothing in it.                                                                                                                                |
-| `SidebarItem`                  | `icon`, `label` (searched), `keywords`, `badge`, `active`, `asChild`. Active when `active` or the element has `aria-current="page"` (TanStack/React Router links set it). Choosing it clears the search and closes the drawer.                                            |
-| `SidebarCollapsible`           | `icon`, `label`, `keywords`, `badge`, `defaultOpen`; children are `SidebarItem`s. Opens itself when a child becomes the current page or matches a search.                                                                                                                 |
+| `SidebarItem`                  | `icon`, `label` (searched), `keywords`, `badge`, `badgeTone`, `active`, `asChild`. Active when `active` or the element has `aria-current="page"` (TanStack/React Router links set it). Choosing it clears the search and closes the drawer.                               |
+| `SidebarCollapsible`           | `icon`, `label`, `keywords`, `badge`, `badgeTone`, `defaultOpen`; children are `SidebarItem`s. Opens itself when a child becomes the current page or matches a search.                                                                                                    |
 | `SidebarFooter`, `SidebarUser` | Footer section; user button with `name`, `description`, `src`.                                                                                                                                                                                                            |
 | `SidebarTrigger`               | Button for the top bar: collapses on desktop (tooltip with ⌘B), opens the drawer on phones.                                                                                                                                                                               |
 | `useSidebar()`                 | `collapsed`, `setCollapsed`, `toggle`, `isMobile`, `responsive` (`mobile` not forced; the rail is then also hidden below md by CSS, so server-rendered pages do not show it on phones before hydration), `openMobile`, `setOpenMobile`, `query`, `setQuery`, `iconOnly`.  |
@@ -107,8 +107,25 @@ the parent.
 | Part                | Props and behaviour                                                                                                                       |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `SidebarTree`       | The root list (native `ul` props; give it `aria-label`). Children are `SidebarTreeBranch` and `SidebarItem`.                              |
-| `SidebarTreeBranch` | `icon` (required on top branches), `label` (searched), `keywords`, `badge`, `defaultOpen`. Folds only: it is not a link.                  |
+| `SidebarTreeBranch` | `icon` (required on top branches), `label` (searched), `keywords`, `badge`, `badgeTone`, `defaultOpen`. Folds only: it is not a link.     |
 | `SidebarItem`       | Same props as above; inside a tree it hangs on the connector lines. Top leaves carry an icon on a tile; nested ones usually have no icon. |
+
+**Badge tone.** `badgeTone` (`SidebarBadgeTone`): `"default"` is the quiet
+count; `"danger"` paints it red (`--danger-bg` / `--danger-fg`) for a count
+that asks for attention: open security alerts, failed jobs. Not for every
+count, or red stops meaning anything. On the icon rail the badge becomes a dot
+in `--sidebar-danger`, a lighter red that holds 3:1 against every rail colour;
+in a flyout menu it is red text (`--danger-ink`). A count on a folded branch
+is the only place it can be seen, so give the branch the same tone as the
+item:
+
+```tsx
+<SidebarTreeBranch icon={ShieldIcon} label="Güvenlik" badge={open} badgeTone="danger">
+  <SidebarItem label="Güvenlik olayları" badge={open} badgeTone="danger" asChild>
+    <Link to="/security/alerts" />
+  </SidebarItem>
+</SidebarTreeBranch>;
+```
 
 Rules: every item has an icon at the top level (the rail shows only icons);
 labels are short nouns ("Hatalar", not "Hataları görüntüle"); add

@@ -302,6 +302,10 @@
   --sidebar-border: rgb(255 255 255 / 0.08);
   --sidebar-menu-bg: var(--navy-700);
   --sidebar-accent-fg: var(--navy-300);
+  /* The rail's dot for a danger badge: no text, so the colour alone must hold
+     3:1 against every rail (red-500 does, 3.3:1 on green-900 at the least;
+     --danger-bg falls to 1.7:1). Rails are dark in every theme and mode. */
+  --sidebar-danger: var(--red-500);
   /* Connector lines of the sidebar tree menu: opaque, so crossing strokes
      do not brighten, and mixed from the rail so every accent follows. */
   --sidebar-tree-line: color-mix(in srgb, var(--sidebar-fg) 22%, var(--sidebar-bg));

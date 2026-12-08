@@ -86,11 +86,11 @@ function ExampleApp({ mobile, defaultCollapsed }: { mobile?: boolean; defaultCol
                 </SidebarTreeBranch>
                 <SidebarItem {...item("numbering")} />
               </SidebarTreeBranch>
-              <SidebarTreeBranch icon={LandmarkIcon} label="Emlak ve istimlak" badge={3}>
+              <SidebarTreeBranch icon={LandmarkIcon} label="Emlak ve istimlak" badge={3} badgeTone="danger">
                 <SidebarItem {...item("properties")} />
-                <SidebarTreeBranch label="Ecrimisil">
+                <SidebarTreeBranch label="Ecrimisil" badge={3} badgeTone="danger">
                   <SidebarItem {...item("accrual")} />
-                  <SidebarItem badge={3} {...item("appeals")} />
+                  <SidebarItem badge={3} badgeTone="danger" {...item("appeals")} />
                 </SidebarTreeBranch>
                 <SidebarItem keywords={["ihale"]} {...item("tenders")} />
               </SidebarTreeBranch>
@@ -167,11 +167,11 @@ const parts: [string, string][] = [
   ],
   [
     "SidebarTreeBranch",
-    "Açılıp kapanan dal; istediğiniz derinlikte iç içe kullanılır. Güncel sayfaya giden dallar kendiliğinden açılır. En üst düzeyde simge verin.",
+    'Açılıp kapanan dal; istediğiniz derinlikte iç içe kullanılır. Güncel sayfaya giden dallar kendiliğinden açılır. En üst düzeyde simge verin. Kapalı dalda yalnızca dalın rozeti görünür; dikkat isteyen sayıyı (badgeTone="danger") dala da verin.',
   ],
   [
     "SidebarItem",
-    'Yaprak. Ağacın içinde bağlantı çizgisine kendiliğinden bağlanır; asChild ve aria-current="page" aynen geçerlidir.',
+    'Yaprak. Ağacın içinde bağlantı çizgisine kendiliğinden bağlanır; asChild ve aria-current="page" aynen geçerlidir. badgeTone="danger" rozeti kırmızıya boyar (açık uyarılar, başarısız işler); her sayı için değil.',
   ],
 ];
 

@@ -649,8 +649,29 @@ const itemClass = cn(
   "data-[nested=true]:h-[max(var(--control-h-sm),2.25rem)] data-[nested=true]:px-2.5 data-[nested=true]:font-normal data-[nested=true]:before:-left-2.5 md:data-[nested=true]:h-(--control-h-sm)",
 );
 
+/** How a badge reads: a quiet count, or one that asks for attention (open alerts, failures). */
+export type SidebarBadgeTone = "default" | "danger";
+
 const badgeClass =
-  "ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-(--sidebar-item-active-bg) px-1.5 font-semibold text-(--sidebar-item-active-fg) text-2xs tabular";
+  "ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 font-semibold text-2xs tabular";
+
+const badgeToneClass: Record<SidebarBadgeTone, string> = {
+  default: "bg-(--sidebar-item-active-bg) text-(--sidebar-item-active-fg)",
+  danger: "bg-(--danger-bg) text-(--danger-fg)",
+};
+
+// The dot that stands in for the badge on the icon rail. It has no text, so its
+// colour alone must hold 3:1 against every rail: --sidebar-danger, not --danger-bg.
+const railDotTone: Record<SidebarBadgeTone, string> = {
+  default: "bg-(--sidebar-accent-fg)",
+  danger: "bg-(--sidebar-danger)",
+};
+
+// The badge as plain text in a flyout menu, on the popover surface.
+const flyoutBadgeTone: Record<SidebarBadgeTone, string> = {
+  default: "text-muted-foreground",
+  danger: "font-semibold text-(--danger-ink)",
+};
 
 // Rows of a tree menu. Top rows carry their icon on a tile; nested rows are a
 // step lower and hang on the connector lines. The lines and the styles of the
@@ -694,6 +715,7 @@ export function SidebarItem({
   label,
   keywords,
   badge,
+  badgeTone = "default",
   active,
   asChild = false,
   className,
@@ -708,6 +730,8 @@ export function SidebarItem({
   keywords?: readonly string[];
   /** A count or short status shown at the end (a dot on the icon rail). */
   badge?: ReactNode;
+  /** `danger` paints the badge red: for counts that ask for attention, not for every count. */
+  badgeTone?: SidebarBadgeTone;
   /** Marks the current page when the element does not set aria-current itself. */
   active?: boolean;
   /** Render the child element (a link) instead of a button. */
@@ -750,7 +774,11 @@ export function SidebarItem({
           {Icon ? <Icon className="size-4" /> : null}
           <Slot.Slottable>{children}</Slot.Slottable>
           <span className="min-w-0 flex-1 truncate">{label}</span>
-          {showBadge ? <span className="ml-auto text-muted-foreground text-xs tabular">{badge}</span> : null}
+          {showBadge ? (
+            <span data-tone={badgeTone} className={cn("ml-auto text-xs tabular", flyoutBadgeTone[badgeTone])}>
+              {badge}
+            </span>
+          ) : null}
         </Comp>
       </DropdownMenuItem>
     );
@@ -780,7 +808,13 @@ export function SidebarItem({
         >
           <Icon className="size-4" />
           {railIcon && showBadge ? (
-            <span className="absolute -top-1 -right-1 size-2 rounded-full bg-(--sidebar-accent-fg) ring-2 ring-(--sidebar-bg)" />
+            <span
+              data-tone={badgeTone}
+              className={cn(
+                "absolute -top-1 -right-1 size-2 rounded-full ring-2 ring-(--sidebar-bg)",
+                railDotTone[badgeTone],
+              )}
+            />
           ) : null}
         </span>
       ) : null}
@@ -790,7 +824,11 @@ export function SidebarItem({
           <Highlight text={label} query={query} />
         </span>
       )}
-      {!railIcon && showBadge ? <span className={badgeClass}>{badge}</span> : null}
+      {!railIcon && showBadge ? (
+        <span data-tone={badgeTone} className={cn(badgeClass, badgeToneClass[badgeTone])}>
+          {badge}
+        </span>
+      ) : null}
     </Comp>
   );
 
@@ -861,6 +899,7 @@ export function SidebarCollapsible({
   label,
   keywords,
   badge,
+  badgeTone = "default",
   defaultOpen = false,
   className,
   children,
@@ -869,6 +908,7 @@ export function SidebarCollapsible({
   label: string;
   keywords?: readonly string[];
   badge?: ReactNode;
+  badgeTone?: SidebarBadgeTone;
   defaultOpen?: boolean;
   className?: string;
   /** SidebarItem elements. */
@@ -933,7 +973,11 @@ export function SidebarCollapsible({
             <span className="min-w-0 flex-1 truncate">
               <Highlight text={label} query={query} />
             </span>
-            {showBadge ? <span className={badgeClass}>{badge}</span> : null}
+            {showBadge ? (
+              <span data-tone={badgeTone} className={cn(badgeClass, badgeToneClass[badgeTone])}>
+                {badge}
+              </span>
+            ) : null}
             <ChevronRightIcon className="size-3.5 shrink-0 transition-transform duration-(--duration-fast) group-data-[state=open]/collapsible:rotate-90" />
           </button>
         </CollapsibleTrigger>
@@ -1030,6 +1074,7 @@ export function SidebarTreeBranch({
   label,
   keywords,
   badge,
+  badgeTone = "default",
   defaultOpen = false,
   className,
   children,
@@ -1039,6 +1084,8 @@ export function SidebarTreeBranch({
   label: string;
   keywords?: readonly string[];
   badge?: ReactNode;
+  /** `danger` paints the badge red, here and on the rail's dot; see SidebarItem. */
+  badgeTone?: SidebarBadgeTone;
   defaultOpen?: boolean;
   className?: string;
   /** SidebarItem and SidebarTreeBranch elements. */
@@ -1070,7 +1117,11 @@ export function SidebarTreeBranch({
         <DropdownMenuSubTrigger className={className}>
           {Icon ? <Icon className="size-4" /> : null}
           <span className="min-w-0 flex-1 truncate">{label}</span>
-          {showBadge ? <span className="text-muted-foreground text-xs tabular">{badge}</span> : null}
+          {showBadge ? (
+            <span data-tone={badgeTone} className={cn("text-xs tabular", flyoutBadgeTone[badgeTone])}>
+              {badge}
+            </span>
+          ) : null}
         </DropdownMenuSubTrigger>
         <DropdownMenuPortal>
           <DropdownMenuSubContent className="max-h-(--radix-dropdown-menu-content-available-height) min-w-52 overflow-y-auto">
@@ -1110,7 +1161,13 @@ export function SidebarTreeBranch({
                     <span data-sidebar-tree-tile="" className={treeTileClass}>
                       {tileIcon}
                       {showBadge ? (
-                        <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-(--sidebar-accent-fg) ring-2 ring-(--sidebar-bg)" />
+                        <span
+                          data-tone={badgeTone}
+                          className={cn(
+                            "absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2 ring-(--sidebar-bg)",
+                            railDotTone[badgeTone],
+                          )}
+                        />
                       ) : null}
                     </span>
                   </button>
@@ -1147,7 +1204,11 @@ export function SidebarTreeBranch({
               <span className="min-w-0 flex-1 truncate" onPointerEnter={titleWhenCut}>
                 <Highlight text={label} query={query} />
               </span>
-              {showBadge ? <span className={badgeClass}>{badge}</span> : null}
+              {showBadge ? (
+                <span data-tone={badgeTone} className={cn(badgeClass, badgeToneClass[badgeTone])}>
+                  {badge}
+                </span>
+              ) : null}
               <span aria-hidden data-sidebar-tree-dot="" />
               <ChevronRightIcon className="size-3.5 shrink-0 text-(--sidebar-fg-muted) transition-transform duration-(--duration-fast) group-data-[state=open]/branch:rotate-90" />
             </button>
