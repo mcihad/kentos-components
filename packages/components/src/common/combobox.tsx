@@ -1,6 +1,14 @@
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive, Slot } from "radix-ui";
-import { type ComponentType, type ReactElement, type ReactNode, useMemo, useRef, useState } from "react";
+import {
+  type ComponentType,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { matchesQuery } from "../lib/search";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
@@ -79,44 +87,69 @@ function useFiltered(options: readonly ComboboxOption[], query: string, server: 
   }, [options, query, server]);
 }
 
-/** The search box and the list; shared by the dropdown and the sheet. */
-function PickerList({
+/** Props of `ComboboxList`. */
+export type ComboboxListProps = {
+  options: readonly ComboboxOption[];
+  isSelected: (value: string) => boolean;
+  onPick: (option: ComboboxOption) => void;
+  /** Draws a check box before every option (the list stays open while picking). */
+  multiple: boolean;
+  /** Shows the search box above the list (default true); short lists read better without it. */
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  emptyText?: ReactNode;
+  onSearchChange?: (query: string) => void;
+  loading?: boolean;
+  /** Phone sheet presentation: taller rows, the list fills the sheet. */
+  sheet: boolean;
+};
+
+/**
+ * The search box and option list of `Combobox` and `MultiSelect`, for pickers
+ * with their own trigger and frame (a filter chip, a toolbar button).
+ */
+export function ComboboxList({
   options,
   isSelected,
   onPick,
   multiple,
+  searchable = true,
   searchPlaceholder = "Ara",
   emptyText = "Eşleşen seçenek yok.",
   onSearchChange,
   loading,
   sheet,
-}: {
-  options: readonly ComboboxOption[];
-  isSelected: (value: string) => boolean;
-  onPick: (option: ComboboxOption) => void;
-  multiple: boolean;
-  searchPlaceholder?: string;
-  emptyText?: ReactNode;
-  onSearchChange?: (query: string) => void;
-  loading?: boolean;
-  sheet: boolean;
-}) {
+}: ComboboxListProps) {
   const [query, setQuery] = useState("");
   const groups = useFiltered(options, query, !!onSearchChange);
+  // Without a search box nothing in the list takes focus, and the arrow keys
+  // are handled on the list's root: focus it so the keyboard works at once.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!searchable && !sheet) root.current?.focus();
+  }, [searchable, sheet]);
   return (
-    <Command shouldFilter={false} loop className={cn("bg-transparent", sheet && "min-h-0 flex-1")}>
-      <CommandInput
-        value={query}
-        onValueChange={(q) => {
-          setQuery(q);
-          onSearchChange?.(q);
-        }}
-        placeholder={searchPlaceholder}
-        // A phone keyboard would cover half of a short list; desktop types at once.
-        autoFocus={!sheet}
-        className={cn(sheet && "text-base")}
-      />
-      <CommandList className={cn(sheet ? "max-h-none min-h-0 flex-1" : "max-h-72")}>
+    <Command
+      ref={root}
+      tabIndex={searchable ? undefined : -1}
+      shouldFilter={false}
+      loop
+      className={cn("bg-transparent outline-none", sheet && "min-h-0 flex-1")}
+    >
+      {searchable ? (
+        <CommandInput
+          value={query}
+          onValueChange={(q) => {
+            setQuery(q);
+            onSearchChange?.(q);
+          }}
+          placeholder={searchPlaceholder}
+          // A phone keyboard would cover half of a short list; desktop types at once.
+          autoFocus={!sheet}
+          className={cn(sheet && "text-base")}
+        />
+      ) : null}
+      <CommandList className={cn(sheet ? "max-h-none min-h-0 flex-1" : "max-h-72", !searchable && "p-1")}>
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
             <Spinner />
@@ -337,7 +370,7 @@ export function Combobox({
       doneLabel="Vazgeç"
     >
       {(sheet) => (
-        <PickerList
+        <ComboboxList
           searchPlaceholder={searchPlaceholder}
           emptyText={emptyText}
           onSearchChange={onSearchChange}
@@ -478,7 +511,7 @@ export function MultiSelect({
       doneLabel={value.length ? `Bitti (${value.length})` : "Bitti"}
     >
       {(sheet) => (
-        <PickerList
+        <ComboboxList
           searchPlaceholder={searchPlaceholder}
           emptyText={emptyText}
           onSearchChange={onSearchChange}

@@ -28,6 +28,9 @@ const chipClass = cn(
   "disabled:pointer-events-none disabled:opacity-50",
   "data-[state=on]:border-(--border-brand) data-[state=on]:bg-(--surface-brand-subtle) data-[state=on]:text-(--text-brand)",
   "aria-pressed:border-(--border-brand) aria-pressed:bg-(--surface-brand-subtle) aria-pressed:text-(--text-brand)",
+  // A menu chip marks its selection with its own attribute: as a Radix trigger
+  // (Popover, DropdownMenu with asChild) it receives data-state="open|closed".
+  "data-selected:border-(--border-brand) data-selected:bg-(--surface-brand-subtle) data-selected:text-(--text-brand)",
   "[&_svg]:size-3.5 [&_svg]:shrink-0",
 );
 
@@ -47,17 +50,17 @@ function ChipBody({
       {/* The check replaces the icon while selected, so the width barely moves. */}
       <CheckIcon
         aria-hidden
-        className="hidden group-data-[state=on]/chip:block group-aria-pressed/chip:block"
+        className="hidden group-data-[state=on]/chip:block group-data-selected/chip:block group-aria-pressed/chip:block"
       />
       {ChipIcon ? (
         <ChipIcon
           aria-hidden
-          className="text-muted-foreground group-data-[state=on]/chip:hidden group-aria-pressed/chip:hidden"
+          className="text-muted-foreground group-data-[state=on]/chip:hidden group-data-selected/chip:hidden group-aria-pressed/chip:hidden"
         />
       ) : null}
       <span>{children}</span>
       {count !== undefined && count !== null ? (
-        <span className="tabular rounded-full bg-(--surface-muted) px-1.5 text-muted-foreground text-xs leading-5 group-data-[state=on]/chip:bg-(--brand-bg) group-data-[state=on]/chip:text-(--brand-fg) group-aria-pressed/chip:bg-(--brand-bg) group-aria-pressed/chip:text-(--brand-fg)">
+        <span className="tabular rounded-full bg-(--surface-muted) px-1.5 text-muted-foreground text-xs leading-5 group-data-[state=on]/chip:bg-(--brand-bg) group-data-[state=on]/chip:text-(--brand-fg) group-data-selected/chip:bg-(--brand-bg) group-data-selected/chip:text-(--brand-fg) group-aria-pressed/chip:bg-(--brand-bg) group-aria-pressed/chip:text-(--brand-fg)">
           {count}
         </span>
       ) : null}
@@ -88,6 +91,7 @@ export function FilterChip({
       data-slot="filter-chip"
       aria-pressed={menu ? undefined : selected}
       data-state={menu && selected ? "on" : undefined}
+      data-selected={menu && selected ? "" : undefined}
       className={cn(chipClass, className)}
       {...props}
     >

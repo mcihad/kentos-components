@@ -1,3 +1,4 @@
+import { FilterBar, type FilterFacet, type FilterValues } from "@kentos/components/common/filter-bar";
 import { FilterChip, FilterChipGroup, FilterChipItem } from "@kentos/components/common/filter-chip";
 import { RelativeTime } from "@kentos/components/common/relative-time";
 import { Step, Stepper } from "@kentos/components/common/stepper";
@@ -5,8 +6,19 @@ import { TagInput } from "@kentos/components/common/tag-input";
 import { type TreeNode, TreeView } from "@kentos/components/common/tree-view";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
-import { BugIcon, FileCodeIcon, FileJsonIcon, FolderIcon, SmartphoneIcon, UserIcon } from "lucide-react";
-import { useState } from "react";
+import {
+  AppWindowIcon,
+  BugIcon,
+  CircleDotIcon,
+  FileCodeIcon,
+  FileJsonIcon,
+  FolderIcon,
+  LockIcon,
+  SmartphoneIcon,
+  UserIcon,
+  UsersIcon,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import { Demo, Page } from "../demo";
 
 const minute = 60_000;
@@ -44,11 +56,72 @@ const files: TreeNode[] = [
 
 const isEmail = (t: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
 
-/** RelativeTime, FilterChip, TagInput, Stepper and TreeView. */
+const accountFacets: FilterFacet[] = [
+  {
+    id: "status",
+    label: "Durum",
+    icon: CircleDotIcon,
+    options: [
+      { value: "active", label: "Aktif" },
+      { value: "passive", label: "Pasif" },
+    ],
+  },
+  {
+    id: "app",
+    label: "Uygulama",
+    icon: AppWindowIcon,
+    type: "multiple",
+    options: [
+      "Belediye portalı",
+      "e-Belediye",
+      "İmar ve şehircilik",
+      "Kent rehberi",
+      "Muhtar uygulaması",
+      "Personel otomasyonu",
+      "Su abonelik",
+      "Zabıta mobil",
+    ].map((label) => ({ value: label, label })),
+  },
+  {
+    id: "group",
+    label: "Grup",
+    icon: UsersIcon,
+    options: [
+      { value: "it", label: "Bilgi işlem", description: "14 kişi" },
+      { value: "zabita", label: "Zabıta", description: "62 kişi" },
+      { value: "fen", label: "Fen işleri", description: "38 kişi" },
+    ],
+  },
+  { id: "locked", label: "Kilitli", icon: LockIcon, type: "toggle" },
+];
+
+const accounts = [
+  { name: "Ayşe Yılmaz", status: "active", app: "e-Belediye", group: "it", locked: false },
+  { name: "Mehmet Kaya", status: "active", app: "Zabıta mobil", group: "zabita", locked: true },
+  { name: "Elif Demir", status: "passive", app: "Kent rehberi", group: "fen", locked: false },
+  { name: "Can Öztürk", status: "active", app: "e-Belediye", group: "zabita", locked: false },
+  { name: "Zeynep Şahin", status: "active", app: "Su abonelik", group: "fen", locked: false },
+];
+
+/** RelativeTime, FilterBar, FilterChip, TagInput, Stepper and TreeView. */
 export function BasicsPage() {
   const [filters, setFilters] = useState<string[]>(["open"]);
   const [level, setLevel] = useState("all");
   const [mine, setMine] = useState(false);
+  const [query, setQuery] = useState("");
+  const [accountFilters, setAccountFilters] = useState<FilterValues>({ status: "active" });
+  const shownAccounts = useMemo(() => {
+    const f = accountFilters;
+    const apps = (f.app as string[] | undefined) ?? [];
+    return accounts.filter(
+      (a) =>
+        a.name.toLocaleLowerCase("tr-TR").includes(query.toLocaleLowerCase("tr-TR")) &&
+        (!f.status || a.status === f.status) &&
+        (apps.length === 0 || apps.includes(a.app)) &&
+        (!f.group || a.group === f.group) &&
+        (!f.locked || a.locked),
+    );
+  }, [accountFilters, query]);
   const [tags, setTags] = useState(["ödeme", "mobil"]);
   const [emails, setEmails] = useState(["ayse.yilmaz@kentos.gov.tr"]);
   const [step, setStep] = useState(1);
@@ -59,7 +132,7 @@ export function BasicsPage() {
   return (
     <Page
       title="Temel parçalar"
-      description="Listelerde, süzgeç çubuklarında ve sihirbazlarda tekrar tekrar kullanılan küçük bileşenler: kendini güncelleyen göreli zaman, süzgeç çipleri, etiket alanı, adım göstergesi ve ağaç görünümü."
+      description="Listelerde, süzgeç çubuklarında ve sihirbazlarda tekrar tekrar kullanılan küçük bileşenler: kendini güncelleyen göreli zaman, süzgeç çubuğu ve çipleri, etiket alanı, adım göstergesi ve ağaç görünümü."
     >
       <Demo
         title="Göreli zaman"
@@ -130,6 +203,51 @@ export function BasicsPage() {
           </FilterChip>
           <FilterChip disabled>Devre dışı</FilterChip>
         </div>
+      </Demo>
+
+      <Demo
+        title="Süzgeç çubuğu"
+        description="Bir listenin üstündeki arama ve süzgeçler tek satırda: her boyut bir çiptir. Boştaki çip yalnızca adını, uygulanmış çip değerini de yazar (“Durum: Aktif”) ve kendi × düğmesiyle kaldırılır; satırın kendisi neyin uygulandığının özetidir. Uzun listeler arama kutusuyla açılır, type=&quot;multiple&quot; birden çok seçim, type=&quot;toggle&quot; aç–kapa. Masaüstünde açılır menü, telefonda alt sayfa; telefonda çipler arama alanının altında tek satırda yana kayar. searchDelay sunucu aramalarında yazmayı bekler; summary sonuç sayısını ekran okuyucuya da duyurur."
+        className="grid gap-3"
+        code={`<FilterBar
+  search={query}
+  onSearchChange={setQuery}
+  searchDelay={300}
+  searchPlaceholder="Ad veya e-posta ara"
+  facets={[
+    { id: "status", label: "Durum", icon: CircleDotIcon, options: [{ value: "active", label: "Aktif" }, …] },
+    { id: "app", label: "Uygulama", icon: AppWindowIcon, type: "multiple", options: apps },
+    { id: "group", label: "Grup", icon: UsersIcon, options: groups },
+    { id: "locked", label: "Kilitli", icon: LockIcon, type: "toggle" },
+  ]}
+  values={filters}
+  onValuesChange={setFilters}
+  summary={\`\${formatNumber(total)} kullanıcı\`}
+/>`}
+      >
+        <FilterBar
+          search={query}
+          onSearchChange={setQuery}
+          searchPlaceholder="Ad ara"
+          facets={accountFacets}
+          values={accountFilters}
+          onValuesChange={setAccountFilters}
+          summary={`${shownAccounts.length} kullanıcı`}
+        />
+        <ul className="card divide-y text-sm">
+          {shownAccounts.length ? (
+            shownAccounts.map((a) => (
+              <li key={a.name} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                <span className="font-medium text-strong">{a.name}</span>
+                <span className="truncate text-muted-foreground">{a.app}</span>
+              </li>
+            ))
+          ) : (
+            <li className="px-4 py-6 text-center text-muted-foreground">
+              Bu filtrelerle eşleşen kullanıcı yok.
+            </li>
+          )}
+        </ul>
       </Demo>
 
       <Demo

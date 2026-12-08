@@ -24,6 +24,7 @@ Shared conventions:
 | Menu deeper than one level         | `SidebarTree` + `SidebarTreeBranch` inside the `Sidebar`                  |
 | A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)               |
 | Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows    |
+| Search and filters above a list    | `FilterBar` (facet chips; sheets on phones), in `DataTable`'s `toolbar`   |
 | Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …         |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                    |
 | Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`             |
@@ -71,7 +72,7 @@ Shared conventions:
 ## Choices — [components/choices.md](components/choices.md)
 
 - `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
-- `common/combobox` Combobox, MultiSelect — searchable pickers (sheet on phones).
+- `common/combobox` Combobox, MultiSelect, ComboboxList — searchable pickers (sheet on phones); the bare option list for custom triggers.
 - `ui/slider` Slider — one or two thumbs.
 
 ## Dates — [components/dates.md](components/dates.md)
@@ -134,6 +135,7 @@ Shared conventions:
 ## Basics — [components/basics.md](components/basics.md)
 
 - `common/relative-time` RelativeTime, useNow — "5 dk önce", live.
+- `common/filter-bar` FilterBar, FilterFacetChip, isFilterActive… — search + one chip per facet above a list; dropdowns on desktop, sheets on phones.
 - `common/filter-chip` FilterChip, FilterChipGroup — toggle chips above a list.
 - `common/tag-input` TagInput — free-text tags.
 - `common/stepper` Stepper, Step — multi-step progress.

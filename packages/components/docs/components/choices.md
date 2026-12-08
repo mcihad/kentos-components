@@ -28,7 +28,7 @@ own props (`checked`/`onCheckedChange`, `value`, `disabled`, `id`,
 `RadioCardGroup` `columns` (1–4) applies from `sm` up; phones stack. Use
 `SwitchCard` for settings that apply at once, `CheckboxCard` inside forms.
 
-## `common/combobox` — `Combobox`, `MultiSelect`, type `ComboboxOption`
+## `common/combobox` — `Combobox`, `MultiSelect`, `ComboboxList`, types `ComboboxOption`, `ComboboxListProps`
 
 Searchable pickers: a dropdown under the field on desktop, a bottom sheet
 with a fixed search box on phones (`mobile` forces either). Matching is
@@ -70,6 +70,13 @@ type ComboboxOption = {
 Pick with Enter or a click; Combobox closes, MultiSelect stays open (its
 phone sheet's button reads "Bitti (n)"). Use `Select` for short fixed lists
 (under ~7 options) and these for long or searchable ones.
+
+`ComboboxList` is the search box and option list on their own, for a picker
+with its own trigger and frame (`FilterFacetChip` uses it): `options`,
+`isSelected(value)`, `onPick(option)`, `multiple` (check boxes),
+`searchable` (default true; without the box the list itself takes focus so
+the arrow keys work), `sheet` (phone rows), `searchPlaceholder`,
+`emptyText`, `onSearchChange`, `loading`.
 
 ## `ui/slider` — `Slider`
 

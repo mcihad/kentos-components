@@ -23,6 +23,52 @@ button (`selected`, `aria-pressed`); with `menu` it shows a caret and is a
 dropdown trigger (`selected` tints it). Selected chips use the accent and
 swap the icon for a check.
 
+## `common/filter-bar` — `FilterBar`, `FilterFacetChip`, `isFilterActive`, `activeFilterCount`, `filterValueLabel`, types `FilterFacet`, `FilterValue`, `FilterValues`
+
+The filter row above a list: a search field and one chip per facet. An idle
+chip names its facet ("Uygulama"); an applied one names its value too
+("Uygulama: e-Belediye", several: "Uygulama: 3 seçili") and carries an ×
+that removes it, so the row is itself the summary of what is applied. A
+facet chip opens its options as a dropdown on desktop and a bottom sheet on
+phones (built on `ComboboxList`), with a search box above seven options;
+picking the applied option again removes it. On phones the chips form one
+row under the search field that scrolls sideways (`scrollbar-none
+fade-end`). Once anything applies, "Filtreleri temizle" resets every facet
+and the search.
+
+```tsx
+<FilterBar
+  search={query}
+  onSearchChange={setQuery}
+  searchDelay={300}
+  searchPlaceholder="Ad veya e-posta ara"
+  facets={[
+    { id: "status", label: "Durum", icon: CircleDotIcon, options: statuses },
+    { id: "app", label: "Uygulama", type: "multiple", options: apps },
+    { id: "locked", label: "Kilitli", type: "toggle" },
+  ]}
+  values={filters}
+  onValuesChange={setFilters}
+  summary={`${formatNumber(total)} kullanıcı`}
+/>;
+```
+
+| Prop                                         | Meaning                                                                                                                                                                                                                       |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `facets`                                     | `FilterFacet[]`: `id`, `label` (a noun), `icon`, `type` (`single` default, `multiple`, `toggle`), `options` (`ComboboxOption[]`), `searchable` (default: more than seven options), `hidden` (a filter this user may not use). |
+| `values`, `onValuesChange`                   | `FilterValues` by facet id: an option value, a list, `true` for a toggle; `null` removes. The whole object is reported.                                                                                                       |
+| `search`, `onSearchChange`, `searchDelay`    | The search field appears with `onSearchChange`; `searchDelay` (ms, default 0) waits for typing to pause, for server searches. The field follows `search` when the app changes it.                                             |
+| `searchPlaceholder`, `searchLabel`           | Placeholder ("Ara") and accessible name (default: the placeholder).                                                                                                                                                           |
+| `summary`                                    | Result text at the row's end ("248 kullanıcı"), announced politely as it changes.                                                                                                                                             |
+| `children`                                   | Extra controls after the chips.                                                                                                                                                                                               |
+| `label`, `clearLabel`, `mobile`, `className` | Group name ("Filtreler"), reset text ("Filtreleri temizle"), forced presentation, classes.                                                                                                                                    |
+
+`FilterFacetChip` is one facet on its own (`facet`, `value`, `onValueChange`,
+`removeLabel`, `clearLabel` "Filtreyi kaldır", `mobile`). Helpers:
+`isFilterActive(value)` (empty strings, lists and `false` do not filter),
+`activeFilterCount(facets, values)`, `filterValueLabel(facet, value,
+manyLabel?)`.
+
 ## `common/tag-input` — `TagInput`
 
 Free-text tags in one field (`value`, `onValueChange`). Enter or a comma

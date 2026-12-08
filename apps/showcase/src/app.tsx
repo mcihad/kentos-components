@@ -263,6 +263,9 @@ const pages: ShowcasePage[] = [
     keywords: [
       "RelativeTime",
       "göreli zaman",
+      "FilterBar",
+      "FilterFacetChip",
+      "filtre",
       "FilterChip",
       "çip",
       "süzgeç",
