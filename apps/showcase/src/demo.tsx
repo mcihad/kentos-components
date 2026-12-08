@@ -98,7 +98,9 @@ export function Demo({
       <div>
         <h2 className="font-semibold text-lg">{title}</h2>
         {description ? (
-          <p className="mt-0.5 text-muted-foreground text-sm leading-relaxed">{description}</p>
+          <p className="mt-0.5 text-muted-foreground text-sm leading-relaxed [overflow-wrap:anywhere]">
+            {description}
+          </p>
         ) : null}
       </div>
       <div className="card overflow-hidden">

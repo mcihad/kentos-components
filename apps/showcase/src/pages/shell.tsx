@@ -560,7 +560,7 @@ export function ShellPage() {
             </div>
           ))}
         </div>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
           İçe aktarma: <code>@kentos/components/layout/app-shell</code>. Kabuk, kenar çubuğunun durumunu
           (useSidebar) ve useAppShell ile hangi bölgelerin açık olduğunu paylaşır.
         </p>

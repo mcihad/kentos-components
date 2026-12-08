@@ -1,11 +1,11 @@
 import { type DataColumn, DataTable, type SortState } from "@kentos/components/common/data-table";
+import { SearchInput } from "@kentos/components/common/input-group";
 import { Pagination } from "@kentos/components/common/pagination";
 import { EmptyState } from "@kentos/components/common/states";
 import { formatNumber, formatRelative } from "@kentos/components/lib/format";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
-import { Input } from "@kentos/components/ui/input";
-import { SearchIcon, SearchXIcon } from "lucide-react";
+import { SearchXIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
@@ -246,7 +246,7 @@ export function DataTablePage() {
   pageSizes={[10, 20, 50]}
   itemLabel="proje"
   columnsStorageKey="projects-columns"
-  toolbar={<Input placeholder="Proje ara" … />}
+  toolbar={<SearchInput value={q} onValueChange={setQ} placeholder="Proje, platform ya da sorumlu" aria-label="Projelerde ara" className="sm:max-w-xs" />}
   onRowClick={(p) => open(p)}
 />`}
       >
@@ -263,16 +263,13 @@ export function DataTablePage() {
           onRowClick={(p) => toast(p.name)}
           className="rounded-none border-0"
           toolbar={
-            <div className="relative min-w-0 flex-1 sm:max-w-xs">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Proje, platform ya da sorumlu"
-                aria-label="Projelerde ara"
-                className="h-(--control-h-sm) pl-8"
-              />
-            </div>
+            <SearchInput
+              value={q}
+              onValueChange={setQ}
+              placeholder="Proje, platform ya da sorumlu"
+              aria-label="Projelerde ara"
+              className="sm:max-w-xs"
+            />
           }
           empty={
             <EmptyState icon={SearchXIcon} title="Eşleşen proje yok" className="py-12">

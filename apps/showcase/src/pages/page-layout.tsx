@@ -496,7 +496,7 @@ export function PageLayoutPage() {
             </div>
           ))}
         </div>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
           İçe aktarma: <code>@kentos/components/layout/page</code>,{" "}
           <code>@kentos/components/common/action-sheet</code>, <code>common/fab</code>,{" "}
           <code>common/toolbar</code>.

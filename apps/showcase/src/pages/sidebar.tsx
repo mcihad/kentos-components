@@ -287,7 +287,7 @@ export function SidebarPage() {
             </div>
           ))}
         </div>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
           İçe aktarma: <code>@kentos/components/layout/sidebar</code>. Renkler <code>--sidebar-*</code>{" "}
           tokenlarından gelir; ana renk ve koyu tema seçimlerine kendiliğinden uyar. Genişlikler{" "}
           <code>--sidebar-w</code> ve <code>--sidebar-w-collapsed</code>, yoğunluk seçimine göre değişir.

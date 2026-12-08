@@ -69,7 +69,7 @@ export function OverviewPage() {
       />
       <section className="grid gap-3">
         <h2 className="font-semibold text-lg">Kurulum</h2>
-        <div className="card grid gap-3 p-5 text-sm leading-relaxed">
+        <div className="card grid gap-3 p-5 text-sm leading-relaxed [overflow-wrap:anywhere]">
           <p>
             Paket, KentOS projelerinin yanındaki <code className="font-mono">kentos-components</code>{" "}
             deposundadır. Uygulamanın <code className="font-mono">package.json</code> dosyasına ekleyin ve ana
