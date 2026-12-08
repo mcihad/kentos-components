@@ -219,6 +219,11 @@ export function PageWrapper({
           "flex min-w-0 flex-col",
           // In an AppShell the main column already fills the window.
           shell ? "flex-1" : "min-h-[calc(100svh-var(--topbar-h))]",
+          // The hidden floating button slides below its strip, and at the end
+          // of the page that is below the page: unclipped, every hide made the
+          // page that much longer, an empty band to scroll into. clip, not
+          // hidden: no scroll container, so the strip still sticks.
+          fab && "overflow-y-clip",
           className,
         )}
         {...props}
@@ -255,7 +260,11 @@ export function PageWrapper({
           padded={padded}
           className={cn(
             loose && padded && (strip ? (isMobile ? "pt-3" : "pt-5") : "pt-4 md:pt-(--gutter)"),
-            fab && "pb-24",
+            // Room for the floating button under the last row (56px, 16px off
+            // the edge, 24px clear of the row), plus the safe area its strip
+            // rises above: without it an iPhone's button covered 10px of the
+            // last row. It comes back at the end of the page to stand here.
+            fab && "pb-[calc(6rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]",
             bodyClassName,
           )}
         >
@@ -567,7 +576,9 @@ function PageFab({
   children: ReactNode;
 }) {
   const strip = useRef<HTMLDivElement>(null);
-  const hidden = useHideOnScroll(strip);
+  // Back at the end of the page: the body keeps room for the button there,
+  // which with the button hidden is only an empty band under the last row.
+  const hidden = useHideOnScroll(strip, { showAtEnd: true });
   const single = soleAction(children);
   return (
     <div

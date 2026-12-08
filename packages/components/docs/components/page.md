@@ -10,7 +10,10 @@ The frame of every content page: header (icon tile, title, tagline, meta,
 actions), a body that fills the width with density-aware gutters, and an
 optional footer of height `--footer-h` (the sidebar footer's height) that can
 stay fixed. On phones the actions move into an extended floating button that
-opens an `ActionSheet`; it hides while the page scrolls down. When the page
+opens an `ActionSheet`; it hides while the page scrolls down and comes back
+at the end of the page, where the body keeps room for it under the last row
+(so that room never shows as an empty band). The page clips what the hidden
+button slides into, so hiding it never makes the page longer. When the page
 has exactly one `PageAction` (directly or inside fragments), the floating
 button is that action: its icon and label, run with one tap, or its link with
 `asChild` (`soleAction(actions)` tells which).
@@ -109,12 +112,18 @@ on the sheet: it sits on top of the keyboard, is capped to the visible
 height and keeps the focused field in view. Mouse and keyboard users keep
 the default focus on the first focusable element.
 
-## `common/fab` — `Fab`, `useHideOnScroll`
+## `common/fab` — `Fab`, `useHideOnScroll`, `hiddenAfterScroll`
 
 `Fab` props: `icon` (default plus), `label`, `extended`, `hidden`, `asChild`
 (renders its child, e.g. a router link, as the button). It has no
-position; place it with `className`. `useHideOnScroll(ref)` returns true
-while the nearest scrolling ancestor (or the window) scrolls down.
+position; place it with `className`. `useHideOnScroll(ref, { showAtEnd })`
+returns true while the nearest scrolling ancestor (or the window) scrolls
+down; with `showAtEnd` it turns false again at the end of the scroll, for a
+page that keeps room for the button below its content. Hidden, the button
+slides below where it stands: inside a sticky strip at the end of a page,
+clip the page (`overflow-y-clip`) or every hide lengthens it.
+`hiddenAfterScroll(last, y, max, showAtEnd)` is the hook's decision as a
+plain function.
 
 ## `common/toolbar` — `Toolbar`, `ToolbarButton`, `ToolbarMenu`, `ToolbarGroup`, `ToolbarToggleGroup`, `ToolbarToggleItem`, `ToolbarSeparator`, type `ToolbarTone`
 

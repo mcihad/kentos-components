@@ -60,25 +60,51 @@ function scrollParent(el: HTMLElement | null): HTMLElement | Window {
   return window;
 }
 
+// Scroll positions are fractional on phones: this close to the end is the end.
+const END_SLACK = 4;
+
+/**
+ * Whether the button is hidden once the page has scrolled from `last` to
+ * `y`, `max` being as far as it scrolls: hidden going down past the first
+ * 48px, shown going up. With `showAtEnd` it is also shown at the end, where
+ * a page that keeps room for it below the content leaves it nothing to
+ * cover. null: the move is too small to decide on.
+ */
+export function hiddenAfterScroll(last: number, y: number, max: number, showAtEnd = false): boolean | null {
+  if (showAtEnd && y >= max - END_SLACK) return false;
+  const delta = y - last;
+  if (Math.abs(delta) < 6) return null;
+  return delta > 0 && y > 48;
+}
+
 /**
  * True while the user scrolls down (past the first 48px), false as soon as
  * they scroll up: hides a FAB that would cover content being read. Watches
- * the nearest scrolling ancestor of ref, or the window.
+ * the nearest scrolling ancestor of ref, or the window. `showAtEnd` brings
+ * it back at the end of the scroll, for a page that keeps room for it there:
+ * hidden, that room reads as an empty band under the content.
  */
-export function useHideOnScroll(ref: RefObject<HTMLElement | null>): boolean {
+export function useHideOnScroll(
+  ref: RefObject<HTMLElement | null>,
+  { showAtEnd = false }: { showAtEnd?: boolean } = {},
+): boolean {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const target = scrollParent(ref.current);
     const position = () => (target instanceof Window ? window.scrollY : target.scrollTop);
+    const furthest = () =>
+      target instanceof Window
+        ? (document.scrollingElement ?? document.documentElement).scrollHeight - window.innerHeight
+        : target.scrollHeight - target.clientHeight;
     let last = position();
     let frame = 0;
     const onScroll = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const y = position();
-        const delta = y - last;
-        if (Math.abs(delta) < 6) return;
-        setHidden(delta > 0 && y > 48);
+        const next = hiddenAfterScroll(last, y, furthest(), showAtEnd);
+        if (next === null) return;
+        setHidden(next);
         last = y;
       });
     };
@@ -87,6 +113,6 @@ export function useHideOnScroll(ref: RefObject<HTMLElement | null>): boolean {
       target.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [ref]);
+  }, [ref, showAtEnd]);
   return hidden;
 }

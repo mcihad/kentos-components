@@ -171,6 +171,24 @@ describe("PageWrapper header", () => {
     expect(html).toContain('data-slot="page-fab"');
   });
 
+  it("on phones keeps room for the floating button and clips what it slides into", () => {
+    const pageTag = (html: string) => html.match(/<div data-slot="page"[^>]*>/)?.[0] ?? "";
+    const bodyTag = (html: string) => html.match(/<div data-slot="page-body"[^>]*>/)?.[0] ?? "";
+    // The room includes the safe area the button's strip rises above, or the
+    // button covers the last row on an iPhone.
+    const room = "pb-[calc(6rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]";
+    const phone = render(usersPage(), { pageHeader: "bar", mobile: true });
+    expect(bodyTag(phone)).toContain(room);
+    expect(bodyTag(phone)).not.toContain("pb-6");
+    // Hidden, the button sits below the page's end; unclipped it lengthened the page.
+    expect(pageTag(phone)).toContain("overflow-y-clip");
+    const desktop = render(usersPage(), { pageHeader: "bar" });
+    expect(pageTag(desktop)).not.toContain("overflow-y-clip");
+    expect(bodyTag(desktop)).not.toContain(room);
+    const noActions = render(usersPage({ actions: undefined }), { pageHeader: "bar", mobile: true });
+    expect(pageTag(noActions)).not.toContain("overflow-y-clip");
+  });
+
   it("a page without a title outside bar mode moves nothing", () => {
     const html = render(usersPage({ title: undefined }));
     expect(html).not.toContain('data-slot="page-strip"');

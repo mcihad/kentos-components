@@ -122,7 +122,7 @@ Shared conventions:
 
 - `layout/page` PageWrapper, PageAction, PageActionMenu, PageActionToolbar… — page header, body, footer; actions become FAB + sheet on phones.
 - `common/action-sheet` ActionSheet… — bottom sheet of actions.
-- `common/fab` Fab, useHideOnScroll — floating action button.
+- `common/fab` Fab, useHideOnScroll, hiddenAfterScroll — floating action button.
 - `common/toolbar` Toolbar, ToolbarButton, ToolbarMenu… — one-tab-stop toolbar; scrolls inside on phones.
 
 ## Content layout — [components/content.md](components/content.md)
