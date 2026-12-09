@@ -1,3 +1,4 @@
+import { BarcodeFallback, BarcodeScanner, type PhotoState } from "@kentos/components/common/barcode-scanner";
 import { Field } from "@kentos/components/common/field";
 import {
   FileUpload,
@@ -6,8 +7,10 @@ import {
   validateFiles,
 } from "@kentos/components/common/file-upload";
 import { ImageGallery, ImageViewer, type ImageViewerImage } from "@kentos/components/common/image-viewer";
+import { PdfViewer } from "@kentos/components/common/pdf-viewer";
+import { type BarcodeScanFormat, barcodeFormatLabel } from "@kentos/components/lib/barcode";
 import { Button } from "@kentos/components/ui/button";
-import { CheckIcon, CircleAlertIcon, ImagesIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, ImagesIcon, ScanBarcodeIcon, ScanLineIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { Demo, Page } from "../demo";
 
@@ -41,6 +44,9 @@ const photos: ImageViewerImage[] = places.map((place, i) => ({
   alt: `Örnek fotoğraf ${i + 1}`,
   caption: `${place} · 12 Mart 2026`,
 }));
+
+// Not a PDF: the viewer opens it, fails, and shows its error state.
+const brokenPdf = new TextEncoder().encode("Bu dosya bir PDF değil.");
 
 const wordType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -169,6 +175,12 @@ export function FilesPage() {
   ]);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [scanned, setScanned] = useState<{ value: string; format: BarcodeScanFormat } | null>(null);
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batch, setBatch] = useState<string[]>([]);
+  const [typed, setTyped] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<PhotoState>("idle");
   const { accepted, rejected } = validateFiles(checkedFiles, {
     accept: ".pdf,.jpg",
     maxSize: 10 * MB,
@@ -185,7 +197,9 @@ export function FilesPage() {
           kutu, isteğe bağlı kamera düğmesi, tür, boyut ve adet denetimi, dosya başına ilerleme, yeniden
           deneme ve iptal. <code className="font-mono">ImageViewer</code> ve{" "}
           <code className="font-mono">ImageGallery</code> fotoğrafları tam ekranda gösterir: kaydırma,
-          çimdikleme ve çift dokunma telefonda, ok ve +/- tuşları masaüstünde çalışır.
+          çimdikleme ve çift dokunma telefonda, ok ve +/- tuşları masaüstünde çalışır.{" "}
+          <code className="font-mono">BarcodeScanner</code> kamerayla barkod ve QR okur;{" "}
+          <code className="font-mono">PdfViewer</code> PDF belgelerini sayfa sayfa gösterir.
         </>
       }
     >
@@ -364,6 +378,116 @@ export function FilesPage() {
           onIndexChange={setIndex}
           open={open}
           onOpenChange={setOpen}
+        />
+      </Demo>
+
+      <Demo
+        title="Barkod ve QR okuyucu"
+        description="Tarayıcının kendi BarcodeDetector'ı kodu okur (Android'de Chrome, macOS); kod çözen bir kütüphane eklenmez. Telefonda tam ekran sayfa, masaüstünde pencere açılır: kamera görüntüsü, çerçeve, kamera destekliyorsa fener ve birden çok kamera varsa kamera değiştirme düğmesi. Kamera izni verilmezse ya da kamera yoksa kodu elle yazma alanı açılır. Akış, pencere kapanınca ya da bileşen kalkınca durur. İlk düğme ilk kodda kapanır; “Seri tarama” kapanmaz, aynı kodu üst üste iki saniye içinde tekrar bildirmez."
+        className="grid w-full max-w-xl gap-4"
+        code={`<BarcodeScanner
+  open={open}
+  onOpenChange={setOpen}
+  formats={["qr_code", "code_128", "ean_13"]}
+  onDetect={(value, format) => setScanned({ value, format })}
+/>
+
+<BarcodeScanner open={batchOpen} onOpenChange={setBatchOpen} continuous onDetect={(value) => add(value)} />`}
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setScanOpen(true)}>
+            <ScanLineIcon />
+            Tarayıcıyı aç
+          </Button>
+          <Button variant="outline" onClick={() => setBatchOpen(true)}>
+            <ScanBarcodeIcon />
+            Seri tarama
+          </Button>
+        </div>
+        <p className="text-sm" aria-live="polite">
+          {scanned
+            ? `Okunan kod: ${scanned.value} (${barcodeFormatLabel(scanned.format)})`
+            : "Henüz kod okunmadı."}
+        </p>
+        {batch.length > 0 ? (
+          <ul className="grid gap-1 text-sm" aria-label="Seri taramada okunanlar">
+            {batch.map((value, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the same code may be read twice
+              <li key={i} className="tabular">
+                {value}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <BarcodeScanner
+          open={scanOpen}
+          onOpenChange={setScanOpen}
+          formats={["qr_code", "code_128", "ean_13"]}
+          onDetect={(value, format) => setScanned({ value, format })}
+        />
+        <BarcodeScanner
+          open={batchOpen}
+          onOpenChange={setBatchOpen}
+          continuous
+          onDetect={(value) => setBatch((list) => [...list, value])}
+        />
+      </Demo>
+
+      <Demo
+        title="Kamera yoksa: elle yazma ve fotoğraf"
+        description="Tarayıcıda kamera izni verilmediğinde, kamera bulunamadığında ya da sayfa güvenli bağlantıda açılmadığında okuyucu bu görünüme geçer: ne olduğunu ve ne yapılacağını söyleyen bir uyarı, kodu yazma alanı ve (tarayıcı BarcodeDetector'ı varsa) “Fotoğraftan oku”. Telefonda bu düğme kamera uygulamasını açar, çekilen fotoğraftaki kod okunur. BarcodeFallback tek başına da kullanılabilir. Sağdaki: tarayıcı kodu hiç okuyamıyorsa."
+        className="grid w-full max-w-4xl items-start gap-6 md:grid-cols-2"
+        code={`<BarcodeFallback problem="denied" onSubmit={useCode} onPhoto={readPhoto} photoState={photoState} />
+
+<BarcodeFallback problem="no-reader" onSubmit={useCode} />`}
+      >
+        <div className="grid content-start gap-3">
+          <BarcodeFallback
+            problem="denied"
+            onSubmit={(code) => setTyped(code)}
+            onPhoto={() => setPhoto("none")}
+            photoState={photo}
+          />
+          <p className="text-sm" aria-live="polite">
+            {typed ? `Yazılan kod: ${typed}` : "Henüz kod yazılmadı."}
+          </p>
+        </div>
+        <BarcodeFallback problem="no-reader" onSubmit={(code) => setTyped(code)} />
+      </Demo>
+
+      <Demo
+        title="PDF görüntüleyici"
+        description="Sayfalar alt alta akar ve yalnızca görünür olanlar çizilir; pdf.js, belge ilk açıldığında ayrı bir parça olarak yüklenir. Telefonda sayfa genişliğe sığar, araç çubuğu altta ve düğmeler 40 px'tir; iki parmakla çimdikleyerek yakınlaşılır, düğmeler aynı işi yapar. Masaüstünde araç çubuğu üstte, Ctrl + tekerlek ya da dokunmatik yüzey çimdiği yakınlaştırır; çerçeveye odaklanınca + − 0 tuşları da çalışır. “n / N” sayacı kaydırmayı izler, ok düğmeleri sayfa atlar."
+        className="grid w-full max-w-3xl gap-3"
+        code={`<PdfViewer
+  src="/ornek-belge.pdf"
+  fileName="ornek-belge.pdf"
+  className="max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0"
+/>`}
+      >
+        <PdfViewer
+          src="/ornek-belge.pdf"
+          fileName="ornek-belge.pdf"
+          className="max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0"
+        />
+      </Demo>
+
+      <Demo
+        title="PDF açılamadığında"
+        description="Bozuk ya da PDF olmayan bir dosya: ne olduğunu söyleyen bir cümle, Yeniden dene ve indirme bağlantısı. Araç çubuğu bu durumda gösterilmez."
+        className="grid w-full max-w-3xl gap-3"
+        code={`<PdfViewer
+  src={bytes}
+  downloadUrl="/ornek-belge.pdf"
+  fileName="ornek-belge.pdf"
+  className="h-80"
+/>`}
+      >
+        <PdfViewer
+          src={brokenPdf}
+          downloadUrl="/ornek-belge.pdf"
+          fileName="ornek-belge.pdf"
+          className="h-80 max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0"
         />
       </Demo>
     </Page>

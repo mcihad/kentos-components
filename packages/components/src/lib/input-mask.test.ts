@@ -76,6 +76,45 @@ describe("typing a phone number", () => {
   });
 });
 
+describe("typing a phone number with its country code", () => {
+  it("keeps the code on screen while it is typed, key by key", () => {
+    expect(type("+", phoneMask)).toEqual({ text: "+", caret: 1, value: "" });
+    expect(type("+9", phoneMask)).toEqual({ text: "+9", caret: 2, value: "" });
+    expect(type("+90", phoneMask)).toEqual({ text: "+90", caret: 3, value: "" });
+    // The space typed after the code is not kept: the next digit starts the number.
+    expect(type("+90 ", phoneMask)).toEqual({ text: "+90", caret: 3, value: "" });
+  });
+
+  it("writes the number as 0532 123 45 67 from its first digit on", () => {
+    expect(type("+90 5", phoneMask)).toEqual({ text: "05", caret: 2, value: "5" });
+    expect(type("+90 532", phoneMask)).toEqual({ text: "0532", caret: 4, value: "532" });
+    expect(type("+90 532 123 45 67", phoneMask)).toEqual({
+      text: "0532 123 45 67",
+      caret: 14,
+      value: "5321234567",
+    });
+    // Punctuation people put after the code ("+90 (532) 123-45-67") changes nothing.
+    expect(type("+90 (532) 123-45-67", phoneMask).value).toBe("5321234567");
+    expect(type("+905321234567", phoneMask).text).toBe("0532 123 45 67");
+  });
+
+  it("refuses another country's code and anything that is not a code start", () => {
+    expect(type("+4", phoneMask)).toEqual(empty);
+    expect(type("+91", phoneMask)).toEqual(empty);
+    expect(type("+900", phoneMask).value).toBe("");
+    expect(type("9", phoneMask)).toEqual({ text: "09", caret: 2, value: "9" });
+  });
+
+  it("erases the code digit by digit", () => {
+    let state = type("+90", phoneMask);
+    state = erase(state, phoneMask);
+    expect(state).toEqual({ text: "+9", caret: 2, value: "" });
+    state = erase(state, phoneMask);
+    expect(state).toEqual({ text: "+", caret: 1, value: "" });
+    expect(erase(state, phoneMask)).toEqual(empty);
+  });
+});
+
 describe("deleting in a phone number", () => {
   it("deletes the digit before the caret and keeps the caret there", () => {
     // "0532 123 4|5 67": the 4 goes and the caret stays behind the 3.

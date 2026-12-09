@@ -12,7 +12,8 @@ Shared conventions:
   `asChild` to render as the child (a router link).
 - Default texts are Turkish ("Kapat", "Kopyala", "Yeniden dene").
 - Heights follow the density tokens (`--control-h-*`); never set fixed
-  heights. Below `md` controls grow to touch size by themselves.
+  heights. Touch screens (`pointer: coarse`, any width) and phones (below
+  `md`) get touch-size controls by themselves (DESIGN.md M2).
 - Adaptive components switch at `md` (768px, `lib/use-mobile`): popovers
   and menus become bottom sheets, tables become cards, page actions a FAB.
 
@@ -31,10 +32,12 @@ Shared conventions:
 | Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`      |
 | Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`             |
 | Phone, TC kimlik no, IBAN          | `PhoneInput` / `TcknInput` / `IbanInput`; KVKK display: `maskPhone`       |
+| Address: il, ilçe, mahalle         | `AddressPicker` (async lists, retry); one line: `formatAddress`           |
 | 2–4 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`         |
 | Pick from many (searchable)        | `Combobox`, `MultiSelect`                                                 |
 | Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                       |
 | Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`               |
+| Protect a form with unsaved edits  | `useUnsavedChanges` + `UnsavedChangesDialog`; dirty check: `isDirty`      |
 | Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`                  |
 | Bell with unread count; offline    | `NotificationPanel` (bell + list); `ConnectionBanner` (offline)           |
 | Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                         |
@@ -44,9 +47,13 @@ Shared conventions:
 | Label–value details                | `DescriptionList`                                                         |
 | Edit a detail value in place       | `InlineEdit` inside a `DescriptionItem` (pencil, ✓ / ×, async save)       |
 | Change history of records, undo    | `AuditList` + `AuditViewer`                                               |
+| A record's activity and comments   | `ActivityFeed` (by day, actors, attachments, comment slot)                |
 | Markdown text: reports, guides     | `Markdown`; a whole document: `MarkdownViewer`; writing: `MarkdownEditor` |
 | Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)       |
 | A time, or a day with a time       | `TimePicker`; `DateTimePicker` (`DatePicker` for a bare day)              |
+| Appointments on a day or week grid | `ScheduleView` (overlaps, now line, bookable slots; day strip on phones)  |
+| Scan a barcode or QR code          | `BarcodeScanner` (browser detector, typing fallback; no decoding library) |
+| Show a PDF                         | `PdfViewer` (pdf.js loads on first use, as its own chunk)                 |
 | Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                            |
 
 ## Buttons — [components/buttons.md](components/buttons.md)
@@ -74,9 +81,11 @@ Shared conventions:
 - `common/phone-input` PhoneInput, phoneMessages — Turkish phone number as 10 national digits, written "0532 123 45 67"; reads "+90 …" pastes.
 - `common/tckn-input` TcknInput, tcknMessages — TC kimlik no as 11 digits; checksum verified when the field is left.
 - `common/iban-input` IbanInput, ibanMessages — Turkish IBAN with a fixed "TR", groups of four, mod 97 check.
+- `common/address-picker` AddressPicker, AddressOption, AddressLoader — Turkish address: il → ilçe → mahalle searchable pickers (sheets on phones; arrays or async loaders with retry; lays out by its own width), then sokak, bina no, daire, posta kodu.
 - `lib/phone` parsePhone, formatPhone, phoneProblem, phoneE164, maskPhone… — phone rules without a field.
 - `lib/tckn` parseTckn, tcknProblem, isValidTckn, maskTckn… — TC kimlik no checksum and KVKK mask.
 - `lib/iban` normalizeIban, formatIban, ibanProblem, ibanBankCode, maskIban… — IBAN grouping, mod 97-10, bank code.
+- `lib/address` AddressValue, emptyAddress, changeAddress, formatAddress, normalizePostaKodu, createOptionLoader — the address value as plain ids and text; one Turkish line "Atatürk Mah. 12. Sok. No: 4 D: 3, Nilüfer/Bursa"; the per-parent list loading behind the pickers.
 - `lib/input-mask` useMaskedInput, maskInput, maskPaste — caret-keeping masks for fields whose text has separators.
 
 ## Money and calculator — [components/money.md](components/money.md)
@@ -98,7 +107,10 @@ Shared conventions:
 - `common/date-picker` DatePicker, DateRangePicker — field + calendar (sheet on phones); `editable` to type "GG.AA.YYYY".
 - `common/time-picker` TimePicker — time of day "09:30" by `step`, `min`/`max`; list on desktop, hour/minute sheet on phones; `editable` to type "SS:DD".
 - `common/date-time-picker` DateTimePicker — `Date` edited as date + time fields on one row.
-- `lib/date` startOfDay, addDays, monthGrid, parseDay, formatRange… — day maths and tr-TR day formats.
+- `common/schedule` ScheduleView — day/week appointment grid: overlaps side by side, now line, bookable slots, hatched unavailable times; on phones a day strip and swipe.
+- `common/picker-field` PickerField, pickerInputClass — the field shell the date and time pickers share (value button or input, ×, dropdown or phone sheet); build your own picker on it.
+- `lib/schedule` layoutDay, daySlots, weekDays, moveSlotFocus, swipeDirection… — the schedule's overlap layout, slots and keyboard maths.
+- `lib/date` startOfDay, addDays, monthGrid, parseDay, formatRange, groupByDay… — day maths, tr-TR day formats, grouping dated items by day.
 - `lib/time` parseTime, formatTime, timeOptions, applyDay… — time of day as minutes; parsing, "SS:DD" mask, option lists.
 
 ## Feedback — [components/feedback.md](components/feedback.md)
@@ -129,6 +141,8 @@ Shared conventions:
 - `common/dialogs` MessageDialog, ConfirmDialog, InputDialog, BusyDialog, ProgressDialog, LoadingDialog, CountdownDialog — ready dialogs for common moments.
 - `common/drawer` Drawer… — edge panel; bottom sheet on phones.
 - `common/dialog-host` DialogHost, dialogs — the same dialogs as awaitable calls.
+- `common/unsaved-changes` useUnsavedChanges, UnsavedChangesDialog — guard a dirty form: the browser's prompt on close, `confirmLeave()` and its dialog ("Sayfada kal" / "Çık" / "Kaydet ve çık") before the app's own navigation.
+- `lib/dirty` isDirty, createLeaveGate, runSave, guardUnload — deep "was the form changed" check; the promise behind `confirmLeave`; the save outcome and the `beforeunload` guard.
 
 ## Notifications and connection — [components/notifications.md](components/notifications.md)
 
@@ -158,6 +172,7 @@ Shared conventions:
 - `common/description-list` DescriptionList, DescriptionItem — label–value pairs.
 - `common/inline-edit` InlineEdit, checkInlineEdit… — a value edited in place (pencil, ✓ / ×, async save).
 - `common/timeline` Timeline, TimelineItem — events on a line.
+- `common/activity-feed` ActivityFeed, ActivityItem… — a record's history by day: actors, tone icons, relative times, comment quotes, file chips, "Daha fazla göster", a comment-form slot.
 
 ## Basics — [components/basics.md](components/basics.md)
 
@@ -173,6 +188,10 @@ Shared conventions:
 
 - `common/file-upload` FileUpload, validateFiles, matchesAccept, describeAccept… — attach files: tap box (drop zone on desktop), camera, type/size/count checks, per-file progress, retry, cancel.
 - `common/image-viewer` ImageViewer, ImageGallery, clampView, zoomAt, swipeDecision… — full-screen photo viewer (swipe, pinch, double-tap, keys) and a thumbnail grid that opens it.
+- `common/barcode-scanner` BarcodeScanner, BarcodeFallback — read QR codes and barcodes with the camera (browser `BarcodeDetector`); torch, camera switch, typed code and photo fallback; sheet on phones.
+- `common/pdf-viewer` PdfViewer — PDF pages in a scrolling frame: counter "3 / 12", page buttons, zoom, fit width, pinch, download; pdf.js loads lazily.
+- `lib/barcode` barcodeFormats, usableFormats, scanProblem, scanMode, shouldReport… — the scanner's pure helpers and the detector wrapper.
+- `lib/pdf` openPdf, pdfProblem, stepZoom, pageBox, currentPage… — the only module that imports pdf.js, and the viewer's pure maths.
 
 ## Code and data — [components/code.md](components/code.md)
 
@@ -182,6 +201,7 @@ Shared conventions:
 - `common/stack-trace` StackTrace — exception frames.
 - `common/log-viewer` LogViewer — virtualised log lines.
 - `lib/use-virtual` useVirtualizer — windowing hook.
+- `lib/use-scrolls` useScrolls, overflows — whether a box scrolls, so it takes focus only then.
 
 ## Markdown — [components/markdown.md](components/markdown.md)
 

@@ -238,7 +238,7 @@ export function FilterFacetChip({
           type="button"
           aria-label={removeLabel(facet.label)}
           onClick={clear}
-          className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-full text-(--text-brand) outline-none hover:bg-(--surface-brand-subtle) focus-visible:shadow-(--focus-shadow) md:size-6 [&>svg]:size-3.5"
+          className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-full text-(--text-brand) outline-none after:absolute after:content-[''] hover:bg-(--surface-brand-subtle) focus-visible:shadow-(--focus-shadow) max-md:after:-inset-1 md:size-6 md:pointer-coarse:after:-inset-2 [&>svg]:size-3.5"
         >
           <XIcon aria-hidden />
         </button>

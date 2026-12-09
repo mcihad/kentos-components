@@ -33,12 +33,23 @@ enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
 - **M1 Base = phone.** Unprefixed classes describe the phone; `sm:` `md:`
   `lg:` add space and columns. A desktop-only layout with `max-md:` patches
   is a smell; use `max-*` only for small overrides.
-- **M2 Touch targets.** Below `md` controls grow to touch size whatever the
-  density: default 40px, `sm` 36px, `lg` 44px
-  (`h-[max(var(--control-h-md),2.5rem)] md:h-(--control-h-md)`, as `Button`
-  does); bottom nav and FAB 56px. `xs` / `icon-xs` (24px) are not standalone
-  phone targets. Small visuals extend their hit area (padding or
-  `after:absolute after:-inset-2`), not their look. Keep 8px between targets.
+- **M2 Touch targets.** Touch is a pointer, not a width: an iPad is 820px
+  wide and has fingers. Below `md` and on every `pointer: coarse` screen,
+  controls are touch size whatever the density: default 40px, `sm` 36px, `lg`
+  44px; bottom nav and FAB 56px. Heights come from the tokens, which carry the
+  floor: `--touch-min` (0 on a fine pointer, 2.5rem on a coarse one) lifts
+  `--control-h-sm/md/lg` (`docs/tokens.md`), so `md:h-(--control-h-md)` is
+  already 40px on a tablet. Write `h-[max(var(--control-h-md),2.5rem)]
+  md:h-(--control-h-md)` as `Button` does (the `max()` keeps a narrowed
+  desktop window phone-sized); a fixed `md:h-8` on something a finger presses
+  stays 32px on a tablet: take the token (`md:h-(--control-h-sm)`), or
+  `md:h-[max(var(--control-h-sm),2rem)]` to keep a smaller desktop size.
+  `xs` / `icon-xs` (24px) are not standalone touch targets. Small
+  visuals (the × of a chip, a clear button, a tab) extend their hit area to
+  40px, not their look: `relative after:absolute after:content-['']
+  max-md:after:-inset-N md:pointer-coarse:after:-inset-M` (N, M from the
+  visible size at each width; the parent must not clip it, e.g.
+  `overflow-visible`). Keep 8px between targets.
 - **M3 No hover-only affordances.** Anything revealed on hover is always
   visible on touch: hide it only with `pointer-fine:opacity-0` plus a
   `group-hover`/`focus-within` reveal. Tooltips never carry essential text;

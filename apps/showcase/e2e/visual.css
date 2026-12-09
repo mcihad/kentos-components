@@ -1,0 +1,26 @@
+/* Applied to every visual screenshot (toHaveScreenshot `stylePath`). */
+
+/* The "Kodu göster" row of each Demo card: the code is not what is under test. */
+main section > .card > .border-t {
+  /* biome-ignore lint/complexity/noImportantStyles: must win over the utility classes of the page */
+  display: none !important;
+}
+
+/*
+ * The app bar sticks to the top of the viewport. A section taller than the
+ * screen is captured past the viewport, and the bar would be drawn across it.
+ * Demos that contain their own app bar (inside main) keep it.
+ */
+[data-slot="app-shell-header"]:not(main *) {
+  /* biome-ignore lint/complexity/noImportantStyles: must win over the utility classes of the page */
+  position: static !important;
+}
+
+/*
+ * pdf.js renders in a worker, outside the frozen clock, so its pages appear at
+ * their own pace. The frame keeps its size and the toolbar stays under test.
+ */
+[data-slot="pdf-viewer-frame"] > * {
+  /* biome-ignore lint/complexity/noImportantStyles: must win over the utility classes of the page */
+  visibility: hidden !important;
+}

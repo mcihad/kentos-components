@@ -77,6 +77,9 @@ const triggerClass = cn(
   "relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-medium text-muted-foreground text-sm outline-none transition-[color,background-color,box-shadow] duration-(--duration-fast)",
   "focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45",
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  // Hit area: the 34px segmented trigger and the 36px pill reach the 40px touch size
+  // (DESIGN.md M2) through the list's padding; the look is unchanged.
+  "after:absolute after:inset-x-0 after:content-[''] group-data-[variant=default]/tabs-list:after:-inset-y-[3px] group-data-[variant=pill]/tabs-list:after:-inset-y-0.5",
   // Segmented track
   "group-data-[variant=default]/tabs-list:h-full group-data-[variant=default]/tabs-list:rounded-md group-data-[variant=default]/tabs-list:px-3 group-data-[variant=default]/tabs-list:hover:text-foreground",
   "group-data-[variant=default]/tabs-list:data-[state=active]:bg-(--surface-card) group-data-[variant=default]/tabs-list:data-[state=active]:text-strong group-data-[variant=default]/tabs-list:data-[state=active]:shadow-(--shadow-xs)",
@@ -390,6 +393,8 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       disabled={disabled}
+      // Delete closes the focused tab; the close button stays for pointer, touch and touch screen readers.
+      aria-keyshortcuts={onClose ? "Delete" : undefined}
       onKeyDown={(e) => {
         onKeyDown?.(e);
         if (onClose && !disabled && (e.key === "Delete" || e.key === "Backspace")) {
@@ -417,6 +422,7 @@ function TabsTrigger({
   return (
     <div
       data-slot="tabs-tab"
+      role="none"
       className="relative flex shrink-0 items-stretch group-data-[full=true]/tabs-list:flex-1 group-data-[variant=default]/tabs-list:h-full [&>[data-slot=tabs-trigger]]:flex-1"
     >
       {trigger}
@@ -426,7 +432,7 @@ function TabsTrigger({
         aria-label={closeLabel ?? name}
         disabled={disabled}
         onClick={onClose}
-        className="absolute top-1/2 right-0.5 grid size-8 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-active) hover:text-foreground disabled:hidden md:right-1.5 md:size-6"
+        className="absolute top-1/2 right-0.5 grid size-8 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) after:absolute after:content-[''] hover:bg-(--surface-active) hover:text-foreground disabled:hidden max-md:after:-inset-1 md:right-1.5 md:size-6 md:pointer-coarse:after:-inset-2"
       >
         <XIcon className="size-3.5" />
       </button>

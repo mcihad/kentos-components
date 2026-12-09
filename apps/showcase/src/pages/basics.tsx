@@ -127,6 +127,7 @@ function PermitWizard({ startAt = 0, initial }: { startAt?: number; initial?: Pa
   if (reference) {
     return (
       <SuccessState
+        autoFocus
         className="card w-full"
         title="Başvurunuz alındı"
         reference={{ label: "Takip no", value: reference }}
@@ -484,7 +485,7 @@ export function BasicsPage() {
 
       <Demo
         title="Sihirbaz"
-        description="Uzun ya da adımları birbirine bağlı formlar için: adım başına doğrulamalı çok adımlı form. validate mesaj döndürürse İleri durur ve mesaj düğmelerin üstünde görünür; false döndürürse alanlar kendi hatasını gösterir; async olursa düğme yüklenir (İşyeri adımı). Geçilen adımlara Stepper'dan dönülebilir; yeni adımda odak başlığa gider. Son adım Gönder: onComplete bitince sihirbazın yerine SuccessState gelir. Telefonda Stepper yerine “Adım 1 / 3”, adım başlığı ve ince bir ilerleme çubuğu görünür; düğmeler yarı yarıya bölünür ve kaydırma alanının altına yapışır."
+        description="Uzun ya da adımları birbirine bağlı formlar için: adım başına doğrulamalı çok adımlı form. validate mesaj döndürürse İleri durur ve mesaj düğmelerin üstünde görünür; false döndürürse alanlar kendi hatasını gösterir; async olursa düğme yüklenir (İşyeri adımı). Geçilen adımlara Stepper'dan dönülebilir; yeni adımda odak başlığa gider. Son adım Gönder: onComplete bitince sihirbazın yerine SuccessState gelir ve odak onun başlığına geçer (autoFocus), çünkü formla birlikte odak da kaybolur. Telefonda Stepper yerine “Adım 1 / 3”, adım başlığı ve ince bir ilerleme çubuğu görünür; düğmeler yarı yarıya bölünür ve kaydırma alanının altına yapışır."
         className="grid w-full"
         code={`<Wizard
   value={step}
@@ -529,6 +530,7 @@ export function BasicsPage() {
 
 {reference ? (
   <SuccessState
+    autoFocus
     title="Başvurunuz alındı"
     reference={{ label: "Takip no", value: reference }}
     actions={<Button variant="outline" onClick={reset}>Yeni başvuru</Button>}

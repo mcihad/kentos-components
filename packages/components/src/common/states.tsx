@@ -1,5 +1,6 @@
 import { CircleCheckIcon, InboxIcon, type LucideIcon } from "lucide-react";
 import type * as React from "react";
+import { useEffect, useRef } from "react";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
 import { CopyButton } from "./copy-button";
@@ -71,9 +72,10 @@ export function SuccessState({
   reference,
   copyLabel = "Kopyala",
   actions,
+  autoFocus = false,
   className,
   ...props
-}: Omit<React.ComponentProps<"div">, "title"> & {
+}: Omit<React.ComponentProps<"div">, "title" | "autoFocus"> & {
   icon?: LucideIcon;
   title: string;
   children?: React.ReactNode;
@@ -83,7 +85,18 @@ export function SuccessState({
   copyLabel?: string;
   /** Next steps (buttons or links); full width on phones. */
   actions?: React.ReactNode;
+  /**
+   * Moves the focus to the title when the state appears. Turn it on when it
+   * replaces the form the user was in (the form's focus is gone with it and a
+   * screen reader would not announce the new content); leave it off for a
+   * state that is just part of the page.
+   */
+  autoFocus?: boolean;
 }) {
+  const heading = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (autoFocus) heading.current?.focus();
+  }, [autoFocus]);
   return (
     <div
       role="status"
@@ -95,7 +108,14 @@ export function SuccessState({
         <Icon aria-hidden className="size-6" strokeWidth={1.75} />
       </span>
       <div className="max-w-sm space-y-1">
-        <p className="font-semibold text-md text-strong">{title}</p>
+        <p
+          ref={heading}
+          // Focusable by script only (-1): the keyboard's tab order stays as it was.
+          tabIndex={autoFocus ? -1 : undefined}
+          className="rounded-sm font-semibold text-md text-strong outline-none focus-visible:shadow-(--focus-shadow)"
+        >
+          {title}
+        </p>
         {children ? <div className="text-muted-foreground text-sm leading-relaxed">{children}</div> : null}
       </div>
       {reference ? (

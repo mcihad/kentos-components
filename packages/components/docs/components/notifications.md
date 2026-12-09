@@ -66,7 +66,8 @@ status tokens), `icon?` (a component replacing the tone's default icon).
 Pure helpers: `groupNotificationsByDay(items, now?)` returns
 `NotificationGroup[]` (`key` "2026-12-08", `kind` `today | yesterday | date`,
 `day`, `items`) by local calendar day, newest first; a time slightly ahead of
-`now` counts as today, invalid times go last in an `"invalid"` group.
+`now` counts as today, invalid times go last in an `"invalid"` group. It is
+`groupByDay` of `lib/date`, which `ActivityFeed` uses too.
 `countUnreadNotifications(items)` counts items whose `read` is not `true`.
 
 Unread is shown by a dot, a bold title and the screen-reader text "okunmadı",

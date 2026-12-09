@@ -73,6 +73,75 @@ short decision; a page for long flows.
 
 Types: `DrawerSide` (`right | left | top | bottom`), `DrawerSize` (`sm | md | lg | xl | full | auto` or a CSS length).
 
+## `common/unsaved-changes` — `useUnsavedChanges`, `UnsavedChangesDialog`, `UnsavedChangesOptions`, `UnsavedChangesDialogProps`, `UnsavedChangesGuard`
+
+Protects a form with unsaved changes. While `dirty` is true the browser asks
+before the tab closes or reloads (its own prompt, text not changeable), and
+`confirmLeave()` asks in a dialog before the application's own navigation. The
+kit has no router, so the application calls `confirmLeave()` from its link
+handlers or its router's blocker. The browser's prompt is a desktop feature:
+mobile browsers often show none and the Android back gesture is not caught, so
+on phones `confirmLeave()` plus the router's blocker is the protection.
+
+```tsx
+const dirty = isDirty(saved, form); // lib/dirty
+const { confirmLeave, dialogProps } = useUnsavedChanges(dirty, { onSave: save });
+
+<Button variant="ghost" onClick={async () => { if (await confirmLeave()) navigate("/basvurular"); }}>
+  Sayfadan çık
+</Button>
+<UnsavedChangesDialog {...dialogProps} />
+
+// react-router: ask when the blocker stops a navigation
+const blocker = useBlocker(dirty);
+useEffect(() => {
+  if (blocker.state === "blocked") confirmLeave().then((ok) => (ok ? blocker.proceed() : blocker.reset()));
+}, [blocker, confirmLeave]);
+```
+
+| Part                                 | Notes                                                                                                                                                                                                                                              |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useUnsavedChanges(dirty, options?)` | returns `{ confirmLeave, dialogProps }` (`UnsavedChangesGuard`). `confirmLeave()` resolves `true` at once when not dirty, else opens the dialog and resolves with the choice                                                                       |
+| `options` (`UnsavedChangesOptions`)  | `onSave`: saves for "Kaydet ve çık" (a promise keeps the dialog open with a spinner; throwing an `Error` shows its message, returning `false` shows `errorFallback`, and the user stays; any other result leaves); `beforeUnload` (default `true`) |
+| `UnsavedChangesDialog`               | `UnsavedChangesDialogProps`: `open`, `onOpenChange` (called with `false` when the user stays), `onLeave`, `onSave`, and the texts below                                                                                                            |
+| texts                                | `title` "Kaydedilmemiş değişiklikler var", `description` "Sayfadan çıkarsanız yaptığınız değişiklikler kaybolur.", `stayLabel` "Sayfada kal", `leaveLabel` "Çık", `saveLabel` "Kaydet ve çık", `pendingLabel`, `errorFallback`                     |
+
+"Sayfada kal" has the focus when the dialog opens; Escape stays. "Çık" is the
+danger button; "Kaydet ve çık" shows only when `onSave` is given. Two
+navigations that ask together share one dialog. A page that unmounts with the
+question open counts as "stay". After a confirmed leave the browser's prompt is
+skipped for a second, so a plain link (a full page load) is not asked twice.
+
+Phones: the buttons stack with "Sayfada kal" at the bottom, under the thumb,
+and "Çık" above it; the dialog keeps above the keyboard like the other
+dialogs. Rules: compute `dirty` from the saved and the current value
+(`isDirty`) rather than a flag set on every keystroke; `dialogProps` goes on
+exactly one dialog; use `ConfirmDialog` for questions that are not about
+leaving. The dialog is built on `ui/alert-dialog` only, so importing the
+hook does not load `common/dialogs`.
+
+## `lib/dirty` — `isDirty`, `createLeaveGate`, `runSave`, `guardUnload`, `IsDirtyOptions`, `LeaveGate`, `UnloadTarget`
+
+- `isDirty(initial, current, options?)`: whether the values differ. Numbers,
+  text, dates (by time), arrays (in order) and plain objects (key by key; a
+  missing key reads as `undefined`; `NaN` equals `NaN`) are compared by
+  value; anything else (a `File`, a class instance) by identity. Data with
+  cycles is not supported. `IsDirtyOptions.ignoreBlank` makes `null`,
+  `undefined`, `""` and whitespace-only text equal, so a field that was
+  typed in and emptied again is not a change.
+- `createLeaveGate(onAskingChange?)`: the promise behind `confirmLeave`.
+  `LeaveGate`: `ask()` opens a question and returns its promise (the same
+  promise while one is open), `settle(true)` leaves, `settle(false)` stays,
+  `asking` tells whether one is open. For a dialog of your own.
+- `runSave(save, fallback)`: runs the save behind "Kaydet ve çık" and gives
+  `null` when it worked or the message to show: a thrown `Error`'s message (or a
+  thrown string), else `fallback` (a messageless throw, or a save that returns
+  `false`).
+- `guardUnload(target, skip?)`: adds the `beforeunload` prompt to `target`
+  (`window`; `UnloadTarget` is the two methods it needs) and returns the function
+  that removes it; `skip()` is asked when the page goes and returns `true` to let it
+  go without a prompt.
+
 ## `common/dialog-host` — `DialogHost`, `dialogs`
 
 The same dialogs as function calls, for handlers that only need an answer.

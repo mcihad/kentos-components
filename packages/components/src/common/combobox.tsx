@@ -352,7 +352,7 @@ export function Combobox({
             onValueChange(null);
             button.current?.focus();
           }}
-          className="absolute top-1/2 right-7 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:size-7 [&>svg]:size-3.5"
+          className="absolute top-1/2 right-7 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:content-[''] hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) max-md:after:-inset-0.5 md:size-7 md:pointer-coarse:after:-inset-1.5 [&>svg]:size-3.5"
         >
           <XIcon />
         </button>
@@ -445,14 +445,18 @@ export function MultiSelect({
       )}
     >
       {shown.map((o) => (
-        <Badge key={o.value} variant="secondary" className="h-8 max-w-40 gap-0.5 pr-0.5 md:h-6">
+        <Badge
+          key={o.value}
+          variant="secondary"
+          className="h-8 max-w-40 gap-0.5 overflow-visible pr-0.5 md:h-6 md:pointer-coarse:h-8"
+        >
           <span className="truncate">{o.label}</span>
           <button
             type="button"
             aria-label={removeLabel(o.label)}
             disabled={disabled}
             onClick={() => toggle(o.value)}
-            className="relative z-10 grid size-8 place-items-center rounded-sm opacity-60 outline-none hover:bg-(--surface-active) hover:opacity-100 focus-visible:shadow-(--focus-shadow) md:size-4 [&>svg]:size-3"
+            className="relative z-10 grid size-8 place-items-center rounded-sm opacity-60 outline-none after:absolute after:content-[''] hover:bg-(--surface-active) hover:opacity-100 focus-visible:shadow-(--focus-shadow) after:-inset-1 md:size-4 md:pointer-coarse:size-8 md:pointer-fine:after:hidden [&>svg]:size-3"
           >
             <XIcon />
           </button>
@@ -492,7 +496,7 @@ export function MultiSelect({
             onValueChange([]);
             button.current?.focus();
           }}
-          className="absolute top-1/2 right-7 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:size-7 [&>svg]:size-3.5"
+          className="absolute top-1/2 right-7 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:content-[''] hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) max-md:after:-inset-0.5 md:size-7 md:pointer-coarse:after:-inset-1.5 [&>svg]:size-3.5"
         >
           <XIcon />
         </button>

@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useScrolls } from "../lib/use-scrolls"
 import { cn } from "../lib/utils"
 import { ScrollArea as ScrollAreaPrimitive } from "radix-ui"
 
@@ -7,6 +8,7 @@ function ScrollArea({
   children,
   ...props
 }: React.ComponentProps<typeof ScrollAreaPrimitive.Root>) {
+  const viewport = useScrolls()
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
@@ -15,6 +17,9 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
+        ref={viewport.ref}
+        // Focusable while it scrolls, so a keyboard can scroll it; the focus ring below was already styled for this.
+        tabIndex={viewport.scrolls ? 0 : undefined}
         className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1"
       >
         {children}

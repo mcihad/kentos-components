@@ -361,7 +361,6 @@ export function LegalChip({
       data-severity={level}
       aria-haspopup="dialog"
       aria-expanded={isOpen}
-      aria-label={[`${name} ${refs}`.trim(), `önem derecesi ${labels[level]}`].filter(Boolean).join(", ")}
       onClick={(e) => {
         contain(e);
         onClick?.(e);
@@ -372,8 +371,8 @@ export function LegalChip({
         "relative inline-flex h-8 max-w-full shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 font-medium text-xs outline-none md:h-7",
         "border-(--tone-border) bg-(--tone-bg) text-(--tone-fg) transition-[border-color,box-shadow] duration-(--duration-fast)",
         "hover:border-(--tone-fg)/40 focus-visible:shadow-(--focus-shadow) aria-expanded:border-(--tone-fg)/50",
-        // A taller hit area on phones without a taller chip.
-        "after:absolute after:inset-x-0 after:-inset-y-1 md:after:hidden",
+        // A taller hit area on phones and touch screens without a taller chip (32px + 8, 28px + 12).
+        "after:absolute after:inset-x-0 after:-inset-y-1 md:pointer-coarse:after:-inset-y-1.5 md:pointer-fine:after:hidden",
         level === "critical" &&
           "border-transparent bg-(--danger-bg) text-(--danger-fg) hover:border-transparent aria-expanded:border-transparent",
         className,
@@ -385,9 +384,12 @@ export function LegalChip({
       {refs ? (
         <>
           <span aria-hidden className="h-3 w-px shrink-0 bg-current opacity-30" />
-          <span className="shrink-0 tabular">{refs}</span>
+          {/* The leading space keeps "KVKK m. 6" apart in the accessible name; flex layout drops it on screen. */}
+          <span className="shrink-0 tabular">{` ${refs}`}</span>
         </>
       ) : null}
+      {/* The name is the visible text plus the severity, so speech and voice control match the label. */}
+      <span className="sr-only">, önem derecesi {labels[level]}</span>
     </button>
   );
 

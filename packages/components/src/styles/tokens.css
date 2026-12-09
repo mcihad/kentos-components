@@ -49,6 +49,7 @@
   --neutral-400: #b7bcc4;
   --neutral-500: #999fa7;
   --neutral-600: #7a818a;
+  --neutral-650: #686e77; /* the lightest grey that reads at 4.5:1 on white, sunken and muted fills */
   --neutral-700: #5e646d;
   --neutral-800: #444951;
   --neutral-900: #2f333a;
@@ -144,10 +145,15 @@
   --tracking-tight: -0.015em;
   --tracking-caps: 0.08em;
 
-  /* Controls: 36px baseline (standard density). */
-  --control-h-sm: 30px;
-  --control-h-md: 36px;
-  --control-h-lg: 42px;
+  /* Controls: 36px baseline (standard density). A coarse pointer (touch, at
+     any width: phone or tablet) lifts them to the touch floor, whatever the
+     density: --touch-min is 0 here and 2.5rem under "pointer: coarse" below,
+     so md is 40px, sm 36px and lg 44px (DESIGN.md M2). The density scopes
+     repeat the same max(). */
+  --touch-min: 0px;
+  --control-h-sm: max(30px, calc(var(--touch-min) - 0.25rem));
+  --control-h-md: max(36px, var(--touch-min));
+  --control-h-lg: max(42px, calc(var(--touch-min) + 0.25rem));
   --control-px-sm: 10px;
   --control-px-md: 14px;
   --control-px-lg: 18px;
@@ -196,6 +202,11 @@
   --duration-sheet: 460ms;
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
+@media (pointer: coarse) {
+  :root {
+    --touch-min: 2.5rem;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
@@ -230,7 +241,9 @@
   --text-strong: var(--navy-900);
   --text-body: var(--neutral-900);
   --text-muted: var(--neutral-700);
-  --text-subtle: var(--neutral-600); /* placeholders only, never essential copy */
+  --text-subtle: var(
+    --neutral-650
+  ); /* faint text: placeholders, hints, counters; 4.5:1 on card, sunken and muted */
   --text-link: var(--navy-700);
   --text-link-hover: var(--navy-600);
   --text-brand: var(--navy-800);
@@ -346,11 +359,11 @@
 
   /* Code (lib/highlight, CodeBlock, StackTrace, LogViewer). */
   --code-bg: var(--neutral-50);
-  --code-gutter: var(--neutral-400);
+  --code-gutter: var(--neutral-650);
   --code-line-hl: rgb(197 140 30 / 0.14);
   --code-line-hl-border: var(--amber-500);
-  --code-comment: var(--neutral-500);
-  --code-string: var(--green-700);
+  --code-comment: var(--neutral-650);
+  --code-string: var(--green-800); /* green-700 drops under 4.5:1 on a highlighted line */
   --code-number: var(--amber-700);
   --code-keyword: var(--violet-700);
   --code-type: var(--teal-700);
@@ -480,9 +493,9 @@
 
 /* DENSITY: control heights, row height, gutters. Standard needs no class. */
 .density-compact {
-  --control-h-sm: 26px;
-  --control-h-md: 32px;
-  --control-h-lg: 38px;
+  --control-h-sm: max(26px, calc(var(--touch-min) - 0.25rem));
+  --control-h-md: max(32px, var(--touch-min));
+  --control-h-lg: max(38px, calc(var(--touch-min) + 0.25rem));
   --control-px-sm: 8px;
   --control-px-md: 10px;
   --control-px-lg: 14px;
@@ -494,9 +507,9 @@
   --footer-h: 56px;
 }
 .density-roomy {
-  --control-h-sm: 34px;
-  --control-h-md: 40px;
-  --control-h-lg: 48px;
+  --control-h-sm: max(34px, calc(var(--touch-min) - 0.25rem));
+  --control-h-md: max(40px, var(--touch-min));
+  --control-h-lg: max(48px, calc(var(--touch-min) + 0.25rem));
   --control-px-sm: 12px;
   --control-px-md: 18px;
   --control-px-lg: 24px;

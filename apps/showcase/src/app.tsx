@@ -24,6 +24,7 @@ import { useAppearance } from "@kentos/components/lib/theme";
 import { BreadcrumbItem, BreadcrumbPage, BreadcrumbSeparator } from "@kentos/components/ui/breadcrumb";
 import { Button } from "@kentos/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@kentos/components/ui/sheet";
+import { Skeleton } from "@kentos/components/ui/skeleton";
 import { Toaster, type ToastTone } from "@kentos/components/ui/sonner";
 import { TooltipProvider } from "@kentos/components/ui/tooltip";
 import {
@@ -69,43 +70,52 @@ import {
   TableIcon,
   TextCursorInputIcon,
 } from "lucide-react";
-import { type ComponentType, useEffect, useState } from "react";
+import { type ComponentType, lazy, Suspense, startTransition, useEffect, useRef, useState } from "react";
 import { type PageMeta, PageMetaContext, ToastToneContext } from "./demo";
-import { AuditPage } from "./pages/audit";
-import { BasicsPage } from "./pages/basics";
-import { ButtonsPage } from "./pages/buttons";
-import { ChartsPage } from "./pages/charts";
-import { ChoicesPage } from "./pages/choices";
-import { CodePage } from "./pages/code";
-import { ContentPage } from "./pages/content";
-import { DataPage } from "./pages/data";
-import { DataTablePage } from "./pages/data-table";
-import { DatesPage } from "./pages/dates";
-import { DialogsPage } from "./pages/dialogs";
-import { DrawerPage } from "./pages/drawer";
-import { FeedbackPage } from "./pages/feedback";
-import { FilesPage } from "./pages/files";
-import { FormsPage } from "./pages/forms";
-import { InputsPage } from "./pages/inputs";
-import { LauncherPage } from "./pages/launcher";
-import { LegalPage } from "./pages/legal";
-import { MarkdownPage } from "./pages/markdown";
-import { MenusPage } from "./pages/menus";
-import { MoneyPage } from "./pages/money";
-import { NavigationPage } from "./pages/navigation";
-import { NotificationsPage } from "./pages/notifications";
-import { OverlaysPage } from "./pages/overlays";
-import { OverviewPage } from "./pages/overview";
-import { PageLayoutPage } from "./pages/page-layout";
-import { PanelsPage } from "./pages/panels";
-import { PatternsPage } from "./pages/patterns";
-import { ShellPage } from "./pages/shell";
-import { SidebarPage } from "./pages/sidebar";
-import { SidebarTreePage } from "./pages/sidebar-tree";
-import { TabsPage } from "./pages/tabs";
-import { ThemingPage } from "./pages/theming";
-import { TokensPage } from "./pages/tokens";
-import { TrFieldsPage } from "./pages/tr-fields";
+
+/**
+ * A page loads when it is first shown, so the first load carries the frame
+ * and the menu, not every demo. The `pages` list below stays eager: the menu
+ * and its search read it.
+ */
+function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return lazy(() => load().then((m) => ({ default: m[name] })));
+}
+const AuditPage = lazyPage(() => import("./pages/audit"), "AuditPage");
+const BasicsPage = lazyPage(() => import("./pages/basics"), "BasicsPage");
+const ButtonsPage = lazyPage(() => import("./pages/buttons"), "ButtonsPage");
+const ChartsPage = lazyPage(() => import("./pages/charts"), "ChartsPage");
+const ChoicesPage = lazyPage(() => import("./pages/choices"), "ChoicesPage");
+const CodePage = lazyPage(() => import("./pages/code"), "CodePage");
+const ContentPage = lazyPage(() => import("./pages/content"), "ContentPage");
+const DataPage = lazyPage(() => import("./pages/data"), "DataPage");
+const DataTablePage = lazyPage(() => import("./pages/data-table"), "DataTablePage");
+const DatesPage = lazyPage(() => import("./pages/dates"), "DatesPage");
+const DialogsPage = lazyPage(() => import("./pages/dialogs"), "DialogsPage");
+const DrawerPage = lazyPage(() => import("./pages/drawer"), "DrawerPage");
+const FeedbackPage = lazyPage(() => import("./pages/feedback"), "FeedbackPage");
+const FilesPage = lazyPage(() => import("./pages/files"), "FilesPage");
+const FormsPage = lazyPage(() => import("./pages/forms"), "FormsPage");
+const InputsPage = lazyPage(() => import("./pages/inputs"), "InputsPage");
+const LauncherPage = lazyPage(() => import("./pages/launcher"), "LauncherPage");
+const LegalPage = lazyPage(() => import("./pages/legal"), "LegalPage");
+const MarkdownPage = lazyPage(() => import("./pages/markdown"), "MarkdownPage");
+const MenusPage = lazyPage(() => import("./pages/menus"), "MenusPage");
+const MoneyPage = lazyPage(() => import("./pages/money"), "MoneyPage");
+const NavigationPage = lazyPage(() => import("./pages/navigation"), "NavigationPage");
+const NotificationsPage = lazyPage(() => import("./pages/notifications"), "NotificationsPage");
+const OverlaysPage = lazyPage(() => import("./pages/overlays"), "OverlaysPage");
+const OverviewPage = lazyPage(() => import("./pages/overview"), "OverviewPage");
+const PageLayoutPage = lazyPage(() => import("./pages/page-layout"), "PageLayoutPage");
+const PanelsPage = lazyPage(() => import("./pages/panels"), "PanelsPage");
+const PatternsPage = lazyPage(() => import("./pages/patterns"), "PatternsPage");
+const ShellPage = lazyPage(() => import("./pages/shell"), "ShellPage");
+const SidebarPage = lazyPage(() => import("./pages/sidebar"), "SidebarPage");
+const SidebarTreePage = lazyPage(() => import("./pages/sidebar-tree"), "SidebarTreePage");
+const TabsPage = lazyPage(() => import("./pages/tabs"), "TabsPage");
+const ThemingPage = lazyPage(() => import("./pages/theming"), "ThemingPage");
+const TokensPage = lazyPage(() => import("./pages/tokens"), "TokensPage");
+const TrFieldsPage = lazyPage(() => import("./pages/tr-fields"), "TrFieldsPage");
 
 /** The branches of the menu tree; a page without one sits at the top of its group. */
 const branches = {
@@ -220,6 +230,16 @@ const pages: ShowcasePage[] = [
       "phoneMessages",
       "tcknMessages",
       "ibanMessages",
+      "AddressPicker",
+      "formatAddress",
+      "changeAddress",
+      "emptyAddress",
+      "adres",
+      "il",
+      "ilçe",
+      "mahalle",
+      "sokak",
+      "posta kodu",
       "useMaskedInput",
       "formatPhone",
       "maskPhone",
@@ -264,6 +284,14 @@ const pages: ShowcasePage[] = [
       "ImageViewer",
       "ImageGallery",
       "validateFiles",
+      "BarcodeScanner",
+      "barkod",
+      "karekod",
+      "QR",
+      "kod tara",
+      "PdfViewer",
+      "PDF",
+      "PDF görüntüleyici",
       "dosya",
       "yükleme",
       "ek",
@@ -309,6 +337,11 @@ const pages: ShowcasePage[] = [
       "DateRangePicker",
       "TimePicker",
       "DateTimePicker",
+      "PickerField",
+      "ScheduleView",
+      "randevu takvimi",
+      "gün görünümü",
+      "hafta görünümü",
       "takvim",
       "tarih",
       "saat",
@@ -336,6 +369,10 @@ const pages: ShowcasePage[] = [
       "satır içi düzenleme",
       "Timeline",
       "zaman çizelgesi",
+      "ActivityFeed",
+      "etkinlik akışı",
+      "hareket geçmişi",
+      "yorum",
       "dl",
     ],
     component: ContentPage,
@@ -560,6 +597,12 @@ const pages: ShowcasePage[] = [
     keywords: [
       "AlertDialog",
       "ConfirmDialog",
+      "UnsavedChangesDialog",
+      "useUnsavedChanges",
+      "isDirty",
+      "createLeaveGate",
+      "kaydedilmemiş değişiklikler",
+      "sayfadan çık",
       "MessageDialog",
       "InputDialog",
       "BusyDialog",
@@ -655,6 +698,17 @@ const pages: ShowcasePage[] = [
   },
 ];
 
+/** What the main area shows while a page's code loads. */
+function PageFallback() {
+  return (
+    <div role="status" aria-label="Sayfa yükleniyor" className="grid gap-4 p-4 md:p-(--gutter)">
+      <Skeleton className="h-8 w-1/3" />
+      <Skeleton className="h-4 w-2/3" />
+      <Skeleton className="h-64 w-full" />
+    </div>
+  );
+}
+
 function currentId() {
   return window.location.hash.replace(/^#\/?/, "").split("#")[0] ?? "";
 }
@@ -666,13 +720,18 @@ export function App() {
   const [appearance, setAppearance] = useState(false);
   const { resolved, setAppearance: set } = useAppearance();
   useEffect(() => {
-    const on = () => {
-      setActive(currentId());
-      window.scrollTo(0, 0);
-    };
+    // A transition keeps the page on screen while the next one loads.
+    const on = () => startTransition(() => setActive(currentId()));
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
+  // Back to the top once the next page is in place, not when its link is followed.
+  const first = useRef(true);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the page changes.
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else window.scrollTo(0, 0);
+  }, [active]);
   const index = Math.max(
     0,
     pages.findIndex((p) => p.id === active),
@@ -776,7 +835,9 @@ export function App() {
         <AppShellMain contained={false}>
           <PageMetaContext.Provider value={meta}>
             <ToastToneContext.Provider value={{ tone: toastTone, setTone: setToastTone }}>
-              <Current key={page?.id} />
+              <Suspense fallback={<PageFallback />}>
+                <Current key={page?.id} />
+              </Suspense>
             </ToastToneContext.Provider>
           </PageMetaContext.Provider>
         </AppShellMain>

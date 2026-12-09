@@ -8,7 +8,7 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import { type ComponentProps, type ComponentType, type ReactNode, useId, useMemo, useState } from "react";
-import { addDays, formatDay, isSameDay, startOfDay } from "../lib/date";
+import { type DayGroup, formatDay, groupByDay, startOfDay } from "../lib/date";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { BadgeAnchor } from "../ui/badge";
@@ -74,56 +74,18 @@ export type NotificationLinkProps = {
 };
 
 /** One day of notifications, newest first. */
-export type NotificationGroup = {
-  /** The local day as "2026-12-08"; "invalid" for items without a valid time. */
-  key: string;
-  kind: "today" | "yesterday" | "date";
-  /** Local midnight of the day (an invalid date for the "invalid" group). */
-  day: Date;
-  items: NotificationItem[];
-};
-
-const pad = (n: number) => String(n).padStart(2, "0");
+export type NotificationGroup = DayGroup<NotificationItem>;
 
 /**
  * Groups notifications by local calendar day, newest day first and newest
- * item first within a day. A time later than today (a clock a little ahead)
- * counts as today; items without a valid time come last.
+ * item first within a day: `groupByDay` of `lib/date`, which the activity
+ * feed uses too.
  */
 export function groupNotificationsByDay(
   items: readonly NotificationItem[],
   now: Date | number = Date.now(),
 ): NotificationGroup[] {
-  const today = startOfDay(new Date(now));
-  const yesterday = addDays(today, -1);
-  const stamp = (item: NotificationItem) => {
-    const t = item.time.getTime();
-    return Number.isNaN(t) ? Number.NEGATIVE_INFINITY : t;
-  };
-  const sorted = [...items].sort((a, b) => {
-    const x = stamp(a);
-    const y = stamp(b);
-    return x === y ? 0 : y > x ? 1 : -1;
-  });
-
-  const groups: NotificationGroup[] = [];
-  const byKey = new Map<string, NotificationGroup>();
-  for (const item of sorted) {
-    let day = startOfDay(item.time);
-    const valid = !Number.isNaN(day.getTime());
-    if (valid && day.getTime() > today.getTime()) day = today;
-    const key = valid ? `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}` : "invalid";
-    let group = byKey.get(key);
-    if (!group) {
-      const kind =
-        valid && isSameDay(day, today) ? "today" : valid && isSameDay(day, yesterday) ? "yesterday" : "date";
-      group = { key, kind, day, items: [] };
-      byKey.set(key, group);
-      groups.push(group);
-    }
-    group.items.push(item);
-  }
-  return groups;
+  return groupByDay(items, now);
 }
 
 /** How many of the notifications are unread (`read` is not true). */

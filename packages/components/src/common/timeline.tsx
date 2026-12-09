@@ -14,20 +14,23 @@ import { cn } from "../lib/utils";
  *   </Timeline>
  */
 
-type Tone = "default" | "brand" | "success" | "warning" | "danger" | "muted";
+/** The colour of a marker; `info` is the status colour, `brand` the accent. */
+export type TimelineTone = "default" | "brand" | "info" | "success" | "warning" | "danger" | "muted";
 
-const markerTone: Record<Tone, string> = {
+const markerTone: Record<TimelineTone, string> = {
   default: "border-(--border-strong) bg-(--surface-card) text-muted-foreground",
   brand: "border-(--border-brand) bg-(--surface-brand-subtle) text-(--text-brand)",
+  info: "border-(--status-info-border) bg-(--status-info-bg) text-(--status-info-fg)",
   success: "border-(--status-success-border) bg-(--status-success-bg) text-(--status-success-fg)",
   warning: "border-(--status-warning-border) bg-(--status-warning-bg) text-(--status-warning-fg)",
   danger: "border-(--status-danger-border) bg-(--status-danger-bg) text-(--status-danger-fg)",
   muted: "border-(--border-default) bg-(--surface-muted) text-subtle",
 };
 
-const dotTone: Record<Tone, string> = {
+const dotTone: Record<TimelineTone, string> = {
   default: "bg-(--border-strong)",
   brand: "bg-(--brand-bg)",
+  info: "bg-(--status-info-solid)",
   success: "bg-(--status-success-solid)",
   warning: "bg-(--status-warning-solid)",
   danger: "bg-(--status-danger-solid)",
@@ -63,11 +66,11 @@ export function TimelineItem({
   ...props
 }: Omit<ComponentProps<"li">, "title"> & {
   icon?: ComponentType<{ className?: string }>;
-  tone?: Tone;
+  tone?: TimelineTone;
   title: ReactNode;
-  /** Shown after the title ("2 saat önce", "26 Kas 14.05"). */
+  /** Shown after the title ("2 saat önce", "26 Kas 14.05", or a `RelativeTime`). */
   time?: ReactNode;
-  /** Machine-readable time for the <time> element. */
+  /** Machine-readable time: wraps `time` in a <time> element (leave out for a `RelativeTime`). */
   dateTime?: string;
   /** Not happened yet: hollow marker and a dashed line. */
   pending?: boolean;
@@ -114,9 +117,15 @@ export function TimelineItem({
             {title}
           </span>
           {time ? (
-            <time dateTime={dateTime} className="shrink-0 text-muted-foreground text-xs tabular">
-              {time}
-            </time>
+            // A <time> needs its machine-readable value; without one the text
+            // (or a RelativeTime, which is a <time> itself) goes in a span.
+            dateTime ? (
+              <time dateTime={dateTime} className="shrink-0 text-muted-foreground text-xs tabular">
+                {time}
+              </time>
+            ) : (
+              <span className="shrink-0 text-muted-foreground text-xs tabular">{time}</span>
+            )
           ) : null}
         </div>
         {children ? (

@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { type ComponentProps, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AppShell, AppShellMain } from "./app-shell";
@@ -12,9 +12,10 @@ describe("soleAction", () => {
     expect(
       soleAction(
         <>
-          <>
+          {null}
+          <Fragment key="inner">
             <PageAction label="Ekle" onClick={noop} />
-          </>
+          </Fragment>
         </>,
       )?.props.label,
     ).toBe("Ekle");

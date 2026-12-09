@@ -280,5 +280,5 @@ A row of native radio buttons for 2–4 exclusive options (keyboard: arrows).
 ## `ui/toggle` — `Toggle`, `toggleVariants`; `ui/toggle-group` — `ToggleGroup`, `ToggleGroupItem`
 
 `variant`: `default | outline`; `size`: `sm | default | lg` (density
-heights `--control-h-*` like `Button`, at least 36/40/44px below `md`). `ToggleGroup`
+heights `--control-h-*` like `Button`, at least 36/40/44px below `md` and on touch screens). `ToggleGroup`
 takes `type="single" | "multiple"` and passes `variant`/`size` to items.

@@ -144,6 +144,171 @@ row that fits 360px (the date takes the remaining width, the time a fixed
   cleared editable time keeps the day and goes back to `defaultTime`.
 - The result has zero seconds. Each field opens its own dropdown or sheet.
 
+## `common/schedule` — `ScheduleView`, types `ScheduleViewMode`, `ScheduleTone`, `ScheduleEvent`, `ScheduleUnavailable`, `ScheduleLabels`
+
+Day and week views of appointments on an hour grid, for registry desks,
+room and hall bookings. Overlapping events sit side by side, a red line marks
+the time now on today, empty slots can be booked, and unavailable times (lunch,
+a closed room) are hatched. The month view is `Calendar`. It has no data
+fetching: pass the events of the shown range and react to the callbacks.
+
+```tsx
+const [view, setView] = useState<ScheduleViewMode>("week");
+const [date, setDate] = useState(new Date());
+
+<ScheduleView
+  events={appointments}
+  view={view}
+  onViewChange={setView}
+  date={date}
+  onDateChange={setDate}
+  startHour={8}
+  endHour={18}
+  slotMinutes={30}
+  unavailable={[{ start: lunchStart, end: lunchEnd }]}
+  onEventClick={(event) => openAppointment(event.id)}
+  onSlotClick={(start, end) => book(start, end)}
+  className="h-[70dvh]"
+/>;
+```
+
+| Prop                                  | Notes                                                                                                                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `events`                              | `ScheduleEvent[]`: `id`, `start`, `end` (`Date`s), `title`, optional `subtitle` and `tone`                                                                                      |
+| `view`, `onViewChange`, `defaultView` | `"day"` or `"week"`; controlled, or uncontrolled from `defaultView` (default `"week"`)                                                                                          |
+| `date`, `onDateChange`, `defaultDate` | any moment of the shown day or week; today by default; the callback gets a local-midnight day                                                                                   |
+| `startHour`, `endHour`                | the hours the grid shows, default 8 and 18 (whole hours, 0–24); events outside are clipped, not dropped                                                                         |
+| `slotMinutes`                         | length of a bookable slot, default 30; also the row height unit, and the shortest drawn event height                                                                            |
+| `onEventClick`                        | makes events act on press; they are buttons either way                                                                                                                          |
+| `onSlotClick`                         | `(start, end)`; makes the empty slots buttons. Without it the grid is read-only and has no slot buttons                                                                         |
+| `unavailable`                         | `{ start, end }[]`: hatched; their slots are `aria-disabled` ("müsait değil") and never call `onSlotClick`                                                                      |
+| `now`                                 | the time the now line shows; the clock by default. For previews and tests                                                                                                       |
+| `eventLabel`                          | accessible name of an event, default "09:30–10:00, Nikah işlemi, Salon 2" (time, title, subtitle)                                                                               |
+| `labels`                              | `Partial<ScheduleLabels>`: `today`, `previousDay`, `nextDay`, `previousWeek`, `nextWeek`, `view`, `day`, `week`, `days`, `slot(slot)`, `unavailableSlot(slot)`, `eventCount(n)` |
+| `mobile`, `className`                 | `mobile` forces the phone (true) or desktop layout; native `div` props go to the root                                                                                           |
+
+`ScheduleTone` is `"default"` (brand), `"neutral"`, `"info"`, `"success"`,
+`"warning"` or `"danger"`: the colour of an event's bar and tint (status
+tokens, so it works in dark mode). Do not use colour as the only signal: say
+the state in the `subtitle` too.
+
+Behaviour:
+
+- The header shows the title ("7 – 13 Ara 2026" for a week, "8 Aralık 2026
+  Salı" for a day), Bugün, previous and next (they move a week in the week
+  view, a day in the day view) and a Gün / Hafta switch.
+- **Phones (below `md`)**: the week view becomes the day view with a strip of
+  the week's seven days above the grid (a dot marks the days that have events,
+  and the day's name carries the count); pressing a day picks it. A swipe
+  sideways on the grid moves one day, and pressing a day of the strip does the
+  same without a gesture (M9); the previous and next buttons step a week (a day
+  in the day view). The grid scrolls inside the component with the hour labels
+  pinned, and opens on the time now (else the first event).
+- Slots are at least 40px tall on phones and touch screens.
+- Overlaps: events that touch in time (directly or through a third) form a
+  group, and each takes the first free column of it; all events of a group are
+  as wide as the group has columns (`layoutDay`).
+- An event shorter than one and a half slots shows only its title; longer ones
+  show the time span, the title and the subtitle, each on one line (the title
+  takes two lines in a block of three slots or more that has no neighbour). The accessible name always
+  carries all of it (`eventLabel`), and a strip day's name starts with its
+  visible "Pzt 7".
+- Keyboard: events are buttons in time order. The empty slots are one tab
+  stop; ↑ ↓ move a slot, ← → a day, Home / End the first and last slot of the
+  day, Page Up / Down a quarter of the day; Enter or Space books the slot.
+- Slots that overlap an `unavailable` range are drawn hatched and are
+  `aria-disabled`; the now line shows only on today and only inside the grid.
+
+Rules: keep `events` and `unavailable` stable between renders (`useMemo` or
+state), give it a height when the page needs one (`className="h-[70dvh]"`; the
+default is `min(44rem, 80dvh)`) and fetch the events of `date`'s week when `onDateChange`
+fires. An event that crosses midnight is drawn on both days. Everything is
+local time.
+
+The layout and the date maths are in `lib/schedule` and are tested without a
+browser: see below.
+
+## `common/picker-field` — `PickerField`, `pickerInputClass`, type `PickerFieldProps`
+
+The field shell `DatePicker`, `DateRangePicker` and `TimePicker` are built on:
+a button showing the chosen value (or an input with an icon button), an
+optional × that empties it, and what opens: a dropdown on desktop, a bottom
+sheet on phones. Build a picker of your own (a period, a colour, a list of
+units) on it so it looks and behaves like them. It keeps no value: the picker
+owns `open` and the value and passes the `text`.
+
+```tsx
+<PickerField
+  slot="quarter-field"
+  icon={CalendarRangeIcon}
+  open={open}
+  onOpenChange={setOpen}
+  text={quarter}
+  placeholder="Çeyrek seçin"
+  sheetTitle="Çeyrek seçin"
+  onClear={quarter ? () => setQuarter(null) : undefined}
+  clearLabel="Çeyreği temizle"
+  sheet={sheet}
+  popoverProps={{ className: "w-(--radix-popover-trigger-width)" }}
+>
+  {/* autoFocus the chosen row on desktop: the dropdown does not take the focus */}
+  <QuarterList
+    autoFocus={!sheet}
+    onPick={(q) => {
+      setQuarter(q);
+      setOpen(false);
+    }}
+  />
+</PickerField>;
+```
+
+| Prop                           | Notes                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `slot`                         | `data-slot` of the root; the picker can find its own field with it (`closest("[data-slot=date-field]")`)                       |
+| `open`, `onOpenChange`         | controlled; the field button, the icon button and Radix's outside click all use them                                           |
+| `text`, `placeholder`          | the chosen value as text, `null` shows the placeholder; the button is named "`ariaLabel`: text"                                |
+| `icon`, `iconLabel`            | `LucideIcon` of the field; `iconLabel` names the icon button of an editable field                                              |
+| `input`, `inputRef`, `invalid` | an editable field: your `<input className={pickerInputClass}>` (add `pr-11 md:pr-9` while the × shows)                         |
+| `onClear`, `clearLabel`        | the × shows when `onClear` is given; it focuses the input or the field button afterwards                                       |
+| `sheet`                        | phone presentation (pass `useIsMobile(mobile)`); `sheetTitle` titles the sheet, `sheetProps` is `bodyClassName` / `showCancel` |
+| `popoverProps`                 | `className` (width: `w-auto` by default) and `aria-label` of the dropdown                                                      |
+| `rootProps`, `className`       | native props and classes of the root `div`                                                                                     |
+
+Rules: the content you pass closes the picker itself (`onOpenChange(false)`)
+after a pick; for a draft that needs confirming (the `TimePicker` sheet) keep
+the draft in your content. The × has a 40px hit area on phones and touch
+screens (36px visible; 28px from `md`). The dropdown does not take the focus
+when it opens, so focus your own content (a list, a calendar) yourself, as in
+the snippet (the phone sheet takes the focus itself, so skip it there).
+
+## `lib/schedule` — `layoutDay`, `daySlots`, `clipToGrid`, `weekDays`, `shiftDate`, `scheduleTitle`, `formatTimeSpan`, `eventLabel`, `nowMinutes`, `moveSlotFocus`, `swipeDirection`, `gridHours`, `gridMinutes`, `atGridMinute`, `overlapsAny`, `touchesDay`, types `TimeSpan`, `GridHours`, `GridSpan`, `PlacedItem`, `Slot`, `SlotPosition`
+
+The framework-free parts of `ScheduleView` (a span is `{ start: Date; end: Date }`,
+the grid's time is whole minutes from its top):
+
+- `gridHours(startHour, endHour)` makes the hours legal (whole, 0–24, the end
+  after the start; 8–18 otherwise); `gridMinutes(hours)` is the minutes the
+  grid covers; `atGridMinute(day, hours, minutes)` is the `Date` that many
+  minutes below the top of `day`'s grid.
+- `clipToGrid(span, day, hours, minMinutes)` places a span in one day's grid
+  as a `GridSpan` (`start`, `end`, `clippedStart`, `clippedEnd`), `null` when
+  it does not touch the grid; `minMinutes` is the least height to give it.
+- `layoutDay(items, day, hours, minMinutes)` lays one day of events out as
+  `PlacedItem`s (`item`, the `GridSpan`, `column`, `columns`), in start order.
+- `daySlots(day, hours, slotMinutes)` is the day's `Slot`s; `overlapsAny(span,
+  ranges)` (touching ends do not overlap) and `touchesDay(span, day)` test
+  spans.
+- `weekDays(date)` is the seven days, Monday first; `shiftDate(date, view,
+  direction)` moves a day or a week; `scheduleTitle(date, view)` is the header
+  text.
+- `formatTimeSpan(span)` is "09:30–10:00"; `eventLabel(event)` adds the title and
+  subtitle, the default accessible name; `nowMinutes(now, day, hours)` is the
+  now line's offset or `null`.
+- `moveSlotFocus(at, key, size)` is where a key moves the slot focus
+  (`SlotPosition` is `{ day, slot }`, `null` for other keys);
+  `swipeDirection({ dx, dy }, threshold)` is -1 (previous), 1 (next) or 0 for a
+  mostly horizontal drag of at least `threshold` px (48), and 0 otherwise (that is scrolling).
+
 ## `lib/date`
 
 Day helpers (a day is a local-midnight `Date`; weeks start Monday):
@@ -158,6 +323,13 @@ two-digit year up to 20 years ahead is this century, else the previous:
 "87" → 1987). `maskDayInput` shapes typed text as "GG.AA.YYYY"
 ("15031987" → "15.03.1987", "5.3." → "05.03."). Types `DateRange`, `DateRangePreset`;
 `defaultRangePresets`.
+
+`groupByDay(items, now?)` groups dated items (anything with `time: Date`) by
+local day into `DayGroup<T>[]` (`key` "2026-12-08", `kind`
+`today | yesterday | date`, `day`, `items`): newest day first, newest item
+first inside a day, a time slightly ahead of `now` counts as today, invalid
+times go last in an `"invalid"` group. `NotificationList` and `ActivityFeed`
+use it; label a group with its `kind` ("Bugün", "Dün") or `formatDay(day)`.
 
 ## `lib/time`
 

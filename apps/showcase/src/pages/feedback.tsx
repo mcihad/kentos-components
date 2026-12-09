@@ -343,7 +343,7 @@ toast.promise(save(), {
       </Demo>
       <Demo
         title="Başarı durumu"
-        description="Bir akış bittiğinde formun yerine geçer (örneğin sihirbazın sonunda): ne olduğunu söyler, saklanacak numarayı kopyalama düğmesiyle verir ve sonraki adımı sunar. Takip no tek aralıklı yazıyla ve rakamlar hizalı gösterilir. Telefonda eylem düğmeleri tam genişlikte alt alta dizilir."
+        description="Bir akış bittiğinde formun yerine geçer (örneğin sihirbazın sonunda): ne olduğunu söyler, saklanacak numarayı kopyalama düğmesiyle verir ve sonraki adımı sunar. Takip no tek aralıklı yazıyla ve rakamlar hizalı gösterilir. Telefonda eylem düğmeleri tam genişlikte alt alta dizilir. Formun yerine geçerken autoFocus ile odağı başlığına alır (sihirbaz örneğinde olduğu gibi); sayfanın parçası olan bir durumda kapalı kalır, bu yüzden buradaki örnekler odağı çalmaz."
         className="grid w-full gap-4 md:grid-cols-2"
         code={`<SuccessState
   title="Başvurunuz alındı"

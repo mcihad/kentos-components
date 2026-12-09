@@ -74,3 +74,21 @@ and `reset()` (forget measurements after the row content changes, e.g. a
 filter or wrapping).
 
 Type: `VirtualItem` (`{ index, start, size }`).
+
+## `lib/use-scrolls` — `useScrolls`, `overflows`
+
+Whether a box's content overflows it. A scrollable region must take focus
+for a keyboard to scroll it (WCAG 2.1.1), but a box that fits should not be a
+tab stop: `CodeBlock`, Markdown tables, the Markdown editor preview and
+`ScrollArea` use it.
+
+```tsx
+const { ref, scrolls } = useScrolls();
+<div ref={ref} tabIndex={scrolls ? 0 : undefined} className="overflow-auto">
+  …
+</div>;
+```
+
+A ResizeObserver (on the box and its children) and a MutationObserver keep it
+current; it is `false` where ResizeObserver is missing. `overflows(el)` is the
+test itself (1px of rounding allowed).

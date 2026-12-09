@@ -42,6 +42,13 @@ const SlowReport = lazy(async () => {
   };
 });
 
+const panelText = {
+  issues: "Açık hatalar burada listelenir.",
+  feedback: "Kullanıcı geri bildirimleri burada.",
+  activity: "Son etkinlikler burada.",
+  ai: "Yapay zekâ önerileri burada.",
+};
+
 function VariantDemo({ variant }: { variant: TabsVariant }) {
   return (
     <Tabs defaultValue="issues">
@@ -62,6 +69,12 @@ function VariantDemo({ variant }: { variant: TabsVariant }) {
           Arşiv
         </TabsTrigger>
       </TabsList>
+      {/* Each tab controls a panel (aria-controls must point at one). */}
+      {(["issues", "feedback", "activity", "ai"] as const).map((v) => (
+        <TabsContent key={v} value={v} className="text-muted-foreground text-sm">
+          {panelText[v]}
+        </TabsContent>
+      ))}
     </Tabs>
   );
 }
@@ -288,6 +301,11 @@ export function TabsPage() {
             <TabsTrigger value="week">Hafta</TabsTrigger>
             <TabsTrigger value="month">Ay</TabsTrigger>
           </TabsList>
+          {(["day", "week", "month"] as const).map((v) => (
+            <TabsContent key={v} value={v} className="text-muted-foreground text-sm">
+              {{ day: "Bugünün özeti.", week: "Bu haftanın özeti.", month: "Bu ayın özeti." }[v]}
+            </TabsContent>
+          ))}
         </Tabs>
         <Tabs orientation="vertical" defaultValue="general" className="sm:flex-row">
           <TabsList variant="line" aria-label="Ayarlar" className="sm:w-44">

@@ -82,8 +82,9 @@ function Badge({
       data-variant={variant}
       className={cn(
         badgeVariants({ variant, size, shape }),
-        // Removable chips grow to a touch target on phones (DESIGN.md M2).
-        onRemove && "pr-0.5 max-md:h-9 max-md:pl-3",
+        // Removable chips grow on phones and touch screens (DESIGN.md M2); overflow shows
+        // the remove button's hit area, which reaches past the chip's edge.
+        onRemove && "overflow-visible pr-0.5 max-md:h-9 max-md:pl-3 pointer-coarse:h-9 pointer-coarse:pl-3",
         className,
       )}
       {...props}
@@ -115,7 +116,8 @@ function Badge({
             e.stopPropagation();
             onRemove();
           }}
-          className="ml-0.5 grid size-[1.25em] shrink-0 place-items-center rounded-full opacity-70 outline-none transition-opacity hover:bg-current/15 hover:opacity-100 focus-visible:shadow-(--focus-shadow) max-md:size-8"
+          // A 32px button on touch with a 40px hit area (DESIGN.md M2); the look is unchanged.
+          className="relative ml-0.5 grid size-[1.25em] shrink-0 place-items-center rounded-full opacity-70 outline-none transition-opacity after:absolute after:-inset-1 after:content-[''] hover:bg-current/15 hover:opacity-100 focus-visible:shadow-(--focus-shadow) max-md:size-8 pointer-coarse:size-8"
         >
           <XIcon className="size-[0.85em]" />
         </button>

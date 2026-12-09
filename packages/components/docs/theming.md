@@ -24,6 +24,10 @@ would drop below 16px, which iOS zooms into. It is optional in the
 `Appearance` type so that appearances written before it still type-check;
 the store always fills it.
 
+`density` sets the base control heights; it never goes below the touch floor
+(`--touch-min`, `docs/tokens.md`): on a coarse pointer (touch, at any width)
+`compact` controls are as tall as `standard` ones (36/40/44px).
+
 `elevation` also sets the shadow under the app bar and over the phone tab
 bar (`--topbar-shadow`, `--bottom-nav-shadow`): light with `bordered`,
 stronger with `raised`, none with `flat`; dark mode uses black shadows.

@@ -4,7 +4,8 @@ Phone number, TC kimlik no and IBAN: the three values a Turkish form asks for
 most. Each is a field that writes the value with its separators while typing
 and a `lib/` module with the same rules as plain functions. The value of a
 field is always the plain, normalised string (`"5321234567"`, `"10000000146"`,
-`"TR330006100519786457841326"`); only the text on screen has spaces. The vergi
+`"TR330006100519786457841326"`); only the text on screen has spaces. The
+address (`AddressPicker`, il → ilçe → mahalle and street) follows them. The vergi
 kimlik no is not here: no checksum is verified for it.
 
 Unlike `DatePicker` and `TimePicker`, these fields show no message of their
@@ -18,7 +19,11 @@ A Turkish phone number as its 10 national digits (no leading 0). The text is
 written "0532 123 45 67" as it is typed, the caret stays where the user is
 typing (also when a space appears or Backspace meets one), and a number pasted
 or autofilled in any common form is read: "+90 532 123 45 67", "0532 123 45
-67", "(0532) 123-45-67", "5321234567".
+67", "(0532) 123-45-67", "5321234567". The country code can also be typed key
+by key: "+", "+9" and "+90" stay on screen (the value stays empty), and the
+first digit after them turns the text into "05…". Another country's code
+("+4…") is not accepted, and the field is emptied when it is left with only a
+code in it.
 
 ```tsx
 const [phone, setPhone] = useState("");
@@ -94,20 +99,84 @@ default text size (a larger text size scrolls inside the field, never the
 page). Rules: for the bank behind an IBAN use `ibanBankCode` (the code only; no
 names are looked up); show stored IBANs with `formatIban` or `maskIban`.
 
+## `common/address-picker` — `AddressPicker`, `AddressPickerProps`, `AddressOption`, `AddressLoader`, `AddressMessages`
+
+A Turkish address as a cascade: il → ilçe → mahalle (each a searchable
+`Combobox`, a bottom sheet on phones), then free text for sokak, bina no,
+daire and an optional posta kodu. The kit ships no address data: pass the
+options. The value is a plain `AddressValue` (`lib/address`: ids of the chosen
+il, ilçe and mahalle, `null` while not chosen, and the typed texts).
+
+```tsx
+const [address, setAddress] = useState(emptyAddress);
+
+<AddressPicker
+  value={address}
+  onValueChange={(next, names) => {
+    setAddress(next);
+    setLine(formatAddress(next, names)); // "Atatürk Mah. 12. Sok. No: 4 D: 3, Nilüfer/Bursa"
+  }}
+  ilOptions={iller}
+  ilceOptions={(ilId) => api.ilceler(ilId)} // or an array: the ilçeler of value.il
+  mahalleOptions={(ilceId) => api.mahalleler(ilceId)}
+  required
+  errors={{ mahalle: "Mahalle seçin." }}
+/>;
+```
+
+| Prop                                     | Type / values                            | Notes                                                                                                                                                                                                                     |
+| ---------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`, `onValueChange`, `defaultValue` | `AddressValue`; `(value, names) => void` | `names` is `{ il, ilce, mahalle }`: the names behind the ids, ready for `formatAddress`; a name is `null` when nothing is chosen, or when the chosen id was never in a list that loaded; `defaultValue` is `emptyAddress` |
+| `ilOptions`                              | `AddressOption[]`                        | `{ id, name, keywords? }`; the id is what the value keeps                                                                                                                                                                 |
+| `ilceOptions`, `mahalleOptions`          | `AddressOption[] \| AddressLoader`       | an array is the list for the chosen parent (the app filters); a loader `(parentId) => Promise<AddressOption[]>` is called when the parent changes                                                                         |
+| `required`                               | `boolean \| AddressPart[]`               | marks with "*" and a screen-reader "(zorunlu)"; `true` is il, ilçe, mahalle, sokak, bina no (`requiredLabel` changes the word)                                                                                            |
+| `errors`                                 | `Partial<Record<AddressPart, string>>`   | a message per part, as `Field`'s `error`; the part is also `aria-invalid`                                                                                                                                                 |
+| `labels`, `placeholders`                 | `Partial<Record<AddressPart, string>>`   | Turkish defaults ("İl", "İl seçin", "Sokak / cadde", "Bina no", "Daire no", "Posta kodu")                                                                                                                                 |
+| `messages`, `AddressMessages`            | `Partial<AddressMessages>`               | the texts around the pickers as functions of the part's label: `loading` ("İlçe listesi yükleniyor…"), `failed`, `chooseParentFirst` ("Önce il seçin"), `search`, `empty`                                                 |
+| `retryLabel`                             | `string`                                 | "Yeniden dene"                                                                                                                                                                                                            |
+| `disabled`, `mobile`                     |                                          | `mobile` forces the sheet (true) or dropdown (false) of the pickers                                                                                                                                                       |
+
+`AddressPickerProps` is the prop type, `AddressOption` one il, ilçe or
+mahalle, `AddressLoader` the function type. Changing a parent empties its
+children (il → ilçe and mahalle, ilçe → mahalle); typed parts stay. An ilçe
+or mahalle picker is disabled ("Önce il seçin") until its parent is chosen.
+
+Loaders: one runs when the parent is chosen (also for a `value` that starts
+with an il) and once per parent, a loaded list is kept. While it runs the field
+says "İlçe listesi yükleniyor…" and the list shows a spinner; when it rejects
+the picker is disabled and a danger row says "İlçe listesi yüklenemedi." with
+"Yeniden dene", which calls the loader again. A parent changed meanwhile drops
+the late answer. Pass a loader that returns the list or throws; the kit
+displays no error text from it. In an edit form the `value` already holds ids:
+until their list arrives the trigger says "… listesi yükleniyor…" (or the
+failure) instead of the placeholder, and a name seen in an earlier load of that
+parent keeps showing. After "Yeniden dene" the focus moves to the picker.
+
+Phones: one column; il, ilçe and mahalle open as bottom sheets with search,
+inputs are 16px and 40px tall, the retry button is 36px. The layout follows the
+width of the picker (a container query), not of the screen, so a dialog on a
+wide screen stays narrow: one column below 36rem, from there il, ilçe and
+mahalle share a row with sokak below them and bina no, daire and posta kodu as
+three columns, from 42rem sokak and the three small fields form one row.
+Rules: keep the ids stable (the value stores them, not
+names); the posta kodu keeps digits only, five at most; do not validate inside
+the kit, compute `errors` from the value; sokak, bina no and daire switch
+browser autofill off on purpose (it would put a whole address line in one).
+
 ## `lib/phone` — `parsePhone`, `formatPhone`, `phoneProblem`, `isValidPhone`, `isMobilePhone`, `phoneE164`, `maskPhone`, `phoneMask`, `PhoneProblem`
 
 The rules of a Turkish phone number, without a field.
 
-| Export                   | Result                                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `parsePhone(text)`       | the national digits, at most 10 ("+90 (532) 123-45-67" → `"5321234567"`); `""` for nothing or another country |
-| `formatPhone(text)`      | `"0532 123 45 67"`; a partial number gets as many groups as it has digits ("5321" → `"0532 1"`)               |
-| `phoneProblem(text)`     | `PhoneProblem \| null`: `"length"` (not 10 digits) or `"prefix"` (first digit not 2–5)                        |
-| `isValidPhone(text)`     | `phoneProblem(text) === null`                                                                                 |
-| `isMobilePhone(text)`    | valid and starting with 5                                                                                     |
-| `phoneE164(text)`        | `"+905321234567"`, or null when not valid                                                                     |
-| `maskPhone(text, mask?)` | KVKK display: `"0532 *** ** 67"` (a partial number keeps only its first three digits)                         |
-| `phoneMask`              | the `InputMask` of a phone field (value: national digits)                                                     |
+| Export                   | Result                                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `parsePhone(text)`       | the national digits, at most 10 ("+90 (532) 123-45-67" → `"5321234567"`); `""` for nothing or another country     |
+| `formatPhone(text)`      | `"0532 123 45 67"`; a partial number gets as many groups as it has digits ("5321" → `"0532 1"`)                   |
+| `phoneProblem(text)`     | `PhoneProblem \| null`: `"length"` (not 10 digits) or `"prefix"` (first digit not 2–5)                            |
+| `isValidPhone(text)`     | `phoneProblem(text) === null`                                                                                     |
+| `isMobilePhone(text)`    | valid and starting with 5                                                                                         |
+| `phoneE164(text)`        | `"+905321234567"`, or null when not valid                                                                         |
+| `maskPhone(text, mask?)` | KVKK display: `"0532 *** ** 67"` (a partial number keeps only its first three digits)                             |
+| `phoneMask`              | the `InputMask` of a phone field (value: national digits); its `blank` keeps a lone "0" or "+", "+9", "+90" shown |
 
 ```ts
 phoneE164("0532 123 45 67"); // "+905321234567"
@@ -141,6 +210,35 @@ valid.
 | `ibanDigits(text)`           | the (at most 24) digits after "TR"; `""` for another country's IBAN                                                               |
 | `maskIban(text, mask?)`      | KVKK display: `"TR33 **** **** **** **** **13 26"`                                                                                |
 | `ibanMask`                   | the `InputMask` of an IBAN field (value: the digits after "TR", shown in the groups of the whole IBAN)                            |
+
+## `lib/address` — `AddressValue`, `AddressPart`, `AddressNames`, `emptyAddress`, `changeAddress`, `formatAddress`, `normalizePostaKodu`, `createOptionLoader`, `OptionLoader`, `OptionLoaderState`
+
+The address behind `AddressPicker`, without a field.
+
+- `AddressValue`: `{ il, ilce, mahalle, sokak, binaNo, daire, postaKodu }`; the
+  first three are ids (`string | null`), the rest typed text (`""` when empty).
+  `AddressPart` is one of those keys; `AddressNames` is `{ il?, ilce?, mahalle? }`
+  with the names of the chosen ids. `emptyAddress` is an address with nothing in it.
+- `formatAddress(value, names)`: one line of Turkish.
+  `formatAddress({ il: "16", ilce: "1612", mahalle: "161201", sokak: "12", binaNo: "4", daire: "3", postaKodu: "" }, { il: "Bursa", ilce: "Nilüfer", mahalle: "Atatürk" })`
+  is "Atatürk Mah. 12. Sok. No: 4 D: 3, Nilüfer/Bursa"; a posta kodu goes before the
+  ilçe ("…, 16110 Nilüfer/Bursa"). "Mah." is added unless the name already ends
+  with Mah., Mahallesi or Mh.; a street's ending is shortened ("Sokak", "Sk.",
+  "Sokağı" → "Sok."; "Caddesi", "Cd" → "Cad."; "Bulvarı" → "Bul."); a street that is
+  only a number is a numbered sokak ("12" → "12. Sok."); "No:" and "D:" typed
+  by the user are not written twice. Empty or unnamed parts are left out (the
+  ids themselves are never written); an empty address gives `""`.
+- `changeAddress(value, part, input)`: the value after one part changed, as the
+  picker does it: a new il empties ilçe and mahalle, a new ilçe empties mahalle,
+  the same choice again changes nothing, the posta kodu is normalised.
+- `normalizePostaKodu(text)`: digits only, at most five ("16 110" → "16110").
+- `createOptionLoader(load, onChange)`: the loading behind the ilçe and mahalle
+  pickers, for lists of your own. `OptionLoader`: `show(parent)` publishes an
+  `OptionLoaderState` (`{ parent, status: idle | loading | ready | error,
+  options }`) through `onChange`, first "loading" then the outcome; a list that
+  was loaded is kept per parent and published at once the next time; only the
+  last `show` is answered; `retry()` loads the failed parent again; `peek(parent)`
+  reads a kept list; `dispose()` drops what is pending.
 
 ## `lib/input-mask` — `useMaskedInput`, `maskInput`, `maskPaste`, `InputMask`, `MaskEdit`, `MaskedText`
 

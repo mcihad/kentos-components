@@ -1,6 +1,7 @@
 import { WrapTextIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 import { highlightLines, type Language, languageOf, tokenClass } from "../lib/highlight";
+import { useScrolls } from "../lib/use-scrolls";
 import { cn } from "../lib/utils";
 import { CopyButton } from "./copy-button";
 
@@ -52,6 +53,7 @@ export function CodeBlock({
   const lang = language ?? languageOf(filename);
   const lines = useMemo(() => highlightLines(code.replace(/\n$/, ""), lang), [code, lang]);
   const [wrapState, setWrapState] = useState(false);
+  const scroller = useScrolls();
   const wrap = wrapProp ?? wrapState;
   const marked = new Set(highlight);
   const head = filename ?? title;
@@ -91,7 +93,13 @@ export function CodeBlock({
       ) : null}
       {/* Only sideways: containing the vertical axis too would swallow the wheel
           of a block that has nothing to scroll, and stop the page under it. */}
-      <div className="overflow-auto overscroll-x-contain" style={maxHeight ? { maxHeight } : undefined}>
+      {/* Focusable while it scrolls, so a keyboard can scroll it (WCAG 2.1.1); the ring sits inside the block. */}
+      <div
+        ref={scroller.ref}
+        tabIndex={scroller.scrolls ? 0 : undefined}
+        className="overflow-auto overscroll-x-contain outline-none focus-visible:shadow-[inset_var(--focus-shadow)]"
+        style={maxHeight ? { maxHeight } : undefined}
+      >
         <pre
           className={cn(
             "min-w-full py-2.5 font-mono text-xs leading-6",

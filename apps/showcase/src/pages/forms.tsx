@@ -92,17 +92,19 @@ export function FormsPage() {
         title="Seçim kutusu"
         description="Kısa seçenek listeleri için. Telefonda liste alttan açılan bir sayfa olur; uzun ya da aranabilir listeler için Combobox kullanın."
         className="grid w-full max-w-xl gap-4"
-        code={`<Select defaultValue="production">
-  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+        code={`<Field label="Ortam" htmlFor="ortam">
+<Select defaultValue="production">
+  <SelectTrigger id="ortam" className="w-full"><SelectValue /></SelectTrigger>
   <SelectContent>
     <SelectItem value="production">production</SelectItem>
     <SelectItem value="staging">staging</SelectItem>
   </SelectContent>
-</Select>`}
+</Select>
+</Field>`}
       >
-        <Field label="Ortam">
+        <Field label="Ortam" htmlFor="ortam">
           <Select defaultValue="production">
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="ortam" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

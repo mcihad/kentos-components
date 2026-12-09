@@ -10,9 +10,15 @@ import {
   ProgressDialog,
   type ProgressStep,
 } from "@kentos/components/common/dialogs";
+import { Field } from "@kentos/components/common/field";
 import { Spinner } from "@kentos/components/common/spinner";
+import { UnsavedChangesDialog, useUnsavedChanges } from "@kentos/components/common/unsaved-changes";
+import { isDirty } from "@kentos/components/lib/dirty";
+import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
+import { Input } from "@kentos/components/ui/input";
 import { Progress } from "@kentos/components/ui/progress";
+import { Textarea } from "@kentos/components/ui/textarea";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
@@ -63,6 +69,91 @@ function useProgressRun(active: boolean) {
     return () => window.clearInterval(timer);
   }, [active]);
   return value;
+}
+
+/** A small form that asks before it is left with unsaved changes. */
+function UnsavedChangesDemo() {
+  const [saved, setSaved] = useState({ ad: "Ayşe Yılmaz", not: "" });
+  const [form, setForm] = useState({ ad: "Ayşe Yılmaz", not: "Başvuru sahibi telefonla arandı." });
+  const [saving, setSaving] = useState(false);
+  // A note that holds only spaces counts as empty, so typing spaces is not a change.
+  const dirty = isDirty(saved, form, { ignoreBlank: true });
+
+  const save = async () => {
+    setSaving(true);
+    await wait(800);
+    setSaved(form);
+    setSaving(false);
+    toast.success("Kaydedildi");
+  };
+  const { confirmLeave, dialogProps } = useUnsavedChanges(dirty, { onSave: save });
+
+  return (
+    <Demo
+      title="Kaydedilmemiş değişiklikler"
+      description="Değişmiş bir formun yanlışlıkla terk edilmesini önler. useUnsavedChanges(dirty) form değişikliği varken tarayıcının kendi uyarısını açar (sekmeyi kapatma, yenileme) ve uygulamanın kendi gezinmesinden önce çağrılacak confirmLeave() verir: çekirdekte yönlendirici olmadığı için bağlantıyı uygulama bağlar (react-router'da useBlocker ile). isDirty(kayıtlı, güncel) iki değeri derinlemesine karşılaştırır; ignoreBlank ile yalnız boşluk bırakılan alan boş sayılır, değişiklik sayılmaz. UnsavedChangesDialog “Sayfada kal” odaklı açılır, Esc de sayfada bırakır; onSave verilince “Kaydet ve çık” da çıkar: onSave hata fırlatırsa ya da false dönerse kullanıcı sayfada kalır, mesaj dialogda görünür. Örnek form değişmiş açılır: “Sayfadan çık” Genel bakış sayfasına gider ama önce sorar; form kirliyken bu sayfada sekmeyi kapatmak ya da yenilemek de tarayıcının uyarısını açar. Tarayıcı uyarısı masaüstü içindir: mobil tarayıcılar onu çoğu zaman göstermez ve Android'in geri hareketini de yakalamaz; telefonda koruma confirmLeave() ile yönlendirici engelleyicisidir. Telefonda düğmeler alt alta dizilir, “Sayfada kal” en altta, başparmağın altında durur."
+      className="grid w-full max-w-xl gap-4"
+      code={`const dirty = isDirty(saved, form, { ignoreBlank: true });
+const { confirmLeave, dialogProps } = useUnsavedChanges(dirty, { onSave: save });
+
+<Badge variant="warning" dot>Kaydedilmedi</Badge>
+<Button variant="ghost" onClick={async () => {
+  if (await confirmLeave()) navigate("/basvurular");   // your router
+}}>
+  Sayfadan çık
+</Button>
+
+<UnsavedChangesDialog {...dialogProps} />
+
+// react-router: ask when the blocker stops a navigation
+const blocker = useBlocker(dirty);
+useEffect(() => {
+  if (blocker.state === "blocked") confirmLeave().then((ok) => (ok ? blocker.proceed() : blocker.reset()));
+}, [blocker, confirmLeave]);`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-medium text-sm text-strong">Başvuru notu</p>
+        {dirty ? (
+          <Badge variant="warning" dot>
+            Kaydedilmedi
+          </Badge>
+        ) : (
+          <Badge variant="success">Kaydedildi</Badge>
+        )}
+      </div>
+      <Field label="Ad soyad" htmlFor="unsaved-ad">
+        <Input id="unsaved-ad" value={form.ad} onChange={(e) => setForm({ ...form, ad: e.target.value })} />
+      </Field>
+      <Field label="Not" htmlFor="unsaved-not">
+        <Textarea
+          id="unsaved-not"
+          minRows={3}
+          value={form.not}
+          onChange={(e) => setForm({ ...form, not: e.target.value })}
+        />
+      </Field>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <Button
+          variant="ghost"
+          className="sm:-ml-3"
+          onClick={async () => {
+            if (await confirmLeave()) window.location.hash = "/";
+          }}
+        >
+          Sayfadan çık
+        </Button>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <Button variant="outline" disabled={!dirty || saving} onClick={() => setForm(saved)}>
+            Değişiklikleri geri al
+          </Button>
+          <Button disabled={!dirty} loading={saving} loadingText="Kaydediliyor…" onClick={() => void save()}>
+            Kaydet
+          </Button>
+        </div>
+      </div>
+      <UnsavedChangesDialog {...dialogProps} />
+    </Demo>
+  );
 }
 
 /** Message, confirm, input, busy, progress, loading and countdown dialogs. */
@@ -368,6 +459,8 @@ export function DialogsPage() {
           onElapsed={() => toast.warning("Süre doldu, çıkış yapıldı")}
         />
       </Demo>
+
+      <UnsavedChangesDemo />
 
       <Demo
         title="Komutla açma"

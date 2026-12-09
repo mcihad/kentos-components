@@ -42,6 +42,7 @@ import {
   toggleMark,
 } from "../lib/markdown-edit";
 import { ariaShortcut, formatShortcut, matchesShortcut } from "../lib/shortcut";
+import { useScrolls } from "../lib/use-scrolls";
 import { cn } from "../lib/utils";
 import { Markdown } from "./markdown";
 import {
@@ -149,6 +150,7 @@ export function MarkdownEditor({
   // Escape lets the next Tab leave a list instead of indenting it.
   const escaped = useRef(false);
   const preview = useDeferredValue(value);
+  const previewScroll = useScrolls();
   const locked = disabled || readOnly || view === "preview";
   const stats = markdownStats(value, cursor);
 
@@ -355,8 +357,11 @@ export function MarkdownEditor({
           <div
             data-slot="markdown-editor-preview"
             data-markdown-scroll=""
+            ref={previewScroll.ref}
+            // Focusable while it scrolls, so a keyboard can scroll a long preview.
+            tabIndex={previewScroll.scrolls ? 0 : undefined}
             className={cn(
-              "relative min-w-0 flex-1 basis-0 overflow-y-auto px-4 py-3",
+              "relative min-w-0 flex-1 basis-0 overflow-y-auto px-4 py-3 outline-none focus-visible:shadow-[inset_var(--focus-shadow)]",
               view === "split" && "hidden border-l bg-(--surface-muted)/30 @3xl:block",
             )}
           >

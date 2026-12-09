@@ -1271,7 +1271,6 @@ export function SidebarUser({
       type="button"
       data-slot="sidebar-user"
       title={iconOnly ? name : undefined}
-      aria-label={iconOnly ? name : undefined}
       className={cn(
         "flex w-full items-center gap-2.5 rounded-md p-1.5 text-left outline-none transition-colors duration-(--duration-fast) hover:bg-(--sidebar-item-hover) focus-visible:shadow-(--focus-shadow) data-[state=open]:bg-(--sidebar-item-hover)",
         iconOnly && "justify-center",
@@ -1279,13 +1278,19 @@ export function SidebarUser({
       )}
       {...props}
     >
-      <UserAvatar
-        name={name}
-        src={src}
-        className="size-8 md:size-7"
-        fallbackClassName="bg-(--sidebar-item-active-bg) text-(--sidebar-item-active-fg)"
-      />
-      {iconOnly ? null : (
+      {/* Decorative here: the button is named by the person's name, visible or (collapsed) sr-only text. */}
+      <span aria-hidden className="shrink-0">
+        <UserAvatar
+          name={name}
+          src={src}
+          className="size-8 md:size-7"
+          fallbackClassName="bg-(--sidebar-item-active-bg) text-(--sidebar-item-active-fg)"
+        />
+      </span>
+      {iconOnly ? (
+        // Text, not aria-label: an aria-label would not contain the initials drawn on screen.
+        <span className="sr-only">{name}</span>
+      ) : (
         <>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold text-(--sidebar-item-active-fg) text-sm leading-tight">

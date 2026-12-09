@@ -1,6 +1,8 @@
+import { ActivityFeed, type ActivityItem } from "@kentos/components/common/activity-feed";
 import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { InlineEdit } from "@kentos/components/common/inline-edit";
 import { Timeline, TimelineItem } from "@kentos/components/common/timeline";
+import { addDays, startOfDay } from "@kentos/components/lib/date";
 import {
   Accordion,
   AccordionContent,
@@ -18,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@kentos/components/ui/card";
+import { Textarea } from "@kentos/components/ui/textarea";
 import {
   BellIcon,
   BugIcon,
@@ -31,6 +34,7 @@ import {
   UserPlusIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Demo, Page } from "../demo";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -82,6 +86,174 @@ function InlineEditDemo() {
   );
 }
 
+/** The record's history over three days; the times follow the clock so the day labels are true. */
+function sampleHistory(): ActivityItem[] {
+  const midnight = startOfDay(new Date());
+  // Today's items are minutes ago, but never before this morning's midnight.
+  const today = (minutesAgo: number) =>
+    new Date(Math.max(Date.now() - minutesAgo * 60_000, midnight.getTime() + 60_000));
+  const day = (daysAgo: number, hour: number, minute: number) => {
+    const d = addDays(midnight, -daysAgo);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour, minute);
+  };
+  return [
+    {
+      id: "h1",
+      actor: { name: "Ahmet Yıldız" },
+      action: "belgeyi onayladı",
+      tone: "success",
+      time: today(8),
+    },
+    {
+      id: "h2",
+      actor: { name: "Zeynep Kaya" },
+      action: "yorum ekledi",
+      time: today(35),
+      body: "Tapu fotokopisi eksik görünüyor. Başvuru sahibinden yeniden isteyelim.",
+      attachments: [{ name: "tapu-fotokopisi.pdf" }],
+    },
+    { id: "h3", action: "Başvuru incelemeye alındı", tone: "info", time: today(125) },
+    {
+      id: "h4",
+      actor: { name: "Mehmet Demir" },
+      action: "ek belge yükledi",
+      time: day(1, 16, 48),
+      attachments: [
+        { name: "ruhsat-sureti.pdf" },
+        { name: "vaziyet-plani.pdf" },
+        { name: "cephe-fotografi-1.jpg" },
+      ],
+    },
+    {
+      id: "h5",
+      actor: { name: "Ayşe Çelik" },
+      action: "başvuruyu ek süre için beklemeye aldı",
+      tone: "warning",
+      time: day(1, 11, 20),
+    },
+    { id: "h6", action: "Otomatik hatırlatma gönderildi", time: day(1, 9, 5) },
+    {
+      id: "h7",
+      actor: { name: "Ahmet Yıldız" },
+      action: "ödeme belgesini reddetti",
+      tone: "danger",
+      time: day(3, 17, 30),
+      body: "Dekont tutarı harç bedeliyle uyuşmuyor. Güncel harç tutarı 1.250,00 TL.",
+    },
+    {
+      id: "h8",
+      actor: { name: "Mehmet Demir" },
+      action: "başvuruyu Zeynep Kaya'ya atadı",
+      time: day(3, 10, 15),
+    },
+    { id: "h9", action: "Başvuru oluşturuldu", time: day(3, 9, 2) },
+  ];
+}
+
+/** The history with a comment form that adds to it. */
+function ActivityFeedDemo() {
+  const [items, setItems] = useState(sampleHistory);
+  const [text, setText] = useState("");
+  return (
+    <Demo
+      title="Etkinlik akışı"
+      description="Bir kaydın geçmişi: kim, ne yaptı, ne zaman. Hareketler güne göre (Bugün, Dün, sonra tarih) gruplanır, her biri bir Timeline öğesidir. Kişinin adı ve avatarı, ton simgesi, göreli zaman (tam tarih üstüne gelince ve odaklanınca), alıntı kartı olarak yorum ve dosya çipleri gösterilir. initialCount ile uzun akış kısalır; “Daha fazla göster” kalanı açar ve odağı ilk yeni hareketin üstüne taşır. Yorum formu uygulamanındır: composer yuvasına konur. Örnekte dokuz hareket üç güne yayılır, yedisi görünür. Telefonda çipler 40px yüksekliğindedir ve uzun dosya adları kısalır; düğmeler tam genişliktedir."
+      className="w-full max-w-2xl"
+      code={`const hourAgo = new Date(Date.now() - 3_600_000);
+const yesterday = new Date(Date.now() - 86_400_000);
+
+<ActivityFeed
+  items={[
+    { id: "1", actor: { name: "Ahmet Yıldız" }, action: "belgeyi onayladı", tone: "success", time: new Date() },
+    { id: "2", actor: { name: "Zeynep Kaya" }, action: "yorum ekledi", time: hourAgo,
+      body: "Tapu fotokopisi eksik görünüyor.", attachments: [{ name: "tapu-fotokopisi.pdf" }] },
+    { id: "3", action: "Başvuru oluşturuldu", time: yesterday },   // no actor: a system event
+    …
+  ]}
+  initialCount={7}
+  onAttachmentClick={(file) => download(file)}   // chips without href
+  composer={
+    <form onSubmit={addComment}>
+      <Textarea aria-label="Yorum" placeholder="Yorum yazın…" value={text} onChange={…} />
+      <Button type="submit">Yorum ekle</Button>
+    </form>
+  }
+/>`}
+    >
+      <ActivityFeed
+        className="w-full"
+        items={items}
+        initialCount={7}
+        onAttachmentClick={(file) => toast(`${file.name} indiriliyor (örnek)`)}
+        composer={
+          <form
+            className="grid gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const body = text.trim();
+              if (!body) return;
+              setItems((list) => [
+                {
+                  id: `new-${list.length}`,
+                  actor: { name: "Siz" },
+                  action: "yorum ekledi",
+                  time: new Date(),
+                  body,
+                },
+                ...list,
+              ]);
+              setText("");
+            }}
+          >
+            <Textarea
+              aria-label="Yorum"
+              placeholder="Yorum yazın…"
+              minRows={2}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <Button type="submit" disabled={!text.trim()} className="w-full sm:ml-auto sm:w-fit">
+              Yorum ekle
+            </Button>
+          </form>
+        }
+      />
+    </Demo>
+  );
+}
+
+/** The feed while it loads and with nothing in it. */
+function ActivityFeedStatesDemo() {
+  return (
+    <Demo
+      title="Etkinlik akışı: yükleniyor ve boş"
+      description="loading akışın biçiminde iskeletler gösterir (ekran okuyucuya “yükleniyor” der), öğe yoksa boş durum çıkar; ikisinde de composer yerinde kalır, böylece henüz hareketi olmayan kayda ilk yorum yazılabilir. Metinler emptyTitle, emptyDescription ve loadingLabel ile değişir. Telefonda iki kart alt alta dizilir."
+      className="grid w-full items-start gap-6 md:grid-cols-2"
+      code={`<ActivityFeed items={[]} loading />
+<ActivityFeed
+  items={[]}
+  emptyTitle="Henüz hareket yok"
+  emptyDescription="Kayıtla ilgili işlemler ve notlar burada görünür."
+  composer={<CommentForm />}
+/>`}
+    >
+      <div className="card min-w-0 p-4">
+        <ActivityFeed items={[]} loading />
+      </div>
+      <div className="card min-w-0 p-4">
+        <ActivityFeed
+          items={[]}
+          composer={
+            <Button variant="outline" className="w-full" onClick={() => toast("İlk yorumu yazın (örnek)")}>
+              İlk yorumu yaz
+            </Button>
+          }
+        />
+      </div>
+    </Demo>
+  );
+}
+
 /** Card, Accordion, DescriptionList and Timeline. */
 export function ContentPage() {
   return (
@@ -89,8 +261,9 @@ export function ContentPage() {
       title="İçerik düzeni"
       description={
         <>
-          Sayfa içeriğini düzenleyen yapı taşları: kart, açılır bölümler, etiket–değer listeleri ve zaman
-          çizelgesi. Kart iç boşluğu yoğunluk ayarına uyar (<code className="font-mono">--card-p</code>).
+          Sayfa içeriğini düzenleyen yapı taşları: kart, açılır bölümler, etiket–değer listeleri, zaman
+          çizelgesi ve etkinlik akışı. Kart iç boşluğu yoğunluk ayarına uyar (
+          <code className="font-mono">--card-p</code>).
         </>
       }
     >
@@ -351,7 +524,7 @@ const [address, setAddress] = useState("Atatürk Mah. 12. Sok. No: 4\\nNilüfer 
 
       <Demo
         title="Zaman çizelgesi"
-        description="Olaylar sırayla bir çizgi üzerinde. İşaret nokta ya da simgeli dairedir; tone rengi seçer, pending henüz olmamış adımı kesikli gösterir. compact küçük noktalarla sık bir liste verir."
+        description="Olaylar sırayla bir çizgi üzerinde. İşaret nokta ya da simgeli dairedir; tone rengi seçer (marka rengi ve info, success, warning, danger durum renkleri), pending henüz olmamış adımı kesikli gösterir. compact küçük noktalarla sık bir liste verir."
         className="grid w-full items-start gap-8 md:grid-cols-2"
         code={`<Timeline>
   <TimelineItem icon={BugIcon} tone="danger" title="Hata ilk kez görüldü" time="3 gün önce" dateTime="2026-11-23T09:12">
@@ -393,6 +566,9 @@ const [address, setAddress] = useState("Atatürk Mah. 12. Sok. No: 4\\nNilüfer 
           <TimelineItem tone="muted" title="Gece işleri başladı" time="00.00" />
         </Timeline>
       </Demo>
+
+      <ActivityFeedDemo />
+      <ActivityFeedStatesDemo />
     </Page>
   );
 }

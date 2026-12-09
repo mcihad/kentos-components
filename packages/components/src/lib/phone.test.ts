@@ -6,6 +6,7 @@ import {
   maskPhone,
   parsePhone,
   phoneE164,
+  phoneMask,
   phoneProblem,
 } from "./phone";
 
@@ -121,5 +122,29 @@ describe("maskPhone", () => {
     expect(maskPhone("53212345")).toBe("0532 *** **");
     expect(maskPhone("53")).toBe("053");
     expect(maskPhone("")).toBe("");
+  });
+});
+
+describe("phoneMask.blank", () => {
+  it("keeps a lone 0 and the start of a +90 country code on screen", () => {
+    const blank = (text: string) => phoneMask.blank?.(text);
+    expect(blank("0")).toBe("0");
+    expect(blank(" 00 ")).toBe("0");
+    expect(blank("+")).toBe("+");
+    expect(blank("+9")).toBe("+9");
+    expect(blank("+90")).toBe("+90");
+    // Separators typed after the code are left out of what stays.
+    expect(blank("+90 ")).toBe("+90");
+    expect(blank("+ 90 (")).toBe("+90");
+  });
+
+  it("shows nothing for text that is no start of a number", () => {
+    const blank = (text: string) => phoneMask.blank?.(text);
+    expect(blank("")).toBe("");
+    expect(blank("abc")).toBe("");
+    expect(blank("+4")).toBe("");
+    expect(blank("+91")).toBe("");
+    expect(blank("+900")).toBe("");
+    expect(blank("90")).toBe("");
   });
 });

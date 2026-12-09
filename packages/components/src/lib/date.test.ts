@@ -4,6 +4,7 @@ import {
   daysInRange,
   formatDayNumeric,
   formatRange,
+  groupByDay,
   isBetween,
   maskDayInput,
   monthGrid,
@@ -106,5 +107,37 @@ describe("maskDayInput", () => {
     expect(maskDayInput("1a5..03")).toBe("15.03");
     expect(maskDayInput("..")).toBe("");
     expect(maskDayInput("15.03.")).toBe("15.03.");
+  });
+});
+
+describe("groupByDay", () => {
+  // 8 Aralık 2026 14:30, local time.
+  const now = new Date(2026, 11, 8, 14, 30);
+  const entry = (id: string, time: Date) => ({ id, time, extra: id.toUpperCase() });
+
+  it("groups any dated items by local day, newest first, and keeps their own fields", () => {
+    const groups = groupByDay(
+      [
+        entry("a", new Date(2026, 11, 7, 9)),
+        entry("b", new Date(2026, 11, 8, 8)),
+        entry("c", new Date(2026, 11, 8, 14)),
+        entry("d", new Date(2026, 10, 30, 9)),
+      ],
+      now,
+    );
+    expect(groups.map((g) => [g.kind, g.key])).toEqual([
+      ["today", "2026-12-08"],
+      ["yesterday", "2026-12-07"],
+      ["date", "2026-11-30"],
+    ]);
+    expect(groups[0]?.items.map((i) => i.extra)).toEqual(["C", "B"]);
+  });
+
+  it("counts a time ahead of the clock as today and puts invalid times last", () => {
+    const groups = groupByDay(
+      [entry("bad", new Date(Number.NaN)), entry("ahead", new Date(2026, 11, 8, 23, 0))],
+      now,
+    );
+    expect(groups.map((g) => g.key)).toEqual(["2026-12-08", "invalid"]);
   });
 });

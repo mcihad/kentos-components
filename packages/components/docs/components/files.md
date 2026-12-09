@@ -148,3 +148,179 @@ null`; `isDoubleTap(previous, current)` compares two `ViewerTap`s. Types:
 Rules: give every image a meaningful `alt` (it is announced when the picture
 changes); mount one viewer per list (not one per thumbnail); SVG or other
 images need an intrinsic size for zoom limits to be exact.
+
+## `common/barcode-scanner` — `BarcodeScanner`, `BarcodeFallback`, types `BarcodeScannerLabels`, `PhotoState`
+
+Reads QR codes and barcodes with the camera, for field work (asset tags,
+document numbers, delivery codes). The decoding is the browser's own
+`BarcodeDetector` (Chrome and Edge on Android and macOS); the kit adds **no
+decoding library**, so it costs nothing where the API is missing, and there the
+scanner says so and falls back to typing. A full-screen sheet on phones, a
+dialog on desktop.
+
+```tsx
+const [open, setOpen] = useState(false);
+
+<Button onClick={() => setOpen(true)}>Tara</Button>
+<BarcodeScanner
+  open={open}
+  onOpenChange={setOpen}
+  formats={["qr_code", "code_128", "ean_13"]}
+  onDetect={(value, format) => findAsset(value)}
+/>
+```
+
+| Prop (`BarcodeScanner`) | Notes                                                                                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `open`, `onOpenChange`  | controlled; the camera runs only while it is open                                                                                                                                                                  |
+| `onDetect`              | `(value, format)`; `format` is a `BarcodeScanFormat`: the detector's name, or `"manual"` for a typed code                                                                                                          |
+| `formats`               | `BarcodeFormat[]` to look for, default every format the device reads (fewer is faster and avoids false reads)                                                                                                      |
+| `continuous`            | keeps scanning and stays open after a code, for lists of items; the same code is not reported twice within two seconds                                                                                             |
+| `mobile`, `className`   | `mobile` forces the sheet (true) or the dialog (false); `className` goes on the sheet or dialog content                                                                                                            |
+| `labels`                | `Partial<BarcodeScannerLabels>`: `title`, `description`, `hint`, `starting`, `torchOn`, `torchOff`, `switchCamera`, `manual`, `manualPlaceholder`, `submit`, `camera`, `photo`, `reading`, `noCode`, `photoFailed` |
+
+Modes (the rule `scanMode` gives, for apps that decide before opening): **live** when the browser has the detector and a camera; a
+**photo** when it has the detector but no usable live camera ("Fotoğraftan oku"
+opens the phone's camera app and reads the picture it returns); **manual** when
+it has neither. In live mode the view has a viewfinder frame and the hint
+"Kodu çerçeveye getirin", a torch button when the camera has one, a switch
+button when the device has several cameras (the back one first) and
+"Kodu elle yazın", which swaps the video for the typing field ("Kamerayı aç"
+brings it back). The phone vibrates briefly on a code. The stream is stopped as
+soon as the scanner closes, switches to typing or unmounts.
+
+When the camera cannot be used the scanner shows a sentence for the reason,
+then the typing field: permission refused ("Kamera izni verilmedi"), no camera
+found, the camera busy, or an insecure page (the camera API needs HTTPS or
+`localhost`). `BarcodeFallback` is that view on its own (`problem`,
+`onSubmit(code)`, `onPhoto(file)`, `photoState`, `onCamera`, `labels`,
+`problemText`, `autoFocus`), for a preview or a page of your own; a typed code
+arrives through `onDetect` with `"manual"`, trimmed (`cleanCode`).
+
+Rules: open the scanner from a user gesture (a button). Scanning is not
+validation: check what `onDetect` returns in your application. Camera work
+cannot be tested in a headless browser without a fake device (Chrome's
+`--use-fake-device-for-media-stream`); the typing fallback can.
+
+## `lib/barcode` — `barcodeFormats`, `barcodeFormatLabel`, `usableFormats`, `pickBackCamera`, `nextCamera`, `scanProblem`, `cameraBlocked`, `permissionProblem`, `scanProblemText`, `permissionMessage`, `scanMode`, `torchSupported`, `shouldReport`, `cleanCode`, `createDetector`, `readCodeFromImage`, types `BarcodeFormat`, `BarcodeScanFormat`, `CameraInfo`, `ScanProblem`, `ScanMode`, `DetectedCode`, `BarcodeDetectorLike`
+
+The scanner's logic apart from the React view; everything except the two
+`async` functions is pure and tested without a browser.
+
+- `barcodeFormats` is the list of `BarcodeDetector` format names (`"qr_code"`,
+  `"code_128"`, `"ean_13"`, …) and `BarcodeFormat` their union;
+  `barcodeFormatLabel(format)` names one for people ("QR kod", "Code 128",
+  "Elle yazıldı" for `"manual"`).
+- `usableFormats(wanted, supported)`: the wanted formats (all when none) that
+  `BarcodeDetector.getSupportedFormats()` listed, in the wanted order.
+- `pickBackCamera(cameras)` is the device id of the rear camera (by its label),
+  `nextCamera(cameras, currentId)` the one after the current; `CameraInfo` is
+  `{ deviceId, label }`.
+- Problems: `scanProblem(error)` sorts what `getUserMedia` threw (by the
+  `DOMException` name) into a `ScanProblem`; `cameraBlocked({ secure,
+  mediaDevices })` and `permissionProblem(state)` give one before the camera is
+  asked; `scanProblemText(problem)` is the Turkish title and hint;
+  `permissionMessage(state)` is a one-line message for a Permissions API state.
+- `scanMode({ reader, camera })` is `"live"`, `"photo"` or `"manual"` (`ScanMode`);
+  `torchSupported(capabilities)` reads `getCapabilities()` of a video track.
+- `shouldReport(last, value, now, cooldown)`: whether a code seen on a video
+  frame is news (not the same value within `cooldown` ms, default 2000).
+- `cleanCode(text)`: a typed code trimmed, `null` when empty.
+- `createDetector(wanted)` builds a browser detector for the usable formats
+  (`null` where `BarcodeDetector` is missing); `readCodeFromImage(image,
+  detector)` reads the first `DetectedCode` in a photo. `BarcodeDetectorLike`
+  is the part of the browser type the kit uses, so tests can pass a fake.
+
+## `common/pdf-viewer` — `PdfViewer`
+
+A PDF in the page: the pages one under the other in a scrolling frame, a
+toolbar with page navigation and the counter "3 / 12", zoom, fit to width and a
+download link. Use it for attachments and documents (receipts, permits, the
+file behind an `AuditViewer` row); a PDF that only needs saving is a plain
+download link. It is built on pdf.js (`pdfjs-dist`), an **optional peer
+dependency** loaded by a dynamic import the first time a viewer opens a
+document: an application that never mounts a `PdfViewer` does not load it, and
+it is a chunk of its own (see [integration.md](../integration.md)).
+
+```tsx
+<PdfViewer src="/belgeler/ruhsat.pdf" fileName="ruhsat.pdf" className="h-[70dvh]" />
+
+<PdfViewer
+  src={bytes}
+  downloadUrl={objectUrl}
+  page={page}
+  onPageChange={setPage}
+  onLoad={({ pages }) => setTotal(pages)}
+  onError={report}
+/>
+```
+
+| Prop                                  | Notes                                                                                                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src`                                 | a URL (same origin or CORS-enabled) or the bytes (`Uint8Array`, `ArrayBuffer`); keep it stable between renders                                                    |
+| `fileName`, `downloadUrl`             | the download link's file name; its target, which is `src` when that is a URL                                                                                      |
+| `page`, `onPageChange`, `defaultPage` | 1-based; setting `page` scrolls to that page, and scrolling reports the page in view                                                                              |
+| `defaultZoom`, `minZoom`, `maxZoom`   | zoom 1 fits the page to the width; 0.5 to 4 by default                                                                                                            |
+| `loadOptions`                         | `PdfLoadOptions`: `workerSrc`, `cMapUrl`, `standardFontDataUrl`, `wasmUrl` (see `lib/pdf`)                                                                        |
+| `onLoad`, `onError`                   | `({ pages })` once the document opened; the pdf.js error when it did not                                                                                          |
+| `errorText`                           | replaces the sentence of the error state                                                                                                                          |
+| labels                                | `label`, `loadingLabel`, `retryLabel`, `downloadLabel`, `previousLabel`, `nextLabel`, `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `pageLabel(n)`, `pageFailedText` |
+| `className`                           | the root; give it a height (`h-[70dvh]`), the frame scrolls inside                                                                                                |
+
+Behaviour:
+
+- **Lazy drawing.** Pages are canvases drawn at the screen's pixel ratio, and
+  only the ones near the viewport; a page that scrolls far away gives its
+  canvas back, so a 300-page document costs a handful of canvases. Every page
+  box is sized from the first page up front (a page of another size corrects
+  itself when reached), so nothing shifts while pages draw. A canvas is capped
+  at 16 million pixels (phones refuse bigger ones).
+- **Phones**: the toolbar sits at the bottom with 40px buttons, the page fits
+  the width, and two fingers pinch to zoom around the fingers (the buttons do
+  the same, M9). **Desktop**: the toolbar is on top; Ctrl + wheel or a
+  trackpad pinch zooms around the pointer; with the frame focused, `+`, `-`
+  and `0` zoom and reset.
+- The counter follows the scroll; the arrow buttons jump a page. While the
+  document opens a skeleton shows and the counter reads "– / –".
+- **Errors** do not throw: a document that is missing, not a PDF, password
+  protected or unreachable shows a sentence for the reason (`pdfProblemText`),
+  "Yeniden dene" and the download link, and the toolbar is hidden.
+- The worker is started by the kit with `new Worker(new URL(…))` (Vite and
+  webpack 5 bundle it), one per document, and stopped with it. A build tool
+  that cannot do that passes `loadOptions.workerSrc`, the URL of a copy of
+  `pdfjs-dist/build/pdf.worker.min.mjs`.
+
+Rules: add `pdfjs-dist` to the application (`pnpm add pdfjs-dist`); a PDF from
+another origin needs CORS headers; pages are canvases, so text cannot be
+selected.
+
+## `lib/pdf` — `openPdf`, `isRenderCancelled`, `pdfProblem`, `pdfProblemText`, `pdfZoomSteps`, `clampZoom`, `stepZoom`, `pinchZoom`, `anchorScroll`, `pageBox`, `canvasScale`, `currentPage`, `pageCounter`, types `PdfSource`, `PdfLoadOptions`, `PdfHandle`, `PdfDocument`, `PdfPage`, `PdfPageSize`, `PdfProblem`
+
+The only module that imports pdf.js, and only through `import("pdfjs-dist")`
+inside `openPdf`, so nothing of it is in an application's first load (like
+`lib/echarts` for ECharts). The rest is plain functions, tested without a
+browser.
+
+- `openPdf(source, options)` loads pdf.js once and opens a `PdfSource` (a
+  string or `URL`, or bytes; the bytes are copied, so yours stay intact),
+  resolving to a `PdfHandle`: the pdf.js `document` (`PdfDocument`; its pages
+  are `PdfPage`) and `destroy()`, which stops the worker and frees memory.
+  `PdfLoadOptions` are `workerSrc`, `cMapUrl`, `standardFontDataUrl`,
+  `wasmUrl`. Use it directly for a custom viewer (a thumbnail strip, text
+  extraction).
+- `pdfProblem(error)` sorts a pdf.js error into a `PdfProblem` (`"missing"`,
+  `"invalid"`, `"password"`, `"network"`, `"unknown"`) by its name and HTTP
+  status; `pdfProblemText(problem)` is the Turkish sentence;
+  `isRenderCancelled(error)` is true for the error pdf.js raises when a newer
+  render replaces one (ignore it).
+- Zoom: `pdfZoomSteps` are the levels of the buttons (0.5 … 4, 1 is fit width);
+  `clampZoom(zoom, min, max)`, `stepZoom(zoom, direction, min, max)` and
+  `pinchZoom(startZoom, startDistance, distance, min, max)`;
+  `anchorScroll(scroll, focal, oldSize, newSize)` is the scroll offset that
+  keeps the point under the fingers or pointer still while the content grows.
+- Sizes: `pageBox(natural, fitWidth, zoom)` is a page's on-screen size
+  (`PdfPageSize`); `canvasScale(box, pixelRatio, maxPixels)` the canvas scale,
+  lowered to stay under the pixel budget.
+- `currentPage(tops, scrollTop, viewportHeight, scrollHeight)` is the page in
+  view (the last whose top passed a line a third down; the first at the top and
+  the last at the bottom); `pageCounter(page, total)` is "3 / 12".

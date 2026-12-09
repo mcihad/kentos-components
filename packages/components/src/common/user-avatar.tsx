@@ -61,10 +61,13 @@ export function UserAvatar({
       size={size}
       shape={shape}
       className={className}
-      aria-label={tooltip ? undefined : name || undefined}
+      // A named picture: the initials below are its drawing, not its name.
+      // Named with a tooltip too: the tooltip shows only on hover, focus or tap.
+      role={name ? "img" : undefined}
+      aria-label={name || undefined}
     >
       {src ? <AvatarImage src={src} alt="" /> : null}
-      <AvatarFallback style={toneStyle(name)} className={cn(toneClass, fallbackClassName)}>
+      <AvatarFallback aria-hidden style={toneStyle(name)} className={cn(toneClass, fallbackClassName)}>
         {size === "xs" ? letters.slice(0, 1) : letters}
       </AvatarFallback>
       {status ? <AvatarStatusDot status={status} /> : null}

@@ -80,13 +80,31 @@ pnpm dev           # showcase on http://localhost:5320
 pnpm check         # biome + kit-lint, docs-check, typecheck, tests, showcase build, bundle-check
 pnpm format        # biome --write
 node scripts/kit-lint.mjs <file>   # kit rules for one file (also run by the Claude Code edit hook)
+
+# Browser tests (Playwright, apps/showcase/e2e; not part of pnpm check)
+pnpm test:e2e              # everything below; starts the showcase on :5320 unless one already runs there
+pnpm test:visual           # screenshot of every Demo card, phone light/dark and desktop, against baselines
+pnpm test:visual:update    # record or accept baselines (e2e/snapshots/<project>/<page>-<section>.png, not committed: record them once per machine)
+pnpm test:a11y             # axe (WCAG 2 A/AA) on every page; known findings live in e2e/a11y-known.ts
+pnpm test:interactions     # touch, keyboard, drag and drop, sheets in a real browser
 ```
+
+The browser tests use the system Google Chrome (`channel: "chrome"`). On a
+machine without it run `pnpm exec playwright install chromium` and remove the
+`channel` lines in `e2e/playwright.config.ts` and `e2e/support.ts`. A second
+checkout can run beside the first with `E2E_PORT=5340 pnpm test:e2e`. Pages
+are found from the menu in the DOM, so a new showcase page is covered without
+touching the tests. Add a real-browser test to `e2e/interactions.spec.ts` when
+a component's behaviour depends on touch, focus or the browser (a unit test
+cannot see it).
 
 ## Definition of done
 
 - `pnpm check` is green.
 - The showcase shows the change in light and dark mode, at 360px and
   desktop width.
+- `pnpm test:e2e` passes for UI changes; when a visual change is intended,
+  record the new baselines with `pnpm test:visual:update` and look at them.
 - Docs and catalog describe it; exports are stable or consumers updated
   (izci: `pnpm -C web components:sync && pnpm -C web typecheck && pnpm -C web build`,
   which enforces its 200 KB first-load budget).

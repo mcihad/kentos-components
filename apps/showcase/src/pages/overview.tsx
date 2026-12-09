@@ -75,7 +75,11 @@ export function OverviewPage() {
             deposundadır. Uygulamanın <code className="font-mono">package.json</code> dosyasına ekleyin ve ana
             CSS dosyasında stilleri içe aktarın:
           </p>
-          <pre className="overflow-x-auto rounded-md bg-sunken p-3 font-mono">
+          <pre
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable snippet must take focus to be scrolled by keyboard.
+            tabIndex={0}
+            className="overflow-x-auto rounded-md bg-sunken p-3 font-mono outline-none focus-visible:shadow-(--focus-shadow)"
+          >
             {`"@kentos/components": "file:../../kentos-components/packages/components"
 
 /* src/index.css */

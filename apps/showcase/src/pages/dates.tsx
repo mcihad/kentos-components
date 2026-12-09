@@ -2,22 +2,142 @@ import { Calendar } from "@kentos/components/common/calendar";
 import { DatePicker, DateRangePicker } from "@kentos/components/common/date-picker";
 import { DateTimePicker } from "@kentos/components/common/date-time-picker";
 import { Field } from "@kentos/components/common/field";
+import { PickerField } from "@kentos/components/common/picker-field";
+import {
+  type ScheduleEvent,
+  type ScheduleUnavailable,
+  ScheduleView,
+  type ScheduleViewMode,
+} from "@kentos/components/common/schedule";
 import { TimePicker } from "@kentos/components/common/time-picker";
 import {
   addDays,
   type DateRange,
   daysInRange,
   formatDay,
+  formatDayLong,
   formatRange,
   today,
 } from "@kentos/components/lib/date";
+import { formatTimeSpan } from "@kentos/components/lib/schedule";
 import { formatTime, timeOfDay, withTime } from "@kentos/components/lib/time";
+import { useIsMobile } from "@kentos/components/lib/use-mobile";
+import { cn } from "@kentos/components/lib/utils";
+import { CalendarRangeIcon } from "lucide-react";
 import { useState } from "react";
 import { Demo, Page } from "../demo";
 
 const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
 
-/** Calendar, DatePicker, DateRangePicker, TimePicker and DateTimePicker. */
+const quarters = ["1. çeyrek (Oca–Mar)", "2. çeyrek (Nis–Haz)", "3. çeyrek (Tem–Eyl)", "4. çeyrek (Eki–Ara)"];
+
+/** A picker of its own on PickerField: the field, the × and the dropdown or sheet come ready. */
+function QuarterPicker({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const [quarter, setQuarter] = useState<string | null>(null);
+  const sheet = useIsMobile();
+  return (
+    <PickerField
+      slot="quarter-field"
+      id={id}
+      icon={CalendarRangeIcon}
+      open={open}
+      onOpenChange={setOpen}
+      text={quarter}
+      placeholder="Çeyrek seçin"
+      sheetTitle="Çeyrek seçin"
+      onClear={quarter ? () => setQuarter(null) : undefined}
+      clearLabel="Çeyreği temizle"
+      sheet={sheet}
+      popoverProps={{ className: "w-(--radix-popover-trigger-width)", "aria-label": "Çeyrekler" }}
+    >
+      <ul className="grid gap-0.5 p-1.5 max-md:w-full">
+        {quarters.map((q, i) => (
+          <li key={q}>
+            <button
+              type="button"
+              // The dropdown does not take the focus itself: the chosen (or first) row does, as the calendar does.
+              // biome-ignore lint/a11y/noAutofocus: a picker that opens on request moves the focus into itself.
+              autoFocus={!sheet && (q === quarter || (!quarter && i === 0))}
+              aria-pressed={q === quarter}
+              onClick={() => {
+                setQuarter(q);
+                setOpen(false);
+              }}
+              className={cn(
+                "flex h-10 w-full items-center rounded-md px-2.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) md:h-(--control-h-sm)",
+                q === quarter && "bg-(--surface-selected) font-medium text-(--text-brand)",
+              )}
+            >
+              {q}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </PickerField>
+  );
+}
+
+/** Appointments around today, so the week view always has something to show. */
+function sampleSchedule(): ScheduleEvent[] {
+  const at = (days: number, hour: number, minute = 0) => withTime(addDays(today(), days), hour * 60 + minute);
+  return [
+    { id: 1, start: at(-1, 10), end: at(-1, 11), title: "Evlilik ön görüşmesi", subtitle: "Masa 3" },
+    { id: 2, start: at(0, 9), end: at(0, 9, 30), title: "Nikah başvurusu", subtitle: "Ayşe Yılmaz · Masa 1" },
+    {
+      id: 3,
+      start: at(0, 9, 30),
+      end: at(0, 10),
+      title: "Nikah işlemi",
+      subtitle: "Salon 2",
+      tone: "success",
+    },
+    {
+      id: 4,
+      start: at(0, 9, 30),
+      end: at(0, 11),
+      title: "Tören hazırlığı",
+      subtitle: "Salon 1",
+      tone: "info",
+    },
+    {
+      id: 5,
+      start: at(0, 10, 30),
+      end: at(0, 11),
+      title: "Belge teslimi",
+      subtitle: "Masa 2",
+      tone: "neutral",
+    },
+    {
+      id: 6,
+      start: at(0, 14),
+      end: at(0, 15, 30),
+      title: "Toplu nikah töreni",
+      subtitle: "Büyük salon",
+      tone: "warning",
+    },
+    { id: 7, start: at(1, 11), end: at(1, 12), title: "Şahit görüşmesi", subtitle: "Masa 1" },
+    {
+      id: 8,
+      start: at(2, 15),
+      end: at(2, 16),
+      title: "Nikah başvurusu",
+      subtitle: "Mehmet Kaya",
+      tone: "danger",
+    },
+    { id: 9, start: at(3, 9), end: at(3, 10), title: "Randevu planlama toplantısı" },
+  ];
+}
+
+/** Lunch every day for three weeks either side of today: nobody books it. */
+function sampleLunch(): ScheduleUnavailable[] {
+  return Array.from({ length: 43 }, (_, i) => {
+    const day = addDays(today(), i - 21);
+    return { start: withTime(day, 12 * 60), end: withTime(day, 13 * 60) };
+  });
+}
+
+/** Calendar, ScheduleView, DatePicker, DateRangePicker, TimePicker and DateTimePicker. */
 export function DatesPage() {
   const [day, setDay] = useState<Date | null>(today());
   const [range, setRange] = useState<DateRange>({ from: addDays(today(), -9), to: addDays(today(), -3) });
@@ -34,6 +154,12 @@ export function DatesPage() {
   const [lunch, setLunch] = useState<string | null>("12:15");
   const [appointment, setAppointment] = useState<Date | null>(withTime(addDays(today(), 2), 14 * 60 + 30));
   const [deadline, setDeadline] = useState<Date | null>(withTime(addDays(today(), 7), 17 * 60));
+  const [events, setEvents] = useState(sampleSchedule);
+  const [lunchBreaks] = useState(sampleLunch);
+  const [scheduleView, setScheduleView] = useState<ScheduleViewMode>("week");
+  const [scheduleDate, setScheduleDate] = useState(today);
+  const [scheduleNote, setScheduleNote] = useState("Boş bir saate ya da bir randevuya basın.");
+  const [overlapDay] = useState(today);
 
   return (
     <Page
@@ -44,7 +170,9 @@ export function DatesPage() {
           Up/Down ay (Shift ile yıl), Home/End haftanın başı ve sonu. Başlıktaki ay adı ay ızgarasını, yıl
           kaydırılabilir yıl listesini açar; telefonda günlerin üzerinde yana kaydırmak ayı değiştirir. Tarih
           alanları masaüstünde açılır panel, telefonda alttan açılan sayfadır. Saat seçiciler 24 saatlik
-          "09:30" yazar; tarih ve saat seçici ikisini tek satırda toplar.
+          "09:30" yazar; tarih ve saat seçici ikisini tek satırda toplar.{" "}
+          <code className="font-mono">ScheduleView</code> randevuları gün ya da hafta saat ızgarasında
+          gösterir.
         </>
       }
     >
@@ -71,6 +199,123 @@ export function DatesPage() {
                 : "Aralık seçilmedi"}
           </p>
         </div>
+      </Demo>
+
+      <Demo
+        title="Randevu takvimi"
+        description="Gün ve hafta görünümü, saat ızgarası üzerinde. Çakışan randevular yan yana durur, bugünde kırmızı bir çizgi şu anı gösterir, öğle arası taralı ve seçilemez. Boş bir saate basmak yeni randevu ekler; randevuya basmak onu seçer. Telefonda hafta görünümü tek güne dönüşür: üstte haftanın yedi günü şeridi gün seçtirir, ızgara üzerinde sağa ya da sola kaydırmak günü değiştirir (şeritteki gün düğmeleri aynısını yapar; ok düğmeleri haftayı atlar); saat etiketleri sabit kalır ve satırlar 40 piksel. Klavyede randevular sırayla odaklanır, boş saatler tek durak olup oklarla, Home/End ve Page Up/Down ile gezilir."
+        className="grid w-full max-w-5xl gap-3"
+        code={`<ScheduleView
+  events={events}
+  view={view}
+  onViewChange={setView}
+  date={date}
+  onDateChange={setDate}
+  startHour={8}
+  endHour={18}
+  slotMinutes={30}
+  unavailable={lunchBreaks}
+  onEventClick={(event) => setNote(event.title)}
+  onSlotClick={(start, end) => book(start, end)}
+/>
+
+// events: [{ id, start: Date, end: Date, title, subtitle?, tone? }, …]
+// lunchBreaks: [{ start: Date, end: Date }, …]`}
+      >
+        <ScheduleView
+          events={events}
+          view={scheduleView}
+          onViewChange={setScheduleView}
+          date={scheduleDate}
+          onDateChange={setScheduleDate}
+          unavailable={lunchBreaks}
+          onEventClick={(event) =>
+            setScheduleNote(`Seçilen randevu: ${formatTimeSpan(event)}, ${event.title}`)
+          }
+          onSlotClick={(start, end) => {
+            setEvents((list) => [
+              ...list,
+              {
+                id: `yeni-${start.getTime()}`,
+                start,
+                end,
+                title: "Yeni randevu",
+                subtitle: "Henüz atanmadı",
+                tone: "success",
+              },
+            ]);
+            setScheduleNote(`Eklendi: ${formatDayLong(start)}, ${formatTimeSpan({ start, end })}`);
+          }}
+        />
+        <p className="text-sm" aria-live="polite">
+          {scheduleNote}
+        </p>
+      </Demo>
+
+      <Demo
+        title="Çakışan randevular ve kapalı saatler"
+        description="Sabah dört randevu: ikisi aynı anda başlar, biri sonradan girer; çakışanlar yan yana, çakışmayanlar tam genişlikte durur. 15 dakikalık dilimler, 11:30–12:00 arası kapalı (taralı). Çizgi, 10:20 gösteren sabit bir saate göre çizilir."
+        className="grid w-full max-w-3xl gap-3"
+        code={`<ScheduleView
+  events={events}
+  defaultView="day"
+  startHour={9}
+  endHour={13}
+  slotMinutes={15}
+  unavailable={[{ start: at(11, 30), end: at(12, 0) }]}
+  now={at(10, 20)}
+  className="h-96"
+/>`}
+      >
+        <ScheduleView
+          events={[
+            {
+              id: "a",
+              start: withTime(overlapDay, 9 * 60),
+              end: withTime(overlapDay, 10 * 60),
+              title: "Başvuru kabulü",
+              subtitle: "Masa 1",
+            },
+            {
+              id: "b",
+              start: withTime(overlapDay, 9 * 60),
+              end: withTime(overlapDay, 9 * 60 + 45),
+              title: "Evrak kontrolü",
+              subtitle: "Masa 2",
+              tone: "info",
+            },
+            {
+              id: "c",
+              start: withTime(overlapDay, 9 * 60 + 30),
+              end: withTime(overlapDay, 11 * 60),
+              title: "Tören hazırlığı",
+              subtitle: "Salon 1",
+              tone: "warning",
+            },
+            {
+              id: "d",
+              start: withTime(overlapDay, 10 * 60 + 15),
+              end: withTime(overlapDay, 10 * 60 + 30),
+              title: "Kısa görüşme",
+              tone: "neutral",
+            },
+            {
+              id: "e",
+              start: withTime(overlapDay, 11 * 60),
+              end: withTime(overlapDay, 11 * 60 + 30),
+              title: "Nikah işlemi",
+              subtitle: "Salon 2",
+              tone: "success",
+            },
+          ]}
+          defaultView="day"
+          startHour={9}
+          endHour={13}
+          slotMinutes={15}
+          unavailable={[{ start: withTime(overlapDay, 11 * 60 + 30), end: withTime(overlapDay, 12 * 60) }]}
+          now={withTime(overlapDay, 10 * 60 + 20)}
+          className="h-96"
+        />
       </Demo>
 
       <Demo
@@ -266,6 +511,36 @@ export function DatesPage() {
             editable
             clearable
           />
+        </Field>
+      </Demo>
+
+      <Demo
+        title="Kendi seçicin: PickerField"
+        description="Tarih ve saat seçicilerin ortak kabuğu: değeri gösteren düğme (ya da yazılabilir alan), × düğmesi ve masaüstünde açılır panel, telefonda alttan açılan sayfa. İçeriği (liste, takvim) siz verirsiniz; değeri seçici tutar. Açılan panel odağı kendisi almaz: klavye için seçili satıra odağı siz verirsiniz. Telefonda ve dokunmatik ekranlarda × düğmesinin vuruş alanı 40 pikseldir."
+        className="grid w-full max-w-xl gap-4"
+        code={`<PickerField
+  slot="quarter-field"
+  icon={CalendarRangeIcon}
+  open={open}
+  onOpenChange={setOpen}
+  text={quarter}
+  placeholder="Çeyrek seçin"
+  sheetTitle="Çeyrek seçin"
+  onClear={quarter ? () => setQuarter(null) : undefined}
+  clearLabel="Çeyreği temizle"
+  sheet={useIsMobile()}
+  popoverProps={{ className: "w-(--radix-popover-trigger-width)" }}
+>
+  {/* Açılan panel odağı almaz: seçili satıra autoFocus verin (telefon sayfası kendi odağını alır). */}
+  <ul>…</ul>
+</PickerField>`}
+      >
+        <Field
+          label="Çeyrek"
+          htmlFor="pf-quarter"
+          hint="Liste masaüstünde açılır panelde, telefonda alt sayfada açılır."
+        >
+          <QuarterPicker id="pf-quarter" />
         </Field>
       </Demo>
     </Page>

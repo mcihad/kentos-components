@@ -41,6 +41,16 @@ describe("SuccessState", () => {
     expect(html).not.toContain("success-state-actions");
   });
 
+  it("makes the title focusable by script only when it takes the focus", () => {
+    const titleTag = (html: string) => html.match(/<p[^>]*>Başvurunuz alındı<\/p>/)?.[0] ?? "";
+    // Off by default: a static state keeps the tab order and steals no focus.
+    expect(titleTag(render())).not.toContain("tabindex");
+    // On: -1, so focus() works and Tab does not stop on a non-control.
+    expect(titleTag(render({ autoFocus: true }))).toContain('tabindex="-1"');
+    // The prop is the state's own: it is not passed to the root element.
+    expect(render({ autoFocus: true })).not.toMatch(/<div[^>]*autofocus/i);
+  });
+
   it("keeps className and native props on the root", () => {
     const html = render({
       className: "card",

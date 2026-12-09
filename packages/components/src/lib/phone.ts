@@ -87,14 +87,23 @@ export function maskPhone(text: string, mask = "*"): string {
   return group(digits.map((digit, i) => (i < 3 || (whole && i >= 8) ? digit : mask)));
 }
 
+/** "+", "+9" or "+90" (what is left once separators go): a country code still being typed. */
+const countryCodeStart = /^\+(?:90?)?$/;
+
 /**
  * How a phone field reads and writes its value (see `useMaskedInput`): the
- * national digits, shown as "0532 123 45 67". A lone "0" stays visible until
- * the number starts.
+ * national digits, shown as "0532 123 45 67". Before the number starts, a lone
+ * "0" or the start of a "+90" country code stays visible, so the code can be
+ * typed key by key ("+90 532 …") as well as pasted; its first national digit
+ * replaces it with the written form.
  */
 export const phoneMask: InputMask = {
   parse: parsePhone,
   format: formatPhone,
   max: length,
-  blank: (text) => (/^\s*0+\s*$/.test(text) ? "0" : ""),
+  blank: (text) => {
+    if (/^\s*0+\s*$/.test(text)) return "0";
+    const typed = text.replace(/[^\d+]/g, "");
+    return countryCodeStart.test(typed) ? typed : "";
+  },
 };

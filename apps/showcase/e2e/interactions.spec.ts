@@ -1,0 +1,537 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { demo, line, mousePath, openPage, touchPath, within } from "./support";
+
+// Real-browser behaviour that unit tests cannot see: touch and pointer input,
+// focus, sheets against popovers, drag and drop, file inputs. Every test works
+// on a showcase demo and runs in phone-light (touch) and desktop-light (mouse
+// and keyboard); a test that only makes sense on one skips itself in the other.
+
+/** A 1x1 transparent PNG, so a "picture" really is one. */
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/** Presses with a finger on the phone project and with the mouse on desktop. */
+const press = (target: Locator, isMobile: boolean) => (isMobile ? target.tap() : target.click());
+
+/** The box of an element that is scrolled into view first (viewport coordinates). */
+async function boxOf(target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  if (!box) throw new Error("element has no box");
+  return box;
+}
+
+test.describe("SignaturePad", () => {
+  test("drawing removes the placeholder and enables Geri al", async ({ page, isMobile }) => {
+    await openPage(page, "forms");
+    const pad = demo(page, "İmza alanı: boş ve zorunlu").locator('[data-slot="signature-pad"]').first();
+    const placeholder = pad.getByText("Buraya imzalayın");
+    const undo = pad.getByRole("button", { name: "Geri al" });
+    const clear = pad.getByRole("button", { name: "Temizle" });
+
+    await expect(placeholder).toBeVisible();
+    await expect(undo).toBeDisabled();
+    await expect(clear).toBeDisabled();
+
+    const surface = await boxOf(pad.locator('[data-slot="signature-pad-canvas"]'));
+    const stroke = [
+      ...line(within(surface, 0.15, 0.7), within(surface, 0.4, 0.25)),
+      ...line(within(surface, 0.4, 0.25), within(surface, 0.65, 0.75)).slice(1),
+      ...line(within(surface, 0.65, 0.75), within(surface, 0.9, 0.35)).slice(1),
+    ];
+    await (isMobile ? touchPath(page, stroke) : mousePath(page, stroke));
+
+    await expect(placeholder).toBeHidden();
+    await expect(undo).toBeEnabled();
+    await expect(clear).toBeEnabled();
+    await expect(pad.getByText("İmza atıldı, 1 çizgi")).toBeAttached();
+    // The pad is still the first one only: the required pad below stays empty.
+    await expect(
+      demo(page, "İmza alanı: boş ve zorunlu")
+        .locator('[data-slot="signature-pad"]')
+        .nth(1)
+        .getByText("Buraya imzalayın"),
+    ).toBeVisible();
+
+    await undo.click();
+    await expect(placeholder).toBeVisible();
+    await expect(undo).toBeDisabled();
+  });
+});
+
+test.describe("ImageViewer", () => {
+  const open = async (page: Page) => {
+    await openPage(page, "files");
+    const opener = demo(page, "Galeri ve görüntüleyici").getByRole("button", {
+      name: "Görüntüleyiciyi 3. fotoğrafta aç",
+    });
+    await opener.scrollIntoViewIfNeeded();
+    await opener.click();
+    const viewer = page.getByRole("dialog");
+    await expect(viewer.getByText("3 / 6", { exact: true })).toBeVisible();
+    await expect(viewer.locator('[data-slot="image-viewer-stage"] img')).toBeVisible();
+    return { opener, viewer };
+  };
+
+  test("ArrowRight shows the next picture", async ({ page }) => {
+    const { viewer } = await open(page);
+    await page.keyboard.press("ArrowRight");
+    await expect(viewer.getByText("4 / 6", { exact: true })).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await expect(viewer.getByText("3 / 6", { exact: true })).toBeVisible();
+  });
+
+  test("a touch swipe left moves on, right moves back", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "touch swipes are the phone behaviour");
+    const { viewer } = await open(page);
+    const stage = await boxOf(viewer.locator('[data-slot="image-viewer-stage"]'));
+    const middle = 0.5;
+    await touchPath(page, line(within(stage, 0.8, middle), within(stage, 0.2, middle), 6));
+    await expect(viewer.getByText("4 / 6", { exact: true })).toBeVisible();
+    await touchPath(page, line(within(stage, 0.2, middle), within(stage, 0.8, middle), 6));
+    await expect(viewer.getByText("3 / 6", { exact: true })).toBeVisible();
+  });
+
+  test("Escape closes it and focus returns to the button", async ({ page }) => {
+    const { opener, viewer } = await open(page);
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+});
+
+test.describe("FileUpload", () => {
+  const field = (page: Page) =>
+    demo(page, "Kamera ve tek dosya").locator('[data-slot="file-upload"]').first();
+
+  test("choosing a file through the hidden input adds a row", async ({ page }) => {
+    await openPage(page, "files");
+    const upload = field(page);
+    const rows = upload.locator('[data-slot="file-upload-item"]');
+    await expect(rows).toHaveCount(2);
+
+    await upload.locator('input[type="file"]').first().setInputFiles({
+      name: "Bina-cephesi.png",
+      mimeType: "image/png",
+      buffer: png,
+    });
+
+    await expect(rows).toHaveCount(3);
+    await expect(rows.filter({ hasText: "Bina-cephesi.png" })).toBeVisible();
+  });
+
+  test("a wrong type is turned away with a sentence", async ({ page }) => {
+    await openPage(page, "files");
+    const upload = field(page);
+    const rows = upload.locator('[data-slot="file-upload-item"]');
+    await expect(rows).toHaveCount(2);
+
+    await upload
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({
+        name: "notlar.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("merhaba"),
+      });
+
+    await expect(upload.locator('[data-slot="file-upload-rejections"]')).toContainText(
+      "«notlar.txt» kabul edilmiyor.",
+    );
+    await expect(rows).toHaveCount(2);
+  });
+
+  test("dropping a file on the box adds it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "drag and drop is a desktop behaviour");
+    await openPage(page, "files");
+    const upload = field(page);
+    const rows = upload.locator('[data-slot="file-upload-item"]');
+    await expect(rows).toHaveCount(2);
+
+    const dataTransfer = await page.evaluateHandle(
+      (bytes) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([new Uint8Array(bytes)], "Park-alani.png", { type: "image/png" }));
+        return transfer;
+      },
+      [...png],
+    );
+    const drop = upload.locator('[data-slot="file-upload-drop"]');
+    await drop.dispatchEvent("dragenter", { dataTransfer });
+    await expect(upload.getByText("Dosyaları bırakın")).toBeVisible();
+    await drop.dispatchEvent("dragover", { dataTransfer });
+    await drop.dispatchEvent("drop", { dataTransfer });
+
+    await expect(rows).toHaveCount(3);
+    await expect(rows.filter({ hasText: "Park-alani.png" })).toBeVisible();
+    await expect(upload.getByText("Dosyaları bırakın")).toBeHidden();
+  });
+});
+
+test.describe("TimePicker on a phone", () => {
+  test.beforeEach(({ isMobile }) => {
+    test.skip(!isMobile, "the sheet with hour and minute columns is the phone behaviour");
+  });
+
+  test("Tamam applies the picked hour", async ({ page }) => {
+    await openPage(page, "dates");
+    const card = demo(page, "Saat seçici");
+    const field = card.locator("#tp-opens");
+    await expect(field).toHaveText("09:30");
+
+    await field.tap();
+    const sheet = page.getByRole("dialog", { name: "Saat seçin" });
+    await expect(sheet).toBeVisible();
+    // Nothing changes while the sheet is open.
+    await sheet.getByRole("listbox", { name: "Saat" }).getByRole("option", { name: "10", exact: true }).tap();
+    await expect(field).toHaveText("09:30");
+
+    await sheet.getByRole("button", { name: "Tamam" }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(field).toHaveText("10:30");
+    await expect(card.getByText("Değer: 10:30")).toBeVisible();
+  });
+
+  test("Vazgeç keeps the old value", async ({ page }) => {
+    await openPage(page, "dates");
+    const field = demo(page, "Saat seçici").locator("#tp-opens");
+    await expect(field).toHaveText("09:30");
+
+    await field.tap();
+    const sheet = page.getByRole("dialog", { name: "Saat seçin" });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("listbox", { name: "Saat" }).getByRole("option", { name: "14", exact: true }).tap();
+    await sheet.getByRole("button", { name: "Vazgeç" }).tap();
+
+    await expect(sheet).toBeHidden();
+    await expect(field).toHaveText("09:30");
+  });
+});
+
+test.describe("DateTimePicker", () => {
+  test("clearing the time field and leaving it keeps the day and shows 09:00", async ({ page }) => {
+    await openPage(page, "dates");
+    const card = demo(page, "Tarih ve saat seçici");
+    // "Son teslim" is editable: both fields are text boxes (the date's id is `dtp-deadline`).
+    const day = card.locator("#dtp-deadline");
+    const time = card.locator("#dtp-deadline-time");
+    await expect(time).toHaveValue("17:00");
+    const dayText = await day.inputValue();
+    expect(dayText).toMatch(/^\d\d\.\d\d\.\d{4}$/);
+
+    await time.fill("");
+    await expect(time).toHaveValue("");
+    await time.blur();
+
+    await expect(time).toHaveValue("09:00");
+    await expect(day).toHaveValue(dayText);
+  });
+});
+
+test.describe("NotificationPanel", () => {
+  const bell = (page: Page) =>
+    demo(page, "Bildirim paneli").locator('[data-slot="notification-panel-trigger"]');
+
+  test("the bell opens a popover on desktop and a sheet on a phone", async ({ page, isMobile }) => {
+    await openPage(page, "notifications");
+    const trigger = bell(page);
+    await press(trigger, isMobile);
+    const panel = page.getByRole("dialog", { name: "Bildirimler" });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Tümünü okundu say" })).toBeEnabled();
+
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error("no viewport");
+    const bellBox = await trigger.boundingBox();
+    if (!bellBox) throw new Error("bell has no box");
+    if (isMobile) {
+      // A bottom sheet: edge to edge, resting on the bottom of the screen.
+      await expect
+        .poll(async () => (await panel.boundingBox())?.width)
+        .toBeGreaterThanOrEqual(viewport.width - 1);
+      await expect
+        .poll(async () => {
+          const box = await panel.boundingBox();
+          return box ? box.y + box.height : 0;
+        })
+        .toBeGreaterThanOrEqual(viewport.height - 1);
+    } else {
+      // A popover: narrower than the page and hanging under the bell.
+      const box = await panel.boundingBox();
+      if (!box) throw new Error("panel has no box");
+      expect(box.width).toBeLessThan(viewport.width / 2);
+      expect(box.y).toBeGreaterThanOrEqual(bellBox.y + bellBox.height);
+      expect(box.y + box.height).toBeLessThan(viewport.height);
+    }
+
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+  });
+
+  test("Tümünü okundu say takes the unread count off the bell", async ({ page, isMobile }) => {
+    await openPage(page, "notifications");
+    const trigger = bell(page);
+    await expect(trigger).toHaveAttribute("aria-label", /okunmamış/);
+    await press(trigger, isMobile);
+    const panel = page.getByRole("dialog", { name: "Bildirimler" });
+    await panel.getByRole("button", { name: "Tümünü okundu say" }).click();
+
+    await expect(trigger).toHaveAttribute("aria-label", "Bildirimler");
+    await expect(panel.getByRole("button", { name: "Tümünü okundu say" })).toBeDisabled();
+  });
+});
+
+test.describe("Wizard", () => {
+  test("İleri on an empty first step shows the field errors and stays", async ({ page, isMobile }) => {
+    await openPage(page, "basics");
+    const wizard = demo(page, "Sihirbaz");
+    await expect(wizard.getByRole("heading", { name: "Başvuran" })).toBeVisible();
+
+    await press(wizard.getByRole("button", { name: "İleri", exact: true }), isMobile);
+
+    await expect(wizard.getByText("Ad soyadı yazın.")).toBeVisible();
+    await expect(wizard.getByText("Telefonu alan koduyla, 10 haneli yazın.")).toBeVisible();
+    await expect(wizard.getByLabel("Ad soyad")).toHaveAttribute("aria-invalid", "true");
+    // Still the first step: its fields, not the next step's.
+    await expect(wizard.getByRole("heading", { name: "Başvuran" })).toBeVisible();
+    await expect(wizard.getByLabel("İşyeri adı")).toHaveCount(0);
+
+    // Typing a name clears its error and leaves the phone's.
+    await wizard.getByLabel("Ad soyad").fill("Ayşe Yılmaz");
+    await expect(wizard.getByText("Ad soyadı yazın.")).toBeHidden();
+    await expect(wizard.getByText("Telefonu alan koduyla, 10 haneli yazın.")).toBeVisible();
+  });
+});
+
+test.describe("InlineEdit", () => {
+  const edits = (page: Page) => demo(page, "Yerinde düzenleme").locator('[data-slot="inline-edit"]');
+
+  test("Escape cancels an edit", async ({ page }) => {
+    await openPage(page, "content");
+    const name = edits(page).nth(0);
+    const input = name.getByRole("textbox", { name: "Ad" });
+    // "Ad" opens in edit mode.
+    await expect(input).toHaveValue("Ayşe Yılmaz");
+
+    await input.fill("Zeynep Kaya");
+    await input.press("Escape");
+
+    await expect(input).toHaveCount(0);
+    await expect(name.locator('[data-slot="inline-edit-value"]')).toHaveText("Ayşe Yılmaz");
+    await expect(name.getByRole("button", { name: "Ad düzenle" })).toBeVisible();
+  });
+
+  test("a save that fails shows Kaydedilemedi and keeps the field open", async ({ page, isMobile }) => {
+    await openPage(page, "content");
+    const phone = edits(page).nth(1);
+    await press(phone.getByRole("button", { name: "Telefon düzenle" }), isMobile);
+    const input = phone.getByRole("textbox", { name: "Telefon" });
+    await expect(input).toHaveValue("0532 111 22 33");
+
+    await input.fill("0532 999 88 77");
+    await press(phone.getByRole("button", { name: "Kaydet" }), isMobile);
+
+    await expect(phone.getByRole("alert")).toContainText("Kaydedilemedi");
+    await expect(input).toBeVisible();
+    await expect(input).toHaveValue("0532 999 88 77");
+  });
+});
+
+test.describe("Combobox", () => {
+  test("typing narrows the list and Enter picks the option", async ({ page, isMobile }) => {
+    await openPage(page, "choices");
+    const card = demo(page, "Combobox");
+    const trigger = card.locator("#cb-district");
+    await expect(trigger).toHaveText("Çankaya");
+    await expect(card.getByText("Değer: cankaya")).toBeVisible();
+
+    await press(trigger, isMobile);
+    // A search box in the popover (focused at once) or in the phone sheet.
+    const search = page.getByPlaceholder("İlçe ya da plaka ara");
+    await expect(search).toBeVisible();
+    await search.fill("kad");
+    await expect(page.getByRole("option")).toHaveCount(1);
+    await search.press("Enter");
+
+    await expect(search).toBeHidden();
+    await expect(trigger).toHaveText("Kadıköy");
+    await expect(card.getByText("Değer: kadikoy")).toBeVisible();
+  });
+});
+
+test.describe("ScheduleView", () => {
+  const schedule = (page: Page) => demo(page, "Randevu takvimi").locator('[data-slot="schedule"]').first();
+
+  test("Bugün, Sonraki hafta and Önceki hafta move the range and the title follows", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "dates");
+    const view = schedule(page);
+    const title = view.locator('[data-slot="schedule-title"]');
+    const first = (await title.textContent()) ?? "";
+    expect(first).not.toBe("");
+
+    await press(view.getByRole("button", { name: "Sonraki hafta" }), isMobile);
+    await expect(title).not.toHaveText(first);
+    const next = (await title.textContent()) ?? "";
+
+    await press(view.getByRole("button", { name: "Önceki hafta" }), isMobile);
+    await expect(title).toHaveText(first);
+
+    await press(view.getByRole("button", { name: "Önceki hafta" }), isMobile);
+    await expect(title).not.toHaveText(first);
+    await expect(title).not.toHaveText(next);
+
+    await press(view.getByRole("button", { name: "Bugün" }), isMobile);
+    await expect(title).toHaveText(first);
+  });
+
+  test("Gün shows one day and the buttons step a day", async ({ page, isMobile }) => {
+    await openPage(page, "dates");
+    const view = schedule(page);
+    const title = view.locator('[data-slot="schedule-title"]');
+    await press(view.locator("label", { hasText: /^Gün$/ }), isMobile);
+    await expect(view).toHaveAttribute("data-view", "day");
+    const today = (await title.textContent()) ?? "";
+
+    await press(view.getByRole("button", { name: "Sonraki gün" }), isMobile);
+    await expect(title).not.toHaveText(today);
+    await press(view.getByRole("button", { name: "Bugün" }), isMobile);
+    await expect(title).toHaveText(today);
+  });
+
+  test("an event is a button named by time, title and room; pressing it reports it", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "dates");
+    const card = demo(page, "Randevu takvimi");
+    const event = card.getByRole("button", { name: "09:30–10:00, Nikah işlemi, Salon 2" });
+    await expect(event).toBeVisible();
+
+    await press(event, isMobile);
+    await expect(card.getByText("Seçilen randevu: 09:30–10:00, Nikah işlemi")).toBeVisible();
+  });
+
+  test("an empty slot books a new appointment", async ({ page, isMobile }) => {
+    await openPage(page, "dates");
+    const card = demo(page, "Randevu takvimi");
+    await press(card.getByRole("button", { name: /08:00–08:30, boş$/ }).first(), isMobile);
+
+    await expect(card.getByText(/^Eklendi: .*08:00–08:30$/)).toBeVisible();
+    await expect(
+      card.getByRole("button", { name: "08:00–08:30, Yeni randevu, Henüz atanmadı" }),
+    ).toBeVisible();
+  });
+
+  test("a sideways swipe on the phone moves one day and back", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the day strip and the swipe are the phone behaviour");
+    await openPage(page, "dates");
+    const view = schedule(page);
+    const picked = view.locator('[data-slot="schedule-strip"] [aria-pressed="true"]');
+    const start = (await picked.getAttribute("aria-label")) ?? "";
+    expect(start).not.toBe("");
+
+    const grid = await boxOf(view.locator('[data-slot="schedule-grid"]'));
+    const across = (from: number, to: number) => line(within(grid, from, 0.5), within(grid, to, 0.5), 6);
+    await touchPath(page, across(0.8, 0.3));
+    await expect(picked).not.toHaveAttribute("aria-label", start);
+
+    await touchPath(page, across(0.3, 0.8));
+    await expect(picked).toHaveAttribute("aria-label", start);
+  });
+});
+
+/** Fake camera streams for the scanner tests: what getUserMedia was asked for is counted here. */
+type CameraProbe = { __tracks: { stopped: boolean }[] };
+
+test.describe("BarcodeScanner", () => {
+  test("a refused camera is explained and a typed code is taken", async ({ page, isMobile }) => {
+    // Chrome answers camera requests by itself in headless runs; the stub makes the refusal the same everywhere.
+    await page.addInitScript(() => {
+      const refuse = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+      if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = refuse;
+    });
+    await openPage(page, "files");
+    const card = demo(page, "Barkod ve QR okuyucu");
+    await press(card.getByRole("button", { name: "Tarayıcıyı aç" }), isMobile);
+
+    const scanner = page.getByRole("dialog", { name: "Kod tara" });
+    await expect(scanner).toBeVisible();
+    await expect(scanner.getByText("Kamera izni verilmedi")).toBeVisible();
+    const field = scanner.getByRole("textbox", { name: "Kodu elle yazın" });
+    await expect(field).toBeVisible();
+    const submit = scanner.getByRole("button", { name: "Kodu kullan" });
+    await expect(submit).toBeDisabled();
+
+    await field.fill("DMR-0042");
+    await press(submit, isMobile);
+
+    await expect(scanner).toBeHidden();
+    await expect(card.getByText("Okunan kod: DMR-0042 (Elle yazıldı)")).toBeVisible();
+  });
+
+  test("the camera stream is stopped when the scanner closes", async ({ page, isMobile }) => {
+    // A canvas stream stands in for the camera; its tracks report when they are stopped.
+    await page.addInitScript(() => {
+      const probe = window as unknown as CameraProbe;
+      probe.__tracks = [];
+      navigator.mediaDevices.getUserMedia = async () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 64;
+        canvas.height = 48;
+        canvas.getContext("2d")?.fillRect(0, 0, 64, 48);
+        const stream = canvas.captureStream(5);
+        for (const track of stream.getTracks()) {
+          const state = { stopped: false };
+          probe.__tracks.push(state);
+          const stop = track.stop.bind(track);
+          track.stop = () => {
+            state.stopped = true;
+            stop();
+          };
+        }
+        return stream;
+      };
+    });
+    await openPage(page, "files");
+    const card = demo(page, "Barkod ve QR okuyucu");
+    await press(card.getByRole("button", { name: "Tarayıcıyı aç" }), isMobile);
+    const scanner = page.getByRole("dialog", { name: "Kod tara" });
+    await expect(scanner).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as CameraProbe).__tracks.length))
+      .toBeGreaterThan(0);
+
+    await press(scanner.getByRole("button", { name: "Kapat" }).first(), isMobile);
+    await expect(scanner).toBeHidden();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as CameraProbe).__tracks.every((t) => t.stopped)))
+      .toBe(true);
+  });
+});
+
+test.describe("PdfViewer", () => {
+  test("shows 1 / 3 and the page buttons move between the pages", async ({ page, isMobile }) => {
+    await openPage(page, "files");
+    const viewer = demo(page, "PDF görüntüleyici").locator('[data-slot="pdf-viewer"]').first();
+    const counter = viewer.locator('[data-slot="pdf-viewer-counter"]');
+    await expect(counter).toHaveText("1 / 3");
+
+    await press(viewer.getByRole("button", { name: "Sonraki sayfa" }), isMobile);
+    await expect(counter).toHaveText("2 / 3");
+    await press(viewer.getByRole("button", { name: "Önceki sayfa" }), isMobile);
+    await expect(counter).toHaveText("1 / 3");
+  });
+
+  test("a document that does not open says so and offers Yeniden dene", async ({ page }) => {
+    await openPage(page, "files");
+    const card = demo(page, "PDF açılamadığında");
+    await expect(card.locator('[data-slot="pdf-viewer-error"]')).toBeVisible();
+    await expect(card.getByRole("button", { name: "Yeniden dene" })).toBeVisible();
+    await expect(card.locator('[data-slot="pdf-viewer-toolbar"]')).toHaveCount(0);
+  });
+});

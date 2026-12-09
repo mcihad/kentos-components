@@ -19,7 +19,7 @@ export type InputMask = {
   format: (value: string) => string;
   /** Most characters a value holds. */
   max: number;
-  /** The text to show while the value is empty, e.g. a lone "0" typed before the number. */
+  /** The text to show while the value is empty, e.g. a lone "0" or a "+90" typed before the number. */
   blank?: (text: string) => string;
 };
 

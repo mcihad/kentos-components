@@ -137,7 +137,8 @@ step moves focus to its heading. Only
 the current step is mounted: keep field values in state, not in the DOM.
 "İleri" always validates; the stepper only goes back to passed steps (no
 forward jumps past an unvalidated step). After `onComplete` passes, swap the
-wizard for a `SuccessState` (`common/states`).
+wizard for a `SuccessState` (`common/states`) with `autoFocus`: the wizard's
+focus goes with it, and the state's title takes it.
 
 Phones: no stepper; a header with "Adım 2 / 4", the step title and a thin
 progress bar. The buttons stick to the bottom of the scrolling area (above

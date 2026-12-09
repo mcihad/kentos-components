@@ -30,7 +30,9 @@ import {
 } from "lucide-react";
 import {
   type ComponentProps,
+  lazy,
   type ReactNode,
+  Suspense,
   useDeferredValue,
   useEffect,
   useId,
@@ -69,7 +71,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/colla
 import { Skeleton } from "../ui/skeleton";
 import { Textarea } from "../ui/textarea";
 import { CopyButton } from "./copy-button";
-import { ConfirmDialog } from "./dialogs";
 import { Field } from "./field";
 import { FilterChipGroup, FilterChipItem } from "./filter-chip";
 import { SearchInput } from "./input-group";
@@ -78,6 +79,10 @@ import { RelativeTime } from "./relative-time";
 import { Segmented } from "./segmented";
 import { EmptyState, ErrorState } from "./states";
 import { UserAvatar } from "./user-avatar";
+
+// Loaded when a revert is first asked for, like the dialogs of dialog-host: nothing
+// imports ./dialogs statically, so they split into a chunk of their own.
+const ConfirmDialog = lazy(() => import("./dialogs").then((m) => ({ default: m.ConfirmDialog })));
 
 /*
  * The history of a record or of a system: AuditList lists who changed what,
@@ -358,117 +363,123 @@ function RevertDialog({
   };
 
   return (
-    <ConfirmDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      icon={false}
-      tone={plan.effect === "delete" ? "danger" : "neutral"}
-      title={labels.revertTitle}
-      description={labels.effects[plan.effect]}
-      confirmLabel={labels.revert}
-      pendingLabel={labels.reverting}
-      cancelLabel={labels.cancel}
-      confirmDisabled={(requireReason && !reason.trim()) || (plan.conflicts.length > 0 && !accepted)}
-      onConfirm={() => {
-        const result = onRevert(entry, { reason: reason.trim() || undefined, plan });
-        if (result instanceof Promise) return result.then(() => void toast.success(labels.done));
-        toast.success(labels.done);
-        return result;
-      }}
-    >
-      <div className="-mx-1 grid max-h-[60dvh] min-w-0 gap-3 overflow-y-auto px-1 text-left">
-        <p className="rounded-lg border bg-(--surface-muted)/60 px-3 py-2 text-sm [overflow-wrap:anywhere]">
-          {entry.entity.typeLabel ? (
-            <span className="text-muted-foreground">{entry.entity.typeLabel} · </span>
-          ) : null}
-          <span className="font-medium">{entry.entity.label ?? entry.entity.id}</span>
-          <span className="ml-2 whitespace-nowrap font-mono text-muted-foreground text-xs">{entry.id}</span>
-        </p>
-        {plan.changes.length ? (
-          // Scrolls by itself, so the reason below stays in sight.
-          <div className="max-h-[26dvh] shrink-0 overflow-y-auto rounded-lg border">
-            <ul className="divide-y">
-              {plan.changes.slice(0, dialogRows).map(({ change, from, to }) => (
-                <li
-                  key={change.field}
-                  className="grid gap-x-3 gap-y-0.5 px-3 py-1.5 text-sm sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-baseline"
-                >
-                  <span className="truncate text-muted-foreground">{fieldName(change)}</span>
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    {plan.effect === "restore" ? null : (
-                      <del className="min-w-0 truncate text-muted-foreground">
-                        <span className="sr-only">{labels.before}: </span>
-                        {valueText(change, from, labels, timeZone)}
-                      </del>
-                    )}
-                    {plan.effect === "values" ? (
-                      <ArrowRightIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
-                    ) : null}
-                    {plan.effect === "delete" ? null : (
-                      <ins className="min-w-0 truncate font-medium text-strong no-underline">
-                        <span className="sr-only">{labels.after}: </span>
-                        {valueText(change, to, labels, timeZone)}
-                      </ins>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {plan.changes.length > dialogRows ? (
-              <p className="border-t px-3 py-1.5 text-muted-foreground text-xs">
-                +{formatNumber(plan.changes.length - dialogRows)} {labels.moreFields}
-              </p>
+    <Suspense fallback={null}>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        icon={false}
+        tone={plan.effect === "delete" ? "danger" : "neutral"}
+        title={labels.revertTitle}
+        description={labels.effects[plan.effect]}
+        confirmLabel={labels.revert}
+        pendingLabel={labels.reverting}
+        cancelLabel={labels.cancel}
+        confirmDisabled={(requireReason && !reason.trim()) || (plan.conflicts.length > 0 && !accepted)}
+        onConfirm={() => {
+          const result = onRevert(entry, { reason: reason.trim() || undefined, plan });
+          if (result instanceof Promise) return result.then(() => void toast.success(labels.done));
+          toast.success(labels.done);
+          return result;
+        }}
+      >
+        <div className="-mx-1 grid max-h-[60dvh] min-w-0 gap-3 overflow-y-auto px-1 text-left">
+          <p className="rounded-lg border bg-(--surface-muted)/60 px-3 py-2 text-sm [overflow-wrap:anywhere]">
+            {entry.entity.typeLabel ? (
+              <span className="text-muted-foreground">{entry.entity.typeLabel} · </span>
             ) : null}
-          </div>
-        ) : null}
-        {plan.conflicts.length ? (
-          <Alert variant="warning">
-            <TriangleAlertIcon />
-            <AlertTitle>{labels.conflicts}</AlertTitle>
-            <AlertDescription>
-              <ul className="grid gap-1">
-                {plan.conflicts.slice(0, dialogConflicts).map((conflict) => {
-                  const change = conflict.field ? specOf(conflict.field, conflict.entry) : undefined;
-                  return (
-                    <li key={`${conflict.field}-${conflict.entry.id}`} className="[overflow-wrap:anywhere]">
-                      {change
-                        ? `${fieldName(change)}: ${labels.conflictNow} ${valueText(change, conflict.value, labels, timeZone)}`
-                        : labels.conflictRecord}{" "}
-                      <span className="whitespace-nowrap">
-                        ({conflict.entry.id} · {conflict.entry.actor?.name ?? labels.system})
-                      </span>
-                    </li>
-                  );
-                })}
+            <span className="font-medium">{entry.entity.label ?? entry.entity.id}</span>
+            <span className="ml-2 whitespace-nowrap font-mono text-muted-foreground text-xs">{entry.id}</span>
+          </p>
+          {plan.changes.length ? (
+            // Scrolls by itself, so the reason below stays in sight.
+            <div className="max-h-[26dvh] shrink-0 overflow-y-auto rounded-lg border">
+              <ul className="divide-y">
+                {plan.changes.slice(0, dialogRows).map(({ change, from, to }) => (
+                  <li
+                    key={change.field}
+                    className="grid gap-x-3 gap-y-0.5 px-3 py-1.5 text-sm sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-baseline"
+                  >
+                    <span className="truncate text-muted-foreground">{fieldName(change)}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      {plan.effect === "restore" ? null : (
+                        <del className="min-w-0 truncate text-muted-foreground">
+                          <span className="sr-only">{labels.before}: </span>
+                          {valueText(change, from, labels, timeZone)}
+                        </del>
+                      )}
+                      {plan.effect === "values" ? (
+                        <ArrowRightIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+                      ) : null}
+                      {plan.effect === "delete" ? null : (
+                        <ins className="min-w-0 truncate font-medium text-strong no-underline">
+                          <span className="sr-only">{labels.after}: </span>
+                          {valueText(change, to, labels, timeZone)}
+                        </ins>
+                      )}
+                    </span>
+                  </li>
+                ))}
               </ul>
-              {plan.conflicts.length > dialogConflicts ? (
-                <p>
-                  +{formatNumber(plan.conflicts.length - dialogConflicts)} {labels.moreFields}
+              {plan.changes.length > dialogRows ? (
+                <p className="border-t px-3 py-1.5 text-muted-foreground text-xs">
+                  +{formatNumber(plan.changes.length - dialogRows)} {labels.moreFields}
                 </p>
               ) : null}
-              <label
-                htmlFor={acceptId}
-                className="mt-1 flex min-h-10 items-center gap-2.5 font-medium md:min-h-8"
-              >
-                <Checkbox id={acceptId} checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} />
-                {labels.conflictAccept}
-              </label>
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        <Field label={requireReason ? labels.revertReasonRequired : labels.revertReason} htmlFor={reasonId}>
-          <Textarea
-            id={reasonId}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            required={requireReason}
-            minRows={2}
-            maxRows={6}
-          />
-        </Field>
-        <p className="text-muted-foreground text-xs">{labels.revertNote}</p>
-      </div>
-    </ConfirmDialog>
+            </div>
+          ) : null}
+          {plan.conflicts.length ? (
+            <Alert variant="warning">
+              <TriangleAlertIcon />
+              <AlertTitle>{labels.conflicts}</AlertTitle>
+              <AlertDescription>
+                <ul className="grid gap-1">
+                  {plan.conflicts.slice(0, dialogConflicts).map((conflict) => {
+                    const change = conflict.field ? specOf(conflict.field, conflict.entry) : undefined;
+                    return (
+                      <li key={`${conflict.field}-${conflict.entry.id}`} className="[overflow-wrap:anywhere]">
+                        {change
+                          ? `${fieldName(change)}: ${labels.conflictNow} ${valueText(change, conflict.value, labels, timeZone)}`
+                          : labels.conflictRecord}{" "}
+                        <span className="whitespace-nowrap">
+                          ({conflict.entry.id} · {conflict.entry.actor?.name ?? labels.system})
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {plan.conflicts.length > dialogConflicts ? (
+                  <p>
+                    +{formatNumber(plan.conflicts.length - dialogConflicts)} {labels.moreFields}
+                  </p>
+                ) : null}
+                <label
+                  htmlFor={acceptId}
+                  className="mt-1 flex min-h-10 items-center gap-2.5 font-medium md:min-h-8"
+                >
+                  <Checkbox
+                    id={acceptId}
+                    checked={accepted}
+                    onCheckedChange={(v) => setAccepted(v === true)}
+                  />
+                  {labels.conflictAccept}
+                </label>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          <Field label={requireReason ? labels.revertReasonRequired : labels.revertReason} htmlFor={reasonId}>
+            <Textarea
+              id={reasonId}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              required={requireReason}
+              minRows={2}
+              maxRows={6}
+            />
+          </Field>
+          <p className="text-muted-foreground text-xs">{labels.revertNote}</p>
+        </div>
+      </ConfirmDialog>
+    </Suspense>
   );
 }
 

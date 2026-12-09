@@ -221,3 +221,64 @@ export const defaultRangePresets: readonly DateRangePreset[] = [
   { label: "Son 90 gün", range: () => ({ from: addDays(today(), -89), to: today() }) },
   { label: "Bu yıl", range: () => ({ from: new Date(today().getFullYear(), 0, 1), to: today() }) },
 ];
+
+/** One day of dated items, as `groupByDay` returns it. */
+export type DayGroup<T> = {
+  /** The local day as "2026-12-08"; "invalid" for items without a valid time. */
+  key: string;
+  kind: "today" | "yesterday" | "date";
+  /** Local midnight of the day (an invalid date for the "invalid" group). */
+  day: Date;
+  items: T[];
+};
+
+const padDay = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Groups items by the local calendar day of their `time`, newest day first
+ * and newest item first within a day (the input is not changed). A time
+ * later than today (a clock a little ahead) counts as today; items without
+ * a valid time come last. Label a group with its `kind` ("Bugün", "Dün") or
+ * `formatDay(day)`.
+ */
+export function groupByDay<T extends { time: Date }>(
+  items: readonly T[],
+  now: Date | number = Date.now(),
+): DayGroup<T>[] {
+  const todayStart = startOfDay(new Date(now));
+  const yesterday = addDays(todayStart, -1);
+  const stamp = (item: T) => {
+    const t = item.time.getTime();
+    return Number.isNaN(t) ? Number.NEGATIVE_INFINITY : t;
+  };
+  const sorted = [...items].sort((a, b) => {
+    const x = stamp(a);
+    const y = stamp(b);
+    return x === y ? 0 : y > x ? 1 : -1;
+  });
+
+  const groups: DayGroup<T>[] = [];
+  const byKey = new Map<string, DayGroup<T>>();
+  for (const item of sorted) {
+    let day = startOfDay(item.time);
+    const valid = !Number.isNaN(day.getTime());
+    if (valid && day.getTime() > todayStart.getTime()) day = todayStart;
+    const key = valid
+      ? `${day.getFullYear()}-${padDay(day.getMonth() + 1)}-${padDay(day.getDate())}`
+      : "invalid";
+    let group = byKey.get(key);
+    if (!group) {
+      const kind =
+        valid && isSameDay(day, todayStart)
+          ? "today"
+          : valid && isSameDay(day, yesterday)
+            ? "yesterday"
+            : "date";
+      group = { key, kind, day, items: [] };
+      byKey.set(key, group);
+      groups.push(group);
+    }
+    group.items.push(item);
+  }
+  return groups;
+}

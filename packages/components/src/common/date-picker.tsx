@@ -1,11 +1,7 @@
-import { CalendarIcon, XIcon } from "lucide-react";
-import { Popover as PopoverPrimitive, Slot } from "radix-ui";
+import { CalendarIcon } from "lucide-react";
 import {
   type ChangeEvent,
   type KeyboardEvent,
-  type ReactElement,
-  type ReactNode,
-  type RefObject,
   useEffect,
   useId,
   useLayoutEffect,
@@ -27,8 +23,8 @@ import {
 } from "../lib/date";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
-import { ActionSheet, ActionSheetContent } from "./action-sheet";
 import { Calendar } from "./calendar";
+import { PickerField, pickerInputClass } from "./picker-field";
 
 /*
  * Date fields: a button that shows the chosen day (or range) and opens a
@@ -63,163 +59,8 @@ type FieldBase = {
   mobile?: boolean;
 };
 
-const triggerClass = cn(
-  "flex h-[max(var(--control-h-md),2.5rem)] w-full min-w-0 items-center gap-2 rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 text-left text-foreground text-sm outline-none transition-[color,box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md)",
-  "hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) data-[state=open]:border-(--input-border-focus)",
-  "disabled:cursor-not-allowed disabled:bg-(--surface-muted) disabled:opacity-70",
-  "aria-invalid:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
-);
-
-const inputWrapClass = cn(
-  "flex h-[max(var(--control-h-md),2.5rem)] w-full min-w-0 items-center rounded-md border border-(--input-border) bg-(--input-bg) text-foreground transition-[color,box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md)",
-  "hover:border-(--input-border-hover) focus-within:border-(--input-border-focus) focus-within:shadow-(--focus-shadow)",
-);
-
-/**
- * The field (a button, or an input with a calendar button), an optional
- * clear button, and the dropdown or sheet.
- */
-function DateField({
-  open,
-  onOpenChange,
-  text,
-  placeholder,
-  sheetTitle,
-  onClear,
-  clearLabel,
-  disabled,
-  id,
-  className,
-  ariaLabel,
-  ariaInvalid,
-  sheet,
-  input,
-  inputRef,
-  invalid,
-  calendarLabel,
-  children,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  text: string | null;
-  placeholder: string;
-  sheetTitle: string;
-  onClear?: () => void;
-  clearLabel: string;
-  disabled?: boolean;
-  id?: string;
-  className?: string;
-  ariaLabel?: string;
-  ariaInvalid?: FieldBase["aria-invalid"];
-  sheet: boolean;
-  /** A text input instead of the field button; the calendar opens from an icon. */
-  input?: ReactNode;
-  inputRef?: RefObject<HTMLInputElement | null>;
-  invalid?: boolean;
-  calendarLabel?: string;
-  children: ReactNode;
-}) {
-  const button = useRef<HTMLButtonElement>(null);
-  const field = input ? (
-    <button
-      ref={button}
-      type="button"
-      aria-label={calendarLabel}
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      disabled={disabled}
-      className="grid h-full w-10 shrink-0 place-items-center rounded-l-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:bg-(--surface-hover) focus-visible:text-foreground disabled:pointer-events-none md:w-9 [&>svg]:size-4"
-    >
-      <CalendarIcon aria-hidden />
-    </button>
-  ) : (
-    <button
-      ref={button}
-      id={id}
-      type="button"
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      aria-label={ariaLabel ? `${ariaLabel}: ${text ?? placeholder}` : undefined}
-      aria-invalid={ariaInvalid}
-      disabled={disabled}
-      className={cn(triggerClass, onClear && "pr-11 md:pr-9")}
-    >
-      <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
-      <span className={cn("min-w-0 flex-1 truncate tabular", !text && "text-subtle")}>
-        {text ?? placeholder}
-      </span>
-    </button>
-  );
-  const wrapClass = cn(
-    "relative w-full min-w-0",
-    input && inputWrapClass,
-    input && open && "border-(--input-border-focus)",
-    input &&
-      invalid &&
-      "border-destructive focus-within:border-destructive focus-within:shadow-(--shadow-focus-danger)",
-    input && disabled && "cursor-not-allowed bg-(--surface-muted) opacity-70",
-    className,
-  );
-  const clear = onClear ? (
-    <button
-      type="button"
-      aria-label={clearLabel}
-      onClick={() => {
-        onClear();
-        (inputRef?.current ?? button.current)?.focus();
-      }}
-      className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:size-7 [&>svg]:size-3.5"
-    >
-      <XIcon />
-    </button>
-  ) : null;
-
-  if (sheet) {
-    return (
-      <div data-slot="date-field" className={wrapClass}>
-        <Slot.Root onClick={() => onOpenChange(true)}>{field as ReactElement}</Slot.Root>
-        {input}
-        {clear}
-        <ActionSheet open={open} onOpenChange={onOpenChange}>
-          <ActionSheetContent title={sheetTitle} bodyClassName="items-center">
-            {children}
-          </ActionSheetContent>
-        </ActionSheet>
-      </div>
-    );
-  }
-  return (
-    <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <PopoverPrimitive.Anchor asChild>
-        <div data-slot="date-field" className={wrapClass}>
-          <PopoverPrimitive.Trigger asChild>{field}</PopoverPrimitive.Trigger>
-          {input}
-          {clear}
-        </div>
-      </PopoverPrimitive.Anchor>
-      <PopoverPrimitive.Portal>
-        <PopoverPrimitive.Content
-          align="start"
-          sideOffset={4}
-          collisionPadding={8}
-          // The calendar focuses its own day; an editable field gets the focus back.
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          onCloseAutoFocus={(e) => {
-            if (!inputRef?.current) return;
-            e.preventDefault();
-            inputRef.current.focus();
-          }}
-          className="z-50 w-auto origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-(--shadow-lg) outline-none data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
-        >
-          {children}
-        </PopoverPrimitive.Content>
-      </PopoverPrimitive.Portal>
-    </PopoverPrimitive.Root>
-  );
-}
-
 const footerButton =
-  "h-10 rounded-md px-2.5 font-medium text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40 md:h-8";
+  "h-10 rounded-md px-2.5 font-medium text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40 md:h-[max(var(--control-h-sm),2rem)]";
 
 /** One day; with `editable` it can also be typed. */
 export function DatePicker({
@@ -370,14 +211,13 @@ export function DatePicker({
           setOpen(true);
         }
       }}
-      className={cn(
-        "h-full min-w-0 flex-1 bg-transparent pr-2.5 text-base tabular outline-none placeholder:text-(--input-placeholder) disabled:cursor-not-allowed md:text-sm",
-        clearable && value && "pr-11 md:pr-9",
-      )}
+      className={cn(pickerInputClass, clearable && value && "pr-11 md:pr-9")}
     />
   ) : undefined;
   const field = (
-    <DateField
+    <PickerField
+      slot="date-field"
+      icon={CalendarIcon}
       open={open}
       onOpenChange={setOpen}
       text={value ? format(value) : null}
@@ -394,7 +234,8 @@ export function DatePicker({
       input={input}
       inputRef={inputRef}
       invalid={!!problem || externalInvalid}
-      calendarLabel={calendarLabel}
+      iconLabel={calendarLabel}
+      sheetProps={{ bodyClassName: "items-center" }}
     >
       <Calendar
         value={value}
@@ -425,7 +266,7 @@ export function DatePicker({
           ) : null}
         </div>
       ) : null}
-    </DateField>
+    </PickerField>
   );
   if (!editable) return field;
   return (
@@ -486,7 +327,9 @@ export function DateRangePicker({
     : undefined;
 
   return (
-    <DateField
+    <PickerField
+      slot="date-field"
+      icon={CalendarIcon}
       open={open}
       onOpenChange={openChange}
       text={complete?.from && complete.to ? formatRange(complete.from, complete.to) : null}
@@ -500,6 +343,7 @@ export function DateRangePicker({
       ariaLabel={aria["aria-label"]}
       ariaInvalid={aria["aria-invalid"]}
       sheet={sheet}
+      sheetProps={{ bodyClassName: "items-center" }}
     >
       <div className={cn("flex", sheet ? "w-full flex-col items-center" : "items-stretch")}>
         {presets.length ? (
@@ -560,6 +404,6 @@ export function DateRangePicker({
           </p>
         </div>
       </div>
-    </DateField>
+    </PickerField>
   );
 }

@@ -10,9 +10,17 @@
     "lint": "biome check . && node scripts/kit-lint.mjs",
     "docs:check": "node scripts/docs-check.mjs",
     "format": "biome check --write .",
-    "check": "pnpm lint && pnpm docs:check && pnpm typecheck && pnpm test && pnpm build && node scripts/bundle-check.mjs"
+    "check": "pnpm lint && pnpm docs:check && pnpm typecheck && pnpm test && pnpm build && node scripts/bundle-check.mjs",
+    "test:e2e": "playwright test -c apps/showcase/e2e/playwright.config.ts",
+    "test:visual": "playwright test -c apps/showcase/e2e/playwright.config.ts visual.spec.ts",
+    "test:visual:update": "playwright test -c apps/showcase/e2e/playwright.config.ts visual.spec.ts --update-snapshots",
+    "test:a11y": "playwright test -c apps/showcase/e2e/playwright.config.ts a11y.spec.ts",
+    "test:interactions": "playwright test -c apps/showcase/e2e/playwright.config.ts interactions.spec.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8"
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.8",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.19.4"
   }
 }

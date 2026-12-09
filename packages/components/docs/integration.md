@@ -15,6 +15,11 @@ classes the kit uses.
   Fontsource packages.
 - Optional peer `echarts` (^6.1): `pnpm add echarts` in applications that use
   [`charts/echart`](components/charts.md) or `lib/echarts`.
+- Optional peer `pdfjs-dist` (^6.5): `pnpm add pdfjs-dist` in applications that
+  use [`common/pdf-viewer`](components/files.md). It is imported only when a PDF
+  is opened and ships as its own chunk (about 444 kB, 134 kB gzip) plus the
+  worker file (about 1.2 MB, which Vite hashes and serves as an asset), so
+  applications that never open a PDF pay nothing on first load.
 
 ## 1. Dependency
 

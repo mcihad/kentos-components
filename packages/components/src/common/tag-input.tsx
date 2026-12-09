@@ -138,7 +138,7 @@ export function TagInput({
                 variant="secondary"
                 shape="square"
                 className={cn(
-                  "h-8 max-w-full pr-0.5 text-sm md:h-6",
+                  "h-8 max-w-full overflow-visible pr-0.5 text-sm md:h-6 md:pointer-coarse:h-8",
                   armed && i === value.length - 1 && "bg-(--surface-active) shadow-(--focus-shadow)",
                 )}
               >
@@ -151,7 +151,8 @@ export function TagInput({
                       e.stopPropagation();
                       remove(i);
                     }}
-                    className="grid size-8 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-(--surface-hover) md:size-5 hover:text-foreground focus-visible:shadow-(--focus-shadow)"
+                    // A 32px button with a 40px hit area on phones and touch screens (20px on a mouse).
+                    className="relative grid size-8 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:content-[''] hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) after:-inset-1 md:size-5 md:pointer-coarse:size-8 md:pointer-fine:after:hidden"
                   >
                     <XIcon className="size-3" />
                   </button>

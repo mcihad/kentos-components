@@ -132,13 +132,15 @@ multi-line one. Rules: refuse bad input with `validate`, not by rejecting
 blur, so a tap on ✓ is the only way to commit; for a whole form use
 `Field` and a save button instead.
 
-## `common/timeline` — `Timeline`, `TimelineItem`
+## `common/timeline` — `Timeline`, `TimelineItem`, `TimelineTone`
 
 Events along a vertical line (`<ol>`). `Timeline compact` uses small dots.
-`TimelineItem`: `title` (required), `time` + `dateTime` (a `<time>`),
-`icon` (in a circle; compact shows a dot), `tone` (`default`, `brand`,
-`success`, `warning`, `danger`, `muted`), `pending` (hollow marker, dashed
-line), children (details under the title).
+`TimelineItem`: `title` (required), `time` (text or a `RelativeTime`; with
+`dateTime` it is wrapped in a `<time>`, without one in a plain `span`),
+`icon` (in a circle; compact shows a dot), `tone` (`TimelineTone`: `default`,
+`brand`, `info`, `success`, `warning`, `danger`, `muted`), `pending` (hollow
+marker, dashed line), children (details under the title). For a record's
+history by day, with actors and comments, use `ActivityFeed`.
 
 ```tsx
 <Timeline>
@@ -148,3 +150,68 @@ line), children (details under the title).
   <TimelineItem tone="muted" pending title="Sürümde doğrulanacak" />
 </Timeline>;
 ```
+
+## `common/activity-feed` — `ActivityFeed`, `ActivityFeedProps`, `ActivityItem`, `ActivityActor`, `ActivityAttachment`, `ActivityTone`
+
+The history of one record, on `Timeline`: "Başvuru oluşturuldu", "Ahmet Y.
+belgeyi onayladı", a comment with its files. Items are grouped by local day
+("Bugün", "Dün", then the date; `groupByDay` of `lib/date`, the grouping of
+`NotificationList` too), newest first. Each shows the actor's avatar and
+name, a tone icon, the `RelativeTime` (the exact date appears on hover and
+keyboard focus; needs a `TooltipProvider` like `RelativeTime`), the comment as
+a quoted card and attachments as file chips.
+
+```tsx
+<ActivityFeed
+  items={[
+    {
+      id: "1",
+      actor: { name: "Ahmet Yıldız" },
+      action: "belgeyi onayladı",
+      tone: "success",
+      time: new Date(),
+    },
+    {
+      id: "2",
+      actor: { name: "Zeynep Kaya" },
+      action: "yorum ekledi",
+      time: new Date(Date.now() - 3_600_000),
+      body: "Tapu fotokopisi eksik görünüyor.",
+      attachments: [{ name: "tapu-fotokopisi.pdf" }],
+    },
+    { id: "3", action: "Başvuru oluşturuldu", time: new Date(Date.now() - 86_400_000) }, // no actor: a system event
+  ]}
+  initialCount={7}
+  onAttachmentClick={(file) => download(file)}
+  composer={<CommentForm />}
+/>;
+```
+
+| `ActivityItem` field | Type / values                                                      | Notes                                                                                             |
+| -------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `id`                 | `string`                                                           | unique; keys the row                                                                              |
+| `actor`              | `ActivityActor`: `{ name, src? }`                                  | avatar (picture or initials) and bold name; leave out for events nobody did                       |
+| `action`             | `ReactNode`                                                        | after the name: "belgeyi onayladı"; alone for a system event                                      |
+| `time`               | `Date`                                                             | grouped and shown as a relative time                                                              |
+| `tone`, `icon`       | `ActivityTone` (`info \| success \| warning \| danger`), component | colours the marker and gives it the tone's icon; `icon` replaces the icon; none shows a plain dot |
+| `body`               | `ReactNode`                                                        | a comment, as a quote card (a string keeps its line breaks)                                       |
+| `attachments`        | `ActivityAttachment[]`: `{ name, href? }`                          | chips: a link with `href`, a button when `onAttachmentClick` is given, else plain text            |
+
+| `ActivityFeedProps`              | Notes                                                                                                                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`                          | any order                                                                                                                                                             |
+| `initialCount`                   | shows that many items across days and a "Daha fazla göster (N)" button (`showMoreLabel(hidden)`) for the rest; it shows all and moves the focus to the first new item |
+| `onAttachmentClick`              | `(attachment, item) => void` for chips without `href`                                                                                                                 |
+| `composer`                       | `ReactNode` at the end, below a rule: your own comment form; stays while loading and when empty                                                                       |
+| `loading`                        | skeletons shaped like the feed (announced with `loadingLabel`)                                                                                                        |
+| `emptyTitle`, `emptyDescription` | "Henüz hareket yok" / "Kayıtla ilgili işlemler ve notlar burada görünür."                                                                                             |
+| `todayLabel`, `yesterdayLabel`   | "Bugün" / "Dün"; older days read as `formatDay`                                                                                                                       |
+
+Phones: the day headings are small rules with a label, the show-more button
+and the file chips are 40px tall (chip names truncate), the time wraps under a
+long sentence. Rules: the feed does not write or send comments (the
+application owns the form and the data: pass newest items in as they arrive);
+the date headings come from the clock, so test with times relative to now; keep
+`action` short, long text belongs in `body`. Every time is a tab stop (the exact
+date shows on focus), so a long feed adds many: shorten it with `initialCount`.
+The day headings are `h3`.

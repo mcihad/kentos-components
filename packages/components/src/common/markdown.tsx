@@ -20,6 +20,7 @@ import {
   parseMarkdown,
   revealHeading,
 } from "../lib/markdown";
+import { useScrolls } from "../lib/use-scrolls";
 import { cn } from "../lib/utils";
 import { CodeBlock } from "./code-block";
 
@@ -370,7 +371,7 @@ function block(node: MarkdownBlock, o: Options): ReactNode {
       };
       return (
         // Wide tables scroll here, never the page.
-        <div data-slot="markdown-table" className="relative my-4 overflow-x-auto rounded-lg border">
+        <TableScroller>
           <table className="w-full border-collapse text-sm leading-6 [overflow-wrap:normal]">
             <thead className="bg-(--table-header-bg)">
               <tr>
@@ -403,7 +404,7 @@ function block(node: MarkdownBlock, o: Options): ReactNode {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroller>
       );
     }
     default:
@@ -465,6 +466,21 @@ export function Markdown({
       {...props}
     >
       {blocks(parsed, { compact, headingOffset, idPrefix, renderLink, resolveImage })}
+    </div>
+  );
+}
+
+/** The box a wide table scrolls in; focusable while it scrolls, so a keyboard can scroll it sideways. */
+function TableScroller({ children }: { children: ReactNode }) {
+  const { ref, scrolls } = useScrolls();
+  return (
+    <div
+      ref={ref}
+      data-slot="markdown-table"
+      tabIndex={scrolls ? 0 : undefined}
+      className="relative my-4 overflow-x-auto rounded-lg border outline-none focus-visible:shadow-(--focus-shadow)"
+    >
+      {children}
     </div>
   );
 }

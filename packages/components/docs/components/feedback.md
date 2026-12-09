@@ -34,10 +34,13 @@ Statuses, counts and tags. `variant`: solid `default` (brand) and
 `outline`, `ghost`, `link`. `size`: `sm | md | lg`; `shape`: `pill | square`
 (versions, identifiers). `dot` leads with a dot (`pulse` for live states),
 `icon` with an icon, `onRemove` adds a remove button (filter chips, tags);
-below `md` a removable badge grows to 36px with a 32px remove button.
+below `md` and on touch screens a removable badge grows to 36px with a 32px
+remove button whose hit area is 40px (it reaches past the chip's edge).
 
 A badge is never wider than its container: a text label longer than the room
-ends in an ellipsis (an element child is clipped). A container that takes its
+ends in an ellipsis (an element child is clipped, except in a removable
+badge, which does not clip so the remove button's hit area can reach past the
+edge: keep its children short). A container that takes its
 width from its content (a grid `auto` column, a flex item) still needs
 `min-w-0`, or it grows to the label first: on a phone one long department name
 then widens the whole page.
@@ -124,13 +127,17 @@ indeterminately. The indicator moves with `transform`; colour with
 `SuccessState` closes a flow that finished (the end of a `Wizard`, a payment).
 It has `role="status"`; the title is a `string`, the description its children.
 
-| Prop        | Type / values                      | Notes                                                     |
-| ----------- | ---------------------------------- | --------------------------------------------------------- |
-| `icon`      | `LucideIcon`                       | default `CircleCheckIcon`, in the success status tokens   |
-| `reference` | `{ label: string; value: string }` | a number to keep: mono, tabular, with a `CopyButton`      |
-| `copyLabel` | `string`                           | the copy button's accessible name, "Kopyala"              |
-| `actions`   | `ReactNode`                        | next steps; stacked full width on phones, a row from `sm` |
+| Prop        | Type / values                      | Notes                                                      |
+| ----------- | ---------------------------------- | ---------------------------------------------------------- |
+| `icon`      | `LucideIcon`                       | default `CircleCheckIcon`, in the success status tokens    |
+| `reference` | `{ label: string; value: string }` | a number to keep: mono, tabular, with a `CopyButton`       |
+| `copyLabel` | `string`                           | the copy button's accessible name, "Kopyala"               |
+| `actions`   | `ReactNode`                        | next steps; stacked full width on phones, a row from `sm`  |
+| `autoFocus` | `boolean` (default `false`)        | focuses the title (`tabIndex={-1}`) when the state appears |
 
 Rules: one success state per flow, replacing the form (not beside it); put
 long text in `Alert`, not here. A transient result without a next step is a
-`toast`.
+`toast`. Set `autoFocus` when it replaces the form the user was in (the end of
+a `Wizard`): the form's focus is gone with it and a screen reader would not
+announce the new content. Leave it off for a state that is part of the page,
+so it does not take the focus or scroll.
