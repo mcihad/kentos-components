@@ -1,8 +1,11 @@
 import { Calculator } from "@kentos/components/common/calculator";
 import { CurrencyInput } from "@kentos/components/common/currency-input";
+import { DebtList } from "@kentos/components/common/debt-list";
 import { Field } from "@kentos/components/common/field";
 import { Segmented } from "@kentos/components/common/segmented";
+import { type DebtItem, lateFee } from "@kentos/components/lib/debt";
 import { formatMoney } from "@kentos/components/lib/money";
+import { Button } from "@kentos/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
@@ -175,6 +178,101 @@ export function MoneyPage() {
           {panel === null ? "Henüz bir sonuç uygulanmadı." : `Son uygulanan: ${formatMoney(panel)}`}
         </p>
       </Demo>
+      <DebtDemo />
     </Page>
+  );
+}
+
+// A fixed "today" keeps how late each item is (and the screenshots) the same every day.
+const debtToday = new Date(2026, 11, 7);
+// The rate is the application's to give; this one is only for the example.
+const sampleRate = 0.045;
+const debt = (item: Omit<DebtItem, "penalty">): DebtItem => ({
+  ...item,
+  penalty: item.paid ? undefined : lateFee(item.amount, item.due, sampleRate, debtToday) || undefined,
+});
+const debts: DebtItem[] = [
+  debt({
+    id: "emlak-25-2",
+    title: "Emlak Vergisi 2025 / 2. taksit",
+    category: "Emlak Vergisi",
+    reference: "Tahakkuk 2025-118842",
+    amount: 1840.6,
+    due: new Date(2025, 10, 30),
+  }),
+  debt({
+    id: "emlak-26-1",
+    title: "Emlak Vergisi 2026 / 1. taksit",
+    category: "Emlak Vergisi",
+    reference: "Tahakkuk 2026-031207",
+    amount: 1985.4,
+    due: new Date(2026, 4, 31),
+  }),
+  debt({
+    id: "emlak-26-2",
+    title: "Emlak Vergisi 2026 / 2. taksit",
+    category: "Emlak Vergisi",
+    reference: "Tahakkuk 2026-031208",
+    amount: 1985.4,
+    due: new Date(2026, 11, 7),
+  }),
+  debt({
+    id: "ctv-26-2",
+    title: "Çevre Temizlik Vergisi 2026 / 2. taksit",
+    category: "Çevre Temizlik Vergisi",
+    amount: 312,
+    due: new Date(2026, 10, 30),
+  }),
+  debt({
+    id: "su-10",
+    title: "Su faturası Ekim 2026",
+    category: "Su",
+    amount: 486.25,
+    due: new Date(2026, 10, 15),
+    paid: true,
+  }),
+  debt({
+    id: "su-11",
+    title: "Su faturası Kasım 2026",
+    category: "Su",
+    amount: 521.9,
+    due: new Date(2026, 11, 15),
+  }),
+];
+
+function DebtDemo() {
+  const [picked, setPicked] = useState<string[]>(["emlak-25-2"]);
+  return (
+    <Demo
+      title="Borç ve taksit listesi"
+      description="DebtList vatandaşın borçlarını türüne göre gruplar: son ödeme günü, kaç gün geciktiği ve gecikme zammı her satırda yazar; ödenenler soluk görünür ve seçilemez. Satırın tamamı seçim alanıdır. sequential ile her türde en eski borç önce ödenir: bir taksit seçilince öncekiler de seçilir, kaldırılınca sonrakiler de kalkar. Seçilenlerin toplamı, ana para ve gecikme zammı altta yazar; telefonda bu özet ekranın altına yapışır ve Öde düğmesi yanında durur. Gecikme zammını uygulama verir; lateFee 6183 sayılı Kanun'daki gibi ay ve gün kesriyle hesaplar (örnekte oran %4,5, bugün 7 Aralık 2026)."
+      className="grid w-full max-w-2xl"
+      code={`const debts = items.map((d) => ({ ...d, penalty: lateFee(d.amount, d.due, rate) }));
+<DebtList
+  items={debts}
+  value={picked}
+  onValueChange={setPicked}
+  sequential
+  actions={(totals) => (
+    <Button disabled={!totals.count} onClick={() => pay(picked)}>Öde</Button>
+  )}
+/>`}
+    >
+      <DebtList
+        items={debts}
+        value={picked}
+        onValueChange={setPicked}
+        sequential
+        now={debtToday}
+        actions={(totals) => (
+          <Button
+            disabled={!totals.count}
+            onClick={() => toast.success(`${formatMoney(totals.total)} ödeme sayfasına aktarılıyor.`)}
+          >
+            Öde
+          </Button>
+        )}
+      />
+    </Demo>
   );
 }

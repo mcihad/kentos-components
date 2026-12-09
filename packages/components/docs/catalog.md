@@ -102,8 +102,10 @@ Shared conventions:
 ## Money and calculator — [components/money.md](components/money.md)
 
 - `common/currency-input` CurrencyInput — amounts grouped while typing, any currency; optional calculator (sheet on phones).
+- `common/debt-list` DebtList — debts and instalments by kind with lateness and late fee; pick (optionally oldest first), sticky total and pay button on phones.
 - `common/calculator` Calculator — keypad with history and percentages; confirm shortcut.
 - `lib/money` formatMoney, formatAmount, parseAmount, maskAmount… — money text.
+- `lib/debt` DebtItem, debtTotals, toggleDebt, overdueDebts, lateFee… — debt sums in kuruş, oldest-first picking, 6183-style late fee.
 - `lib/calculator` evaluate, pressKey, formatExpression — exact decimal arithmetic.
 
 ## Choices — [components/choices.md](components/choices.md)

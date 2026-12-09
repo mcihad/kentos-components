@@ -68,6 +68,49 @@ out and on a result confirms, `n` or F9 changes the sign, Backspace deletes,
 Delete or `c` clears; an amount can be pasted. The panel is a tab stop; keypad keys are not. Phones: 48px keys, and the history
 opens over the keys from a button.
 
+## `common/debt-list` — `DebtList`, type `DebtListLabels`
+
+A citizen's debts and instalments to pick and pay together, grouped by
+`category`: each row has a check box (the whole row is the hit area), the
+due date, "N gün gecikti" / "Son gün bugün", and the late fee; paid rows
+are muted and cannot be picked. "Tümünü seç", "Gecikenleri seç (n)" and
+"Seçimi temizle" sit above. The summary shows the picked count, total,
+principal and late fee with `actions(totals)`; on phones it sticks to the
+bottom (`sticky`, above `--shell-bottom`).
+
+| Prop                      | Notes                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `items`                   | `DebtItem[]` from `lib/debt`: `{ id, title, category?, reference?, amount, penalty?, due, paid? }` |
+| `value` / `onValueChange` | picked ids (kept in the items' order)                                                              |
+| `sequential`              | each category oldest first: picking selects earlier ones, unpicking later ones                     |
+| `now`                     | today for lateness; the current time by default                                                    |
+| `currency`                | ISO code for `formatMoney`, `"TRY"` by default                                                     |
+| `actions`                 | `(totals: DebtTotals) => ReactNode`, the pay button                                                |
+
+```tsx
+<DebtList
+  items={debts}
+  value={picked}
+  onValueChange={setPicked}
+  sequential
+  actions={(t) => <Button disabled={!t.count}>Öde</Button>}
+/>;
+```
+
+Rules: the late fee is the application's (or `lateFee` with the rate in
+force); the kit does not know the rate. Phones: the late fee moves under
+the title.
+
+## `lib/debt` — `DebtItem`, `DebtTotals`, `debtTotals`, `debtGroups`, `toggleDebt`, `overdueDebts`, `lateFee`
+
+| Export                                            | Result                                                                        |
+| ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `debtTotals(items, selected)`                     | `{ count, amount, penalty, total }`, summed in kuruş; paid items skipped      |
+| `debtGroups(items)`                               | `[category, items][]` in order of first appearance                            |
+| `toggleDebt(items, selected, id, { sequential })` | the next selection                                                            |
+| `overdueDebts(items, now?)`                       | unpaid items past their due date                                              |
+| `lateFee(amount, due, monthlyRate, now?)`         | 6183 md. 51 style: the rate per whole month, a thirtieth per extra day; kuruş |
+
 ## `lib/calculator` — `evaluate`, `pressKey`, `calculatorState`, `completeExpression`, `hasOperation`, `formatExpression`, `CalculatorState`, `CalculatorKey`, `Evaluation`, `CalculationEntry`, `resultDecimals`
 
 The arithmetic without the panel, in exact fixed point (12 decimals), × and ÷

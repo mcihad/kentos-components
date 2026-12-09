@@ -638,4 +638,20 @@ test.describe("Municipal fields", () => {
     await expect(page.getByRole("option", { name: /Burak Çelik/ })).toBeVisible();
     await expect(page.getByRole("option", { name: /Zeynep Arslan/ })).toBeVisible();
   });
+
+  test("a debt row picks its earlier instalments and the total follows", async ({ page, isMobile }) => {
+    await openPage(page, "money");
+    const card = demo(page, "Borç ve taksit listesi");
+    await press(
+      card.locator("[data-slot=debt-item]", { hasText: "Emlak Vergisi 2026 / 2. taksit" }),
+      isMobile,
+    );
+    await expect(card.getByText("3 kalem seçildi")).toBeVisible();
+    await expect(card.getByRole("checkbox", { checked: true })).toHaveCount(3);
+    await press(
+      card.locator("[data-slot=debt-item]", { hasText: "Emlak Vergisi 2026 / 1. taksit" }),
+      isMobile,
+    );
+    await expect(card.getByText("1 kalem seçildi")).toBeVisible();
+  });
 });

@@ -283,6 +283,13 @@ const pages: ShowcasePage[] = [
     keywords: [
       "CurrencyInput",
       "Calculator",
+      "DebtList",
+      "lateFee",
+      "borç",
+      "taksit",
+      "gecikme zammı",
+      "emlak vergisi",
+      "ödeme",
       "formatMoney",
       "para",
       "tutar",
