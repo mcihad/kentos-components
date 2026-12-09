@@ -307,6 +307,13 @@ const pages: ShowcasePage[] = [
     branch: "forms",
     icon: PaperclipIcon,
     keywords: [
+      "PhotoCapture",
+      "stampPhoto",
+      "getLocation",
+      "saha fotoğrafı",
+      "konum",
+      "kamera",
+      "tutanak",
       "FileUpload",
       "ImageViewer",
       "ImageGallery",

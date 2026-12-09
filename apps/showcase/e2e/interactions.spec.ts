@@ -654,4 +654,31 @@ test.describe("Municipal fields", () => {
     );
     await expect(card.getByText("1 kalem seçildi")).toBeVisible();
   });
+
+  test("a field photo is stamped with time and place", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 40.18284, longitude: 29.06102, accuracy: 9 });
+    await openPage(page, "files");
+    const card = demo(page, "Saha fotoğrafı");
+    // A real picture the canvas can decode: 64x48, drawn in the page.
+    const jpeg = await page.evaluate(async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 48;
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.fillRect(0, 0, 64, 48);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg"));
+      return [...new Uint8Array(await (blob as Blob).arrayBuffer())];
+    });
+    await card
+      .locator('input[capture="environment"]')
+      .setInputFiles({ name: "saha.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg) });
+    await expect(card.getByRole("button", { name: "3. fotoğrafı büyüt" })).toBeVisible();
+    await expect(card.getByText(/Konum fotoğraflara yazılıyor \(±9 m\)/)).toBeVisible();
+    const src = await card
+      .getByRole("button", { name: "3. fotoğrafı büyüt" })
+      .locator("img")
+      .getAttribute("src");
+    expect(src).toMatch(/^blob:/);
+  });
 });

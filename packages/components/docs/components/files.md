@@ -231,6 +231,47 @@ The scanner's logic apart from the React view; everything except the two
   detector)` reads the first `DetectedCode` in a photo. `BarcodeDetectorLike`
   is the part of the browser type the kit uses, so tests can pass a fake.
 
+## `common/photo-capture` — `PhotoCapture`, `photoTime`, type `PhotoCaptureLabels`
+
+Photos for a field record (zabıta tutanağı, saha denetimi). "Fotoğraf çek"
+opens the rear camera on phones (`capture="environment"`); "Galeriden seç"
+picks existing pictures. The browser is asked for the location; time,
+location (with its accuracy) and `note` are written in a dark band across
+the bottom of each picture, which is scaled to `maxSize` as a JPEG before
+it reaches `value`. Tiles (three across on phones) open the full-screen
+`ImageViewer`; × removes a photo and revokes its object URL. When the
+location cannot be had the reason is shown and only the time is stamped.
+
+| Prop                      | Notes                                                             |
+| ------------------------- | ----------------------------------------------------------------- |
+| `value` / `onValueChange` | `CapturedPhoto[]` from `lib/photo`; upload `photo.file`           |
+| `max`                     | most photos (10); the buttons turn off at the limit               |
+| `location`                | ask for and stamp the location (on)                               |
+| `stamp`                   | write on the picture (on); off keeps the original file            |
+| `note`                    | a line under time and place, e.g. the record number               |
+| `maxSize`                 | longest side in pixels (2048)                                     |
+| `gallery`                 | also offer "Galeriden seç" (on); its stamp says when it was added |
+| `now`, `labels`           | the clock (tests) and texts                                       |
+
+```tsx
+<PhotoCapture value={photos} onValueChange={setPhotos} note="Zabıta · Tutanak 2026/118" max={6} />;
+```
+
+Rules: the stamp is evidence written by the browser, not a signature; an
+application that needs proof keeps the server's receive time too.
+`photoTime(photo)` gives "10 Ara 2026 14:32".
+
+## `lib/photo` — `getLocation`, `stampPhoto`, `stampLines`, `formatCoordinates`, `fitInside`, `locationProblem`, types `GeoPoint`, `LocationProblem`, `CapturedPhoto`
+
+| Export                                          | Result                                                                                                    |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `getLocation({ timeout })`                      | `Promise<GeoPoint>`; rejects with a `LocationProblem` (`unsupported`, `denied`, `unavailable`, `timeout`) |
+| `stampPhoto(file, lines, { maxSize, quality })` | the picture upright, scaled and stamped, as a JPEG `File` (browser only)                                  |
+| `stampLines({ takenAt, location, note })`       | the stamp's lines                                                                                         |
+| `formatCoordinates(point, decimals = 5)`        | `"40.18284, 29.06102"`                                                                                    |
+| `fitInside(width, height, max)`                 | the scaled size, never larger                                                                             |
+| `locationProblem(code)`                         | a position error code as a `LocationProblem`                                                              |
+
 ## `common/pdf-viewer` — `PdfViewer`
 
 A PDF in the page: the pages one under the other in a scrolling frame, a

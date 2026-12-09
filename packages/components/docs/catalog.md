@@ -89,6 +89,7 @@ Shared conventions:
 - `common/vkn-input` VknInput, vknMessages, taxIdLengthMessage — vergi kimlik no (10 digits, check digit); `allowTckn` for a VKN / TCKN field.
 - `common/parcel-input` ParcelInput, parcelMessages — ada and parsel in one control; reads a pasted "1234/5".
 - `common/address-picker` AddressPicker, AddressOption, AddressLoader — Turkish address: il → ilçe → mahalle searchable pickers (sheets on phones; arrays or async loaders with retry; lays out by its own width), then sokak, bina no, daire, posta kodu.
+- `lib/photo` getLocation, stampPhoto, stampLines, formatCoordinates… — browser location and writing time and place onto a picture.
 - `lib/phone` parsePhone, formatPhone, phoneProblem, phoneE164, maskPhone… — phone rules without a field.
 - `lib/tckn` parseTckn, tcknProblem, isValidTckn, maskTckn… — TC kimlik no checksum and KVKK mask.
 - `lib/iban` normalizeIban, formatIban, ibanProblem, ibanBankCode, maskIban… — IBAN grouping, mod 97-10, bank code.
@@ -205,6 +206,7 @@ Shared conventions:
 
 - `common/file-upload` FileUpload, validateFiles, matchesAccept, describeAccept… — attach files: tap box (drop zone on desktop), camera, type/size/count checks, per-file progress, retry, cancel.
 - `common/image-viewer` ImageViewer, ImageGallery, clampView, zoomAt, swipeDecision… — full-screen photo viewer (swipe, pinch, double-tap, keys) and a thumbnail grid that opens it.
+- `common/photo-capture` PhotoCapture — field photos from the camera, stamped with time, location and a note, scaled before upload; tiles open full screen.
 - `common/barcode-scanner` BarcodeScanner, BarcodeFallback — read QR codes and barcodes with the camera (browser `BarcodeDetector`); torch, camera switch, typed code and photo fallback; sheet on phones.
 - `common/pdf-viewer` PdfViewer — PDF pages in a scrolling frame: counter "3 / 12", page buttons, zoom, fit width, pinch, download; pdf.js loads lazily.
 - `lib/barcode` barcodeFormats, usableFormats, scanProblem, scanMode, shouldReport… — the scanner's pure helpers and the detector wrapper.

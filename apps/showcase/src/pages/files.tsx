@@ -8,7 +8,9 @@ import {
 } from "@kentos/components/common/file-upload";
 import { ImageGallery, ImageViewer, type ImageViewerImage } from "@kentos/components/common/image-viewer";
 import { PdfViewer } from "@kentos/components/common/pdf-viewer";
+import { PhotoCapture } from "@kentos/components/common/photo-capture";
 import { type BarcodeScanFormat, barcodeFormatLabel } from "@kentos/components/lib/barcode";
+import type { CapturedPhoto } from "@kentos/components/lib/photo";
 import { Button } from "@kentos/components/ui/button";
 import { CheckIcon, CircleAlertIcon, ImagesIcon, ScanBarcodeIcon, ScanLineIcon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -490,6 +492,31 @@ export function FilesPage() {
           className="h-80 max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0"
         />
       </Demo>
+      <PhotoCaptureDemo />
     </Page>
+  );
+}
+
+// Two photos "taken" earlier, so the tiles show without a camera.
+const fieldPhotos: CapturedPhoto[] = [3, 4].map((n, i) => ({
+  id: `saha-${n}`,
+  file: new File([], `saha-${n}.jpg`, { type: "image/jpeg" }),
+  url: samplePhoto(n),
+  takenAt: new Date(2026, 11, 10, 14, 32 + i * 3),
+  location: { lat: 40.18284, lng: 29.06102, accuracy: 8 },
+}));
+
+function PhotoCaptureDemo() {
+  const [photos, setPhotos] = useState<CapturedPhoto[]>(fieldPhotos);
+  return (
+    <Demo
+      title="Saha fotoğrafı"
+      description="PhotoCapture zabıta tutanağı ve saha denetimi için fotoğraf toplar. Telefonda “Fotoğraf çek” doğrudan arka kamerayı açar. Tarayıcı konum izni ister; alınan saat, konum (doğruluğuyla) ve not fotoğrafın altına bir şerit olarak yazılır, böylece kanıt dosyayla birlikte gider. Fotoğraf yüklemeden önce uzun kenarı 2048 piksele küçültülür. Konum alınamazsa nedeni yazılır ve fotoğrafa yalnızca saat basılır. Kutucuklar tam ekran görüntüleyicide açılır; × ile kaldırılır. Fotoğraflar uygulamanın durumudur: yüklenecek dosya photo.file'dır."
+      className="grid w-full max-w-xl"
+      code={`<PhotoCapture value={photos} onValueChange={setPhotos} note="Zabıta · Tutanak 2026/118" max={6} />
+// Yükleme: photos.map((p) => p.file)`}
+    >
+      <PhotoCapture value={photos} onValueChange={setPhotos} note="Zabıta · Tutanak 2026/118" max={6} />
+    </Demo>
   );
 }
