@@ -2,8 +2,11 @@ import { AddressPicker } from "@kentos/components/common/address-picker";
 import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { Field } from "@kentos/components/common/field";
 import { IbanInput, ibanMessages } from "@kentos/components/common/iban-input";
+import { ParcelInput, parcelMessages } from "@kentos/components/common/parcel-input";
 import { PhoneInput, phoneMessages } from "@kentos/components/common/phone-input";
+import { PlateInput, plateMessages } from "@kentos/components/common/plate-input";
 import { TcknInput, tcknMessages } from "@kentos/components/common/tckn-input";
+import { taxIdLengthMessage, VknInput, vknMessages } from "@kentos/components/common/vkn-input";
 import {
   type AddressNames,
   type AddressPart,
@@ -20,6 +23,12 @@ import {
   normalizeIban,
 } from "@kentos/components/lib/iban";
 import {
+  emptyParcel,
+  formatParcel,
+  type ParcelProblem,
+  type ParcelValue,
+} from "@kentos/components/lib/parcel";
+import {
   formatPhone,
   isMobilePhone,
   maskPhone,
@@ -28,7 +37,9 @@ import {
   phoneE164,
   phoneProblem,
 } from "@kentos/components/lib/phone";
+import { formatPlate, type PlateProblem } from "@kentos/components/lib/plate";
 import { maskTckn, parseTckn, type TcknProblem, tcknProblem } from "@kentos/components/lib/tckn";
+import { type VknProblem, vknProblem } from "@kentos/components/lib/vkn";
 import { Button } from "@kentos/components/ui/button";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -256,6 +267,9 @@ export function TrFieldsPage() {
       <AddressDemo />
       <AddressLoaderDemo />
       <AddressRequiredDemo />
+      <ParcelDemo />
+      <PlateDemo />
+      <VknDemo />
 
       <Demo
         title="Yardımcı işlevler"
@@ -501,6 +515,168 @@ function AddressRequiredDemo() {
       >
         Adresi kaydet
       </Button>
+    </Demo>
+  );
+}
+
+function ParcelDemo() {
+  const [parcel, setParcel] = useState<ParcelValue>({ ada: "1234", parsel: "5" });
+  const [issue, setIssue] = useState<ParcelProblem | null>(null);
+  const [empty, setEmpty] = useState<ParcelValue>(emptyParcel);
+  const [emptyIssue, setEmptyIssue] = useState<ParcelProblem | null>(null);
+  return (
+    <Demo
+      title="Ada ve parsel"
+      description="Tapu kaydındaki ada ve parsel tek alanda yazılır. Yalnızca rakam alınır; ada alanında “/”, boşluk ya da “-” parsele geçer, boş parselde geri silme adaya döner. “1234/5” ya da “1234 ada 5 parsel” yapıştırılınca iki alan birlikte dolar. Odak alandan çıkınca baştaki sıfırlar atılır ve eksik numara yalnızca kendi kutusunu kırmızı yapar. Ada 0 olabilir (adası olmayan köy parselleri); parsel 0 olamaz. Yer bilgisi (il, ilçe, mahalle) için yanına AddressPicker konur."
+      className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
+      code={`<Field label="Ada / parsel" htmlFor="tr-parcel" hint={formatParcel(parcel)} error={issue ? parcelMessages[issue] : undefined}>
+  <ParcelInput id="tr-parcel" value={parcel} onValueChange={setParcel} onValidityChange={setIssue} />
+</Field>
+<Field label="Taşınmaz" htmlFor="tr-parcel-empty" error={…}>
+  <ParcelInput id="tr-parcel-empty" value={empty} onValueChange={setEmpty} onValidityChange={setEmptyIssue} />
+</Field>`}
+    >
+      <Field
+        label="Ada / parsel"
+        htmlFor="tr-parcel"
+        hint={formatParcel(parcel) || "Değer: boş"}
+        error={issue ? parcelMessages[issue] : undefined}
+      >
+        <ParcelInput id="tr-parcel" value={parcel} onValueChange={setParcel} onValidityChange={setIssue} />
+      </Field>
+      <Field
+        label="Taşınmaz"
+        htmlFor="tr-parcel-empty"
+        hint={formatParcel(empty, { short: true }) || "“1234/5” yapıştırmayı deneyin."}
+        error={emptyIssue ? parcelMessages[emptyIssue] : undefined}
+      >
+        <ParcelInput
+          id="tr-parcel-empty"
+          value={empty}
+          onValueChange={setEmpty}
+          onValidityChange={setEmptyIssue}
+        />
+      </Field>
+    </Demo>
+  );
+}
+
+function PlateDemo() {
+  const [plate, setPlate] = useState("34ABC123");
+  const [issue, setIssue] = useState<PlateProblem | null>(null);
+  const [bad, setBad] = useState("82A12");
+  const [badIssue, setBadIssue] = useState<PlateProblem | null>("province");
+  const [empty, setEmpty] = useState("");
+  const [emptyIssue, setEmptyIssue] = useState<PlateProblem | null>(null);
+  return (
+    <Demo
+      title="Araç plakası"
+      description="Değer boşluksuz yazılır (“34ABC123”), ekranda gruplu görünür (“34 ABC 123”). Küçük harf ve i/ı plaka harfine çevrilir; plakada olmayan harfler (Ç, Ğ, Ö, Ş, Ü, Q, W, X) ve kalıba uymayan karakterler alınmaz. Bir harften sonra 4–5, iki harften sonra 3–4, üç harften sonra 2–3 rakam gelir. İl kodu doğruysa ilin adı sağda görünür. Telefonda klavye büyük harfle açılır."
+      className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
+      code={`<Field label="Plaka" htmlFor="tr-plate" hint="Değer: …" error={issue ? plateMessages[issue] : undefined}>
+  <PlateInput id="tr-plate" value={plate} onValueChange={setPlate} onValidityChange={setIssue} />
+</Field>
+<Field label="Hatalı plaka" htmlFor="tr-plate-bad" error={…}>
+  <PlateInput id="tr-plate-bad" value={bad} onValueChange={setBad} onValidityChange={setBadIssue} validateOn="mount" />
+</Field>
+<Field label="Araç" htmlFor="tr-plate-empty" error={…}>
+  <PlateInput id="tr-plate-empty" value={empty} onValueChange={setEmpty} onValidityChange={setEmptyIssue} />
+</Field>
+<Field label="Kayıtlı araç" htmlFor="tr-plate-off">
+  <PlateInput id="tr-plate-off" value="06AB1234" disabled />
+</Field>`}
+    >
+      <Field
+        label="Plaka"
+        htmlFor="tr-plate"
+        hint={shown(plate)}
+        error={issue ? plateMessages[issue] : undefined}
+      >
+        <PlateInput id="tr-plate" value={plate} onValueChange={setPlate} onValidityChange={setIssue} />
+      </Field>
+      <Field
+        label="Hatalı plaka"
+        htmlFor="tr-plate-bad"
+        error={badIssue ? plateMessages[badIssue] : undefined}
+      >
+        <PlateInput
+          id="tr-plate-bad"
+          value={bad}
+          onValueChange={setBad}
+          onValidityChange={setBadIssue}
+          validateOn="mount"
+        />
+      </Field>
+      <Field
+        label="Araç"
+        htmlFor="tr-plate-empty"
+        hint={empty ? formatPlate(empty) : "“34 abc 123” yazmayı deneyin."}
+        error={emptyIssue ? plateMessages[emptyIssue] : undefined}
+      >
+        <PlateInput
+          id="tr-plate-empty"
+          value={empty}
+          onValueChange={setEmpty}
+          onValidityChange={setEmptyIssue}
+        />
+      </Field>
+      <Field label="Kayıtlı araç" htmlFor="tr-plate-off">
+        <PlateInput id="tr-plate-off" value="06AB1234" disabled />
+      </Field>
+    </Demo>
+  );
+}
+
+const vknText = (problem: VknProblem | null, allowTckn: boolean) =>
+  problem === null
+    ? undefined
+    : problem === "length" && allowTckn
+      ? taxIdLengthMessage
+      : vknMessages[problem];
+
+function VknDemo() {
+  const [vkn, setVkn] = useState("1234567890");
+  const [issue, setIssue] = useState<VknProblem | null>(null);
+  const [bad, setBad] = useState("1234567891");
+  const [badIssue, setBadIssue] = useState<VknProblem | null>(() => vknProblem("1234567891"));
+  const [taxId, setTaxId] = useState("10000000146");
+  const [taxIdIssue, setTaxIdIssue] = useState<VknProblem | null>(null);
+  return (
+    <Demo
+      title="Vergi kimlik numarası"
+      description="VKN 10 hanedir; son hane kontrol hanesidir ve alandan çıkınca doğrulanır. Şahıs şirketleri TC kimlik numarasıyla vergilendirildiği için allowTckn ile alan 11 haneli TCKN de alır ve girilen numaranın hangisi olduğunu sağda yazar. Hane sayısı hatasında allowTckn varken taxIdLengthMessage gösterilir."
+      className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
+      code={`<Field label="Vergi kimlik no" htmlFor="tr-vkn" hint="Değer: …" error={issue ? vknMessages[issue] : undefined}>
+  <VknInput id="tr-vkn" value={vkn} onValueChange={setVkn} onValidityChange={setIssue} />
+</Field>
+<Field label="Hatalı VKN" htmlFor="tr-vkn-bad" error={…}>
+  <VknInput id="tr-vkn-bad" value={bad} onValueChange={setBad} onValidityChange={setBadIssue} validateOn="mount" />
+</Field>
+<Field label="VKN / TCKN" htmlFor="tr-taxid" error={taxIdIssue === "length" ? taxIdLengthMessage : …}>
+  <VknInput id="tr-taxid" allowTckn value={taxId} onValueChange={setTaxId} onValidityChange={setTaxIdIssue} />
+</Field>`}
+    >
+      <Field label="Vergi kimlik no" htmlFor="tr-vkn" hint={shown(vkn)} error={vknText(issue, false)}>
+        <VknInput id="tr-vkn" value={vkn} onValueChange={setVkn} onValidityChange={setIssue} />
+      </Field>
+      <Field label="Hatalı VKN" htmlFor="tr-vkn-bad" error={vknText(badIssue, false)}>
+        <VknInput
+          id="tr-vkn-bad"
+          value={bad}
+          onValueChange={setBad}
+          onValidityChange={setBadIssue}
+          validateOn="mount"
+        />
+      </Field>
+      <Field label="VKN / TCKN" htmlFor="tr-taxid" hint={shown(taxId)} error={vknText(taxIdIssue, true)}>
+        <VknInput
+          id="tr-taxid"
+          allowTckn
+          value={taxId}
+          onValueChange={setTaxId}
+          onValidityChange={setTaxIdIssue}
+        />
+      </Field>
     </Demo>
   );
 }

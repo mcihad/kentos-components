@@ -163,6 +163,70 @@ names); the posta kodu keeps digits only, five at most; do not validate inside
 the kit, compute `errors` from the value; sokak, bina no and daire switch
 browser autofill off on purpose (it would put a whole address line in one).
 
+## `common/plate-input` — `PlateInput`, `plateMessages`
+
+A Turkish vehicle plate. The value is compact upper case (`"34ABC123"`), the
+text grouped (`"34 ABC 123"`); lower case and i/ı become plate letters, and
+characters that do not fit the shape (letters before the il kodu, Ç Ğ Ö Ş Ü Q
+W X, too many digits) are dropped. A "TR" band stands before the text and the
+il of a valid kodu after it (`showProvince={false}` hides it). Same props as
+`TcknInput` otherwise (`validateOn`, `onValidityChange` with `PlateProblem`,
+`name`).
+
+```tsx
+<Field label="Plaka" htmlFor="plaka" error={problem ? plateMessages[problem] : undefined}>
+  <PlateInput id="plaka" value={plate} onValueChange={setPlate} onValidityChange={setProblem} />
+</Field>;
+```
+
+Phones: `autoCapitalize="characters"`, no autocorrect. Rules: diplomatic,
+foreign and temporary plates do not pass; take those in a plain `Input`.
+
+## `common/vkn-input` — `VknInput`, `vknMessages`, `taxIdLengthMessage`
+
+A vergi kimlik numarası as its 10 digits, the check digit verified when the
+field is left. `allowTckn` makes it a "VKN / TCKN" field that also takes a
+sole trader's 11-digit TC kimlik no and shows "VKN" or "TCKN" after a whole
+number (`vknLabel`, `tcknLabel`). Problems are `VknProblem`.
+
+```tsx
+<Field
+  label="VKN / TCKN"
+  htmlFor="vergi"
+  error={problem === "length" ? taxIdLengthMessage : problem ? vknMessages[problem] : undefined}
+>
+  <VknInput id="vergi" allowTckn value={taxId} onValueChange={setTaxId} onValidityChange={setProblem} />
+</Field>;
+```
+
+Rules: with `allowTckn`, show `taxIdLengthMessage` for `"length"` (it names
+both lengths); a valid check digit does not prove the taxpayer exists.
+
+## `common/parcel-input` — `ParcelInput`, `parcelMessages`
+
+Ada and parsel in one bordered control, each with its own label. Digits only;
+"/", space or "-" in ada moves to parsel, Backspace in an empty parsel goes
+back; a pasted "1234/5" or "1234 ada 5 parsel" fills both. When focus leaves,
+leading zeros go and the number at fault gets `aria-invalid`
+(`onValidityChange` with `ParcelProblem`); an empty control is not flagged.
+
+| Prop                       | Notes                                                                    |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `value` / `defaultValue`   | `ParcelValue` (`{ ada, parsel }` digit strings)                          |
+| `id`                       | goes to the ada input (a `Field`'s `htmlFor`); parsel gets `<id>-parsel` |
+| `name`                     | posts `<name>.ada` and `<name>.parsel`                                   |
+| `adaLabel` / `parselLabel` | "Ada" / "Parsel"                                                         |
+| `invalid`                  | marks both inputs invalid (a server error)                               |
+
+```tsx
+<Field label="Ada / parsel" htmlFor="parsel" error={problem ? parcelMessages[problem] : undefined}>
+  <ParcelInput id="parsel" value={parcel} onValueChange={setParcel} onValidityChange={setProblem} />
+</Field>;
+```
+
+Rules: put an `AddressPicker` (il, ilçe, mahalle) beside it for the place;
+ada 0 is valid, parsel 0 is not.
+
 ## `lib/phone` — `parsePhone`, `formatPhone`, `phoneProblem`, `isValidPhone`, `isMobilePhone`, `phoneE164`, `maskPhone`, `phoneMask`, `PhoneProblem`
 
 The rules of a Turkish phone number, without a field.
@@ -239,6 +303,41 @@ The address behind `AddressPicker`, without a field.
   was loaded is kept per parent and published at once the next time; only the
   last `show` is answered; `retry()` loads the failed parent again; `peek(parent)`
   reads a kept list; `dispose()` drops what is pending.
+
+## `lib/plate` — `parsePlate`, `formatPlate`, `plateParts`, `plateProblem`, `isValidPlate`, `plateProvince`, `plateProvinces`, `plateMask`, `PlateProblem`
+
+| Export                | Result                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `parsePlate(text)`    | compact upper case value, only what fits the shape, at most 8 characters                  |
+| `formatPlate(value)`  | `"34 ABC 123"`; an unfinished value never ends in a space                                 |
+| `plateParts(value)`   | `{ province, letters, digits }`                                                           |
+| `plateProblem(text)`  | `PlateProblem \| null`: `"province"` (kodu not 01–81), `"incomplete"` (wrong digit count) |
+| `plateProvince(text)` | the il of the kodu (`"İstanbul"`), or `undefined`; `plateProvinces[34]` is the table      |
+| `plateMask`           | the `InputMask` of a plate field                                                          |
+
+Shapes: one letter + 4–5 digits, two + 3–4, three + 2–3.
+
+## `lib/vkn` — `parseVkn`, `vknProblem`, `isValidVkn`, `taxIdKind`, `vknMask`, `VknProblem`, `TaxIdKind`
+
+| Export                             | Result                                                                                  |
+| ---------------------------------- | --------------------------------------------------------------------------------------- |
+| `parseVkn(text, max?)`             | the digits, at most 10 (11 to take a TCKN)                                              |
+| `vknProblem(text, { allowTckn? })` | `VknProblem \| null`: `"length"`, `"checksum"`, `"leadingZero"` (an 11-digit TCKN only) |
+| `isValidVkn(text, options?)`       | `vknProblem(...) === null`                                                              |
+| `taxIdKind(text)`                  | `"vkn"` (10 digits), `"tckn"` (11), else `null`; validity is not checked                |
+| `vknMask(max?)`                    | the `InputMask` of a VKN field                                                          |
+
+The check digit is the Gelir İdaresi algorithm; `"1234567890"` is valid.
+
+## `lib/parcel` — `ParcelValue`, `ParcelProblem`, `emptyParcel`, `parcelDigits`, `parseParcelNumber`, `normalizeParcelNumber`, `parseParcel`, `parcelProblem`, `formatParcel`
+
+| Export                                        | Result                                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `parseParcel(text)`                           | `ParcelValue` from "1234/5", "1234 ada 5 parsel", "Ada: 1234 Parsel: 5"; `null` otherwise |
+| `parcelProblem(value)`                        | `ParcelProblem \| null`: `"ada"`, `"parsel"` (missing), `"parselZero"`                    |
+| `formatParcel(value, { short? })`             | `"1234 ada 5 parsel"`, short `"1234/5"`                                                   |
+| `parseParcelNumber` / `normalizeParcelNumber` | digits (at most `parcelDigits`, 6) / without leading zeros                                |
+| `emptyParcel`                                 | `{ ada: "", parsel: "" }`                                                                 |
 
 ## `lib/input-mask` — `useMaskedInput`, `maskInput`, `maskPaste`, `InputMask`, `MaskEdit`, `MaskedText`
 

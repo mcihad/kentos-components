@@ -1,7 +1,9 @@
 import { Calendar } from "@kentos/components/common/calendar";
 import { DatePicker, DateRangePicker } from "@kentos/components/common/date-picker";
 import { DateTimePicker } from "@kentos/components/common/date-time-picker";
+import { DeadlineChip } from "@kentos/components/common/deadline-chip";
 import { Field } from "@kentos/components/common/field";
+import { NumberInput } from "@kentos/components/common/input-group";
 import { PickerField } from "@kentos/components/common/picker-field";
 import {
   type ScheduleEvent,
@@ -9,7 +11,9 @@ import {
   ScheduleView,
   type ScheduleViewMode,
 } from "@kentos/components/common/schedule";
+import { Segmented } from "@kentos/components/common/segmented";
 import { TimePicker } from "@kentos/components/common/time-picker";
+import { type DeadlineUnit, legalDeadline, turkishHolidays } from "@kentos/components/lib/business-days";
 import {
   addDays,
   type DateRange,
@@ -543,6 +547,96 @@ export function DatesPage() {
           <QuarterPicker id="pf-quarter" />
         </Field>
       </Demo>
+      <DeadlineDemo />
+      <BusinessDaysDemo />
     </Page>
+  );
+}
+
+// A fixed "today" keeps the examples (and their screenshots) the same every day.
+const demoToday = new Date(2026, 11, 7);
+
+function DeadlineDemo() {
+  return (
+    <Demo
+      title="Yasal süre rozeti"
+      description="DeadlineChip bir işin son gününe ne kaldığını yazar: süre varken nötr, en çok 3 iş günü kalınca ve son gün uyarı, süre geçince tehlike renginde. Kalan süre iş günüyle sayılır (hafta sonları ve resmî tatiller düşülür); count “days” ile takvim günü sayar. completedAt verilince işin süresinde mi, kaç gün geç mi bittiğini söyler. Son gün ekran okuyucuya ve fareyle üzerine gelince tam tarihle okunur. Örneklerde bugün 7 Aralık 2026 Pazartesi."
+      className="flex w-full max-w-xl flex-wrap gap-2"
+      code={`const due = legalDeadline(received, 15, "businessDays");
+<DeadlineChip due={due} />
+<DeadlineChip due={due} count="days" />
+<DeadlineChip due={due} showDate />
+<DeadlineChip due={due} completedAt={answeredAt} />`}
+    >
+      <DeadlineChip now={demoToday} due={new Date(2026, 11, 18)} />
+      <DeadlineChip now={demoToday} due={new Date(2026, 11, 18)} count="days" />
+      <DeadlineChip now={demoToday} due={new Date(2026, 11, 10)} showDate />
+      <DeadlineChip now={demoToday} due={demoToday} />
+      <DeadlineChip now={demoToday} due={new Date(2026, 11, 4)} />
+      <DeadlineChip now={demoToday} due={new Date(2026, 11, 4)} completedAt={new Date(2026, 11, 3)} />
+      <DeadlineChip now={demoToday} due={new Date(2026, 11, 4)} completedAt={demoToday} size="sm" />
+    </Demo>
+  );
+}
+
+const unitOptions = [
+  { value: "businessDays", label: "İş günü" },
+  { value: "days", label: "Gün" },
+  { value: "months", label: "Ay" },
+] as const;
+
+function BusinessDaysDemo() {
+  const [start, setStart] = useState<Date | null>(new Date(2026, 11, 2));
+  const [amount, setAmount] = useState<number | null>(30);
+  const [unit, setUnit] = useState<DeadlineUnit>("days");
+  const due = start && amount !== null ? legalDeadline(start, amount, unit) : null;
+  const skipped =
+    start && due
+      ? [start.getFullYear(), due.getFullYear()]
+          .filter((year, i, years) => years.indexOf(year) === i)
+          .flatMap((year) => turkishHolidays(year))
+          .filter((h) => h.date > start && h.date <= due)
+      : [];
+  return (
+    <Demo
+      title="İş günü ve son gün hesabı"
+      description="legalDeadline, başlangıç gününü saymadan süreyi ekler. İş günü süresinde yalnızca çalışma günleri sayılır; gün ve ay sürelerinde son gün tatile ya da hafta sonuna denk gelirse süre ilk iş gününe uzar (HMK 93). Resmî tatiller (bayram arifeleri ve 28 Ekim öğleden sonra dahil) kütüphanede hazırdır; idari izin gibi sonradan ilan edilen günler workCalendar({ extra }) ile eklenir. Diyanet'in henüz ilan etmediği yılların bayramları tahminidir."
+      className="grid w-full max-w-xl gap-4"
+      code={`const due = legalDeadline(start, amount, unit);   // unit: "businessDays" | "days" | "weeks" | "months"
+turkishHolidays(2027);                               // [{ date, name, half?, estimated? }, …]
+const calendar = workCalendar({ extra: [{ date: new Date(2026, 11, 31), name: "İdari izin" }] });
+legalDeadline(start, 15, "businessDays", calendar);`}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Başvuru tarihi" htmlFor="bd-start">
+          <DatePicker id="bd-start" value={start} onValueChange={setStart} />
+        </Field>
+        <Field label="Süre" htmlFor="bd-amount">
+          <NumberInput id="bd-amount" value={amount} onValueChange={setAmount} min={1} max={365} />
+        </Field>
+      </div>
+      <Segmented label="Süre birimi" value={unit} onChange={setUnit} options={unitOptions} />
+      {due ? (
+        <div className="grid gap-2 rounded-md border bg-card p-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">Son gün: {formatDayLong(due)}</span>
+            <DeadlineChip now={demoToday} due={due} />
+          </div>
+          {skipped.length > 0 ? (
+            <ul className="grid gap-1 text-muted-foreground text-xs">
+              {skipped.map((h) => (
+                <li key={h.date.getTime()}>
+                  {formatDay(h.date)} · {h.name}
+                  {h.half ? " (yarım gün)" : ""}
+                  {h.estimated ? " · tahmini" : ""}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground text-xs">Arada resmî tatil yok.</p>
+          )}
+        </div>
+      ) : null}
+    </Demo>
   );
 }

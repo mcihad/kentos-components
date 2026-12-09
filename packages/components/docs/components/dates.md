@@ -228,6 +228,32 @@ local time.
 The layout and the date maths are in `lib/schedule` and are tested without a
 browser: see below.
 
+## `common/deadline-chip` — `DeadlineChip`, `deadlineChipContent`, type `DeadlineLabels`
+
+How long is left on a legal deadline, as a `Badge`: "9 iş günü kaldı"
+(neutral), at most `soonWithin` (3) working days left and "Bugün son gün"
+(warning), "3 gün gecikti" (danger). With `completedAt`: "Süresinde
+tamamlandı" (success) or "2 gün geç tamamlandı" (danger). The full last day
+is read by screen readers and shown on hover.
+
+| Prop       | Notes                                                       |
+| ---------- | ----------------------------------------------------------- |
+| `due`      | the last day; work it out with `legalDeadline`              |
+| `now`      | today; the current time by default (the chip does not tick) |
+| `count`    | `"businessDays"` (default) or `"days"` for what is left     |
+| `calendar` | a `WorkCalendar`; Turkish public holidays by default        |
+| `showDate` | adds "· 10 Ara" after the text                              |
+| `labels`   | `Partial<DeadlineLabels>`; counts are passed to functions   |
+
+```tsx
+const due = legalDeadline(received, 15, "businessDays"); // bilgi edinme
+<DeadlineChip due={due} completedAt={answeredAt} />;
+```
+
+`deadlineChipContent(status, options)` gives the tone, icon and text for a
+`DeadlineStatus` (a table cell or a custom chip). Rules: pass a fixed `now`
+on the server or in tests, so the text does not depend on the clock.
+
 ## `common/picker-field` — `PickerField`, `pickerInputClass`, type `PickerFieldProps`
 
 The field shell `DatePicker`, `DateRangePicker` and `TimePicker` are built on:
@@ -308,6 +334,29 @@ the grid's time is whole minutes from its top):
   (`SlotPosition` is `{ day, slot }`, `null` for other keys);
   `swipeDirection({ dx, dy }, threshold)` is -1 (previous), 1 (next) or 0 for a
   mostly horizontal drag of at least `threshold` px (48), and 0 otherwise (that is scrolling).
+
+## `lib/business-days` — `turkishHolidays`, `workCalendar`, `turkeyWorkCalendar`, `isBusinessDay`, `nextBusinessDay`, `addBusinessDays`, `businessDaysBetween`, `legalDeadline`, `deadlineStatus`, types `Holiday`, `WorkCalendar`, `WorkCalendarOptions`, `DeadlineUnit`, `DeadlineState`, `DeadlineStatus`
+
+Working days and legal deadlines in Turkey. Built in: the fixed days of law
+2429, Ramazan (3 days) and Kurban Bayramı (4 days) with half-day eves, and
+28 Ekim afternoon. The bayrams of years Diyanet announced (2024–2027) are a
+table; other years come from the browser's Umm al-Qura calendar and carry
+`estimated: true`.
+
+| Export                                                  | Result                                                                                                                                       |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `turkishHolidays(year)`                                 | `Holiday[]` in date order: `{ date, name, half?, estimated? }`                                                                               |
+| `workCalendar({ extra, workdays, halfDays, holidays })` | a `WorkCalendar`; `extra` adds idari izin or local days; eves are off unless `halfDays: "work"`                                              |
+| `isBusinessDay(day)` / `nextBusinessDay(day)`           | whether a day is worked / that day or the next worked one                                                                                    |
+| `addBusinessDays(day, n)`                               | `n` working days later (earlier when negative); the day itself does not count                                                                |
+| `businessDaysBetween(from, to)`                         | working days after `from` up to `to` (Mon → Thu is 3), negative backwards                                                                    |
+| `legalDeadline(start, amount, unit)`                    | last day: `"businessDays"` counts worked days; `"days"`, `"weeks"`, `"months"` run on the calendar and move to the next working day (HMK 93) |
+| `deadlineStatus(due, { now, soonWithin })`              | `{ state: "open" \| "soon" \| "today" \| "overdue", businessDays, days }`                                                                    |
+
+Every function takes a `WorkCalendar` last (`turkeyWorkCalendar` by default).
+Rules: add government-declared days (idari izin, bridge days) through
+`extra`; take official bayram dates over `estimated` ones when a year is
+announced.
 
 ## `lib/date`
 

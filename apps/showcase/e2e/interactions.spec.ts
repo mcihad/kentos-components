@@ -584,3 +584,41 @@ test.describe("Assistant chat", () => {
     await expect.poll(atEnd).toBe(true);
   });
 });
+
+test.describe("Municipal fields", () => {
+  test("a plate is grouped and upper-cased as it is typed", async ({ page, isMobile }) => {
+    await openPage(page, "tr-fields");
+    const card = demo(page, "Araç plakası");
+    const field = card.getByRole("textbox", { name: "Araç", exact: true });
+    await press(field, isMobile);
+    await page.keyboard.type("34 abcç1234");
+    await expect(field).toHaveValue("34 ABC 123");
+    await expect(card.getByText("İstanbul").last()).toBeVisible();
+  });
+
+  test("ada moves on to parsel and a pasted pair fills both", async ({ page, isMobile }) => {
+    await openPage(page, "tr-fields");
+    const card = demo(page, "Ada ve parsel");
+    const ada = card.locator("#tr-parcel-empty");
+    const parsel = card.locator("#tr-parcel-empty-parsel");
+    await press(ada, isMobile);
+    await page.keyboard.type("0012/7");
+    await expect(ada).toHaveValue("0012");
+    await expect(parsel).toBeFocused();
+    await expect(parsel).toHaveValue("7");
+    // Leaving the control drops the leading zeros.
+    await press(card.getByRole("textbox", { name: "Ada" }).first(), isMobile);
+    await expect(ada).toHaveValue("12");
+    await ada.fill("");
+    await parsel.fill("");
+    await ada.evaluate((input) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", "1234 ada 5 parsel");
+      input.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    });
+    await expect(ada).toHaveValue("1234");
+    await expect(parsel).toHaveValue("5");
+  });
+});

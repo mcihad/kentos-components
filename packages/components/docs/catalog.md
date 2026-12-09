@@ -32,6 +32,8 @@ Shared conventions:
 | Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`      |
 | Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`             |
 | Phone, TC kimlik no, IBAN          | `PhoneInput` / `TcknInput` / `IbanInput`; KVKK display: `maskPhone`       |
+| Plate, VKN, ada/parsel             | `PlateInput` / `VknInput` (`allowTckn`) / `ParcelInput`                   |
+| Legal deadline, working days       | `legalDeadline` + `DeadlineChip`; holidays: `turkishHolidays`             |
 | Address: il, ilçe, mahalle         | `AddressPicker` (async lists, retry); one line: `formatAddress`           |
 | 2–4 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`         |
 | Pick from many (searchable)        | `Combobox`, `MultiSelect`                                                 |
@@ -83,10 +85,16 @@ Shared conventions:
 - `common/phone-input` PhoneInput, phoneMessages — Turkish phone number as 10 national digits, written "0532 123 45 67"; reads "+90 …" pastes.
 - `common/tckn-input` TcknInput, tcknMessages — TC kimlik no as 11 digits; checksum verified when the field is left.
 - `common/iban-input` IbanInput, ibanMessages — Turkish IBAN with a fixed "TR", groups of four, mod 97 check.
+- `common/plate-input` PlateInput, plateMessages — Turkish vehicle plate, compact value "34ABC123", written "34 ABC 123" with a TR band and the il name.
+- `common/vkn-input` VknInput, vknMessages, taxIdLengthMessage — vergi kimlik no (10 digits, check digit); `allowTckn` for a VKN / TCKN field.
+- `common/parcel-input` ParcelInput, parcelMessages — ada and parsel in one control; reads a pasted "1234/5".
 - `common/address-picker` AddressPicker, AddressOption, AddressLoader — Turkish address: il → ilçe → mahalle searchable pickers (sheets on phones; arrays or async loaders with retry; lays out by its own width), then sokak, bina no, daire, posta kodu.
 - `lib/phone` parsePhone, formatPhone, phoneProblem, phoneE164, maskPhone… — phone rules without a field.
 - `lib/tckn` parseTckn, tcknProblem, isValidTckn, maskTckn… — TC kimlik no checksum and KVKK mask.
 - `lib/iban` normalizeIban, formatIban, ibanProblem, ibanBankCode, maskIban… — IBAN grouping, mod 97-10, bank code.
+- `lib/plate` parsePlate, formatPlate, plateProblem, plateProvince, plateProvinces… — plate shape rules and il names by kodu.
+- `lib/vkn` parseVkn, vknProblem, isValidVkn, taxIdKind, vknMask… — VKN check digit; tells a VKN from a TCKN.
+- `lib/parcel` ParcelValue, parseParcel, parcelProblem, formatParcel… — ada/parsel values and "1234 ada 5 parsel".
 - `lib/address` AddressValue, emptyAddress, changeAddress, formatAddress, normalizePostaKodu, createOptionLoader — the address value as plain ids and text; one Turkish line "Atatürk Mah. 12. Sok. No: 4 D: 3, Nilüfer/Bursa"; the per-parent list loading behind the pickers.
 - `lib/input-mask` useMaskedInput, maskInput, maskPaste — caret-keeping masks for fields whose text has separators.
 
@@ -110,8 +118,10 @@ Shared conventions:
 - `common/time-picker` TimePicker — time of day "09:30" by `step`, `min`/`max`; list on desktop, hour/minute sheet on phones; `editable` to type "SS:DD".
 - `common/date-time-picker` DateTimePicker — `Date` edited as date + time fields on one row.
 - `common/schedule` ScheduleView — day/week appointment grid: overlaps side by side, now line, bookable slots, hatched unavailable times; on phones a day strip and swipe.
+- `common/deadline-chip` DeadlineChip, deadlineChipContent — "3 iş günü kaldı" / "Bugün son gün" / "2 gün gecikti" chip for legal deadlines; on time or late once done.
 - `common/picker-field` PickerField, pickerInputClass — the field shell the date and time pickers share (value button or input, ×, dropdown or phone sheet); build your own picker on it.
 - `lib/schedule` layoutDay, daySlots, weekDays, moveSlotFocus, swipeDirection… — the schedule's overlap layout, slots and keyboard maths.
+- `lib/business-days` legalDeadline, deadlineStatus, addBusinessDays, businessDaysBetween, turkishHolidays, workCalendar… — Turkish working days with public holidays and bayram eves; legal deadlines that move past days off.
 - `lib/date` startOfDay, addDays, monthGrid, parseDay, formatRange, groupByDay… — day maths, tr-TR day formats, grouping dated items by day.
 - `lib/time` parseTime, formatTime, timeOptions, applyDay… — time of day as minutes; parsing, "SS:DD" mask, option lists.
 
