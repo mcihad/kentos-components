@@ -246,7 +246,8 @@ long or searchable lists use `Combobox`.
 
 ## `ui/checkbox` — `Checkbox`; `ui/switch` — `Switch`
 
-`checked` / `onCheckedChange`. Checkbox values can be `"indeterminate"`:
+`checked` / `onCheckedChange`. Checkbox values can be `"indeterminate"`
+(drawn as a minus, for "some of these"):
 use `onCheckedChange={(v) => set(v === true)}`. Use `Switch` for settings that
 apply at once, `Checkbox` inside forms that are submitted.
 

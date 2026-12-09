@@ -79,6 +79,52 @@ placement. Without roles a card is a title and labelled details, as before.
 
 Types: `DataTableProps<T>`; `MobileRole` (`title | subtitle | trailing | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers).
 
+## `common/permission-matrix` — `PermissionMatrix`, type `PermissionMatrixLabels`
+
+The role × permission table (yetki matrisi), built for hundreds of both:
+rows and columns are windowed (only visible cells are drawn), permission
+names stay on the left and role names on top, and permissions fold by
+`group`. "İzin ara" matches every word against label, id, group and
+keywords; "Rol ara" (past 8 roles, or `roleSearch`) narrows the columns.
+A column header ticks the permissions shown for that role and counts them
+(`12/216`); a group row ticks its group (a minus when some are held). On
+phones one role is edited at a time, picked from a searchable list, in
+taller rows.
+
+| Prop                               | Notes                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| `roles`                            | `PermissionRole[]`: `{ id, label, description?, locked? }`; locked ones are read-only |
+| `permissions`                      | `Permission[]`: `{ id, label, group?, description?, keywords? }`                      |
+| `value` / `onValueChange`          | `PermissionGrants`: permission ids by role id                                         |
+| `baseline`                         | the saved grants: changed cells are tinted, counted, and can be undone                |
+| `readOnly`, `roleSearch`, `labels` | view only; force role search on or off; texts                                         |
+
+```tsx
+<PermissionMatrix
+  roles={roles}
+  permissions={permissions}
+  value={grants}
+  onValueChange={setGrants}
+  baseline={saved}
+/>;
+// save: permissionChanges(saved, grants)
+```
+
+Rules: the table is an ARIA `table` with row and column headers and a
+labelled check box per cell ("Memur: Ruhsat · Sil"). The colour of a
+changed cell is repeated in its label ("(değişti)") and in the count.
+
+## `lib/permissions` — `hasPermission`, `setPermissions`, `grantState`, `permissionChanges`, `permissionRows`, `visibleColumns`, types `PermissionRole`, `Permission`, `PermissionGrants`, `PermissionChange`, `PermissionRow`
+
+| Export                                               | Result                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------- |
+| `hasPermission(grants, role, permission)`            | whether the role holds it                               |
+| `setPermissions(grants, role, ids, on)`              | new grants with `ids` given or taken (others untouched) |
+| `grantState(grants, role, ids)`                      | `"none"`, `"some"` or `"all"`                           |
+| `permissionChanges(before, after, roles?)`           | `{ role, permission, granted }[]`, the cells to save    |
+| `permissionRows(permissions, { query, closed })`     | group headings and permission rows as drawn             |
+| `visibleColumns(scrollLeft, viewport, width, count)` | the column range to draw in a fixed-width strip         |
+
 ## `common/pagination` — `Pagination`, `pageWindow`
 
 `page` (1-based), `onPageChange`, `pageSize`, `pageSizes` +

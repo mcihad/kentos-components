@@ -90,6 +90,7 @@ Shared conventions:
 - `common/parcel-input` ParcelInput, parcelMessages — ada and parsel in one control; reads a pasted "1234/5".
 - `common/address-picker` AddressPicker, AddressOption, AddressLoader — Turkish address: il → ilçe → mahalle searchable pickers (sheets on phones; arrays or async loaders with retry; lays out by its own width), then sokak, bina no, daire, posta kodu.
 - `lib/photo` getLocation, stampPhoto, stampLines, formatCoordinates… — browser location and writing time and place onto a picture.
+- `lib/permissions` setPermissions, grantState, permissionChanges… — role grants as plain data and their diff.
 - `lib/phone` parsePhone, formatPhone, phoneProblem, phoneE164, maskPhone… — phone rules without a field.
 - `lib/tckn` parseTckn, tcknProblem, isValidTckn, maskTckn… — TC kimlik no checksum and KVKK mask.
 - `lib/iban` normalizeIban, formatIban, ibanProblem, ibanBankCode, maskIban… — IBAN grouping, mod 97-10, bank code.
@@ -279,6 +280,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 ## Data display — [components/data-display.md](components/data-display.md)
 
 - `common/stat-strip` StatStrip, Stat — KPI cards grid.
+- `common/permission-matrix` PermissionMatrix — role × permission table for hundreds of both: windowed, sticky names, groups, search, unsaved changes; one role at a time on phones.
 - `common/data-table` DataTable, DataColumn — sortable records table; cards on phones.
 - `common/pagination` Pagination, pageWindow — pages and page size.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.

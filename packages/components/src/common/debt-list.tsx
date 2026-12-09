@@ -118,7 +118,7 @@ export function DebtList({
         <div className="flex min-h-10 items-center gap-2.5 font-medium text-sm md:min-h-0">
           <Checkbox
             id={`${base}-all`}
-            checked={allPicked}
+            checked={allPicked ? true : open.some((i) => value.includes(i.id)) ? "indeterminate" : false}
             disabled={open.length === 0}
             onCheckedChange={() => onValueChange(allPicked ? [] : open.map((i) => i.id))}
           />

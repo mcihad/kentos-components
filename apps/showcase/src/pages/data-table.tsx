@@ -1,8 +1,10 @@
 import { type DataColumn, DataTable, type SortState } from "@kentos/components/common/data-table";
 import { SearchInput } from "@kentos/components/common/input-group";
 import { Pagination } from "@kentos/components/common/pagination";
+import { PermissionMatrix } from "@kentos/components/common/permission-matrix";
 import { EmptyState } from "@kentos/components/common/states";
 import { formatNumber, formatRelative } from "@kentos/components/lib/format";
+import type { Permission, PermissionRole } from "@kentos/components/lib/permissions";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import { SearchXIcon } from "lucide-react";
@@ -390,6 +392,7 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
           />
         </div>
       </Demo>
+      <PermissionMatrixDemo />
     </Page>
   );
 }
@@ -411,5 +414,119 @@ function NumberedExample() {
       itemLabel="hata"
       className="w-full"
     />
+  );
+}
+
+// A municipality's modules and actions: 24 modules × 9 actions = 216 permissions.
+const permModules = [
+  "Ruhsat",
+  "Emlak vergisi",
+  "Çevre temizlik",
+  "İlan ve reklam",
+  "Zabıta",
+  "İmar",
+  "Yapı denetim",
+  "Numarataj",
+  "Evrak (EBYS)",
+  "Sosyal yardım",
+  "Kültür",
+  "Spor tesisleri",
+  "Mezarlık",
+  "Pazar yerleri",
+  "Su aboneliği",
+  "Encümen",
+  "Meclis",
+  "İnsan kaynakları",
+  "Bordro",
+  "Satın alma",
+  "Muhasebe",
+  "Taşınır",
+  "Araç takip",
+  "Sistem",
+];
+const permActions: [string, string][] = [
+  ["read", "Görüntüle"],
+  ["create", "Kayıt aç"],
+  ["update", "Düzenle"],
+  ["delete", "Sil"],
+  ["approve", "Onayla"],
+  ["sign", "İmzala"],
+  ["export", "Dışa aktar"],
+  ["report", "Rapor al"],
+  ["audit", "Geçmişi gör"],
+];
+const demoPermissions: Permission[] = permModules.flatMap((m, mi) =>
+  permActions.map(([id, label]) => ({
+    id: `m${mi}.${id}`,
+    label: `${m} · ${label}`,
+    group: m,
+    keywords: [id],
+  })),
+);
+
+// Built-in roles first, then one officer and one chief per module and unit: 60 roles.
+const demoRoles: PermissionRole[] = [
+  { id: "admin", label: "Sistem yöneticisi", description: "Tüm izinler; değiştirilemez", locked: true },
+  { id: "baskan", label: "Belediye başkanı" },
+  { id: "denetci", label: "İç denetçi", description: "Yalnız görüntüleme ve geçmiş" },
+  { id: "vatandas-masasi", label: "Vatandaş masası" },
+  ...permModules.flatMap((m, mi) => [
+    { id: `memur-${mi}`, label: `${m} memuru` },
+    { id: `sef-${mi}`, label: `${m} şefi` },
+  ]),
+  ...["Kuzey", "Güney", "Doğu", "Batı", "Merkez", "Sahil", "Sanayi", "Kırsal"].flatMap((z) => [
+    { id: `bolge-${z}`, label: `${z} bölge sorumlusu` },
+  ]),
+];
+
+function demoGrants(): Record<string, string[]> {
+  const all = demoPermissions.map((p) => p.id);
+  const grants: Record<string, string[]> = {
+    admin: all,
+    baskan: all.filter((p) => /\.(read|approve|sign|report)$/.test(p)),
+    denetci: all.filter((p) => /\.(read|audit)$/.test(p)),
+    "vatandas-masasi": all.filter((p) => /^m(0|1|2|14)\.(read|create)$/.test(p)),
+  };
+  permModules.forEach((_, mi) => {
+    grants[`memur-${mi}`] = ["read", "create", "update"].map((a) => `m${mi}.${a}`);
+    grants[`sef-${mi}`] = ["read", "create", "update", "delete", "approve", "sign", "report"].map(
+      (a) => `m${mi}.${a}`,
+    );
+  });
+  return grants;
+}
+const savedGrants = demoGrants();
+
+function PermissionMatrixDemo() {
+  const [grants, setGrants] = useState<Record<string, string[]>>(() => demoGrants());
+  return (
+    <Demo
+      title="Yetki matrisi"
+      description="PermissionMatrix rollerin hangi izinlere sahip olduğunu düzenler; yüzlerce izin ve rol için yapılmıştır. Satırlar ve sütunlar pencerelenir (yalnız görünen hücreler çizilir), izin adları solda ve rol adları üstte sabit kalır, izinler modüllere göre katlanır. Örnekte 216 izin ve 60 rol var. Sütun başındaki kutu aramada gösterilen izinlerin tümünü, grup satırındaki kutu o grubu verir ya da alır. baseline (kayıtlı hâl) verilince değişen hücreler sarıya boyanır ve sayılır; geri alınabilir. Kilitli roller (Sistem yöneticisi) değiştirilemez. Telefonda rol listeden seçilir ve tek rol düzenlenir."
+      className="grid w-full"
+      code={`<PermissionMatrix
+  roles={roles}
+  permissions={permissions}   // { id, label, group }
+  value={grants}              // { [rolId]: izinId[] }
+  onValueChange={setGrants}
+  baseline={saved}
+/>
+// Kaydet: permissionChanges(saved, grants)`}
+    >
+      <div className="grid gap-3">
+        <PermissionMatrix
+          roles={demoRoles}
+          permissions={demoPermissions}
+          value={grants}
+          onValueChange={setGrants}
+          baseline={savedGrants}
+        />
+        <div>
+          <Button type="button" onClick={() => toast.success("Yetkiler kaydedildi (örnek).")}>
+            Kaydet
+          </Button>
+        </div>
+      </div>
+    </Demo>
   );
 }

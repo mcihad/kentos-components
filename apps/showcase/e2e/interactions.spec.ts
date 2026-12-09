@@ -681,4 +681,29 @@ test.describe("Municipal fields", () => {
       .getAttribute("src");
     expect(src).toMatch(/^blob:/);
   });
+
+  test("the permission matrix searches, grants, counts and undoes", async ({ page, isMobile }) => {
+    await openPage(page, "data-table");
+    const card = demo(page, "Yetki matrisi");
+    await card.getByRole("searchbox", { name: "İzin ara" }).fill("imar sil");
+    await expect(card.getByRole("rowheader", { name: "İmar · Sil" })).toBeVisible();
+    await expect(card.getByRole("rowheader", { name: "Ruhsat · Sil" })).toHaveCount(0);
+    const cell = card.getByRole("checkbox", {
+      name: isMobile ? "Belediye başkanı: İmar · Sil" : "Ruhsat memuru: İmar · Sil",
+    });
+    if (isMobile) {
+      await card.getByRole("combobox", { name: "Rol" }).click();
+      await page.getByRole("option", { name: "Belediye başkanı" }).click();
+    }
+    await cell.click();
+    await expect(cell).toBeChecked();
+    await expect(card.getByText("1 kaydedilmemiş değişiklik")).toBeVisible();
+    await card.getByRole("button", { name: "Değişiklikleri geri al" }).click();
+    await expect(cell).not.toBeChecked();
+    if (!isMobile) {
+      await card.getByRole("searchbox", { name: "Rol ara" }).fill("batı");
+      await expect(card.getByRole("columnheader", { name: /Batı bölge sorumlusu/ })).toBeVisible();
+      await expect(card.getByRole("columnheader", { name: /Ruhsat memuru/ })).toHaveCount(0);
+    }
+  });
 });
