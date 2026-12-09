@@ -339,6 +339,15 @@ The check digit is the Gelir İdaresi algorithm; `"1234567890"` is valid.
 | `parseParcelNumber` / `normalizeParcelNumber` | digits (at most `parcelDigits`, 6) / without leading zeros                                |
 | `emptyParcel`                                 | `{ ada: "", parsel: "" }`                                                                 |
 
+## `lib/org` — `OrgUnit`, `OrgPerson`, `AssigneeRef`, `OrgEntry`, `flattenOrg`, `findOrgEntry`, `orgPeople`, `assigneeKey`, `parseAssigneeKey`
+
+The organisation tree behind `AssigneePicker`: units with `people` and
+sub-`units`. `flattenOrg(units, { select })` lists entries in reading order
+(a unit, its people, its sub-units) with their unit `path`;
+`findOrgEntry(units, ref)` looks a pick up; `orgPeople(unit)` is everyone
+under a unit; `assigneeKey` / `parseAssigneeKey` turn a reference into
+`"person:42"` and back.
+
 ## `lib/input-mask` — `useMaskedInput`, `maskInput`, `maskPaste`, `InputMask`, `MaskEdit`, `MaskedText`
 
 What the three fields are built on, for other fields whose text has separators

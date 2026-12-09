@@ -334,6 +334,12 @@ const pages: ShowcasePage[] = [
     keywords: [
       "Combobox",
       "MultiSelect",
+      "AssigneePicker",
+      "personel",
+      "birim",
+      "havale",
+      "atama",
+      "müdürlük",
       "Slider",
       "CheckboxCard",
       "RadioCard",

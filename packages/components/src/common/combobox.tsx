@@ -34,6 +34,8 @@ export type ComboboxOption = {
   label: string;
   description?: ReactNode;
   icon?: ComponentType<{ className?: string }>;
+  /** Drawn before the label in place of `icon`: an avatar, a flag. */
+  media?: ReactNode;
   /** Options with the same group are listed under that heading, in order of first appearance. */
   group?: string;
   /** Extra words the search matches (codes, old names). */
@@ -189,7 +191,7 @@ export function ComboboxList({
                           {selected ? <CheckIcon className="size-3 text-current" /> : null}
                         </span>
                       ) : null}
-                      {Icon ? <Icon /> : null}
+                      {o.media ?? (Icon ? <Icon /> : null)}
                       <span className="grid min-w-0 flex-1">
                         <span className={cn("truncate", selected && !multiple && "font-medium")}>
                           {o.label}

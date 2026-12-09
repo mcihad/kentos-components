@@ -41,6 +41,7 @@ type ComboboxOption = {
   label: string;
   description?: ReactNode;
   icon?: ComponentType;
+  media?: ReactNode; // drawn in place of icon: an avatar
   group?: string; // heading; groups keep first-appearance order
   keywords?: string[]; // extra search words (codes, old names)
   disabled?: boolean;
@@ -77,6 +78,31 @@ with its own trigger and frame (`FilterFacetChip` uses it): `options`,
 `searchable` (default true; without the box the list itself takes focus so
 the arrow keys work), `sheet` (phone rows), `searchPlaceholder`,
 `emptyText`, `onSearchChange`, `loading`.
+
+## `common/assignee-picker` — `AssigneePicker`, `assigneeOptions`, type `AssigneePickerProps`
+
+People or units from the organisation tree, for havale and assignment. A
+`MultiSelect` (or a `Combobox` with `multiple={false}`) whose list groups
+everyone under their unit's path ("Fen İşleri › Yol Bakım Şefliği"), with
+avatars and unvan; the search matches names, unvan and unit names. Phones:
+the bottom sheet of `Combobox`.
+
+| Prop                      | Notes                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `units`                   | `OrgUnit[]` from `lib/org`: `{ id, name, people?, units?, disabled? }`        |
+| `value` / `onValueChange` | `AssigneeRef[]` (`{ kind: "person" \| "unit", id }`); at most one when single |
+| `multiple`                | several picks (default) or one (clearable)                                    |
+| `select`                  | `"people"` (default), `"units"`, `"both"`; the placeholder follows it         |
+| `unitMeta`                | text under a unit ("Birimin tamamı · 12 kişi" by default)                     |
+
+```tsx
+<AssigneePicker id="havale" units={org} value={forward} onValueChange={setForward} select="both" />;
+```
+
+`assigneeOptions(units, { select })` gives the `ComboboxOption[]` for a
+picker with its own frame (`ComboboxList`). Rules: load the tree once and
+keep it stable (`useMemo`); a disabled person (on leave) stays listed but
+cannot be picked.
 
 ## `ui/slider` — `Slider`
 

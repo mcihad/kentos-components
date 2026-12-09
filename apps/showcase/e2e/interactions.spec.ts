@@ -621,4 +621,21 @@ test.describe("Municipal fields", () => {
     await expect(ada).toHaveValue("1234");
     await expect(parsel).toHaveValue("5");
   });
+
+  test("the assignee search finds people by unvan, Turkish-aware", async ({ page, isMobile }) => {
+    await openPage(page, "choices");
+    const card = demo(page, "Personel ve birim seçici");
+    // The badges lie over the trigger; press the free space at its end.
+    const trigger = card.getByRole("combobox", { name: /Kişi ya da birim seçin/ });
+    await trigger.scrollIntoViewIfNeeded();
+    const box = await trigger.boundingBox();
+    if (!box) throw new Error("no trigger");
+    if (isMobile) await page.touchscreen.tap(box.x + box.width - 12, box.y + box.height / 2);
+    else await page.mouse.click(box.x + box.width - 12, box.y + box.height / 2);
+    const search = page.getByPlaceholder("Ad, unvan ya da birim ara");
+    await search.fill("muhendis");
+    await expect(page.getByRole("option")).toHaveCount(2);
+    await expect(page.getByRole("option", { name: /Burak Çelik/ })).toBeVisible();
+    await expect(page.getByRole("option", { name: /Zeynep Arslan/ })).toBeVisible();
+  });
 });

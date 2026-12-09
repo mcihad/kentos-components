@@ -1,6 +1,8 @@
+import { AssigneePicker } from "@kentos/components/common/assignee-picker";
 import { CheckboxCard, RadioCard, RadioCardGroup, SwitchCard } from "@kentos/components/common/choice-card";
 import { Combobox, type ComboboxOption, MultiSelect } from "@kentos/components/common/combobox";
 import { Field } from "@kentos/components/common/field";
+import { type AssigneeRef, findOrgEntry, type OrgUnit } from "@kentos/components/lib/org";
 import { Badge } from "@kentos/components/ui/badge";
 import { Slider } from "@kentos/components/ui/slider";
 import {
@@ -388,6 +390,103 @@ export function ChoicesPage() {
         </div>
         <Slider defaultValue={[40]} disabled thumbLabels={["Devre dışı"]} />
       </Demo>
+      <AssigneeDemo />
     </Page>
+  );
+}
+
+const org: OrgUnit[] = [
+  {
+    id: "fen",
+    name: "Fen İşleri Müdürlüğü",
+    people: [
+      { id: "p1", name: "Hakan Yıldız", title: "Müdür" },
+      { id: "p2", name: "Selin Koç", title: "Müdür Yardımcısı" },
+    ],
+    units: [
+      {
+        id: "yol",
+        name: "Yol Bakım Şefliği",
+        people: [
+          { id: "p3", name: "Emre Aydın", title: "Şef" },
+          { id: "p4", name: "Burak Çelik", title: "İnşaat Mühendisi" },
+          { id: "p5", name: "Gül Şahin", title: "Tekniker", disabled: true },
+        ],
+      },
+      {
+        id: "park",
+        name: "Park ve Bahçeler Şefliği",
+        people: [
+          { id: "p6", name: "Merve Özdemir", title: "Peyzaj Mimarı" },
+          { id: "p7", name: "Okan Arslan", title: "Tekniker" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "imar",
+    name: "İmar ve Şehircilik Müdürlüğü",
+    people: [{ id: "p8", name: "Ayşe Demir", title: "Müdür" }],
+    units: [
+      {
+        id: "ruhsat",
+        name: "Yapı Ruhsat Şefliği",
+        people: [
+          { id: "p9", name: "Can Öztürk", title: "Mimar" },
+          { id: "p10", name: "Zeynep Arslan", title: "Harita Mühendisi" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "zabita",
+    name: "Zabıta Müdürlüğü",
+    people: [
+      { id: "p11", name: "Murat Kaya", title: "Zabıta Amiri" },
+      { id: "p12", name: "Elif Şahin", title: "Zabıta Memuru" },
+    ],
+  },
+];
+
+const refNames = (refs: readonly AssigneeRef[]) =>
+  refs
+    .map((ref) => {
+      const entry = findOrgEntry(org, ref);
+      return entry ? (entry.kind === "unit" ? entry.unit.name : entry.person.name) : ref.id;
+    })
+    .join(", ");
+
+function AssigneeDemo() {
+  const [forward, setForward] = useState<AssigneeRef[]>([{ kind: "unit", id: "ruhsat" }]);
+  const [owner, setOwner] = useState<AssigneeRef[]>([{ kind: "person", id: "p4" }]);
+  return (
+    <Demo
+      title="Personel ve birim seçici"
+      description="AssigneePicker havale ve atama için müdürlük ağacından kişi ya da birim seçer. Ağaç uygulamadan gelir; liste herkesi biriminin yolu altında gruplar (“Fen İşleri Müdürlüğü › Yol Bakım Şefliği”). Arama ad, unvan ve birim adlarında Türkçe duyarlı çalışır: “muhendis” iki mühendisi, “zabita” Zabıta Müdürlüğü'nü bulur. select ile kişi, birim ya da ikisi seçilir; birimlerin yanında kişi sayısı yazar. İzinli gibi seçilemeyen kişiler soluk görünür. Telefonda liste alttan açılan sayfadır."
+      className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
+      code={`<Field label="Havale" htmlFor="havale" hint={…}>
+  <AssigneePicker id="havale" units={org} value={forward} onValueChange={setForward} select="both" />
+</Field>
+<Field label="Sorumlu" htmlFor="sorumlu">
+  <AssigneePicker id="sorumlu" units={org} value={owner} onValueChange={setOwner} multiple={false} />
+</Field>`}
+    >
+      <Field
+        label="Havale"
+        htmlFor="as-forward"
+        hint={forward.length ? refNames(forward) : "Kimse seçilmedi."}
+      >
+        <AssigneePicker
+          id="as-forward"
+          units={org}
+          value={forward}
+          onValueChange={setForward}
+          select="both"
+        />
+      </Field>
+      <Field label="Sorumlu" htmlFor="as-owner">
+        <AssigneePicker id="as-owner" units={org} value={owner} onValueChange={setOwner} multiple={false} />
+      </Field>
+    </Demo>
   );
 }

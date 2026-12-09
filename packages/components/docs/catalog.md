@@ -96,6 +96,7 @@ Shared conventions:
 - `lib/vkn` parseVkn, vknProblem, isValidVkn, taxIdKind, vknMask… — VKN check digit; tells a VKN from a TCKN.
 - `lib/parcel` ParcelValue, parseParcel, parcelProblem, formatParcel… — ada/parsel values and "1234 ada 5 parsel".
 - `lib/address` AddressValue, emptyAddress, changeAddress, formatAddress, normalizePostaKodu, createOptionLoader — the address value as plain ids and text; one Turkish line "Atatürk Mah. 12. Sok. No: 4 D: 3, Nilüfer/Bursa"; the per-parent list loading behind the pickers.
+- `lib/org` OrgUnit, AssigneeRef, flattenOrg, findOrgEntry, orgPeople… — the organisation tree (units, people) as data.
 - `lib/input-mask` useMaskedInput, maskInput, maskPaste — caret-keeping masks for fields whose text has separators.
 
 ## Money and calculator — [components/money.md](components/money.md)
@@ -109,6 +110,7 @@ Shared conventions:
 
 - `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
 - `common/combobox` Combobox, MultiSelect, ComboboxList — searchable pickers (sheet on phones); the bare option list for custom triggers.
+- `common/assignee-picker` AssigneePicker, assigneeOptions — people or units from an org tree for havale/assignment; grouped by unit path, avatars, Turkish search, sheet on phones.
 - `ui/slider` Slider — one or two thumbs.
 
 ## Dates — [components/dates.md](components/dates.md)
