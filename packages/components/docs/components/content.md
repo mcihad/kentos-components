@@ -151,6 +151,50 @@ history by day, with actors and comments, use `ActivityFeed`.
 </Timeline>;
 ```
 
+## `common/approval-flow` — `ApprovalFlow`, `currentApprovalStep`, types `ApprovalStep`, `ApprovalStatus`, `ApprovalFlowLabels`
+
+The paraf and imza order of a document (EBYS): approved steps (green, with
+an e-signature mark), the pending desk (brand ring and its `actions`),
+waiting, returned or rejected (amber / red, the `note` shown as "Gerekçe"),
+skipped. A step shows its role, `kind` (paraf / imza), the person,
+"Vekâleten: …" (`onBehalfOf`), the status and time.
+
+| Prop          | Notes                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `steps`       | `ApprovalStep[]`: `{ id, role, person?, onBehalfOf?, kind?, status, time?, signature?, note?, actions? }`           |
+| `orientation` | `"auto"` (default): a column, a row once the component itself is 48rem wide; `"vertical"`, `"horizontal"` (scrolls) |
+| `formatTime`  | "3 Ara 2026 14:20" by default                                                                                       |
+| `labels`      | `Partial<ApprovalFlowLabels>`: status, kind and signature texts                                                     |
+
+```tsx
+<ApprovalFlow
+  steps={[
+    {
+      id: "sef",
+      role: "Ruhsat Şefi",
+      person: { name: "Ayşe Demir" },
+      kind: "paraf",
+      status: "approved",
+      time,
+      signature: "e-imza",
+    },
+    {
+      id: "mudur",
+      role: "İmar Müdürü",
+      person: { name: "Can Öztürk" },
+      kind: "imza",
+      status: "pending",
+      actions: <Button size="sm">İmzala</Button>,
+    },
+    { id: "bsk", role: "Başkan Yardımcısı", kind: "imza", status: "waiting" },
+  ]}
+/>;
+```
+
+`currentApprovalStep(steps)` is the first pending step. Rules: `actions`
+show only on the pending step — pass them only to the person whose desk it
+is; the record's full history belongs in `ActivityFeed`.
+
 ## `common/activity-feed` — `ActivityFeed`, `ActivityFeedProps`, `ActivityItem`, `ActivityActor`, `ActivityAttachment`, `ActivityTone`
 
 The history of one record, on `Timeline`: "Başvuru oluşturuldu", "Ahmet Y.

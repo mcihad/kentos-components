@@ -184,6 +184,7 @@ Shared conventions:
 - `common/description-list` DescriptionList, DescriptionItem — label–value pairs.
 - `common/inline-edit` InlineEdit, checkInlineEdit… — a value edited in place (pencil, ✓ / ×, async save).
 - `common/timeline` Timeline, TimelineItem — events on a line.
+- `common/approval-flow` ApprovalFlow, currentApprovalStep — EBYS paraf/imza chain: approved, pending desk with its buttons, returned with reason; column or row by its own width.
 - `common/activity-feed` ActivityFeed, ActivityItem… — a record's history by day: actors, tone icons, relative times, comment quotes, file chips, "Daha fazla göster", a comment-form slot.
 
 ## Basics — [components/basics.md](components/basics.md)

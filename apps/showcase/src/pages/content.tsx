@@ -1,4 +1,5 @@
 import { ActivityFeed, type ActivityItem } from "@kentos/components/common/activity-feed";
+import { ApprovalFlow, type ApprovalStep } from "@kentos/components/common/approval-flow";
 import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { InlineEdit } from "@kentos/components/common/inline-edit";
 import { Timeline, TimelineItem } from "@kentos/components/common/timeline";
@@ -567,8 +568,105 @@ const [address, setAddress] = useState("Atatürk Mah. 12. Sok. No: 4\\nNilüfer 
         </Timeline>
       </Demo>
 
+      <ApprovalFlowDemo />
+
       <ActivityFeedDemo />
       <ActivityFeedStatesDemo />
     </Page>
+  );
+}
+
+const approvalSteps: ApprovalStep[] = [
+  {
+    id: "hazirlayan",
+    role: "Hazırlayan",
+    person: { name: "Zeynep Arslan" },
+    status: "approved",
+    time: new Date(2026, 11, 1, 9, 40),
+  },
+  {
+    id: "sef",
+    role: "Ruhsat Şefi",
+    person: { name: "Ayşe Demir" },
+    kind: "paraf",
+    status: "approved",
+    time: new Date(2026, 11, 1, 15, 5),
+    signature: "e-imza",
+  },
+  {
+    id: "mudur",
+    role: "İmar Müdürü",
+    person: { name: "Can Öztürk" },
+    onBehalfOf: "Mehmet Kaya",
+    kind: "imza",
+    status: "pending",
+    time: new Date(2026, 11, 2, 10, 15),
+  },
+  { id: "bsk-yrd", role: "Başkan Yardımcısı", kind: "imza", status: "waiting" },
+];
+
+function ApprovalFlowDemo() {
+  const [steps, setSteps] = useState(approvalSteps);
+  const act = (status: "approved" | "returned") =>
+    setSteps((list) => {
+      const at = list.findIndex((s) => s.status === "pending");
+      return list.map((s, i) =>
+        i === at
+          ? {
+              ...s,
+              status,
+              time: new Date(2026, 11, 3, 11, 30),
+              ...(status === "approved"
+                ? { signature: "e-imza" as const }
+                : { note: "Yapı ruhsatı formunda zemin etüdü raporu eksik." }),
+            }
+          : i === at + 1 && status === "approved"
+            ? { ...s, status: "pending", person: { name: "Elif Şahin" }, time: new Date(2026, 11, 3, 11, 30) }
+            : s,
+      );
+    });
+  const live = steps.map((s) =>
+    s.status === "pending"
+      ? {
+          ...s,
+          actions: (
+            <>
+              <Button size="sm" onClick={() => act("approved")}>
+                İmzala
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => act("returned")}>
+                İade et
+              </Button>
+            </>
+          ),
+        }
+      : s,
+  );
+  return (
+    <Demo
+      title="Onay zinciri"
+      description="ApprovalFlow bir belgenin paraf ve imza sırasını gösterir: kim onayladı (yeşil, e-imza işaretiyle), belge kimde bekliyor (marka halkası ve o kişinin düğmeleri), kim iade etti ya da reddetti (gerekçesiyle), sırada kim var. Vekâleten imzalayan kişi ayrıca yazılır. Telefonda ve dar panellerde adımlar alt alta, en az 48rem genişliğindeki bir alanda yan yana dizilir; düzen ekrana değil bileşenin genişliğine bakar. Örnekte “İmzala” ve “İade et” zinciri ilerletir."
+      className="grid w-full gap-6"
+      code={`<ApprovalFlow
+  steps={[
+    { id: "sef", role: "Ruhsat Şefi", person: { name: "Ayşe Demir" }, kind: "paraf", status: "approved", time, signature: "e-imza" },
+    { id: "mudur", role: "İmar Müdürü", person: { name: "Can Öztürk" }, onBehalfOf: "Mehmet Kaya", kind: "imza", status: "pending",
+      actions: <><Button size="sm">İmzala</Button><Button size="sm" variant="outline">İade et</Button></> },
+    { id: "bsk-yrd", role: "Başkan Yardımcısı", kind: "imza", status: "waiting" },
+  ]}
+/>`}
+    >
+      <ApprovalFlow steps={live} />
+      {steps !== approvalSteps ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="justify-self-start"
+          onClick={() => setSteps(approvalSteps)}
+        >
+          Başa dön
+        </Button>
+      ) : null}
+    </Demo>
   );
 }
