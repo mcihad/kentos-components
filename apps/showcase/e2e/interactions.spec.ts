@@ -535,3 +535,52 @@ test.describe("PdfViewer", () => {
     await expect(card.locator('[data-slot="pdf-viewer-toolbar"]')).toHaveCount(0);
   });
 });
+
+test.describe("Assistant chat", () => {
+  test("Enter sends on a keyboard and Durdur ends the answer", async ({ page, isMobile }) => {
+    test.skip(isMobile, "on touch screens Enter is a new line");
+    await openPage(page, "ai");
+    const card = demo(page, "Asistan sohbeti");
+    const log = card.getByRole("log", { name: "Konuşma" });
+    const field = card.getByRole("textbox", { name: "Mesaj" });
+    await field.fill("Kasımda kaç başvuru gecikti?");
+    await field.press("Enter");
+    await expect(log.getByText("Kasımda kaç başvuru gecikti?")).toBeVisible();
+    await expect(field).toHaveValue("");
+    const stop = card.getByRole("button", { name: "Yanıtı durdur" });
+    await expect(stop).toBeVisible();
+    await stop.click();
+    await expect(stop).toBeHidden();
+    await expect(card.getByRole("button", { name: "Gönder" })).toBeVisible();
+  });
+
+  test("on a touch screen Enter is a new line and the button sends", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the touch behaviour");
+    await openPage(page, "ai");
+    const card = demo(page, "Asistan sohbeti");
+    const field = card.getByRole("textbox", { name: "Mesaj" });
+    await field.tap();
+    await page.keyboard.type("Birinci satır");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("ikinci satır");
+    await expect(field).toHaveValue("Birinci satır\nikinci satır");
+    await card.getByRole("button", { name: "Gönder" }).tap();
+    await expect(card.getByRole("log").getByText("ikinci satır")).toBeVisible();
+  });
+
+  test("scrolling up shows the jump button, which goes back to the end", async ({ page, isMobile }) => {
+    await openPage(page, "ai");
+    const card = demo(page, "Asistan sohbeti");
+    const log = card.getByRole("log", { name: "Konuşma" });
+    const atEnd = () => log.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight <= 48);
+    await expect.poll(atEnd).toBe(true);
+    await log.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    const jump = card.getByRole("button", { name: "En son mesaja git" });
+    await expect(jump).toBeVisible();
+    await expect(jump).not.toHaveAttribute("aria-hidden", "true");
+    await press(jump, isMobile);
+    await expect.poll(atEnd).toBe(true);
+  });
+});

@@ -52,6 +52,7 @@ import {
   ListTreeIcon,
   type LucideIcon,
   MessageSquareWarningIcon,
+  MessagesSquareIcon,
   MoonIcon,
   MousePointerClickIcon,
   PaletteIcon,
@@ -63,12 +64,14 @@ import {
   Rows3Icon,
   ScaleIcon,
   ShapesIcon,
+  SparklesIcon,
   SquareMenuIcon,
   SquarePenIcon,
   SunIcon,
   SwatchBookIcon,
   TableIcon,
   TextCursorInputIcon,
+  WrenchIcon,
 } from "lucide-react";
 import { type ComponentType, lazy, Suspense, startTransition, useEffect, useRef, useState } from "react";
 import { type PageMeta, PageMetaContext, ToastToneContext } from "./demo";
@@ -81,6 +84,9 @@ import { type PageMeta, PageMetaContext, ToastToneContext } from "./demo";
 function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
   return lazy(() => load().then((m) => ({ default: m[name] })));
 }
+const AiChatPage = lazyPage(() => import("./pages/ai"), "AiChatPage");
+const AiSourcesPage = lazyPage(() => import("./pages/ai"), "AiSourcesPage");
+const AiStepsPage = lazyPage(() => import("./pages/ai"), "AiStepsPage");
 const AuditPage = lazyPage(() => import("./pages/audit"), "AuditPage");
 const BasicsPage = lazyPage(() => import("./pages/basics"), "BasicsPage");
 const ButtonsPage = lazyPage(() => import("./pages/buttons"), "ButtonsPage");
@@ -121,6 +127,7 @@ const TrFieldsPage = lazyPage(() => import("./pages/tr-fields"), "TrFieldsPage")
 const branches = {
   forms: { label: "Formlar", icon: SquarePenIcon },
   content: { label: "İçerik ve veri", icon: DatabaseIcon },
+  ai: { label: "Yapay zekâ", icon: SparklesIcon },
   layers: { label: "Katmanlar ve bildirim", icon: LayersIcon },
   app: { label: "Uygulama ve gezinme", icon: CompassIcon },
 };
@@ -509,6 +516,62 @@ const pages: ShowcasePage[] = [
     icon: ScaleIcon,
     keywords: ["LegalChip", "KvkkChip", "mevzuat", "kanun", "madde", "KVKK", "kişisel veri", "hukuk"],
     component: LegalPage,
+  },
+  {
+    id: "ai",
+    label: "Sohbet",
+    group: "Bileşenler",
+    branch: "ai",
+    icon: MessagesSquareIcon,
+    keywords: [
+      "ChatThread",
+      "ChatMessage",
+      "ChatMessageActions",
+      "PromptInput",
+      "PromptAttachment",
+      "PromptSuggestions",
+      "closeStreamingMarkdown",
+      "useStickToBottom",
+      "yapay zekâ",
+      "yapay zeka",
+      "YZ",
+      "AI",
+      "asistan",
+      "sohbet",
+      "chat",
+      "mesaj",
+      "komut",
+      "prompt",
+    ],
+    component: AiChatPage,
+  },
+  {
+    id: "ai-steps",
+    label: "Düşünme ve araçlar",
+    group: "Bileşenler",
+    branch: "ai",
+    icon: WrenchIcon,
+    keywords: ["Reasoning", "ToolCall", "düşünme", "araç çağrısı", "tool call", "onay", "yapay zekâ", "AI"],
+    component: AiStepsPage,
+  },
+  {
+    id: "ai-sources",
+    label: "Kaynaklar ve bildirim",
+    group: "Bileşenler",
+    branch: "ai",
+    icon: BookOpenIcon,
+    keywords: [
+      "SourceList",
+      "Citation",
+      "citationLinks",
+      "AiDisclosure",
+      "kaynak",
+      "atıf",
+      "yapay zekâ ile üretildi",
+      "yapay zekâ",
+      "AI",
+    ],
+    component: AiSourcesPage,
   },
   {
     id: "feedback",

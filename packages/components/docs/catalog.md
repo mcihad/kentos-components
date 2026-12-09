@@ -48,6 +48,8 @@ Shared conventions:
 | Edit a detail value in place       | `InlineEdit` inside a `DescriptionItem` (pencil, ✓ / ×, async save)       |
 | Change history of records, undo    | `AuditList` + `AuditViewer`                                               |
 | A record's activity and comments   | `ActivityFeed` (by day, actors, attachments, comment slot)                |
+| An AI assistant chat               | `ChatThread` + `ChatMessage` + `PromptInput` (see ai.md)                  |
+| Mark text written by AI            | `AiDisclosure` (badge beside it, note under a chat)                       |
 | Markdown text: reports, guides     | `Markdown`; a whole document: `MarkdownViewer`; writing: `MarkdownEditor` |
 | Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)       |
 | A time, or a day with a time       | `TimePicker`; `DateTimePicker` (`DatePicker` for a bare day)              |
@@ -210,6 +212,19 @@ Shared conventions:
 - `common/markdown-editor` MarkdownEditor — Markdown field with toolbar, shortcuts, preview.
 - `lib/markdown` parseMarkdown, markdownOutline, safeUrl… — the parser.
 - `lib/markdown-edit` toggleMark, toggleLines, continueList… — editing commands.
+
+## AI assistant — [components/ai.md](components/ai.md)
+
+- `common/chat-thread` ChatThread — chat column that follows the newest message, with a jump-to-end button.
+- `common/chat-message` ChatMessage, ChatMessageActions — a user bubble or a streamed Markdown answer; copy, regenerate, thumbs.
+- `common/prompt-input` PromptInput, PromptAttachment — growing prompt box with send/stop, attachments and tools.
+- `common/prompt-suggestions` PromptSuggestions — suggested prompts as chips or cards.
+- `common/reasoning` Reasoning — thinking steps folded under one line.
+- `common/tool-call` ToolCall — a tool call's status, input and output; asks for approval.
+- `common/sources` SourceList, Citation, citationLinks — the sources of an answer and the numbers in its text.
+- `common/ai-disclosure` AiDisclosure — "Yapay zekâ ile üretildi" badge or reminder line.
+- `lib/markdown-stream` closeStreamingMarkdown — closes half-written Markdown while it streams.
+- `lib/use-stick-to-bottom` useStickToBottom, isAtBottom — keep a scroll box at its end while it grows.
 
 ## Audit log — [components/audit.md](components/audit.md)
 
