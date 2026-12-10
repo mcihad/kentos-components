@@ -39,6 +39,7 @@ import {
   CodeXmlIcon,
   CompassIcon,
   DatabaseIcon,
+  FileChartColumnIcon,
   FileTextIcon,
   FolderOpenIcon,
   FormInputIcon,
@@ -101,6 +102,7 @@ const DialogsPage = lazyPage(() => import("./pages/dialogs"), "DialogsPage");
 const DrawerPage = lazyPage(() => import("./pages/drawer"), "DrawerPage");
 const FeedbackPage = lazyPage(() => import("./pages/feedback"), "FeedbackPage");
 const FilesPage = lazyPage(() => import("./pages/files"), "FilesPage");
+const ReportsPage = lazyPage(() => import("./pages/reports"), "ReportsPage");
 const FormsPage = lazyPage(() => import("./pages/forms"), "FormsPage");
 const InputsPage = lazyPage(() => import("./pages/inputs"), "InputsPage");
 const LauncherPage = lazyPage(() => import("./pages/launcher"), "LauncherPage");
@@ -554,6 +556,32 @@ const pages: ShowcasePage[] = [
       "sunucu",
     ],
     component: DataTablePage,
+  },
+  {
+    id: "reports",
+    label: "Rapor görüntüleyici",
+    group: "Bileşenler",
+    branch: "content",
+    icon: FileChartColumnIcon,
+    keywords: [
+      "ReportViewer",
+      "ReportParameterForm",
+      "useReportParameterForm",
+      "ReportViewerApi",
+      "rapor",
+      "rapor görüntüleyici",
+      "parametre",
+      "parametre formu",
+      "dışa aktar",
+      "yazdır",
+      "PDF",
+      "Excel",
+      "içindekiler",
+      "küçük resim",
+      "kırılım",
+      "KentOS Rapor",
+    ],
+    component: ReportsPage,
   },
   {
     id: "audit",

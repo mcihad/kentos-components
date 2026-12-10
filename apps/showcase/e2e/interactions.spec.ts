@@ -707,3 +707,57 @@ test.describe("Municipal fields", () => {
     }
   });
 });
+
+test.describe("ReportViewer", () => {
+  test("runs, opens a drill-down row, sorts and finds text across pages", async ({ page, isMobile }) => {
+    await openPage(page, "reports");
+    const viewer = demo(page, "Görüntüleyici").locator('[data-slot="report-viewer"]');
+    if (isMobile) {
+      await press(
+        viewer.locator('[data-slot="report-mobile-bar"]').getByRole("button", { name: "Parametreler" }),
+        true,
+      );
+      const sheet = page.getByRole("dialog");
+      await press(sheet.getByRole("button", { name: "Bu yıl", exact: true }), true);
+      await press(sheet.getByRole("button", { name: "Çalıştır" }), true);
+    } else {
+      await viewer.getByRole("button", { name: "Bu yıl", exact: true }).click();
+      await viewer.locator('[data-slot="report-parameter-form"] button[type=submit]').click();
+    }
+    const pageInput = viewer.getByRole("textbox", { name: "Sayfaya git" });
+    await expect(viewer.locator('[data-slot="report-document"] iframe')).toBeVisible();
+    await press(viewer.getByRole("button", { name: "Sonraki sayfa" }), isMobile);
+    await expect(pageInput).toHaveValue("2");
+
+    // Drill-down: the row opens in place and the page stays.
+    const row = viewer.getByRole("button", { name: "Beşevler kırılımı" });
+    await press(row, isMobile);
+    await expect(viewer.getByRole("button", { name: "Beşevler kırılımı" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(pageInput).toHaveValue("2");
+
+    // Sort: the header region reports its direction.
+    await press(viewer.getByRole("button", { name: "Tutar — sıralanabilir sütun" }), isMobile);
+    await expect(viewer.getByRole("button", { name: "Tutar — artan sıralı" })).toBeVisible();
+
+    // Search folds the Turkish dotted İ and jumps to the hit's page.
+    await press(viewer.getByRole("button", { name: "Önceki sayfa" }), isMobile);
+    await expect(pageInput).toHaveValue("1");
+    if (isMobile) {
+      await press(viewer.getByRole("button", { name: "Diğer araçlar" }), true);
+      // ActionMenu is a sheet on phones: its rows are buttons.
+      await press(page.getByRole("dialog").getByRole("button", { name: "Belgede ara" }), true);
+    } else {
+      await viewer.getByRole("radio", { name: "Belgede ara" }).click();
+    }
+    const search = page.getByRole("searchbox", { name: "Belgede ara" });
+    await search.fill("ihsaniye");
+    await search.press("Enter");
+    const hit = page.getByRole("button", { name: /İhsaniye/ });
+    await expect(hit).toBeVisible();
+    await press(hit, isMobile);
+    await expect(pageInput).toHaveValue("2");
+  });
+});
