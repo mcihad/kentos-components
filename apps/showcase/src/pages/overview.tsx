@@ -85,7 +85,7 @@ export function OverviewPage() {
         <div className="card grid gap-3 p-5 text-sm leading-relaxed [overflow-wrap:anywhere]">
           <p>
             Paket derlenmiş değil, TypeScript kaynağı olarak gelir: uygulamanın Vite ve Tailwind CSS v4
-            kurulumu onu kendi kodu gibi derler. İki yoldan biriyle ekleyin, sonra ana CSS dosyasında stilleri
+            kurulumu onu kendi kodu gibi derler. Üç yoldan biriyle ekleyin, sonra ana CSS dosyasında stilleri
             içe aktarın.
           </p>
           <h3 className="font-semibold">1. Yandaki depodan</h3>
@@ -94,7 +94,18 @@ export function OverviewPage() {
             (izci böyle kullanır). Kitte yapılan değişiklik uygulamada hemen görünür.
           </p>
           <Snippet>{`"@kentos/components": "file:../../kentos-components/packages/components"`}</Snippet>
-          <h3 className="font-semibold">2. Doğrudan GitHub'dan (npm kayıt defteri olmadan)</h3>
+          <h3 className="font-semibold">2. npm'den</h3>
+          <p>
+            Paket npm'de <code className="font-mono">@mcihad/kentos-components</code> adıyla yayınlanır (
+            <code className="font-mono">@kentos</code> kapsamı npm'de başkasına ait).{" "}
+            <code className="font-mono">@kentos/components</code> takma adıyla kurun; importlar aynı kalır ve
+            npm, pnpm, Yarn hepsi çalışır:
+          </p>
+          <Snippet>{`pnpm add @kentos/components@npm:@mcihad/kentos-components
+
+// package.json'a yazılan satır:
+"@kentos/components": "npm:@mcihad/kentos-components@^0.1.0"`}</Snippet>
+          <h3 className="font-semibold">3. Doğrudan GitHub'dan (npm kayıt defteri olmadan)</h3>
           <p>
             Depoyu yanına indirmeye gerek yoktur; pnpm paketi GitHub'daki depodan,{" "}
             <code className="font-mono">packages/components</code> klasöründen kurar. Docker ve CI için de

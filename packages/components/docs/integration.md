@@ -46,6 +46,25 @@ instance, one set of types). Consequences:
   and its Dockerfile copies it to the path the `file:` reference expects.
 - CI clones this repository next to the checkout before installing.
 
+### From npm
+
+The kit is published on npm as `@mcihad/kentos-components` (the `@kentos`
+scope there belongs to someone else). Install it under the alias
+`@kentos/components`, so every import stays `@kentos/components/<dir>/<file>`;
+npm, pnpm and Yarn all understand the alias:
+
+```bash
+pnpm add @kentos/components@npm:@mcihad/kentos-components
+```
+
+```jsonc
+"@kentos/components": "npm:@mcihad/kentos-components@^0.1.0"
+```
+
+- Update with `pnpm update @kentos/components` (or a new range).
+- The application installs the peers (see Requirements), as with `file:`.
+- Kit edits reach the app only through a new release (no live link).
+
 ### From GitHub, without a registry
 
 pnpm installs the package straight from the public repository's

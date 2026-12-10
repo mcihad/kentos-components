@@ -98,6 +98,18 @@ touching the tests. Add a real-browser test to `e2e/interactions.spec.ts` when
 a component's behaviour depends on touch, focus or the browser (a unit test
 cannot see it).
 
+## Releasing
+
+`packages/components` is published to npm as `@mcihad/kentos-components`
+(applications alias it to `@kentos/components`; the showcase does the same
+with `workspace:@mcihad/kentos-components@*`). To release: raise `version` in
+`packages/components/package.json`, commit, then
+`git tag v<version> && git push origin v<version>`; the
+[publish workflow](.github/workflows/publish.yml) runs `pnpm check` and
+publishes with provenance. `pnpm pack:check` lists what the tarball holds;
+`pnpm release` publishes from this machine (needs `npm login`). Only on an
+explicit request from the user.
+
 ## Definition of done
 
 - `pnpm check` is green.

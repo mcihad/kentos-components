@@ -1,14 +1,35 @@
 {
-  "name": "@kentos/components",
+  "name": "@mcihad/kentos-components",
   "version": "0.1.0",
   "description": "KentOS design system: tokens, themes and React components (shadcn/Radix, Tailwind CSS v4)",
-  "private": true,
+  "keywords": [
+    "kentos",
+    "design-system",
+    "react",
+    "tailwindcss",
+    "shadcn",
+    "radix-ui",
+    "echarts",
+    "turkish"
+  ],
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mcihad/kentos-components.git",
+    "directory": "packages/components"
+  },
+  "homepage": "https://github.com/mcihad/kentos-components/tree/master/packages/components#readme",
+  "bugs": {
+    "url": "https://github.com/mcihad/kentos-components/issues"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"
   ],
   "files": [
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "docs",
     "AGENTS.md",
     "DESIGN.md",
@@ -24,6 +45,10 @@
     "./styles/*": "./src/styles/*",
     "./theme-init.js": "./src/theme-init.js",
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

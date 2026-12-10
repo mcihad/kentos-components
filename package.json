@@ -15,7 +15,9 @@
     "test:visual": "playwright test -c apps/showcase/e2e/playwright.config.ts visual.spec.ts",
     "test:visual:update": "playwright test -c apps/showcase/e2e/playwright.config.ts visual.spec.ts --update-snapshots",
     "test:a11y": "playwright test -c apps/showcase/e2e/playwright.config.ts a11y.spec.ts",
-    "test:interactions": "playwright test -c apps/showcase/e2e/playwright.config.ts interactions.spec.ts"
+    "test:interactions": "playwright test -c apps/showcase/e2e/playwright.config.ts interactions.spec.ts",
+    "pack:check": "cd packages/components && npm pack --dry-run",
+    "release": "pnpm check && pnpm -C packages/components publish"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

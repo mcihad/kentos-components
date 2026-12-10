@@ -24,7 +24,7 @@ importers:
   apps/showcase:
     dependencies:
       '@kentos/components':
-        specifier: workspace:*
+        specifier: workspace:@mcihad/kentos-components@*
         version: link:../../packages/components
       cmdk:
         specifier: ^1.1.1
