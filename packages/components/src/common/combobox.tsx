@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type ReactNode,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -113,6 +114,11 @@ export type ComboboxListProps = {
   createLabel?: (query: string) => ReactNode;
 };
 
+// A phone sheet row: taller, and on touch the keyboard's highlight (which a touch never moves on
+// purpose) gives way to a press, so no row looks picked that is not.
+const sheetRow =
+  "min-h-11 rounded-lg px-3 text-md pointer-coarse:data-[selected=true]:bg-transparent pointer-coarse:active:bg-(--surface-hover)";
+
 /**
  * The search box and option list of `Combobox` and `MultiSelect`, for pickers
  * with their own trigger and frame (a filter chip, a toolbar button).
@@ -136,6 +142,21 @@ export function ComboboxList({
   const typed = query.trim();
   const canCreate =
     !!onCreate && !!typed && !loading && !options.some((o) => foldText(o.label) === foldText(typed));
+  const createValue = `__create__${typed}`;
+  // The highlighted row. cmdk loses it when rows arrive after typing (a server search) or
+  // change under it; keep it on a row that exists: the picked one while nothing is typed (so
+  // the list opens on it), else the first.
+  const [active, setActive] = useState("");
+  const rowValues = groups
+    .flatMap(([, items]) => items.filter((o) => !o.disabled).map((o) => o.value))
+    .concat(canCreate ? [createValue] : []);
+  const rowsKey = rowValues.join("\u0001");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rowsKey stands for rowValues; the query and the pick are read when rows change.
+  useEffect(() => {
+    if (rowValues.includes(active)) return;
+    const picked = typed ? undefined : rowValues.find(isSelected);
+    setActive(picked ?? rowValues[0] ?? "");
+  }, [rowsKey, active]);
   // Without a search box nothing in the list takes focus, and the arrow keys
   // are handled on the list's root: focus it so the keyboard works at once.
   const root = useRef<HTMLDivElement>(null);
@@ -148,6 +169,8 @@ export function ComboboxList({
       tabIndex={searchable ? undefined : -1}
       shouldFilter={false}
       loop
+      value={active}
+      onValueChange={setActive}
       className={cn("bg-transparent outline-none", sheet && "min-h-0 flex-1")}
     >
       {searchable ? (
@@ -189,7 +212,7 @@ export function ComboboxList({
                       data-checked={selected || undefined}
                       className={cn(
                         "gap-2.5 data-[selected=true]:bg-(--surface-hover) data-[selected=true]:text-foreground",
-                        sheet && "min-h-11 rounded-lg px-3 text-md",
+                        sheet && sheetRow,
                       )}
                     >
                       {multiple ? (
@@ -221,11 +244,11 @@ export function ComboboxList({
         {canCreate ? (
           <CommandGroup className="border-t first:border-t-0">
             <CommandItem
-              value={`__create__${typed}`}
+              value={createValue}
               onSelect={() => onCreate?.(typed)}
               className={cn(
                 "gap-2.5 text-(--text-brand) data-[selected=true]:bg-(--surface-hover) data-[selected=true]:text-(--text-brand)",
-                sheet && "min-h-11 rounded-lg px-3 text-md",
+                sheet && sheetRow,
               )}
             >
               <PlusIcon className="text-current" />
@@ -343,6 +366,8 @@ export function Combobox({
   const button = useRef<HTMLButtonElement>(null);
   const selected = options.find((o) => o.value === value);
   const Icon = selected?.icon;
+  // A <label> names the button and hides its text from screen readers: the value describes it.
+  const valueId = useId();
   const showClear = clearable && value !== null && !disabled;
 
   const trigger = (
@@ -356,6 +381,7 @@ export function Combobox({
           aria-expanded={open}
           aria-haspopup="listbox"
           aria-label={aria["aria-label"]}
+          aria-describedby={valueId}
           aria-invalid={aria["aria-invalid"]}
           disabled={disabled}
           data-placeholder={selected ? undefined : ""}
@@ -366,7 +392,7 @@ export function Combobox({
           )}
         >
           {Icon ? <Icon className="size-4 text-muted-foreground" /> : null}
-          <span className={cn("min-w-0 flex-1 truncate", !selected && "text-subtle")}>
+          <span id={valueId} className={cn("min-w-0 flex-1 truncate", !selected && "text-subtle")}>
             {selected ? selected.label : placeholder}
           </span>
           {/* Pinned to the edge so the clear button sits beside it, as in MultiSelect. */}

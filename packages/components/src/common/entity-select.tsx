@@ -1,9 +1,11 @@
-import { SearchIcon } from "lucide-react";
+import { CheckIcon, SearchIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { filterRows } from "../lib/foreign-key";
 import { formatNumber } from "../lib/format";
 import { useIsMobile } from "../lib/use-mobile";
+import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
+import { Checkbox } from "../ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
 import { ActionSheet, ActionSheetContent } from "./action-sheet";
 import { type DataColumn, DataTable } from "./data-table";
@@ -17,7 +19,9 @@ import { PickerField } from "./picker-field";
  * bottom sheet on phones, where the table becomes the kit's phone list). A
  * click or Enter on a row picks it; the arrow keys move from the search into
  * the rows. Search and paging run in the browser, or on the server with
- * onSearchChange and pagination. EntityPicker is the dialog alone, for
+ * onSearchChange and pagination. EntityMultiSelect picks several: check
+ * boxes, the picker stays open and "Seç (n)" confirms. EntityPicker is the
+ * dialog alone, for
  * pickers with their own field (ForeignSelect's "Tabloda ara").
  *
  *   <EntitySelect
@@ -61,8 +65,16 @@ export type EntityPickerProps<T> = {
   getRowId: (row: T) => string;
   /** Id of the chosen row: marked in the table. */
   selectedId?: string | null;
-  /** Called with the picked row; the picker then closes. */
-  onPick: (row: T) => void;
+  /** Called with the picked row; the picker then closes (one row at a time). */
+  onPick?: (row: T) => void;
+  /** Several rows: check boxes, the picker stays open and "Seç (n)" confirms (`selectedRows`, `onConfirm`). */
+  multiple?: boolean;
+  /** Rows already chosen when the picker opens (multiple). */
+  selectedRows?: readonly T[];
+  /** Called with the chosen rows on "Seç (n)" (multiple); the picker then closes. */
+  onConfirm?: (rows: T[]) => void;
+  /** Text of the confirm button (multiple); "Seç (n)" by default. */
+  confirmLabel?: (count: number) => string;
   /** Text the browser search matches; every column's value by default. */
   searchText?: (row: T) => string;
   /** Server search: called (after a pause in typing) with the query; rows are shown as given. */
@@ -99,6 +111,10 @@ export function EntityPicker<T>({
   getRowId,
   selectedId,
   onPick,
+  multiple = false,
+  selectedRows,
+  onConfirm,
+  confirmLabel = (n) => (n ? `Seç (${formatNumber(n)})` : "Seç"),
   searchText,
   onSearchChange,
   pagination,
@@ -109,7 +125,7 @@ export function EntityPicker<T>({
   searchPlaceholder = "Ara",
   empty,
   onClear,
-  clearLabel = "Seçimi kaldır",
+  clearLabel = "Seçimi temizle",
   columnsStorageKey,
   mobile,
 }: EntityPickerProps<T>) {
@@ -120,19 +136,26 @@ export function EntityPicker<T>({
   const body = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
 
-  // A new opening starts with an empty search.
-  useEffect(() => {
-    if (open) setQuery("");
-  }, [open]);
+  // Rows checked so far (multiple), by id: they stay checked across searches and pages.
+  const [draft, setDraft] = useState<Map<string, T>>(() => new Map());
   const reported = useRef<string | null>(null);
+  // Closing forgets the search; a new opening starts with the rows chosen before.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only an opening or closing resets.
   useEffect(() => {
-    if (!open || !onSearchChange || reported.current === settled) return;
-    reported.current = settled;
-    onSearchChange(settled);
-  }, [open, settled, onSearchChange]);
-  useEffect(() => {
-    if (!open) reported.current = null;
+    if (!open) {
+      setQuery("");
+      reported.current = null;
+      return;
+    }
+    setDraft(new Map((selectedRows ?? []).map((r) => [getRowId(r), r])));
   }, [open]);
+  // An emptied search is reported at once (an opening, the × in the box); typing waits for a pause.
+  const wanted = query ? settled : "";
+  useEffect(() => {
+    if (!open || !onSearchChange || reported.current === wanted) return;
+    reported.current = wanted;
+    onSearchChange(wanted);
+  }, [open, wanted, onSearchChange]);
 
   const textOf = useMemo(() => searchText ?? columnsText(columns), [searchText, columns]);
   const shown = useMemo(
@@ -140,13 +163,71 @@ export function EntityPicker<T>({
     [server, rows, query, textOf],
   );
   const selected = selectedId == null ? undefined : rows.find((r) => getRowId(r) === selectedId);
+  // The chosen row may not be among the loaded rows (a server search): it can still be cleared.
+  const canClear = !multiple && selectedId != null && !!onClear;
 
+  const toggle = (row: T) =>
+    setDraft((d) => {
+      const next = new Map(d);
+      const id = getRowId(row);
+      if (next.has(id)) next.delete(id);
+      else next.set(id, row);
+      return next;
+    });
   const pick = (row: T) => {
-    onPick(row);
+    if (multiple) return toggle(row);
+    onPick?.(row);
     onOpenChange(false);
   };
+  const confirm = () => {
+    onConfirm?.([...draft.values()]);
+    onOpenChange(false);
+  };
+  const isChosen = (row: T) => (multiple ? draft.has(getRowId(row)) : getRowId(row) === selectedId);
 
-  // Arrow keys walk from the search into the rows and back; Enter in the search picks the first row.
+  // Multiple: a check box column leads (at the row's start on phones too); the first given column
+  // keeps the look of a row's name. One row on a phone: a check marks the chosen row's end, as in
+  // the platform's own pickers.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: toggle only reads the setter and getRowId.
+  const shownColumns = useMemo((): readonly DataColumn<T>[] => {
+    if (!multiple) {
+      if (!sheet) return columns;
+      const mark: DataColumn<T> = {
+        id: "__chosen",
+        header: "Seçili",
+        hideable: false,
+        mobile: "trailing",
+        cell: (row) =>
+          getRowId(row) === selectedId ? (
+            <CheckIcon aria-label="Seçili" className="size-5 text-(--text-brand)" />
+          ) : null,
+      };
+      return [...columns, mark];
+    }
+    const named = columns.map((c, i) =>
+      i === 0 ? { ...c, className: cn("font-medium text-strong", c.className) } : c,
+    );
+    const check: DataColumn<T> = {
+      id: "__pick",
+      header: "Seç",
+      hideable: false,
+      width: "3rem",
+      mobile: "leading",
+      cell: (row) => (
+        <Checkbox
+          checked={draft.has(getRowId(row))}
+          aria-label={`${rowText(columns, row)} seç`}
+          // The row toggles too: keep the click from reaching it.
+          onClick={(e) => e.stopPropagation()}
+          onCheckedChange={() => toggle(row)}
+        />
+      ),
+    };
+    return [check, ...named];
+  }, [multiple, sheet, selectedId, columns, draft, getRowId]);
+
+  // Arrow keys walk from the search into the rows and back; Enter in the search picks the first row
+  // as the table shows it (sorted, paged). On a phone Return only puts the keyboard away.
   const rowTargets = () =>
     Array.from(body.current?.querySelectorAll<HTMLElement>("tbody tr[tabindex], [data-row-open]") ?? []);
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -154,12 +235,15 @@ export function EntityPicker<T>({
     const targets = rowTargets();
     const inSearch = e.target === search.current;
     if (e.key === "Enter") {
-      if (!inSearch || loading) return;
-      const first = shown[0];
-      if (first && targets.length) {
+      if (!inSearch) return;
+      if (sheet) {
         e.preventDefault();
-        pick(first);
+        search.current?.blur();
+        return;
       }
+      if (loading || multiple || !targets[0]) return;
+      e.preventDefault();
+      targets[0].click();
       return;
     }
     const at = targets.indexOf(e.target as HTMLElement);
@@ -185,14 +269,15 @@ export function EntityPicker<T>({
 
   const table = (
     <DataTable
-      columns={columns}
+      columns={shownColumns}
       rows={shown}
       getRowId={getRowId}
       caption={title}
       onRowClick={pick}
       rowClassName={(r) =>
-        getRowId(r) === selectedId ? "bg-(--surface-selected) hover:bg-(--surface-selected)" : undefined
+        isChosen(r) ? "bg-(--surface-selected) hover:bg-(--surface-selected)" : undefined
       }
+      freezeFirstColumn={!multiple}
       loading={loading && rows.length === 0}
       refreshing={loading && rows.length > 0}
       error={error}
@@ -209,13 +294,20 @@ export function EntityPicker<T>({
           </p>
         )
       }
-      maxHeight={sheet ? undefined : "calc(min(88svh, 48rem) - 13.5rem)"}
+      fill={!sheet}
+      mobileChevron={false}
       mobile={sheet}
       className="rounded-none border-0 bg-transparent shadow-none"
     />
   );
 
-  const summary = selected ? (
+  const summary = multiple ? (
+    <span className="min-w-0 truncate text-muted-foreground text-sm">
+      {draft.size
+        ? `${formatNumber(draft.size)} ${itemLabel} seçili`
+        : `Satırlara dokunarak ${itemLabel} seçin`}
+    </span>
+  ) : selected ? (
     <span className="min-w-0 truncate text-muted-foreground text-sm">
       Seçili: <span className="font-medium text-foreground">{selectedLabel(columns, selected)}</span>
     </span>
@@ -246,7 +338,17 @@ export function EntityPicker<T>({
               {table}
             </div>
             <div className="flex shrink-0 items-center gap-2 border-t p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] group-data-[keyboard]/sheet:pb-2">
-              {selected && onClear ? (
+              {multiple ? (
+                <>
+                  <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+                    Vazgeç
+                  </Button>
+                  <Button className="flex-1" onClick={confirm}>
+                    {confirmLabel(draft.size)}
+                  </Button>
+                </>
+              ) : null}
+              {canClear ? (
                 <Button
                   variant="ghost"
                   className="flex-1"
@@ -258,9 +360,11 @@ export function EntityPicker<T>({
                   {clearLabel}
                 </Button>
               ) : null}
-              <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
-                Vazgeç
-              </Button>
+              {multiple ? null : (
+                <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+                  Vazgeç
+                </Button>
+              )}
             </div>
           </div>
         </ActionSheetContent>
@@ -274,8 +378,9 @@ export function EntityPicker<T>({
         data-slot="entity-picker"
         className="h-[min(88svh,48rem)] gap-0 overflow-hidden p-0 sm:max-w-[min(64rem,calc(100vw-3rem))]"
         onKeyDown={onKeyDown}
+        {...(description ? {} : { "aria-describedby": undefined })}
       >
-        <div className="shrink-0 px-5 pt-5 pb-3 pr-12">
+        <div className="shrink-0 px-4 pt-4 pb-3 pr-12">
           <DialogTitle className="font-semibold text-lg text-strong">{title}</DialogTitle>
           {description ? (
             <DialogDescription className="mt-1 text-muted-foreground text-sm">
@@ -286,10 +391,15 @@ export function EntityPicker<T>({
         <div ref={body} className="min-h-0 flex-1 border-t">
           {table}
         </div>
-        <div className="flex shrink-0 items-center gap-2 border-t px-5 py-3">
+        <div className="flex shrink-0 items-center gap-2 border-t bg-(--surface-muted) px-4 py-3">
           {summary}
           <div className="ml-auto flex gap-2">
-            {selected && onClear ? (
+            {multiple && draft.size ? (
+              <Button variant="ghost" onClick={() => setDraft(new Map())}>
+                Temizle
+              </Button>
+            ) : null}
+            {canClear ? (
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -303,11 +413,23 @@ export function EntityPicker<T>({
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Vazgeç
             </Button>
+            {multiple ? <Button onClick={confirm}>{confirmLabel(draft.size)}</Button> : null}
           </div>
         </div>
       </DialogContent>
     </Dialog>
   );
+}
+
+// A row's name as text (a check box's label): the title column's value, else the first column with
+// one; a column drawn only by `cell` has no text to give.
+function rowText<T>(columns: readonly DataColumn<T>[], row: T): string {
+  const title = columns.find((c) => c.mobile === "title");
+  for (const c of title ? [title, ...columns] : columns) {
+    const v = c.value?.(row);
+    if (v != null && v !== "") return String(v);
+  }
+  return "Satırı";
 }
 
 // The footer names the chosen row by its title column (the first otherwise).
@@ -321,7 +443,15 @@ function selectedLabel<T>(columns: readonly DataColumn<T>[], row: T): ReactNode 
 /** Props of `EntitySelect`. */
 export type EntitySelectProps<T> = Omit<
   EntityPickerProps<T>,
-  "open" | "onOpenChange" | "selectedId" | "onPick" | "onClear" | "title"
+  | "open"
+  | "onOpenChange"
+  | "selectedId"
+  | "onPick"
+  | "onClear"
+  | "title"
+  | "multiple"
+  | "selectedRows"
+  | "onConfirm"
 > & {
   /** The chosen record, or null. */
   value: T | null;
@@ -397,6 +527,100 @@ export function EntitySelect<T>({
         selectedId={value ? getRowId(value) : null}
         onPick={(row) => onValueChange(row)}
         onClear={clearable ? () => onValueChange(null) : undefined}
+        clearLabel={clearLabel}
+        mobile={mobile}
+      />
+    </>
+  );
+}
+
+/** Props of `EntityMultiSelect`. */
+export type EntityMultiSelectProps<T> = Omit<
+  EntityPickerProps<T>,
+  | "open"
+  | "onOpenChange"
+  | "selectedId"
+  | "onPick"
+  | "onClear"
+  | "title"
+  | "multiple"
+  | "selectedRows"
+  | "onConfirm"
+> & {
+  /** The chosen records. */
+  value: readonly T[];
+  onValueChange: (rows: T[]) => void;
+  /** What the field shows for a record ("Ayşe Yılmaz"). */
+  getLabel: (row: T) => string;
+  /** Names the field lists before "+n" (default 2). */
+  maxLabels?: number;
+  /** Heading of the dialog; the placeholder by default. */
+  title?: string;
+  placeholder?: string;
+  /** Shows an × that empties the field. */
+  clearable?: boolean;
+  disabled?: boolean;
+  id?: string;
+  className?: string;
+  "aria-label"?: string;
+  "aria-invalid"?: boolean | "true" | "false";
+};
+
+/** "Ayşe Yılmaz, Mehmet Kaya +3": the first names of a selection and how many more. */
+function listLabel<T>(rows: readonly T[], getLabel: (row: T) => string, max: number): string | null {
+  if (!rows.length) return null;
+  const names = rows.slice(0, Math.max(1, max)).map(getLabel).join(", ");
+  const rest = rows.length - Math.max(1, max);
+  return rest > 0 ? `${names} +${formatNumber(rest)}` : names;
+}
+
+/** A field that picks several records from a searchable table: check boxes, then "Seç (n)". */
+export function EntityMultiSelect<T>({
+  value,
+  onValueChange,
+  getLabel,
+  maxLabels = 2,
+  title,
+  placeholder = "Seçin",
+  clearable = false,
+  clearLabel = "Seçimi temizle",
+  disabled,
+  id,
+  className,
+  mobile,
+  getRowId,
+  ...picker
+}: EntityMultiSelectProps<T>) {
+  const [open, setOpen] = useState(false);
+  const sheet = useIsMobile(mobile);
+  return (
+    <>
+      <PickerField
+        slot="entity-multi-select"
+        open={open}
+        onOpenChange={setOpen}
+        text={listLabel(value, getLabel, maxLabels)}
+        placeholder={placeholder}
+        sheetTitle={title ?? placeholder}
+        trailing={<SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+        onClear={clearable && value.length ? () => onValueChange([]) : undefined}
+        clearLabel={clearLabel}
+        disabled={disabled}
+        id={id}
+        className={className}
+        ariaLabel={picker["aria-label"]}
+        ariaInvalid={picker["aria-invalid"]}
+        sheet={sheet}
+      />
+      <EntityPicker
+        {...picker}
+        open={open}
+        onOpenChange={setOpen}
+        title={title ?? placeholder}
+        getRowId={getRowId}
+        multiple
+        selectedRows={value}
+        onConfirm={onValueChange}
         mobile={mobile}
       />
     </>

@@ -131,3 +131,102 @@ export function filterRows<T>(rows: readonly T[], query: string, searchText: (ro
     return words.every((w) => hay.includes(w));
   });
 }
+
+/** A `resolve` for `ForeignSelect` made by `batchResolve`. */
+export type BatchResolver<T> = ((key: string, signal?: AbortSignal) => Promise<T | null>) & {
+  /** Forgets every row (after an edit elsewhere); the next ask loads again. */
+  clear: () => void;
+  /** Remembers rows already at hand (a list that came with its rows). */
+  prime: (rows: readonly T[]) => void;
+};
+
+/**
+ * Turns a loader of many rows into a `resolve` for `ForeignSelect`: keys asked
+ * for in the same moment (a table of 50 rows, each with a ForeignSelect) go
+ * out as one request, at most `max` keys each, and a key asked for again is
+ * answered from memory. A key the loader does not return resolves to null; a
+ * failed load is forgotten, so the next ask tries again. One caller giving up
+ * (its signal aborts) does not cancel the request for the others.
+ *
+ *   const resolveBirim = batchResolve((ids, signal) => api.birimler({ ids }, signal), (b) => String(b.id));
+ */
+export function batchResolve<T>(
+  loadMany: (keys: string[], signal: AbortSignal) => Promise<T[]>,
+  getKey: (row: T) => string,
+  { delay = 10, max = 100 }: { delay?: number; max?: number } = {},
+): BatchResolver<T> {
+  const known = new Map<string, Promise<T | null>>();
+  let queue: { key: string; settle: (row: T | null) => void; fail: (reason: unknown) => void }[] = [];
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const flush = () => {
+    timer = null;
+    const batch = queue;
+    queue = [];
+    for (let at = 0; at < batch.length; at += Math.max(1, max)) {
+      const part = batch.slice(at, at + Math.max(1, max));
+      // Through a promise, so a loader that throws at once fails its callers instead of leaving them waiting.
+      Promise.resolve()
+        .then(() =>
+          loadMany(
+            part.map((p) => p.key),
+            new AbortController().signal,
+          ),
+        )
+        .then(
+          (rows) => {
+            const byKey = new Map(rows.map((r) => [getKey(r), r]));
+            for (const p of part) p.settle(byKey.get(p.key) ?? null);
+          },
+          (reason) => {
+            for (const p of part) {
+              known.delete(p.key);
+              p.fail(reason);
+            }
+          },
+        );
+    }
+  };
+
+  const ask = (key: string): Promise<T | null> => {
+    const cached = known.get(key);
+    if (cached) return cached;
+    const promise = new Promise<T | null>((settle, fail) => {
+      queue.push({ key, settle, fail });
+    });
+    known.set(key, promise);
+    // Callers get the failure through their own promise; this one is only remembered.
+    promise.catch(() => {});
+    if (queue.length >= max) {
+      if (timer) clearTimeout(timer);
+      flush();
+    } else if (!timer) timer = setTimeout(flush, delay);
+    return promise;
+  };
+
+  const resolver = (key: string, signal?: AbortSignal): Promise<T | null> => {
+    // A caller that already gave up asks for nothing.
+    if (signal?.aborted) return Promise.reject(signal.reason);
+    const promise = ask(key);
+    if (!signal) return promise;
+    return new Promise<T | null>((settle, fail) => {
+      const onAbort = () => fail(signal.reason);
+      signal.addEventListener("abort", onAbort, { once: true });
+      promise.then(
+        (row) => {
+          signal.removeEventListener("abort", onAbort);
+          settle(row);
+        },
+        (reason) => {
+          signal.removeEventListener("abort", onAbort);
+          fail(reason);
+        },
+      );
+    });
+  };
+  resolver.clear = () => known.clear();
+  resolver.prime = (rows: readonly T[]) => {
+    for (const r of rows) known.set(getKey(r), Promise.resolve(r));
+  };
+  return resolver;
+}

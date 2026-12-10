@@ -40,6 +40,7 @@ Shared conventions:
 | Lookup list users extend (birim)   | `KeyValueSelect` (by category, + to add in place); data: `lib/key-value`  |
 | Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)   |
 | Pick a record from a table         | `EntitySelect` (table dialog; phone list in a bottom sheet)               |
+| Pick several records from a table  | `EntityMultiSelect` (check boxes, "Seç (n)")                              |
 | Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                       |
 | Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`               |
 | Protect a form with unsaved edits  | `useUnsavedChanges` + `UnsavedChangesDialog`; dirty check: `isDirty`      |
@@ -118,10 +119,10 @@ Shared conventions:
 - `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
 - `common/combobox` Combobox, MultiSelect, ComboboxList — searchable pickers (sheet on phones); the bare option list for custom triggers (with an optional "“x” ekle" row).
 - `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place; optional category picker.
-- `common/entity-select` EntitySelect, EntityPicker — a record from another table: field + searchable table in a dialog (bottom sheet and phone list on phones), keyboard picking, browser or server search and paging.
-- `common/foreign-select` ForeignSelect — a foreign key: stores the key, shows "{kod} – {ad}"; quick search, `resolve` for keys not loaded, "Tabloda ara" opens the table.
+- `common/entity-select` EntitySelect, EntityMultiSelect, EntityPicker — one or several records from another table: field + searchable table in a dialog (bottom sheet and phone list on phones), keyboard picking, check boxes and "Seç (n)" for several, browser or server search and paging.
+- `common/foreign-select` ForeignSelect — a foreign key: stores the key, shows "{kod} – {ad}"; quick search, `resolve` for keys not loaded, "Tabloda ara" opens the table, `onCreate` for a missing record.
 - `lib/key-value` KeyValueItem, KeyValueSource, keyValueKey, keyValueProblem, memoryKeyValueSource… — key-value lists as data: items by category, key suggestion, add rules, an in-memory source.
-- `lib/foreign-key` ForeignKeyMeta, foreignAccessors, foreignLabel, filterRows… — foreign keys as data: key field and display template to picker accessors.
+- `lib/foreign-key` ForeignKeyMeta, foreignAccessors, foreignLabel, filterRows, batchResolve… — foreign keys as data: key field and display template to picker accessors; many lookups in one request.
 - `common/assignee-picker` AssigneePicker, assigneeOptions — people or units from an org tree for havale/assignment; grouped by unit path, avatars, Turkish search, sheet on phones.
 - `ui/slider` Slider — one or two thumbs.
 

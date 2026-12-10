@@ -63,14 +63,15 @@ export type DataColumn<T> = {
   /**
    * Where the column goes on phone cards: the title; a muted line under it
    * (subtitle); beside the title, e.g. a status badge or a code (trailing);
-   * a labelled detail (default); a row of buttons under the card, without a
-   * label (actions); or left out.
+   * before everything at the row's start, e.g. a check box or an avatar
+   * (leading); a labelled detail (default); a row of buttons under the card,
+   * without a label (actions); or left out.
    */
   mobile?: MobileRole;
   className?: string;
 };
 
-export type MobileRole = "title" | "subtitle" | "trailing" | "detail" | "actions" | "hidden";
+export type MobileRole = "title" | "subtitle" | "trailing" | "leading" | "detail" | "actions" | "hidden";
 
 /** How the columns lay out on a phone card (see DataColumn.mobile). */
 export function mobileLayout<T>(columns: readonly DataColumn<T>[]) {
@@ -80,6 +81,7 @@ export function mobileLayout<T>(columns: readonly DataColumn<T>[]) {
   return {
     title,
     subtitles: of("subtitle"),
+    leading: of("leading"),
     trailing: of("trailing"),
     details: of("detail"),
     actions: of("actions"),
@@ -167,8 +169,19 @@ export type DataTableProps<T> = {
    * with the page.
    */
   maxHeight?: string;
+  /**
+   * The table fills its parent's height (a dialog, a panel; the parent needs a
+   * height): toolbar and footer stay in place, the rows scroll between them
+   * under a fixed header row. Phones ignore it: the list scrolls in its parent.
+   */
+  fill?: boolean;
   /** Keeps the first column in place while a wide table scrolls sideways (default true). */
   freezeFirstColumn?: boolean;
+  /**
+   * Phones: a chevron at the end of a clickable row (default true). Turn it off
+   * where a tap picks the row instead of opening something.
+   */
+  mobileChevron?: boolean;
   /** Fields a phone row shows before "N alan daha" (default 6). */
   mobileDetails?: number;
   /** Forces the phone (true) or desktop (false) layout. */
@@ -198,7 +211,9 @@ export function DataTable<T>({
   onRowClick,
   rowClassName,
   maxHeight,
+  fill = false,
   freezeFirstColumn = true,
+  mobileChevron = true,
   mobileDetails = 6,
   mobile,
   className,
@@ -275,7 +290,8 @@ export function DataTable<T>({
           {formatNumber(Math.min(size, rest))} {noun} daha göster
         </Button>
       ) : null;
-  } else if (clientPaging) {
+  } else if (clientPaging && sorted.length > 0) {
+    // With no rows the empty state speaks; "Kayıt yok" under it would say it twice.
     footer = (
       <Pagination
         page={page}
@@ -375,6 +391,7 @@ export function DataTable<T>({
             : `${formatNumber(total)} ${noun}`
         }
         detailLimit={mobileDetails}
+        chevron={mobileChevron}
       />
     );
   } else {
@@ -393,19 +410,27 @@ export function DataTable<T>({
         sort={sort}
         onCycle={cycle}
         maxHeight={maxHeight}
+        fill={fill}
         freezeFirstColumn={freezeFirstColumn}
       />
     );
   }
 
   return (
-    <div data-slot="data-table" className={cn("card min-w-0 overflow-hidden", className)}>
+    <div
+      data-slot="data-table"
+      className={cn(
+        "card min-w-0 overflow-hidden",
+        fill && !isMobile && "flex h-full min-h-0 flex-col",
+        className,
+      )}
+    >
       {toolbar || chooser ? (
         // The toolbar gets a slot that grows but never shares a phone's width with the chooser:
         // squeezed beside it, a search field and its filter chips were left half a screen wide.
         // The chooser sits at the end, level with the first row of controls (the search field),
         // however many rows of filters wrap beneath.
-        <div className="flex flex-wrap items-start gap-2 border-b px-4 py-2.5">
+        <div className="flex shrink-0 flex-wrap items-start gap-2 border-b px-4 py-2.5">
           {toolbar ? <div className="min-w-0 flex-[1_1_18rem]">{toolbar}</div> : null}
           {chooser ? (
             <div className="ml-auto flex min-h-[max(var(--control-h-md),2.5rem)] shrink-0 items-center md:min-h-(--control-h-md)">
@@ -416,7 +441,7 @@ export function DataTable<T>({
       ) : null}
       {body}
       {footer && !error ? (
-        <div className={cn("border-t", phoneGrows ? "p-2" : "px-4 py-2.5")}>{footer}</div>
+        <div className={cn("shrink-0 border-t", phoneGrows ? "p-2" : "px-4 py-2.5")}>{footer}</div>
       ) : null}
     </div>
   );
@@ -444,6 +469,7 @@ function WideTable<T>({
   sort,
   onCycle,
   maxHeight,
+  fill,
   freezeFirstColumn,
 }: {
   columns: DataColumn<T>[];
@@ -459,9 +485,12 @@ function WideTable<T>({
   sort: SortState;
   onCycle: (id: string) => void;
   maxHeight?: string;
+  fill: boolean;
   freezeFirstColumn: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  // The rows scroll inside the table: the header row stays at the top.
+  const scrollsY = !!maxHeight || fill;
   const [wide, setWide] = useState(false);
   const [slid, setSlid] = useState(false);
   // Freezing only matters (and only costs a row tint under the frozen cell) when the table overflows.
@@ -487,8 +516,12 @@ function WideTable<T>({
   return (
     <div
       ref={box}
-      className={cn("overflow-x-auto", maxHeight && "overflow-y-auto overscroll-contain")}
-      style={maxHeight ? { maxHeight } : undefined}
+      className={cn(
+        "overflow-x-auto",
+        scrollsY && "overflow-y-auto overscroll-contain",
+        fill && "min-h-0 flex-1",
+      )}
+      style={maxHeight && !fill ? { maxHeight } : undefined}
       onScroll={(e) => {
         const next = e.currentTarget.scrollLeft > 0;
         if (next !== slid) setSlid(next);
@@ -521,9 +554,9 @@ function WideTable<T>({
                     headCell,
                     alignClass[c.align ?? "start"],
                     c.sortable && "p-0",
-                    maxHeight && "sticky top-0 z-[2]",
+                    scrollsY && "sticky top-0 z-[2]",
                     sticky(index === 0),
-                    maxHeight && index === 0 && frozen && "z-[3]",
+                    scrollsY && index === 0 && frozen && "z-[3]",
                   )}
                 >
                   {c.sortable ? (
@@ -646,6 +679,7 @@ function MobileList<T>({
   onSort,
   count,
   detailLimit,
+  chevron,
 }: {
   columns: DataColumn<T>[];
   rows: readonly T[];
@@ -661,9 +695,10 @@ function MobileList<T>({
   onSort: (sort: SortState) => void;
   count: string | null;
   detailLimit: number;
+  chevron: boolean;
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const { title, subtitles, trailing, details, actions } = mobileLayout(columns);
+  const { title, subtitles, trailing, leading, details, actions } = mobileLayout(columns);
   const cell = (c: DataColumn<T>, row: T) => (c.cell ? c.cell(row) : display(c.value?.(row)));
   // A subtitle or trailing column whose value is empty is left out instead
   // of showing a lone dash.
@@ -758,7 +793,9 @@ function MobileList<T>({
               <li
                 key={id}
                 className={cn(
-                  "relative grid gap-3 px-4 py-3.5",
+                  "relative px-4 py-3.5",
+                  // A leading column (a check box, an avatar) runs down the row's start; the rest stacks beside it.
+                  leading.length ? "flex items-start gap-3" : "grid gap-3",
                   // Links and buttons in any cell rise above the row's stretched button.
                   "[&_a]:relative [&_a]:z-[1] [&_button:not([data-row-open])]:relative [&_button:not([data-row-open])]:z-[1]",
                   onRowClick &&
@@ -766,79 +803,88 @@ function MobileList<T>({
                   rowClassName?.(row),
                 )}
               >
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    {onRowClick ? (
-                      <button
-                        type="button"
-                        data-row-open=""
-                        onClick={() => onRowClick(row)}
-                        className="block w-full break-words text-left font-medium text-md text-strong leading-snug outline-none after:absolute after:inset-0"
-                      >
-                        {heading}
-                      </button>
-                    ) : heading !== null ? (
-                      <div className="break-words font-medium text-md text-strong leading-snug">
-                        {heading}
-                      </div>
-                    ) : null}
-                    {rowSubtitles.length ? (
-                      <div className="mt-0.5 grid gap-0.5 text-muted-foreground text-sm">
-                        {rowSubtitles.map((c) => (
-                          <div key={c.id} className="min-w-0 break-words">
-                            {cell(c, row)}
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                  {rowTrailing.length ? (
-                    <div className="relative z-[1] -my-0.5 flex shrink-0 items-center gap-2">
-                      {rowTrailing.map((c) => (
-                        <Fragment key={c.id}>{cell(c, row)}</Fragment>
-                      ))}
-                    </div>
-                  ) : null}
-                  {onRowClick ? (
-                    <ChevronRightIcon aria-hidden className="mt-0.5 -mr-1 size-4 shrink-0 text-subtle" />
-                  ) : null}
-                </div>
-                {rowDetails.length ? (
-                  <dl className="-mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                    {rowDetails.map((c) => (
-                      <div key={c.id} className="flex min-w-0 max-w-full items-baseline gap-1.5">
-                        <dt className="shrink-0 text-muted-foreground">{c.header}</dt>
-                        <dd className={cn("min-w-0 break-words", c.align === "end" && "tabular")}>
-                          {cell(c, row)}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
-                {folded > 1 ? (
-                  <button
-                    type="button"
-                    aria-expanded={expanded}
-                    onClick={() => toggle(id)}
-                    className="relative z-[1] -my-1 inline-flex min-h-8 items-center gap-1 justify-self-start rounded-md text-brand-ink text-sm outline-none focus-visible:shadow-(--focus-shadow)"
-                  >
-                    <ChevronDownIcon
-                      aria-hidden
-                      className={cn(
-                        "size-4 transition-transform duration-(--duration-fast)",
-                        expanded && "rotate-180",
-                      )}
-                    />
-                    {expanded ? "Daha az göster" : `${formatNumber(folded)} alan daha`}
-                  </button>
-                ) : null}
-                {actions.length ? (
-                  <div className="relative z-[1] flex flex-wrap items-center justify-end gap-2">
-                    {actions.map((c) => (
+                {leading.length ? (
+                  <div className="relative z-[1] flex shrink-0 items-center gap-2 pt-0.5">
+                    {leading.map((c) => (
                       <Fragment key={c.id}>{cell(c, row)}</Fragment>
                     ))}
                   </div>
                 ) : null}
+                <RowBody stacked={leading.length > 0}>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      {onRowClick ? (
+                        <button
+                          type="button"
+                          data-row-open=""
+                          onClick={() => onRowClick(row)}
+                          className="block w-full break-words text-left font-medium text-md text-strong leading-snug outline-none after:absolute after:inset-0"
+                        >
+                          {heading}
+                        </button>
+                      ) : heading !== null ? (
+                        <div className="break-words font-medium text-md text-strong leading-snug">
+                          {heading}
+                        </div>
+                      ) : null}
+                      {rowSubtitles.length ? (
+                        <div className="mt-0.5 grid gap-0.5 text-muted-foreground text-sm">
+                          {rowSubtitles.map((c) => (
+                            <div key={c.id} className="min-w-0 break-words">
+                              {cell(c, row)}
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                    {rowTrailing.length ? (
+                      <div className="relative z-[1] -my-0.5 flex shrink-0 items-center gap-2">
+                        {rowTrailing.map((c) => (
+                          <Fragment key={c.id}>{cell(c, row)}</Fragment>
+                        ))}
+                      </div>
+                    ) : null}
+                    {onRowClick && chevron ? (
+                      <ChevronRightIcon aria-hidden className="mt-0.5 -mr-1 size-4 shrink-0 text-subtle" />
+                    ) : null}
+                  </div>
+                  {rowDetails.length ? (
+                    <dl className="-mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                      {rowDetails.map((c) => (
+                        <div key={c.id} className="flex min-w-0 max-w-full items-baseline gap-1.5">
+                          <dt className="shrink-0 text-muted-foreground">{c.header}</dt>
+                          <dd className={cn("min-w-0 break-words", c.align === "end" && "tabular")}>
+                            {cell(c, row)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                  {folded > 1 ? (
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      onClick={() => toggle(id)}
+                      className="relative z-[1] -my-1 inline-flex min-h-8 items-center gap-1 justify-self-start rounded-md text-brand-ink text-sm outline-none focus-visible:shadow-(--focus-shadow)"
+                    >
+                      <ChevronDownIcon
+                        aria-hidden
+                        className={cn(
+                          "size-4 transition-transform duration-(--duration-fast)",
+                          expanded && "rotate-180",
+                        )}
+                      />
+                      {expanded ? "Daha az göster" : `${formatNumber(folded)} alan daha`}
+                    </button>
+                  ) : null}
+                  {actions.length ? (
+                    <div className="relative z-[1] flex flex-wrap items-center justify-end gap-2">
+                      {actions.map((c) => (
+                        <Fragment key={c.id}>{cell(c, row)}</Fragment>
+                      ))}
+                    </div>
+                  ) : null}
+                </RowBody>
               </li>
             );
           })}
@@ -846,6 +892,12 @@ function MobileList<T>({
       )}
     </div>
   );
+}
+
+// Beside a leading column the row's parts stack in their own column; without one the row itself
+// is that column, so existing lists keep their markup.
+function RowBody({ stacked, children }: { stacked: boolean; children: ReactNode }) {
+  return stacked ? <div className="grid min-w-0 flex-1 gap-3">{children}</div> : children;
 }
 
 const NO_SORT = "__default";

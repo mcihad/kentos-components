@@ -104,7 +104,7 @@ export function OverviewPage() {
           <Snippet>{`pnpm add @kentos/components@npm:@mcihad/kentos-components
 
 // package.json'a yazılan satır:
-"@kentos/components": "npm:@mcihad/kentos-components@^0.1.0"`}</Snippet>
+"@kentos/components": "npm:@mcihad/kentos-components@^0.2.0"`}</Snippet>
           <h3 className="font-semibold">3. Doğrudan GitHub'dan (npm kayıt defteri olmadan)</h3>
           <p>
             Depoyu yanına indirmeye gerek yoktur; pnpm paketi GitHub'daki depodan,{" "}

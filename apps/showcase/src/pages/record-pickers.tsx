@@ -1,17 +1,19 @@
 import type { DataColumn } from "@kentos/components/common/data-table";
-import { EntitySelect } from "@kentos/components/common/entity-select";
+import { dialogs } from "@kentos/components/common/dialog-host";
+import { EntityMultiSelect, EntitySelect } from "@kentos/components/common/entity-select";
 import { Field } from "@kentos/components/common/field";
 import { ForeignSelect } from "@kentos/components/common/foreign-select";
 import { KeyValueSelect } from "@kentos/components/common/key-value-select";
-import { filterRows, foreignAccessors } from "@kentos/components/lib/foreign-key";
+import { batchResolve, filterRows, foreignAccessors } from "@kentos/components/lib/foreign-key";
 import {
   type KeyValueCategory,
   type KeyValueItem,
+  keyValueKey,
   memoryKeyValueSource,
 } from "@kentos/components/lib/key-value";
 import { formatMoney } from "@kentos/components/lib/money";
 import { Badge } from "@kentos/components/ui/badge";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
 
@@ -59,12 +61,15 @@ function KeyValueDemo() {
       className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
       code={`const lists = memoryKeyValueSource(seed); // uygulamada: { list, create } bir API'ye
 
-<Field label="Birim" htmlFor="unit" hint={\`Kayıtta: \${unit ?? "—"}\`}>
-  <KeyValueSelect id="unit" source={lists} category="birim-tipi" value={unit} onValueChange={setUnit} />
+<Field label="Birim" htmlFor="kv-unit" hint={\`Kayıtta saklanan: \${unit ?? "—"}\`}>
+  <KeyValueSelect id="kv-unit" source={lists} category="birim-tipi" categories={categories}
+    value={unit} onValueChange={setUnit} placeholder="Birim seçin"
+    onAdded={(item) => toast.success(\`\${item.label} birim tiplerine eklendi\`)} />
 </Field>
-<Field label="Stok tipi" htmlFor="stock">
-  <KeyValueSelect id="stock" source={lists} category="stok-tipi" value={stock}
-    onValueChange={setStock} clearable onAdded={(item) => toast.success(\`\${item.label} eklendi\`)} />
+<Field label="Stok tipi" htmlFor="kv-stock" hint={\`Kayıtta saklanan: \${stock ?? "—"}\`}>
+  <KeyValueSelect id="kv-stock" source={lists} category="stok-tipi" categories={categories}
+    value={stock} onValueChange={setStock} placeholder="Stok tipi seçin" clearable
+    onAdded={(item) => toast.success(\`\${item.label} stok tiplerine eklendi\`)} />
 </Field>`}
     >
       <Field label="Birim" htmlFor="kv-unit" hint={`Kayıtta saklanan: ${unit ?? "—"}`}>
@@ -113,8 +118,13 @@ function KeyValueCategoryDemo() {
   onValueChange={setValue}
 />`}
     >
-      <Field label="Liste ve değer" hint={`Kayıtta saklanan: ${category} / ${value ?? "—"}`}>
+      <Field
+        label="Liste ve değer"
+        htmlFor="kv-list"
+        hint={`Kayıtta saklanan: ${category} / ${value ?? "—"}`}
+      >
         <KeyValueSelect
+          id="kv-list"
           source={lists}
           categories={categories}
           category={category}
@@ -220,7 +230,7 @@ function EntityDemo() {
   return (
     <Demo
       title="Tablodan kayıt seçimi"
-      description="EntitySelect başka bir tablodan kayıt seçtirir. Alan seçili kaydı gösterir; dokununca kayıtlar aranabilir bir tabloda açılır: masaüstünde geniş bir pencere, telefonda alttan açılan uzun sayfa ve kitin telefon listesi. Bir satıra tıklamak ya da Enter seçer; aramadan ok tuşlarıyla satırlara inilir, aramada Enter ilk satırı seçer. Sütunlar sıralanır, gizlenir; sayfalama ve arama tarayıcıda ya da onSearchChange ve pagination ile sunucuda çalışır."
+      description="EntitySelect başka bir tablodan kayıt seçtirir. Alan seçili kaydı gösterir; dokununca kayıtlar aranabilir bir tabloda açılır: masaüstünde geniş bir pencere, telefonda alttan açılan uzun sayfa ve kitin telefon listesi (seçili satırın sonunda bir tik durur). Bir satıra tıklamak ya da Enter seçer; aramadan ok tuşlarıyla satırlara inilir, aramada Enter tablonun gösterdiği ilk satırı seçer. Pencerenin altındaki sayfalama ve düğmeler yerinde kalır, yalnız satırlar kayar. Sütunlar sıralanır, gizlenir; sayfalama ve arama tarayıcıda ya da onSearchChange ve pagination ile sunucuda çalışır."
       className="grid w-full max-w-md"
       code={`<EntitySelect
   value={payer}
@@ -316,6 +326,22 @@ const resolveUnit = async (id: string, signal: AbortSignal) => {
   return units.find((u) => String(u.id) === id) ?? null;
 };
 
+/** Creates a unit the way an app's own form would: asks for the name, saves, returns the row. */
+async function createUnit(typed: string): Promise<Unit | null> {
+  const ad = await dialogs.prompt({
+    title: "Yeni birim",
+    label: "Birim adı",
+    defaultValue: typed,
+    submitLabel: "Birimi ekle",
+  });
+  if (!ad) return null;
+  const kod = keyValueKey(ad).split("_")[0]?.slice(0, 5) || "YENI";
+  const unit: Unit = { id: 10 + units.length, kod, ad, mudurluk: "Yeni birimler", personel: 0 };
+  units.push(unit);
+  toast.success(`${ad} eklendi`);
+  return unit;
+}
+
 const unitColumns: DataColumn<Unit>[] = [
   { id: "kod", header: "Kod", value: (u) => u.kod, sortable: true, mobile: "trailing", width: "7rem" },
   { id: "ad", header: "Birim", value: (u) => u.ad, sortable: true, mobile: "title" },
@@ -330,8 +356,8 @@ function ForeignDemo() {
   return (
     <Demo
       title="Yabancı anahtar"
-      description="ForeignSelect bir kaydın sakladığı yabancı anahtarı seçer: değer anahtardır (17), alan onun anlamını gösterir (BIM – Bilgi İşlem Müdürlüğü). Neyin gösterileceğini tablonun tanımı söyler: foreignAccessors({ keyField: “id”, display: “{kod} – {ad}” }) erişimcileri meta veriden kurar. Düzenleme formu yalnız anahtarla açılır; yüklü satırlarda olmayan anahtarın satırını resolve bir kez getirir. Hızlı arama alanın altında açılır (telefonda alttan sayfa); columns verilince bitişik düğme bütün tabloyu açar."
-      className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
+      description="ForeignSelect bir kaydın sakladığı yabancı anahtarı seçer: değer anahtardır (17), alan onun anlamını gösterir (BIM – Bilgi İşlem Müdürlüğü). Neyin gösterileceğini tablonun tanımı söyler: foreignAccessors({ keyField: “id”, display: “{kod} – {ad}” }) erişimcileri meta veriden kurar. Düzenleme formu yalnız anahtarla açılır; yüklü satırlarda olmayan anahtarın satırını resolve bir kez getirir. Hızlı arama alanın altında açılır (telefonda alttan sayfa); columns verilince bitişik düğme bütün tabloyu açar. onCreate verilince bulunamayan bir arama ‘“Hukuk” ile yeni birim ekle’ satırı gösterir: uygulama kendi formunu açar, döndürdüğü yeni kayıt seçilir (burada “Kütüphane” yazıp deneyin)."
+      className="grid w-full max-w-2xl gap-4 sm:grid-cols-2"
       code={`const unitKey = foreignAccessors<Unit>({
   table: "birimler", keyField: "id", display: "{kod} – {ad}", description: "mudurluk",
 });
@@ -343,6 +369,7 @@ function ForeignDemo() {
   search={(q, signal) => api.birimler(q, signal)}
   resolve={(id, signal) => api.birim(id, signal)}
   columns={unitColumns}               // "Tabloda ara"
+  onCreate={(typed) => openUnitForm(typed)} // yeni satırı döndürür; o seçilir
   placeholder="Birim seçin"
   itemLabel="birim"
 />`}
@@ -360,6 +387,7 @@ function ForeignDemo() {
           search={searchUnits}
           resolve={resolveUnit}
           columns={unitColumns}
+          onCreate={createUnit}
           placeholder="Birim seçin"
           itemLabel="birim"
           clearable
@@ -386,6 +414,115 @@ function ForeignDemo() {
   );
 }
 
+function EntityMultiDemo() {
+  const [picked, setPicked] = useState<Taxpayer[]>(taxpayers.slice(0, 2));
+  return (
+    <Demo
+      title="Birden çok kayıt"
+      description="EntityMultiSelect aynı tablodan birden çok kayıt seçtirir: satırların başında onay kutuları vardır, satıra dokunmak da seçer. Pencere açık kalır; seçim aramalar ve sayfalar arasında korunur, “Seç (n)” onaylar, Vazgeç eski seçimi bırakır. Alan ilk iki adı ve kalanların sayısını gösterir. Telefonda onay kutusu, telefonun kendi listelerindeki gibi satırın başındadır ve altta Seç düğmesi durur."
+      className="grid w-full max-w-md"
+      code={`<EntityMultiSelect
+  value={picked}
+  onValueChange={setPicked}
+  rows={taxpayers}
+  columns={taxpayerColumns}
+  getRowId={(t) => t.id}
+  getLabel={(t) => t.name}
+  title="Tebligat yapılacak mükellefler"
+  itemLabel="mükellef"
+  clearable
+/>`}
+    >
+      <Field
+        label="Tebligat yapılacak mükellefler"
+        htmlFor="es-many"
+        hint={`Kayıtta saklanan: [${picked.map((t) => t.id).join(", ")}]`}
+      >
+        <EntityMultiSelect
+          id="es-many"
+          value={picked}
+          onValueChange={setPicked}
+          rows={taxpayers}
+          columns={taxpayerColumns}
+          getRowId={(t) => t.id}
+          getLabel={(t) => t.name}
+          title="Tebligat yapılacak mükellefler"
+          placeholder="Mükellef seçin"
+          itemLabel="mükellef"
+          searchPlaceholder="Ad, TCKN/VKN ya da mahalle"
+          clearable
+        />
+      </Field>
+    </Demo>
+  );
+}
+
+type Staff = { id: string; name: string; unitId: string };
+
+const staff: Staff[] = [
+  { id: "s1", name: "Hakan Yıldız", unitId: "10" },
+  { id: "s2", name: "Selin Koç", unitId: "17" },
+  { id: "s3", name: "Emre Aydın", unitId: "10" },
+  { id: "s4", name: "Ayşe Demir", unitId: "11" },
+  { id: "s5", name: "Murat Kaya", unitId: "13" },
+  { id: "s6", name: "Gül Şahin", unitId: "17" },
+];
+
+function BatchDemo() {
+  const [requests, setRequests] = useState<string[][]>([]);
+  const [rows, setRows] = useState(staff);
+  // One resolver for the whole list: the six fields ask for their units in one request.
+  const resolve = useMemo(
+    () =>
+      batchResolve<Unit>(async (ids, signal) => {
+        setRequests((r) => [...r, ids]);
+        await wait(400, signal);
+        return units.filter((u) => ids.includes(String(u.id)));
+      }, unitKey.getKey),
+    [],
+  );
+  return (
+    <Demo
+      title="Listede toplu çözümleme"
+      description="Bir listede her satırın ForeignSelect'i kendi anahtarını ayrı ayrı çözerse altı satır altı istek demektir. batchResolve aynı anda sorulan anahtarları tek istekte toplar (en çok max anahtar), sorulmuş anahtarı bellekten cevaplar; bir alanın vazgeçmesi diğerlerinin isteğini kesmez. Aşağıdaki altı satır dört farklı birimi tek istekte çözer."
+      className="grid w-full max-w-xl gap-3"
+      code={`// Sayfa ya da liste başına bir kez:
+const resolveBirim = useMemo(
+  () => batchResolve((ids, signal) => api.birimler({ ids }, signal), (b) => String(b.id)),
+  [],
+);
+
+{rows.map((r) => (
+  <ForeignSelect key={r.id} value={r.unitId} resolve={resolveBirim} search={…} {...unitKey} />
+))}`}
+    >
+      <p className="text-muted-foreground text-sm" aria-live="polite">
+        Sunucuya giden çözümleme isteği: {requests.length}
+        {requests.length ? ` (${requests.map((r) => `[${r.join(", ")}]`).join(" ")})` : ""}
+      </p>
+      <ul className="grid gap-2">
+        {rows.map((r) => (
+          <li key={r.id} className="grid items-center gap-1 sm:grid-cols-[10rem_1fr] sm:gap-3">
+            <span className="font-medium text-sm">{r.name}</span>
+            <ForeignSelect
+              value={r.unitId}
+              onValueChange={(id) =>
+                setRows((all) => all.map((x) => (x.id === r.id ? { ...x, unitId: id ?? "" } : x)))
+              }
+              {...unitKey}
+              search={searchUnits}
+              resolve={resolve}
+              placeholder="Birim seçin"
+              itemLabel="birim"
+              aria-label={`${r.name} birimi`}
+            />
+          </li>
+        ))}
+      </ul>
+    </Demo>
+  );
+}
+
 export function RecordPickersPage() {
   return (
     <Page
@@ -395,7 +532,9 @@ export function RecordPickersPage() {
       <KeyValueDemo />
       <KeyValueCategoryDemo />
       <EntityDemo />
+      <EntityMultiDemo />
       <ForeignDemo />
+      <BatchDemo />
     </Page>
   );
 }

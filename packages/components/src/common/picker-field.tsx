@@ -1,6 +1,6 @@
 import { type LucideIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive, Slot } from "radix-ui";
-import { type ComponentProps, type ReactElement, type ReactNode, type RefObject, useRef } from "react";
+import { type ComponentProps, type ReactElement, type ReactNode, type RefObject, useId, useRef } from "react";
 import { cn } from "../lib/utils";
 import { ActionSheet, ActionSheetContent } from "./action-sheet";
 
@@ -136,6 +136,8 @@ export function PickerField({
   children,
 }: PickerFieldProps) {
   const button = useRef<HTMLButtonElement>(null);
+  // A <label> names the button and hides its text from screen readers: the value describes it.
+  const valueId = useId();
   const joined = Math.min(actions.length, 2) as 0 | 1 | 2;
   const field = input ? (
     <button
@@ -157,12 +159,15 @@ export function PickerField({
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-label={ariaLabel ? `${ariaLabel}: ${text ?? placeholder}` : undefined}
+      // Named by a <label> (its htmlFor is the id), the button's own text is hidden: the value
+      // describes it. Without a label the text is the name already.
+      aria-describedby={ariaLabel || !id ? undefined : valueId}
       aria-invalid={ariaInvalid}
       disabled={disabled}
       className={cn(triggerClass, onClear ? clearPad[joined] : actionPad[joined])}
     >
       {Icon ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null}
-      <span className={cn("min-w-0 flex-1 truncate tabular", !text && "text-subtle")}>
+      <span id={valueId} className={cn("min-w-0 flex-1 truncate tabular", !text && "text-subtle")}>
         {text ?? placeholder}
       </span>
       {trailing}
@@ -197,7 +202,11 @@ export function PickerField({
   ) : null;
   // Joined segments at the end: a hairline before each, full height, the field's own hover.
   const joinedActions = joined ? (
-    <div data-slot="picker-field-actions" className="absolute inset-y-0 right-0 flex">
+    // Beside a typed field the segments take their own room in the row, so they cover no text.
+    <div
+      data-slot="picker-field-actions"
+      className={cn("flex", input ? "shrink-0 self-stretch" : "absolute inset-y-0 right-0")}
+    >
       {actions.slice(0, 2).map((a) => (
         <button
           key={a.label}

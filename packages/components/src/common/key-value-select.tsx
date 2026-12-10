@@ -1,5 +1,5 @@
 import { ChevronsUpDownIcon, PlusIcon } from "lucide-react";
-import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   categoryItems,
   type KeyValueCategory,
@@ -33,48 +33,70 @@ import { Spinner } from "./spinner";
  *   <KeyValueSelect source={units} category="birim-tipi" value={unit} onValueChange={setUnit} />
  */
 
-// One load per source and category, shared by every field on the page.
+// One load per source and category, shared by every field on the page. `lists` keeps the
+// lists that arrived, so a field mounting later starts with one instead of "Yükleniyor…".
 const loads = new WeakMap<KeyValueSource, Map<string, Promise<KeyValueItem[]>>>();
+const lists = new WeakMap<KeyValueSource, Map<string, { items: KeyValueItem[]; at: number }>>();
 const listeners = new WeakMap<KeyValueSource, Set<(item: KeyValueItem) => void>>();
+// An opening older than this asks again for values other users added meanwhile.
+const STALE_MS = 30_000;
+
+function bySource<V>(map: WeakMap<KeyValueSource, Map<string, V>>, source: KeyValueSource) {
+  let inner = map.get(source);
+  if (!inner) {
+    inner = new Map();
+    map.set(source, inner);
+  }
+  return inner;
+}
 
 function load(source: KeyValueSource, category: string, fresh = false): Promise<KeyValueItem[]> {
-  let byCategory = loads.get(source);
-  if (!byCategory) {
-    byCategory = new Map();
-    loads.set(source, byCategory);
-  }
+  const byCategory = bySource(loads, source);
   const known = byCategory.get(category);
   if (known && !fresh) return known;
-  const next = source.list(category);
+  const next = Promise.resolve().then(() => source.list(category));
   byCategory.set(category, next);
-  // A failed load is not kept: the next field (or "Yeniden dene") asks again.
-  next.catch(() => {
-    if (byCategory.get(category) === next) byCategory.delete(category);
-  });
+  next.then(
+    (items) => bySource(lists, source).set(category, { items, at: Date.now() }),
+    // A failed load is not kept: the next field (or "Yeniden dene") asks again.
+    () => {
+      if (byCategory.get(category) === next) byCategory.delete(category);
+    },
+  );
   return next;
 }
 
 function announce(source: KeyValueSource, item: KeyValueItem) {
   const byCategory = loads.get(source);
   const known = byCategory?.get(item.category);
-  if (byCategory && known) {
-    byCategory.set(
-      item.category,
-      known.then((list) => (list.some((i) => i.key === item.key) ? list : [...list, item])),
-    );
-  }
+  const add = (list: KeyValueItem[]) => (list.some((i) => i.key === item.key) ? list : [...list, item]);
+  if (byCategory && known) byCategory.set(item.category, known.then(add));
+  const kept = lists.get(source)?.get(item.category);
+  if (kept) kept.items = add(kept.items);
   for (const listener of listeners.get(source) ?? []) listener(item);
 }
 
 type Status = { state: "loading" } | { state: "ready"; items: KeyValueItem[] } | { state: "failed" };
 
+function keptStatus(source: KeyValueSource, category: string): Status | undefined {
+  const kept = lists.get(source)?.get(category);
+  return kept ? { state: "ready", items: categoryItems(kept.items, category) } : undefined;
+}
+
 function useCategory(source: KeyValueSource, category: string) {
-  const [status, setStatus] = useState<Status>({ state: "loading" });
+  const [status, setStatus] = useState<Status>(() => keptStatus(source, category) ?? { state: "loading" });
   const [attempt, setAttempt] = useState(0);
+  // Only the retry that was clicked skips the shared load, not every later category.
+  const retrying = useRef(false);
+  const current = useRef(category);
+  current.current = category;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt is how "Yeniden dene" runs it again.
   useEffect(() => {
     let live = true;
-    setStatus({ state: "loading" });
-    load(source, category, attempt > 0).then(
+    const fresh = retrying.current;
+    retrying.current = false;
+    setStatus((fresh ? undefined : keptStatus(source, category)) ?? { state: "loading" });
+    load(source, category, fresh).then(
       (items) => live && setStatus({ state: "ready", items: categoryItems(items, category) }),
       () => live && setStatus({ state: "failed" }),
     );
@@ -97,7 +119,21 @@ function useCategory(source: KeyValueSource, category: string) {
       set.delete(onAdd);
     };
   }, [source, category, attempt]);
-  return { status, retry: () => setAttempt((n) => n + 1) };
+  // An opening shows the list at hand and, when it is old, asks again for what others added.
+  const refresh = useCallback(() => {
+    const kept = lists.get(source)?.get(category);
+    if (!kept || Date.now() - kept.at < STALE_MS) return;
+    load(source, category, true).then(
+      (items) =>
+        current.current === category && setStatus({ state: "ready", items: categoryItems(items, category) }),
+      () => {},
+    );
+  }, [source, category]);
+  const retry = () => {
+    retrying.current = true;
+    setAttempt((n) => n + 1);
+  };
+  return { status, retry, refresh };
 }
 
 /** Props of `KeyValueSelect`. */
@@ -156,7 +192,7 @@ export function KeyValueSelect({
   ...aria
 }: KeyValueSelectProps) {
   const sheet = useIsMobile(mobile);
-  const { status, retry } = useCategory(source, category);
+  const { status, retry, refresh } = useCategory(source, category);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"list" | "add">("list");
   const [label, setLabel] = useState("");
@@ -167,7 +203,8 @@ export function KeyValueSelect({
   const formId = useId();
 
   const meta = categories?.find((c) => c.key === category);
-  const name = meta?.label ?? title ?? placeholder;
+  // "Birim tipi seçin" names the list "Birim tipi"; a bare "Seçin" names nothing.
+  const name = title ?? meta?.label ?? (placeholder.replace(/(^|\s+)seçin$/iu, "").trim() || "Değer");
   const items = status.state === "ready" ? status.items : [];
   const chosen = items.find((i) => i.key === value) ?? null;
   const canAdd = (allowAdd ?? meta?.extensible !== false) && !!source.create && status.state === "ready";
@@ -336,7 +373,10 @@ export function KeyValueSelect({
       slot="key-value-select"
       open={open}
       onOpenChange={(next) => {
-        if (next && !open) setMode("list");
+        if (next && !open) {
+          setMode("list");
+          refresh();
+        }
         setOpen(next);
       }}
       text={text}

@@ -877,4 +877,36 @@ test.describe("Record pickers", () => {
     await press(page.getByRole("option", { name: /ZAB – Zabıta Müdürlüğü/ }), isMobile);
     await expect(box.getByText("Kayıtta saklanan: birim_id = 13")).toBeVisible();
   });
+
+  test("EntityMultiSelect checks rows and confirms them with Seç (n)", async ({ page, isMobile }) => {
+    await openPage(page, "record-pickers");
+    const box = demo(page, "Birden çok kayıt");
+    await press(box.getByRole("button", { name: "Tebligat yapılacak mükellefler", exact: true }), isMobile);
+    const picker = page.getByRole("dialog", { name: "Tebligat yapılacak mükellefler" });
+    await press(picker.getByRole("checkbox", { name: "Ayşe Yılmaz seç" }), isMobile);
+    await press(picker.getByRole("checkbox", { name: "Ali Kaya seç" }), isMobile);
+    await press(picker.getByRole("button", { name: "Seç (2)" }), isMobile);
+    await expect(picker).toBeHidden();
+    await expect(box.getByText("Kayıtta saklanan: [m2, m4]")).toBeVisible();
+  });
+
+  test("ForeignSelect creates a missing record and picks it", async ({ page, isMobile }) => {
+    await openPage(page, "record-pickers");
+    const box = demo(page, "Yabancı anahtar");
+    await press(box.getByRole("button", { name: "Birim (sunucuda arar)" }), isMobile);
+    await page.getByPlaceholder("Birim ara").fill("Kütüphane");
+    await press(page.getByRole("option", { name: "“Kütüphane” ile yeni birim ekle" }), isMobile);
+    await press(page.getByRole("button", { name: "Birimi ekle" }), isMobile);
+    await expect(box.getByText("Kayıtta saklanan: birim_id = 25")).toBeVisible();
+    await expect(box.getByRole("button", { name: "Birim (sunucuda arar)" })).toContainText("Kütüphane");
+  });
+
+  test("batchResolve resolves a list of ForeignSelects in one request", async ({ page }) => {
+    await openPage(page, "record-pickers");
+    const box = demo(page, "Listede toplu çözümleme");
+    await expect(box.getByText("Sunucuya giden çözümleme isteği: 1 ([10, 17, 11, 13])")).toBeVisible();
+    await expect(
+      box.getByRole("button", { name: /^Murat Kaya birimi: ZAB – Zabıta Müdürlüğü/ }),
+    ).toBeVisible();
+  });
 });

@@ -32,7 +32,10 @@ before the chooser takes room from it.
 A table wider than its box scrolls sideways with its first column frozen
 (a hairline shadow marks the edge once it scrolls) and its cells kept on one
 line; `maxHeight` makes the rows scroll inside the table under a header row
-that stays in place. Both are for tables of dozens of columns.
+that stays in place. Both are for tables of dozens of columns. In a box of
+fixed height (a dialog, a panel) `fill` does the same without a number: the
+table takes the box's height, toolbar and footer stay put and only the rows
+scroll, so the footer never sits over the last rows.
 
 On phones the rows become a list: the title (with any `trailing` badge
 beside it and a chevron when the row opens something), muted `subtitle`
@@ -79,21 +82,24 @@ const columns: DataColumn<Project>[] = [
 | `toolbar`                             | Controls before the column chooser (search, a `FilterBar`); they get the full width on phones.                                                                                                                                                                                              |
 | `onRowClick`, `rowClassName`          | Clickable rows (Enter works too).                                                                                                                                                                                                                                                           |
 | `maxHeight`                           | CSS max height ("28rem", "60svh"): rows scroll inside, the header row stays. Phones ignore it (the list scrolls with the page).                                                                                                                                                             |
+| `fill`                                | The table fills its parent's height (the parent needs one); rows scroll between toolbar and footer under a fixed header row. Phones ignore it.                                                                                                                                              |
+| `mobileChevron`                       | Default `true`: a chevron ends a clickable phone row. `false` where a tap picks the row (a picker) instead of opening it.                                                                                                                                                                   |
 | `freezeFirstColumn`                   | Default `true`: the first column stays while a table wider than its box scrolls sideways.                                                                                                                                                                                                   |
 | `mobileDetails`                       | Fields a phone row shows before "N alan daha" (default 6).                                                                                                                                                                                                                                  |
 | `mobile`                              | Forces the phone list (`true`) or the table (`false`); by default below md the rows become a list and sorting moves into a sheet.                                                                                                                                                           |
 
 Phone rows place each column by its `mobile` role: `title` (the row's
 heading; default the first column), `subtitle` (a muted line under it),
-`trailing` (beside the title: a status badge or a code), `detail` (default:
-a "label value" pair), `actions` (buttons in a row at the bottom, without a
+`trailing` (beside the title: a status badge or a code), `leading` (at the
+row's start, beside everything else: a check box, an avatar), `detail`
+(default: a "label value" pair), `actions` (buttons in a row at the bottom, without a
 label; tapping them is not a row click) or `hidden`. A lone icon action
 reads best as `trailing` (tapping it is not a row click either). A subtitle
 or trailing column with a `value` that is empty for a row is left out of that
 card instead of showing a dash. `mobileLayout(columns)` returns the
 placement. Without roles a row is a title and "label value" pairs.
 
-Types: `DataTableProps<T>`; `MobileRole` (`title | subtitle | trailing | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers).
+Types: `DataTableProps<T>`; `MobileRole` (`title | subtitle | trailing | leading | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers).
 
 ## `common/permission-matrix` — `PermissionMatrix`, type `PermissionMatrixLabels`
 

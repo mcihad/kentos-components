@@ -68,6 +68,13 @@ type ComboboxOption = {
 | `onSearchChange`, `loading`                                 | server-side search                                              |
 | `id`, `disabled`, `aria-label`, `aria-invalid`, `className` | on the field                                                    |
 
+The field button is described by its value (`aria-describedby`), so a
+screen reader hears "İlçe, Çankaya" when a `<label>` names it. The highlighted
+row stays on a row that exists while options arrive or change (a server
+search): the picked one when the list opens, else the first, so Enter always
+picks something visible. On touch screens that highlight is not drawn (a
+finger never moves it on purpose); a pressed row lights up instead.
+
 Pick with Enter or a click; Combobox closes, MultiSelect stays open (its
 phone sheet's button reads "Bitti (n)"). Use `Select` for short fixed lists
 (under ~7 options) and these for long or searchable ones.
@@ -115,7 +122,10 @@ its `label` ("Kilogram"). A missing value is added in place: the + joined to
 the field opens a short form (Ad, Kod suggested from the name), and a search
 that finds nothing offers "“Koli” ekle", which adds the value with the
 suggested code at once and picks it. Fields reading the same source and
-category share one load and see each other's additions. Retired items
+category share one load and see each other's additions; a field that
+mounts later starts with the list already loaded, and an opening more than
+30 seconds after the load asks again (showing the old list meanwhile), so
+values other users added appear without a reload. Retired items
 (`active: false`) are not offered but still read on a record that has one.
 Phones: the list and the form open as bottom sheets.
 
@@ -141,20 +151,74 @@ const lists = memoryKeyValueSource(seed); // in an app: { list, create } calling
 | `clearable`, `clearLabel`, `addLabel`          | × that sets `null`; names of the × and the + ("Yeni değer ekle")                     |
 | `id`, `disabled`, `aria-label`, `aria-invalid` | on the field; `mobile` forces the phone or desktop presentation                      |
 
+### Connecting it to an API
+
+Two tables behind the source (PostgreSQL shown; any SQL works):
+
+```sql
+create table kv_kategori (
+  key        text primary key,            -- 'birim-tipi'
+  label      text not null,               -- 'Birim tipi'
+  aciklama   text,
+  extensible boolean not null default true -- false: a system list, no adding from fields
+);
+
+create table kv_deger (
+  id           bigint generated always as identity primary key,
+  kategori_key text not null references kv_kategori (key),
+  key          text not null check (key ~ '^[A-Z0-9][A-Z0-9_]{0,31}$'), -- 'KG': what records store
+  label        text not null,             -- 'Kilogram'
+  aciklama     text,
+  sira         integer,                   -- list order; null: by label
+  aktif        boolean not null default true,
+  unique (kategori_key, key)
+);
+-- One label per list, case and Turkish letters ignored (keyValueProblem checks the same).
+create unique index kv_deger_label on kv_deger (kategori_key, lower(label collate "tr-TR-x-icu"));
+```
+
+Records store the item's `key` in a text column (`stok.birim_tipi = 'KG'`),
+not its `id`: the value reads by itself in queries, exports and logs, and
+moves between databases unchanged. Retire an item with `aktif = false`
+instead of deleting it; old records keep their value.
+
+Endpoints and the source that calls them:
+
+```ts
+// GET  /api/listeler/{kategori}  → KeyValueItem[] (active and retired; the field hides retired ones)
+// POST /api/listeler/{kategori}  { label, key, description? } → KeyValueItem; 409 { message } when taken
+export const listeler: KeyValueSource = {
+  list: (kategori, signal) => api.get(`/api/listeler/${kategori}`, { signal }),
+  create: async (kategori, draft) => {
+    const res = await api.post(`/api/listeler/${kategori}`, draft);
+    if (!res.ok) throw new Error((await res.json()).message ?? "Değer eklenemedi.");
+    return res.json();
+  },
+};
+```
+
+The server checks a new item again with the same rules (a unique `key` and
+label per list, the key pattern) and answers 409 with a Turkish sentence; the
+form shows the `Error`'s message. Leave `create` out of the source for users
+who may not add values.
+
 Rules: keep one source object per page (module scope or `useMemo`), so the
 shared load works; the server checks a new item again (`create` throws an
 `Error` whose message the form shows). A load that fails shows "Liste
 yüklenemedi" with "Yeniden dene" in the list.
 
-## `common/entity-select` — `EntitySelect`, `EntityPicker`, types `EntitySelectProps`, `EntityPickerProps`
+## `common/entity-select` — `EntitySelect`, `EntityMultiSelect`, `EntityPicker`, types `EntitySelectProps`, `EntityMultiSelectProps`, `EntityPickerProps`
 
 Picks a record from another table. The field shows the chosen record
 (`getLabel`, a short `getDetail` after it on desktop); a tap opens the records
 as a searchable `DataTable`: a large dialog on desktop, a tall bottom sheet
 on phones, where the table is the kit's phone list. A click or Enter on a row
 picks it and closes; the arrow keys move from the search into the rows, and
-Enter in the search picks the first row. The chosen row is tinted and named
-in the footer ("Seçili: …") with "Seçimi kaldır" when `clearable`. Search and
+Enter in the search picks the first row as the table shows it (sorted,
+paged); on phones Return only puts the keyboard away. The chosen row is
+tinted (on phones a check ends it) and named
+in the footer ("Seçili: …") with "Seçimi temizle" when `clearable` (also
+when the chosen row is not among the loaded rows). Search and
 paging run in the browser (every column's value is searched, Turkish-aware,
 all words), or on the server with `onSearchChange` (called 250 ms after
 typing stops) and `pagination`.
@@ -183,10 +247,35 @@ typing stops) and `pagination`.
 | `searchText`, `searchPlaceholder`                       | text the browser search matches (all column values by default); search box text       |
 | `onSearchChange`, `pagination`, `loading`, `error`      | server search and paging; `pageSize` (default 20) for browser paging                  |
 | `title`, `description`, `placeholder`, `itemLabel`      | dialog heading (the placeholder by default), field text, noun for counts ("mükellef") |
-| `clearable`, `clearLabel`, `empty`, `columnsStorageKey` | × and "Seçimi kaldır"; no-match content; remembered hidden columns                    |
+| `clearable`, `clearLabel`, `empty`, `columnsStorageKey` | × and "Seçimi temizle"; no-match content; remembered hidden columns                   |
+
+`EntityMultiSelect` picks several records: `value` and `onValueChange` are
+`T[]`, and the field lists the first `maxLabels` (default 2) names, then "+n".
+In the table a check box column leads, a click on a row (or Enter on it)
+checks it too, and the picker stays open; the checks survive searching and
+paging. "Seç (n)" confirms, "Temizle" unchecks all, Vazgeç keeps the old
+selection. On phones the check box leads the row, as in the platform's own
+lists, and "Seç (n)" sits at the bottom of the sheet; a single pick marks its
+row with a check at the end instead of the chevron.
+
+```tsx
+<EntityMultiSelect
+  value={picked}
+  onValueChange={setPicked}
+  rows={taxpayers}
+  columns={taxpayerColumns}
+  getRowId={(t) => t.id}
+  getLabel={(t) => t.name}
+  title="Tebligat yapılacak mükellefler"
+  itemLabel="mükellef"
+  clearable
+/>;
+```
 
 `EntityPicker` is the dialog alone (`open`, `onOpenChange`, `selectedId`,
-`onPick`, `onClear`, and the table props above), for a field of your own;
+`onPick`, `onClear`, and the table props above; `multiple` with
+`selectedRows`, `onConfirm(rows)` and `confirmLabel(n)` for several), for a
+field of your own;
 `ForeignSelect` opens it from "Tabloda ara". For a key-only value (an id
 stored in a record) use `ForeignSelect`.
 
@@ -233,15 +322,37 @@ const birim = foreignAccessors<Birim>({
 | `value` / `onValueChange`                                      | the key (`string \| null`); the callback also gets the row            |
 | `getKey`, `getLabel`, `getDescription`, `getSearchText`        | accessors (`foreignAccessors(meta)` builds them)                      |
 | `rows` or `search`                                             | every row (browser search) or a server search                         |
-| `resolve`                                                      | the row of a key nothing loaded holds                                 |
+| `resolve`                                                      | the row of a key nothing loaded holds; `batchResolve` for many fields |
+| `onCreate`, `createLabel`                                      | “Hukuk” ile yeni birim ekle: open your form, return the new row       |
 | `columns`, `browseLabel`                                       | the full table behind "Tabloda ara"                                   |
-| `showKey`, `limit`                                             | the key chip (default on); rows in the quick list (default 50)        |
+| `showKey`, `limit`                                             | key chip (on; hidden under 20rem wide); quick-list rows (default 50)  |
 | `placeholder`, `title`, `itemLabel`, `clearable`, `clearLabel` | field text, sheet and table title, noun ("birim"), × that sets `null` |
 | `id`, `disabled`, `aria-label`, `aria-invalid`, `mobile`       | on the field                                                          |
 
+In a list or table of forms, each with a ForeignSelect, give them one
+`batchResolve` (made once with `useMemo`): their lookups go out as one
+request instead of one per row.
+
+```tsx
+const resolveBirim = useMemo(
+  () =>
+    batchResolve(
+      (ids, signal) => api.birimler({ ids }, signal),
+      (b) => String(b.id),
+    ),
+  [],
+);
+```
+
+With `onCreate`, a search that finds no row reading the same ends with a row
+that creates one: the field closes, your callback opens the app's own form
+(a dialog, or `dialogs.prompt` for a name only) with the typed text, and the
+row it returns is picked; return null when the user gave up.
+
 Choosing: a fixed short list → `Select`; a value list users extend →
 `KeyValueSelect`; a key into a table → `ForeignSelect`; a whole record the
-form keeps (to show several of its fields) → `EntitySelect`.
+form keeps (to show several of its fields) → `EntitySelect`; several records
+→ `EntityMultiSelect`.
 
 ## `lib/key-value` — `keyValueKey`, `uniqueKey`, `categoryItems`, `offeredItems`, `keyValueLabel`, `findByLabel`, `keyValueProblem`, `draftItem`, `memoryKeyValueSource`, `keyValueKeyLength`, types `KeyValueCategory`, `KeyValueItem`, `KeyValueDraft`, `KeyValueSource`
 
@@ -285,7 +396,7 @@ category, draft)` is the item it becomes (last in a list kept by `order`).
 A table behind it needs `(category, key)` unique and a unique label per
 category (case and Turkish letters ignored), as `keyValueProblem` checks.
 
-## `lib/foreign-key` — `foreignAccessors`, `foreignLabel`, `displayFields`, `fieldValue`, `filterRows`, types `ForeignKeyMeta`, `ForeignAccessors`, `ForeignDisplay`
+## `lib/foreign-key` — `foreignAccessors`, `foreignLabel`, `displayFields`, `fieldValue`, `filterRows`, `batchResolve`, types `ForeignKeyMeta`, `ForeignAccessors`, `ForeignDisplay`, `BatchResolver`
 
 Foreign keys as data, so a metadata-driven form can configure one:
 
@@ -308,6 +419,13 @@ type ForeignKeyMeta = {
 - `displayFields(display)` lists the fields a template reads.
 - `filterRows(rows, query, searchText)` keeps rows holding every word of the
   query, Turkish-aware.
+- `batchResolve(loadMany, getKey, { delay = 10, max = 100 })` is a
+  `BatchResolver`: a `resolve` for `ForeignSelect` that gathers the keys asked
+  for within `delay` ms into one `loadMany(keys, signal)` (at most `max` keys
+  a request), answers a key asked for again from memory, resolves a key the
+  loader leaves out to null, and forgets a failed load so the next ask tries
+  again. One caller aborting does not cancel the others. `clear()` forgets
+  everything (after an edit); `prime(rows)` remembers rows already at hand.
 
 ## `ui/slider` — `Slider`
 

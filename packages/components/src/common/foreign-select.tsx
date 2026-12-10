@@ -1,5 +1,5 @@
 import { ChevronsUpDownIcon, TableIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { filterRows } from "../lib/foreign-key";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
@@ -15,7 +15,10 @@ import { PickerField } from "./picker-field";
  * once with `resolve`, so an edit form that only has the key still reads
  * well. Quick search drops down under the field (a sheet on phones); with
  * `columns` a joined button opens the whole table (EntityPicker) for a
- * closer look. Build the accessors from metadata with `foreignAccessors`.
+ * closer look. Build the accessors from metadata with `foreignAccessors`;
+ * `batchResolve` turns many lookups (a table of forms) into one request.
+ * With `onCreate`, a search that finds nothing offers to create the record
+ * (the app opens its own form and returns the new row, which is then picked).
  *
  *   <ForeignSelect
  *     value={form.birimId} onValueChange={(id) => set("birimId", id)}
@@ -44,6 +47,14 @@ export type ForeignSelectProps<T> = {
   search?: (query: string, signal: AbortSignal) => Promise<T[]>;
   /** Loads the row of a key that the loaded rows do not hold. */
   resolve?: (key: string, signal: AbortSignal) => Promise<T | null>;
+  /**
+   * Offers "“Hukuk” ile yeni birim ekle" when the search finds no row reading
+   * the same: open your own form with the typed text and return the new row
+   * (it is picked), or null when the user gave up.
+   */
+  onCreate?: (query: string) => Promise<T | null | undefined> | T | null | undefined;
+  /** Text of the create row; `“{query}” ile yeni {itemLabel} ekle` by default. */
+  createLabel?: (query: string) => ReactNode;
   /** Columns of the full table; adds the joined "Tabloda ara" button. */
   columns?: readonly DataColumn<T>[];
   /** Shows the key after the label (default true). */
@@ -125,6 +136,8 @@ export function ForeignSelect<T>({
   rows,
   search,
   resolve,
+  onCreate,
+  createLabel,
   columns,
   showKey = true,
   limit = 50,
@@ -169,9 +182,7 @@ export function ForeignSelect<T>({
   // A key nothing loaded holds yet: ask for its row once (again only when the key or the
   // number of given rows changes, not when a callback is a new function).
   const callbacks = useLatest({ resolve, getKey });
-  const hasRows = rows !== undefined;
   const rowCount = rows?.length ?? 0;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: rowCount is when given rows may now hold the key.
   useEffect(() => {
     const { resolve, getKey } = callbacks.current;
     if (value === null || known.current.has(value)) {
@@ -179,7 +190,8 @@ export function ForeignSelect<T>({
       return;
     }
     if (!resolve) {
-      setLookup(hasRows ? "missing" : "idle");
+      // Empty rows may still be on their way: only rows at hand prove the key missing.
+      setLookup(rowCount > 0 ? "missing" : "idle");
       return;
     }
     const ctrl = new AbortController();
@@ -196,9 +208,9 @@ export function ForeignSelect<T>({
       () => !ctrl.signal.aborted && setLookup("missing"),
     );
     return () => ctrl.abort();
-  }, [value, hasRows, rowCount, callbacks]);
+  }, [value, rowCount, callbacks]);
 
-  const found = search ? quick.rows : filterRows(rows ?? [], query, textOf).slice(0, limit);
+  const found = (search ? quick.rows : filterRows(rows ?? [], query, textOf)).slice(0, limit);
   const options = useMemo(
     (): ComboboxOption[] =>
       found.map((r) => ({
@@ -214,14 +226,19 @@ export function ForeignSelect<T>({
     onValueChange(getKey(row), row);
   };
 
+  // Until the lookup has answered, a key with a resolver is loading (no "Bulunamadı" flash on the
+  // first paint); without one, and with no rows yet, the key itself is all there is to show.
   const text = current
     ? getLabel(current)
     : value === null
       ? null
-      : lookup === "loading"
-        ? "Yükleniyor…"
-        : `Bulunamadı (${value})`;
+      : lookup === "missing"
+        ? `Bulunamadı (${value})`
+        : lookup === "loading" || resolve
+          ? "Yükleniyor…"
+          : value;
   const name = title ?? placeholder;
+  const searchPlaceholder = `${name.replace(/ seçin$/i, "")} ara`;
 
   return (
     <>
@@ -238,9 +255,14 @@ export function ForeignSelect<T>({
         trailing={
           <>
             {showKey && value !== null && current ? (
-              <span className="shrink-0 rounded-sm bg-(--surface-muted) px-1.5 font-mono text-2xs text-muted-foreground leading-5">
-                {value}
-              </span>
+              // The key is a detail for the eye, drawn by CSS: the label already says what it means,
+              // and text in the button would have to be part of an aria-label's name. A narrow field
+              // leaves it out, so the label keeps the room.
+              <span
+                aria-hidden
+                data-key={value}
+                className="hidden shrink-0 rounded-sm bg-(--surface-muted) px-1.5 font-mono text-2xs text-muted-foreground leading-5 after:content-[attr(data-key)] @[20rem]:block"
+              />
             ) : null}
             <ChevronsUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           </>
@@ -252,7 +274,7 @@ export function ForeignSelect<T>({
         clearLabel={clearLabel}
         disabled={disabled}
         id={id}
-        className={className}
+        className={cn("@container", className)}
         ariaLabel={aria["aria-label"]}
         ariaInvalid={aria["aria-invalid"] ?? (lookup === "missing" ? true : undefined)}
         sheet={sheet}
@@ -266,7 +288,7 @@ export function ForeignSelect<T>({
           loading={search ? quick.loading && quick.rows.length === 0 : false}
           // The rows are already narrowed here (browser or server).
           onSearchChange={setQuery}
-          searchPlaceholder={`${name.replace(/ seçin$/i, "")} ara`}
+          searchPlaceholder={searchPlaceholder}
           emptyText={quick.failed ? "Arama yapılamadı. Yeniden deneyin." : `Eşleşen ${itemLabel} yok.`}
           isSelected={(v) => v === value}
           onPick={(o) => {
@@ -274,6 +296,25 @@ export function ForeignSelect<T>({
             if (row) choose(row);
             setOpen(false);
           }}
+          // While a server search runs, the rows on screen answer the last query: offering to add
+          // what was typed could create a record that exists.
+          onCreate={
+            onCreate && !(search && quick.loading)
+              ? (typed) => {
+                  setOpen(false);
+                  // The app's form reports its own errors; a rejection only means nothing to pick.
+                  Promise.resolve()
+                    .then(() => onCreate(typed))
+                    .then(
+                      (row) => {
+                        if (row) choose(row);
+                      },
+                      () => {},
+                    );
+                }
+              : undefined
+          }
+          createLabel={createLabel ?? ((q) => `“${q}” ile yeni ${itemLabel} ekle`)}
         />
         {columns ? (
           <button
@@ -295,7 +336,10 @@ export function ForeignSelect<T>({
       {columns ? (
         <EntityPicker
           open={browsing}
-          onOpenChange={setBrowsing}
+          onOpenChange={(next) => {
+            setBrowsing(next);
+            if (!next) setTableQuery("");
+          }}
           title={name}
           columns={columns}
           rows={search ? table.rows : (rows ?? [])}
@@ -303,9 +347,16 @@ export function ForeignSelect<T>({
           selectedId={value}
           onPick={choose}
           searchText={textOf}
+          searchPlaceholder={searchPlaceholder}
           onSearchChange={search ? setTableQuery : undefined}
           loading={search ? table.loading : false}
-          error={table.failed ? <p className="text-destructive text-sm">Kayıtlar yüklenemedi.</p> : undefined}
+          error={
+            table.failed ? (
+              <p className="text-destructive text-sm">
+                Kayıtlar yüklenemedi. Bağlantınızı denetleyip yeniden arayın.
+              </p>
+            ) : undefined
+          }
           itemLabel={itemLabel}
           onClear={clearable ? () => onValueChange(null, null) : undefined}
           mobile={mobile}
