@@ -46,6 +46,29 @@ instance, one set of types). Consequences:
   and its Dockerfile copies it to the path the `file:` reference expects.
 - CI clones this repository next to the checkout before installing.
 
+### From GitHub, without a registry
+
+pnpm installs the package straight from the public repository's
+`packages/components` folder; no sibling checkout, Docker build context or
+CI clone is needed:
+
+```bash
+pnpm add "github:mcihad/kentos-components#<tag-or-commit>&path:/packages/components"
+```
+
+```jsonc
+"@kentos/components": "github:mcihad/kentos-components#80cb876&path:/packages/components"
+```
+
+- Pin a tag or commit after `#`; change it and run `pnpm install` to update.
+  `#master` also works: the lockfile pins the commit and
+  `pnpm update @kentos/components` moves it.
+- The application installs the peers (see Requirements), as with `file:`.
+- Kit edits reach the app only through a new ref (no live link).
+- npm and Yarn 1 cannot install a subfolder of a git repository; use pnpm.
+- A private repository needs `git+ssh://git@github.com/mcihad/kentos-components.git#…&path:/packages/components`
+  and SSH access on every machine that installs, CI included.
+
 ## 2. CSS
 
 One import in the application's main CSS file, then the application's own

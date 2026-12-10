@@ -46,6 +46,19 @@ const sections = [
   },
 ];
 
+/** A copyable code block that scrolls sideways on phones. */
+function Snippet({ children }: { children: string }) {
+  return (
+    <pre
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable snippet must take focus to be scrolled by keyboard.
+      tabIndex={0}
+      className="overflow-x-auto rounded-md bg-sunken p-3 font-mono text-xs outline-none focus-visible:shadow-(--focus-shadow)"
+    >
+      {children}
+    </pre>
+  );
+}
+
 /** What the kit is and how it is used. */
 export function OverviewPage() {
   return (
@@ -71,25 +84,54 @@ export function OverviewPage() {
         <h2 className="font-semibold text-lg">Kurulum</h2>
         <div className="card grid gap-3 p-5 text-sm leading-relaxed [overflow-wrap:anywhere]">
           <p>
-            Paket, KentOS projelerinin yanındaki <code className="font-mono">kentos-components</code>{" "}
-            deposundadır. Uygulamanın <code className="font-mono">package.json</code> dosyasına ekleyin ve ana
-            CSS dosyasında stilleri içe aktarın:
+            Paket derlenmiş değil, TypeScript kaynağı olarak gelir: uygulamanın Vite ve Tailwind CSS v4
+            kurulumu onu kendi kodu gibi derler. İki yoldan biriyle ekleyin, sonra ana CSS dosyasında stilleri
+            içe aktarın.
           </p>
-          <pre
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable snippet must take focus to be scrolled by keyboard.
-            tabIndex={0}
-            className="overflow-x-auto rounded-md bg-sunken p-3 font-mono outline-none focus-visible:shadow-(--focus-shadow)"
-          >
-            {`"@kentos/components": "file:../../kentos-components/packages/components"
-
-/* src/index.css */
-@import "@kentos/components/styles/index.css";`}
-          </pre>
+          <h3 className="font-semibold">1. Yandaki depodan</h3>
           <p>
-            Bileşenler alt yollardan alınır, örneğin{" "}
-            <code className="font-mono">import {"{ Button }"} from "@kentos/components/ui/button"</code>.
-            Ayrıntılar paketin <code className="font-mono">docs/</code> klasöründe (önce{" "}
-            <code className="font-mono">docs/catalog.md</code>), tasarım kuralları{" "}
+            <code className="font-mono">kentos-components</code> deposu uygulamanın deposunun yanında durur
+            (izci böyle kullanır). Kitte yapılan değişiklik uygulamada hemen görünür.
+          </p>
+          <Snippet>{`"@kentos/components": "file:../../kentos-components/packages/components"`}</Snippet>
+          <h3 className="font-semibold">2. Doğrudan GitHub'dan (npm kayıt defteri olmadan)</h3>
+          <p>
+            Depoyu yanına indirmeye gerek yoktur; pnpm paketi GitHub'daki depodan,{" "}
+            <code className="font-mono">packages/components</code> klasöründen kurar. Docker ve CI için de
+            yalnızca GitHub'a erişim yeter. Bağımlılıkları uygulama kendisi kurar:
+          </p>
+          <Snippet>{`pnpm add "github:mcihad/kentos-components#<etiket-veya-commit>&path:/packages/components"
+pnpm add react react-dom radix-ui lucide-react sonner cmdk tailwindcss
+pnpm add -D @tailwindcss/vite        # grafik için: echarts, PDF için: pdfjs-dist
+
+// package.json'a yazılan satır:
+"@kentos/components": "github:mcihad/kentos-components#80cb876&path:/packages/components"`}</Snippet>
+          <ul className="grid list-disc gap-1 ps-5">
+            <li>
+              <code className="font-mono">#</code> sonrasına bir etiket (
+              <code className="font-mono">v0.2.0</code>) ya da commit yazın; böylece her kurulum aynı sürümü
+              alır. Güncellemek için bu değeri değiştirip <code className="font-mono">pnpm install</code>{" "}
+              çalıştırın. <code className="font-mono">#master</code> da olur, ama sürüm kilit dosyasında
+              sabitlenir ve <code className="font-mono">pnpm update @kentos/components</code> ile ilerler.
+            </li>
+            <li>
+              npm ve Yarn 1, bir git deposunun alt klasörünü paket olarak kuramaz; bu yol için pnpm gerekir.
+            </li>
+            <li>
+              Depo özel (private) olursa adres{" "}
+              <code className="font-mono">git+ssh://git@github.com/mcihad/kentos-components.git#…</code> olur
+              ve kuran makinenin (CI dahil) GitHub'a SSH anahtarıyla erişmesi gerekir.
+            </li>
+          </ul>
+          <h3 className="font-semibold">Stiller ve içe aktarma</h3>
+          <Snippet>{`/* src/index.css */
+@import "@kentos/components/styles/index.css";
+
+import { Button } from "@kentos/components/ui/button";`}</Snippet>
+          <p>
+            Bileşenler alt yollardan alınır. Ayrıntılar paketin <code className="font-mono">docs/</code>{" "}
+            klasöründe (önce <code className="font-mono">docs/catalog.md</code>, kurulum için{" "}
+            <code className="font-mono">docs/integration.md</code>), tasarım kuralları{" "}
             <code className="font-mono">DESIGN.md</code>, yapay zekâ ajanları için kurallar{" "}
             <code className="font-mono">AGENTS.md</code> dosyasındadır.
           </p>

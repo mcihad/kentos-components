@@ -25,6 +25,15 @@ Depo, uygulamanın deposunun yanında durur (`~/Projects/kentos-components`, `~/
 "@kentos/components": "file:../../kentos-components/packages/components"
 ```
 
+Depo yanında yoksa pnpm paketi doğrudan GitHub'dan kurar (npm kayıt defteri
+gerekmez; npm ve Yarn 1 alt klasör kuramaz):
+
+```bash
+pnpm add "github:mcihad/kentos-components#<etiket-veya-commit>&path:/packages/components"
+```
+
+Ayrıntılar: [docs/integration.md](packages/components/docs/integration.md).
+
 ```css
 /* src/index.css */
 @import "@kentos/components/styles/index.css";
