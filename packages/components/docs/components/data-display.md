@@ -17,21 +17,34 @@ set its columns.
 
 A plain table for showing records (not a spreadsheet): sortable columns, a
 column chooser, pagination, loading/refreshing/empty/error states, row
-clicks, and a card list on phones. No table library: columns are plain
-objects. The header is a quiet band of labels: a light fill
-(`--table-header-bg`), sentence-case `text-xs` labels in the muted colour,
-shorter than the rows, a rule under it firmer than the hairlines between
-rows; the sorted column turns `text-strong` with its arrow in the accent.
-Toolbar, header, cells and footer share one 16px inset, so the search
-field, labels and values line up. End-aligned columns (numbers, dates) use
-tabular figures and never wrap. The column chooser and the pagination use
-ghost buttons; with a single page the pagination shows no navigation. The
-column chooser is an `ActionMenu` at the end of the toolbar, level with its
-first row of controls. Phones have no chooser: each row is a card whose
-fields the columns' `mobile` roles already choose, and a choice made on a
-wider screen still applies. The toolbar grows to the full width before the
-chooser takes room from it, so a search field and filter chips are never
-squeezed beside it.
+clicks, and a list on phones. No table library: columns are plain objects.
+The header is a quiet band of labels: a light fill (`--table-header-bg`),
+sentence-case `text-xs` labels in the muted colour, shorter than the rows, a
+rule under it firmer than the hairlines between rows; the sorted column
+turns `text-strong` with its arrow in the accent. The first column names the
+row and is set a little stronger (`font-medium text-strong`). Toolbar, header, cells and
+footer share one 16px inset, so the search field, labels and values line up.
+End-aligned columns (numbers, dates) use tabular figures and never wrap. The
+column chooser is an `ActionMenu` (ghost button) at the end of the toolbar,
+level with its first row of controls; the toolbar grows to the full width
+before the chooser takes room from it.
+
+A table wider than its box scrolls sideways with its first column frozen
+(a hairline shadow marks the edge once it scrolls) and its cells kept on one
+line; `maxHeight` makes the rows scroll inside the table under a header row
+that stays in place. Both are for tables of dozens of columns.
+
+On phones the rows become a list: the title (with any `trailing` badge
+beside it and a chevron when the row opens something), muted `subtitle`
+lines, then the other fields as "label value" pairs that flow and wrap, so
+four fields take two lines. Past `mobileDetails` fields (6) the rest fold
+behind "N alan daha". A bar above the list shows the count ("60 proje") and a
+"Sırala" button that opens a sheet (column, then direction). Browser paging
+becomes "N proje daha göster" under the list; server paging shrinks to
+"‹ 2 / 6 ›" without the page size. The row is opened by its title, a real
+button stretched over the row, so buttons and links in cells act on their
+own. Phones have no column chooser; a choice made on a wider screen still
+applies.
 
 ```tsx
 const columns: DataColumn<Project>[] = [
@@ -65,17 +78,20 @@ const columns: DataColumn<Project>[] = [
 | `columnsStorageKey`                   | Remembers hidden columns in the browser. The chooser keeps at least one column and offers "Varsayılana dön".                                                                                                                                                                                |
 | `toolbar`                             | Controls before the column chooser (search, a `FilterBar`); they get the full width on phones.                                                                                                                                                                                              |
 | `onRowClick`, `rowClassName`          | Clickable rows (Enter works too).                                                                                                                                                                                                                                                           |
-| `mobile`                              | Forces the card layout (`true`) or the table (`false`); by default below md the rows become cards and sorting moves into a select.                                                                                                                                                          |
+| `maxHeight`                           | CSS max height ("28rem", "60svh"): rows scroll inside, the header row stays. Phones ignore it (the list scrolls with the page).                                                                                                                                                             |
+| `freezeFirstColumn`                   | Default `true`: the first column stays while a table wider than its box scrolls sideways.                                                                                                                                                                                                   |
+| `mobileDetails`                       | Fields a phone row shows before "N alan daha" (default 6).                                                                                                                                                                                                                                  |
+| `mobile`                              | Forces the phone list (`true`) or the table (`false`); by default below md the rows become a list and sorting moves into a sheet.                                                                                                                                                           |
 
-Phone cards place each column by its `mobile` role: `title` (the card's
+Phone rows place each column by its `mobile` role: `title` (the row's
 heading; default the first column), `subtitle` (a muted line under it),
 `trailing` (beside the title: a status badge or a code), `detail` (default:
-a labelled line), `actions` (buttons in a row under the card, without a
+a "label value" pair), `actions` (buttons in a row at the bottom, without a
 label; tapping them is not a row click) or `hidden`. A lone icon action
 reads best as `trailing` (tapping it is not a row click either). A subtitle
 or trailing column with a `value` that is empty for a row is left out of that
 card instead of showing a dash. `mobileLayout(columns)` returns the
-placement. Without roles a card is a title and labelled details, as before.
+placement. Without roles a row is a title and "label value" pairs.
 
 Types: `DataTableProps<T>`; `MobileRole` (`title | subtitle | trailing | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers).
 
@@ -132,7 +148,9 @@ changed cell is repeated in its label ("(değişti)") and in the count.
 either `total` (numbered: "21–40 / 245 hata", first/previous, page numbers
 with gaps, next/last; on phones "2 / 13") or `hasNextPage` (cursor APIs:
 previous/next only). With a single page the navigation is left out (and in
-cursor mode the "Sayfa 1" label too). `pageWindow(page, pageCount)` returns
+cursor mode the "Sayfa 1" label too). `compact` gives the phone form at any
+width ("‹ 2 / 13 ›", no numbers or first/last) for a narrow box on a wide
+screen. `pageWindow(page, pageCount)` returns
 the numbers and gaps shown.
 
 Type: `PaginationProps`.

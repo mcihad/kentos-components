@@ -31,7 +31,7 @@ application: `node_modules/@kentos/components/`).
   no `text-[13px]`, no Tailwind palette (`bg-blue-500`), no palette ramps
   (`--navy-700`). The user's appearance choices must keep working.
 - Mobile first: unprefixed classes are the phone; `md:` and up enhance.
-  Use the adaptive components (sheets, FAB, table cards) rather than
+  Use the adaptive components (sheets, FAB, table lists) rather than
   hiding things on phones. Check 360px wide.
 - Interface text is Turkish (sentence case, plain verbs); code is English.
   Numbers and dates through `lib/format` / `lib/date`.

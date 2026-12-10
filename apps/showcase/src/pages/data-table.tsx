@@ -150,6 +150,92 @@ function fetchPage(page: number, size: number, sort: SortState): Promise<{ rows:
   });
 }
 
+// A land registry extract: 120 parcels × 26 fields, wider than any screen.
+type Parcel = Record<string, string | number> & { id: string };
+const districts = ["Nilüfer", "Osmangazi", "Yıldırım", "Mudanya", "Gemlik"];
+const quarters = ["Beşevler", "Görükle", "Özlüce", "Ertuğrul", "İhsaniye", "Üçevler"];
+const kinds = ["Arsa", "Konut", "Tarla", "Dükkân", "Bahçe"];
+const zoning = ["Konut alanı", "Ticaret alanı", "Park", "Eğitim alanı", "Tarım alanı"];
+const holders = ["Ayşe Yılmaz", "Mehmet Kaya", "Zeynep Demir", "Can Öztürk", "Hazine", "Belediye"];
+const pick = (list: string[], n: number) => list[n % list.length] ?? "";
+const parcels: Parcel[] = Array.from({ length: 120 }, (_, i) => ({
+  id: `t${i + 1}`,
+  ref: `${1200 + ((i * 37) % 800)}/${(i % 24) + 1}`,
+  district: pick(districts, i * 3),
+  quarter: pick(quarters, i * 5),
+  sheet: `H22-C${(i % 9) + 1}`,
+  kind: pick(kinds, i * 7),
+  area: 180 + ((i * 7919) % 9200),
+  holder: pick(holders, i * 11),
+  share: i % 4 === 0 ? "1/2" : "Tam",
+  zone: pick(zoning, i * 13),
+  far: (0.6 + ((i * 17) % 20) / 10).toFixed(2),
+  taks: (0.2 + ((i * 7) % 6) / 20).toFixed(2),
+  floors: (i % 8) + 1,
+  units: (i * 3) % 24,
+  value: 1_200_000 + ((i * 104_729) % 38_000_000),
+  tax: 3_000 + ((i * 7_727) % 90_000),
+  debt: i % 5 === 0 ? (i * 1_913) % 40_000 : 0,
+  lastPaid: `2026-${String((i % 11) + 1).padStart(2, "0")}-${String((i % 27) + 1).padStart(2, "0")}`,
+  registered: `${1985 + (i % 40)}-0${(i % 9) + 1}-1${i % 9}`,
+  road: i % 3 === 0 ? "Var" : "Yok",
+  water: i % 4 === 0 ? "Yok" : "Var",
+  sewer: i % 6 === 0 ? "Yok" : "Var",
+  licence: i % 7 === 0 ? "Bekliyor" : "Verildi",
+  annotation: i % 9 === 0 ? "İpotek" : "—",
+  note: i % 10 === 0 ? "Kamulaştırma planında" : "—",
+  lat: (40.18 + (i % 50) / 1000).toFixed(4),
+  lng: (28.95 + (i % 70) / 1000).toFixed(4),
+}));
+const money = (n: number | string) => `₺${formatNumber(Number(n))}`;
+const text = (id: string, header: string, extra: Partial<DataColumn<Parcel>> = {}): DataColumn<Parcel> => ({
+  id,
+  header,
+  value: (p) => p[id],
+  sortable: true,
+  ...extra,
+});
+const amount = (
+  id: string,
+  header: string,
+  format = formatNumber as (n: number) => string,
+): DataColumn<Parcel> => text(id, header, { align: "end", cell: (p) => format(Number(p[id])) });
+const parcelColumns: DataColumn<Parcel>[] = [
+  text("ref", "Ada/parsel", { hideable: false, mobile: "title" }),
+  text("district", "İlçe", { mobile: "subtitle", cell: (p) => `${p.district}, ${p.quarter}` }),
+  text("quarter", "Mahalle", { mobile: "hidden" }),
+  text("sheet", "Pafta"),
+  text("kind", "Nitelik", {
+    mobile: "trailing",
+    cell: (p) => (
+      <Badge variant="neutral" size="sm">
+        {p.kind}
+      </Badge>
+    ),
+  }),
+  amount("area", "Yüzölçümü (m²)"),
+  text("holder", "Malik"),
+  text("share", "Hisse"),
+  text("zone", "İmar durumu"),
+  amount("far", "Emsal", (n) => n.toFixed(2)),
+  amount("taks", "TAKS", (n) => n.toFixed(2)),
+  amount("floors", "Kat"),
+  amount("units", "Bağımsız bölüm"),
+  amount("value", "Rayiç değer", money),
+  amount("tax", "Emlak vergisi", money),
+  amount("debt", "Borç", (n) => (n ? money(n) : "—")),
+  text("lastPaid", "Son ödeme", { align: "end" }),
+  text("registered", "Tescil", { align: "end" }),
+  text("road", "Yol"),
+  text("water", "Su"),
+  text("sewer", "Kanal"),
+  text("licence", "İskân"),
+  text("annotation", "Şerh"),
+  text("note", "Not"),
+  text("lat", "Enlem", { align: "end" }),
+  text("lng", "Boylam", { align: "end" }),
+];
+
 function ServerTable({ mobile }: { mobile?: boolean }) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
@@ -316,6 +402,30 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
       </Demo>
 
       <Demo
+        title="Geniş tablo"
+        description="26 sütunlu tapu özeti, 120 parsel. Tablo ekrana sığmayınca ilk sütun yerinde kalır, kaydırınca kenarında ince bir gölge belirir; maxHeight ile satırlar tablonun içinde kayar ve başlık satırı üstte durur. Telefonda her parselin ilk 6 alanı görünür, kalanı “N alan daha” ile açılır."
+        code={`<DataTable
+  columns={parcelColumns}        // 26 sütun
+  rows={parcels}
+  getRowId={(p) => p.id}
+  maxHeight="28rem"               // başlık satırı üstte kalır
+  itemLabel="parsel"
+  onRowClick={(p) => open(p)}
+/>`}
+      >
+        <DataTable
+          caption="Tapu özeti"
+          columns={parcelColumns}
+          rows={parcels}
+          getRowId={(p) => p.id}
+          maxHeight="28rem"
+          itemLabel="parsel"
+          onRowClick={(p) => toast(`${p.ref} açıldı`)}
+          className="w-full"
+        />
+      </Demo>
+
+      <Demo
         title="Durumlar"
         description="loading ilk yüklemede iskelet satırlar gösterir; empty satır yokken, error yükleme başarısız olunca tablonun yerine geçer."
         className="grid w-full gap-4"
@@ -362,7 +472,7 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
 
       <Demo
         title="Telefon görünümü"
-        description="Telefonda her satır bir karttır: başlık sütunu (mobile: &quot;title&quot;) üstte, diğerleri etiketleriyle altında; sıralama listenin üstündeki seçime taşınır. Bu örnek geniş ekranda da telefon düzenini göstermek için mobile ile zorlanmıştır."
+        description="Telefonda tablo bir listeye dönüşür: başlık sütunu (mobile: &quot;title&quot;) üstte, diğer alanlar altında “etiket değer” çiftleri olarak akar. Listenin üstünde kayıt sayısı ve alttan açılan Sırala düğmesi durur; sunucu sayfalaması tek satıra iner, tarayıcıda sayfalanan listede ise “N daha göster” düğmesi çıkar. Bu örnek geniş ekranda da telefon düzenini göstermek için mobile ile zorlanmıştır."
         className="justify-center bg-sunken p-4 md:p-8"
         code={`<DataTable mobile … />   // normalde ekran genişliğine göre kendiliğinden`}
       >
@@ -373,7 +483,7 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
 
       <Demo
         title="Telefon satırı"
-        description="Sütunlar telefonda rolleriyle yerleşir: başlık (title), altında soluk satır (subtitle), başlığın yanında durum ya da kod (trailing), etiketli ayrıntı (varsayılan) ve kartın altında etiketsiz düğmeler (actions). Düğmeler satıra dokunmuş sayılmaz."
+        description="Sütunlar telefonda rolleriyle yerleşir: başlık (title), altında soluk satır (subtitle), başlığın yanında durum ya da kod (trailing), etiketli ayrıntı (varsayılan) ve satırın altında etiketsiz düğmeler (actions). Düğmeler satıra dokunmuş sayılmaz."
         className="justify-center bg-sunken p-4 md:p-8"
         code={`{ id: "name", header: "Proje", value: (p) => p.name, mobile: "title" },
 { id: "platform", header: "Platform", value: (p) => p.platform, mobile: "subtitle" },

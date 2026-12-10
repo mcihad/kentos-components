@@ -2,11 +2,14 @@ import {
   ArrowDownIcon,
   ArrowUpDownIcon,
   ArrowUpIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
   Columns3Icon,
   InboxIcon,
   RotateCcwIcon,
 } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { formatNumber } from "../lib/format";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
@@ -14,7 +17,7 @@ import { Skeleton } from "../ui/skeleton";
 import { ActionMenu, type MenuEntry } from "./action-menu";
 import { Pagination, type PaginationProps } from "./pagination";
 import { EmptyState } from "./states";
-import { tdClass, thClass, theadClass, trClass } from "./table";
+import { thClass, trClass } from "./table";
 
 /*
  * A plain table for showing records, not a spreadsheet: sortable columns,
@@ -158,6 +161,16 @@ export type DataTableProps<T> = {
   toolbar?: ReactNode;
   onRowClick?: (row: T) => void;
   rowClassName?: (row: T) => string | undefined;
+  /**
+   * CSS max height (e.g. "32rem", "60svh"): the rows scroll inside the table
+   * and the header row stays in place. Phones ignore it: the list scrolls
+   * with the page.
+   */
+  maxHeight?: string;
+  /** Keeps the first column in place while a wide table scrolls sideways (default true). */
+  freezeFirstColumn?: boolean;
+  /** Fields a phone row shows before "N alan daha" (default 6). */
+  mobileDetails?: number;
   /** Forces the phone (true) or desktop (false) layout. */
   mobile?: boolean;
   className?: string;
@@ -184,6 +197,9 @@ export function DataTable<T>({
   toolbar,
   onRowClick,
   rowClassName,
+  maxHeight,
+  freezeFirstColumn = true,
+  mobileDetails = 6,
   mobile,
   className,
 }: DataTableProps<T>) {
@@ -235,24 +251,56 @@ export function DataTable<T>({
   useEffect(() => {
     if (clientPaging && page > pageCount) setPage(pageCount);
   }, [clientPaging, page, pageCount]);
-  const shown = clientPaging ? sorted.slice((page - 1) * size, page * size) : sorted;
+  // Phones grow one list instead of turning pages: "N daha göster" adds the next page under the rows
+  // already read. The list starts over when the sort or the number of rows changes.
+  const [phoneCount, setPhoneCount] = useState(size);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these are the moments the list starts over.
+  useEffect(() => setPhoneCount(size), [size, sort, sorted.length]);
+  const phoneGrows = clientPaging && isMobile;
+  const shown = phoneGrows
+    ? sorted.slice(0, phoneCount)
+    : clientPaging
+      ? sorted.slice((page - 1) * size, page * size)
+      : sorted;
+  const noun = itemLabel ?? "kayıt";
+  const total = manual ? pagination?.total : sorted.length;
 
-  const footer = clientPaging ? (
-    <Pagination
-      page={page}
-      onPageChange={setPage}
-      pageSize={size}
-      pageSizes={pageSizes}
-      onPageSizeChange={(s) => {
-        setSize(s);
-        setPage(1);
-      }}
-      total={sorted.length}
-      itemLabel={itemLabel}
-    />
-  ) : pagination ? (
-    <Pagination itemLabel={itemLabel} disabled={refreshing} {...pagination} />
-  ) : null;
+  let footer: ReactNode = null;
+  if (phoneGrows) {
+    const rest = sorted.length - shown.length;
+    footer =
+      rest > 0 ? (
+        <Button variant="ghost" className="w-full" onClick={() => setPhoneCount((n) => n + size)}>
+          <ChevronDownIcon />
+          {formatNumber(Math.min(size, rest))} {noun} daha göster
+        </Button>
+      ) : null;
+  } else if (clientPaging) {
+    footer = (
+      <Pagination
+        page={page}
+        onPageChange={setPage}
+        pageSize={size}
+        pageSizes={pageSizes}
+        onPageSizeChange={(s) => {
+          setSize(s);
+          setPage(1);
+        }}
+        total={sorted.length}
+        itemLabel={itemLabel}
+      />
+    );
+  } else if (pagination) {
+    // A phone keeps the pagination to one line: the page size is a desktop choice.
+    footer = (
+      <Pagination
+        itemLabel={itemLabel}
+        disabled={refreshing}
+        {...pagination}
+        {...(isMobile ? { pageSizes: undefined, compact: true } : {})}
+      />
+    );
+  }
 
   // A dropdown on desktop, a bottom sheet on phones (ActionMenu).
   const columnEntries: MenuEntry[] = [
@@ -300,6 +348,8 @@ export function DataTable<T>({
     (_, i) => i,
   );
 
+  const phoneSortable = columns.filter((c) => c.sortable && c.value !== undefined && !hidden.includes(c.id));
+
   let body: ReactNode;
   if (error) {
     body = <div className="px-4 py-6">{error}</div>;
@@ -314,122 +364,37 @@ export function DataTable<T>({
         refreshing={refreshing}
         empty={emptyNode}
         onRowClick={onRowClick}
+        rowClassName={rowClassName}
         sort={sort}
-        sortable={columns.filter((c) => c.sortable && c.value !== undefined)}
+        sortable={phoneSortable}
         onSort={setSort}
+        // The count earns its bar when there is a sort beside it or rows beyond the ones shown.
+        count={
+          loading || total === undefined || (phoneSortable.length === 0 && total <= shown.length)
+            ? null
+            : `${formatNumber(total)} ${noun}`
+        }
+        detailLimit={mobileDetails}
       />
     );
   } else {
     body = (
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm" aria-busy={loading || refreshing || undefined}>
-          {caption ? <caption className="sr-only">{caption}</caption> : null}
-          <thead className={theadClass}>
-            <tr>
-              {visible.map((c) => {
-                const active = sort?.id === c.id;
-                const ariaSort = active
-                  ? sort?.desc
-                    ? "descending"
-                    : "ascending"
-                  : c.sortable
-                    ? "none"
-                    : undefined;
-                const Icon = active ? (sort?.desc ? ArrowDownIcon : ArrowUpIcon) : ArrowUpDownIcon;
-                return (
-                  <th
-                    key={c.id}
-                    scope="col"
-                    aria-sort={ariaSort}
-                    style={c.width ? { width: c.width } : undefined}
-                    className={cn(thClass, alignClass[c.align ?? "start"], c.sortable && "p-0")}
-                  >
-                    {c.sortable ? (
-                      <button
-                        type="button"
-                        onClick={() => cycle(c.id)}
-                        disabled={refreshing}
-                        className={cn(
-                          "group/sort inline-flex h-9 w-full items-center gap-1.5 px-4 outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
-                          c.align === "end" && "flex-row-reverse",
-                          c.align === "center" && "justify-center",
-                          active && "text-strong",
-                        )}
-                      >
-                        {c.header}
-                        <Icon
-                          className={cn(
-                            "size-3.5 shrink-0",
-                            active
-                              ? "text-brand-ink"
-                              : "opacity-60 pointer-fine:opacity-0 pointer-fine:group-focus-visible/sort:opacity-60 pointer-fine:group-hover/sort:opacity-60",
-                          )}
-                        />
-                      </button>
-                    ) : (
-                      <span>{c.header}</span>
-                    )}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody
-            className={cn(
-              "divide-y divide-(--border-subtle) transition-opacity duration-(--duration-base)",
-              refreshing && "pointer-events-none opacity-55",
-            )}
-          >
-            {loading
-              ? skeletonRows.map((i) => (
-                  <tr key={i} className="h-(--row-h)">
-                    {visible.map((c) => (
-                      <td key={c.id} className={tdClass}>
-                        <Skeleton
-                          className={cn("h-4", i % 2 ? "w-3/5" : "w-4/5", c.align === "end" && "ml-auto")}
-                        />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              : shown.map((row) => (
-                  <tr
-                    key={getRowId(row)}
-                    tabIndex={onRowClick ? 0 : undefined}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    onKeyDown={
-                      onRowClick
-                        ? (e) => {
-                            if (e.key === "Enter" && e.target === e.currentTarget) onRowClick(row);
-                          }
-                        : undefined
-                    }
-                    className={cn(
-                      trClass,
-                      onRowClick && "cursor-pointer outline-none focus-visible:bg-(--table-row-hover)",
-                      rowClassName?.(row),
-                    )}
-                  >
-                    {visible.map((c) => (
-                      <td
-                        key={c.id}
-                        className={cn(
-                          tdClass,
-                          alignClass[c.align ?? "start"],
-                          // Numbers and dates neither wrap nor shift.
-                          c.align === "end" && "whitespace-nowrap tabular",
-                          c.className,
-                        )}
-                      >
-                        {c.cell ? c.cell(row) : display(c.value?.(row))}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-          </tbody>
-        </table>
-        {!loading && shown.length === 0 ? emptyNode : null}
-      </div>
+      <WideTable
+        columns={visible}
+        rows={shown}
+        getRowId={getRowId}
+        caption={caption}
+        loading={loading}
+        skeletonRows={skeletonRows}
+        refreshing={refreshing}
+        empty={emptyNode}
+        onRowClick={onRowClick}
+        rowClassName={rowClassName}
+        sort={sort}
+        onCycle={cycle}
+        maxHeight={maxHeight}
+        freezeFirstColumn={freezeFirstColumn}
+      />
     );
   }
 
@@ -450,14 +415,222 @@ export function DataTable<T>({
         </div>
       ) : null}
       {body}
-      {footer && !error ? <div className="border-t px-4 py-2.5">{footer}</div> : null}
+      {footer && !error ? (
+        <div className={cn("border-t", phoneGrows ? "p-2" : "px-4 py-2.5")}>{footer}</div>
+      ) : null}
     </div>
   );
 }
 
-// Phones: each row is a card: the title with trailing badges beside it, muted
-// subtitle lines, labelled details and the row's buttons at the bottom;
-// sorting moves into a select above the list.
+// The table body cells carry the row rules (not the rows): with separate borders the header and a
+// frozen first column can stay in place while the rest scrolls under them.
+const bodyCell = "border-(--border-subtle) border-b px-4 py-2 [tr:last-child>&]:border-b-0";
+const headCell = cn(thClass, "border-(--border-default) border-b bg-(--table-header-bg)");
+
+// Desktop: the table. The first column names the row (a little stronger than the rest); when the
+// table is wider than its box that column stays in place and a hairline shadow marks the edge the
+// other columns slide under. With maxHeight the header row stays at the top.
+function WideTable<T>({
+  columns,
+  rows,
+  getRowId,
+  caption,
+  loading,
+  skeletonRows,
+  refreshing,
+  empty,
+  onRowClick,
+  rowClassName,
+  sort,
+  onCycle,
+  maxHeight,
+  freezeFirstColumn,
+}: {
+  columns: DataColumn<T>[];
+  rows: readonly T[];
+  getRowId: (row: T) => string;
+  caption?: string;
+  loading: boolean;
+  skeletonRows: number[];
+  refreshing: boolean;
+  empty: ReactNode;
+  onRowClick?: (row: T) => void;
+  rowClassName?: (row: T) => string | undefined;
+  sort: SortState;
+  onCycle: (id: string) => void;
+  maxHeight?: string;
+  freezeFirstColumn: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  const [slid, setSlid] = useState(false);
+  // Freezing only matters (and only costs a row tint under the frozen cell) when the table overflows.
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node || !freezeFirstColumn) return;
+    const measure = () => setWide(node.scrollWidth > node.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    if (node.firstElementChild) observer.observe(node.firstElementChild);
+    return () => observer.disconnect();
+  }, [freezeFirstColumn]);
+  const frozen = freezeFirstColumn && wide;
+  const sticky = (first: boolean) =>
+    first && frozen
+      ? cn(
+          "sticky left-0 z-[1] transition-shadow duration-(--duration-fast)",
+          slid && "shadow-[inset_-1px_0_0_var(--border-default),6px_0_8px_-6px_rgb(0_0_0/0.18)]",
+        )
+      : undefined;
+
+  return (
+    <div
+      ref={box}
+      className={cn("overflow-x-auto", maxHeight && "overflow-y-auto overscroll-contain")}
+      style={maxHeight ? { maxHeight } : undefined}
+      onScroll={(e) => {
+        const next = e.currentTarget.scrollLeft > 0;
+        if (next !== slid) setSlid(next);
+      }}
+    >
+      <table
+        className="w-full border-separate border-spacing-0 text-sm"
+        aria-busy={loading || refreshing || undefined}
+      >
+        {caption ? <caption className="sr-only">{caption}</caption> : null}
+        <thead className="text-left">
+          <tr>
+            {columns.map((c, index) => {
+              const active = sort?.id === c.id;
+              const ariaSort = active
+                ? sort?.desc
+                  ? "descending"
+                  : "ascending"
+                : c.sortable
+                  ? "none"
+                  : undefined;
+              const Icon = active ? (sort?.desc ? ArrowDownIcon : ArrowUpIcon) : ArrowUpDownIcon;
+              return (
+                <th
+                  key={c.id}
+                  scope="col"
+                  aria-sort={ariaSort}
+                  style={c.width ? { width: c.width } : undefined}
+                  className={cn(
+                    headCell,
+                    alignClass[c.align ?? "start"],
+                    c.sortable && "p-0",
+                    maxHeight && "sticky top-0 z-[2]",
+                    sticky(index === 0),
+                    maxHeight && index === 0 && frozen && "z-[3]",
+                  )}
+                >
+                  {c.sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => onCycle(c.id)}
+                      disabled={refreshing}
+                      className={cn(
+                        "group/sort inline-flex h-9 w-full items-center gap-1.5 px-4 outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
+                        c.align === "end" && "flex-row-reverse",
+                        c.align === "center" && "justify-center",
+                        active && "text-strong",
+                      )}
+                    >
+                      {c.header}
+                      <Icon
+                        className={cn(
+                          "size-3.5 shrink-0",
+                          active
+                            ? "text-brand-ink"
+                            : "opacity-60 pointer-fine:opacity-0 pointer-fine:group-focus-visible/sort:opacity-60 pointer-fine:group-hover/sort:opacity-60",
+                        )}
+                      />
+                    </button>
+                  ) : (
+                    <span>{c.header}</span>
+                  )}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody
+          className={cn(
+            "transition-opacity duration-(--duration-base)",
+            refreshing && "pointer-events-none opacity-55",
+          )}
+        >
+          {loading
+            ? skeletonRows.map((i) => (
+                <tr key={i} className="h-(--row-h)">
+                  {columns.map((c, index) => (
+                    <td key={c.id} className={cn(bodyCell, sticky(index === 0), frozen && "bg-card")}>
+                      <Skeleton
+                        className={cn("h-4", i % 2 ? "w-3/5" : "w-4/5", c.align === "end" && "ml-auto")}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            : rows.map((row) => (
+                <tr
+                  key={getRowId(row)}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (e) => {
+                          if (e.key === "Enter" && e.target === e.currentTarget) onRowClick(row);
+                        }
+                      : undefined
+                  }
+                  className={cn(
+                    "group/row",
+                    trClass,
+                    onRowClick && "cursor-pointer outline-none focus-visible:bg-(--table-row-hover)",
+                    rowClassName?.(row),
+                  )}
+                >
+                  {columns.map((c, index) => (
+                    <td
+                      key={c.id}
+                      className={cn(
+                        bodyCell,
+                        alignClass[c.align ?? "start"],
+                        // The first column names the row.
+                        index === 0 && "font-medium text-strong",
+                        // Numbers and dates neither wrap nor shift; in a table wider than its box nothing
+                        // wraps (it scrolls anyway, and rows of one line read across).
+                        (c.align === "end" || frozen) && "whitespace-nowrap",
+                        c.align === "end" && "tabular",
+                        // A frozen cell is opaque, so it follows the row's hover and focus itself.
+                        index === 0 &&
+                          frozen &&
+                          "bg-card group-hover/row:bg-(--table-row-hover) group-focus-visible/row:bg-(--table-row-hover)",
+                        sticky(index === 0),
+                        c.className,
+                      )}
+                    >
+                      {c.cell ? c.cell(row) : display(c.value?.(row))}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+        </tbody>
+      </table>
+      {!loading && rows.length === 0 ? empty : null}
+    </div>
+  );
+}
+
+// Phones: a list in the platform's own manner. Each row leads with its title (a status or code
+// beside it, a chevron when it opens something), muted lines under it, then its fields as
+// "label value" pairs that flow and wrap, so four fields take two lines instead of four.
+// Past `detailLimit` fields the rest fold behind "N alan daha". A bar above the list counts the
+// rows and opens the sort sheet. The whole row is the title's button (stretched over the row), so
+// buttons inside the row act on their own and a screen reader hears the row by its title.
 function MobileList<T>({
   columns,
   rows,
@@ -467,9 +640,12 @@ function MobileList<T>({
   refreshing,
   empty,
   onRowClick,
+  rowClassName,
   sort,
   sortable,
   onSort,
+  count,
+  detailLimit,
 }: {
   columns: DataColumn<T>[];
   rows: readonly T[];
@@ -479,46 +655,83 @@ function MobileList<T>({
   refreshing: boolean;
   empty: ReactNode;
   onRowClick?: (row: T) => void;
+  rowClassName?: (row: T) => string | undefined;
   sort: SortState;
   sortable: DataColumn<T>[];
   onSort: (sort: SortState) => void;
+  count: string | null;
+  detailLimit: number;
 }) {
-  const sortId = useId();
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const { title, subtitles, trailing, details, actions } = mobileLayout(columns);
   const cell = (c: DataColumn<T>, row: T) => (c.cell ? c.cell(row) : display(c.value?.(row)));
   // A subtitle or trailing column whose value is empty is left out instead
   // of showing a lone dash.
   const filled = (row: T) => (c: DataColumn<T>) => !c.value || !isEmpty(c.value(row));
+  const sortedBy = sortable.find((c) => c.id === sort?.id);
+  const SortIcon = sortedBy ? (sort?.desc ? ArrowDownIcon : ArrowUpIcon) : ArrowUpDownIcon;
+  const sortEntries: MenuEntry[] = [
+    {
+      type: "radio",
+      label: "Sütun",
+      value: sortedBy?.id ?? NO_SORT,
+      onValueChange: (id) => onSort(id === NO_SORT ? null : { id, desc: sort?.desc ?? false }),
+      options: [
+        { value: NO_SORT, label: "Varsayılan sıra" },
+        ...sortable.map((c) => ({ value: c.id, label: c.header })),
+      ],
+    },
+    ...(sortedBy
+      ? [
+          {
+            type: "radio",
+            label: "Yön",
+            value: sort?.desc ? "desc" : "asc",
+            onValueChange: (dir: string) => onSort({ id: sortedBy.id, desc: dir === "desc" }),
+            options: [
+              { value: "asc", label: "Artan", icon: ArrowUpIcon },
+              { value: "desc", label: "Azalan", icon: ArrowDownIcon },
+            ],
+          } satisfies MenuEntry,
+        ]
+      : []),
+  ];
+  const toggle = (id: string) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
   return (
     <div>
-      {sortable.length ? (
-        <div className="flex items-center gap-2 border-b px-4 py-2 text-muted-foreground text-sm">
-          <label htmlFor={sortId} className="shrink-0">
-            Sırala
-          </label>
-          <select
-            id={sortId}
-            value={sort ? `${sort.id}:${sort.desc ? "desc" : "asc"}` : ""}
-            onChange={(e) => {
-              const [id, dir] = e.target.value.split(":");
-              onSort(id ? { id, desc: dir === "desc" } : null);
-            }}
-            className="h-10 min-w-0 flex-1 rounded-md border border-(--input-border) bg-(--input-bg) px-2 text-base text-foreground"
-          >
-            <option value="">Varsayılan</option>
-            {sortable.map((c) => (
-              <optgroup key={c.id} label={c.header}>
-                <option value={`${c.id}:asc`}>{c.header} (artan)</option>
-                <option value={`${c.id}:desc`}>{c.header} (azalan)</option>
-              </optgroup>
-            ))}
-          </select>
+      {count || sortable.length ? (
+        <div className="flex min-h-11 items-center justify-between gap-3 border-b py-1 pr-2 pl-4 text-sm">
+          <span className="text-muted-foreground tabular" aria-live="polite">
+            {count}
+          </span>
+          {sortable.length ? (
+            <ActionMenu entries={sortEntries} title="Sırala" mobile>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={
+                  sortedBy ? `Sırala: ${sortedBy.header}, ${sort?.desc ? "azalan" : "artan"}` : "Sırala"
+                }
+                className={cn("min-w-0", sortedBy && "text-strong")}
+              >
+                <SortIcon className={cn(sortedBy && "text-brand-ink")} />
+                <span className="truncate">{sortedBy ? sortedBy.header : "Sırala"}</span>
+              </Button>
+            </ActionMenu>
+          ) : null}
         </div>
       ) : null}
       {loading ? (
-        <ul className="divide-y">
+        <ul className="divide-y divide-(--border-subtle)">
           {skeletonRows.map((i) => (
-            <li key={i} className="grid gap-2 px-4 py-3.5">
+            <li key={i} className="grid gap-3 px-4 py-3.5">
               <Skeleton className="h-4 w-3/5" />
               <Skeleton className="h-3.5 w-4/5" />
             </li>
@@ -527,92 +740,105 @@ function MobileList<T>({
       ) : rows.length === 0 ? (
         empty
       ) : (
-        <ul className={cn("divide-y transition-opacity", refreshing && "pointer-events-none opacity-55")}>
+        <ul
+          className={cn(
+            "divide-y divide-(--border-subtle) transition-opacity duration-(--duration-base)",
+            refreshing && "pointer-events-none opacity-55",
+          )}
+        >
           {rows.map((row) => {
+            const id = getRowId(row);
             const rowTrailing = trailing.filter(filled(row));
             const rowSubtitles = subtitles.filter(filled(row));
+            const expanded = open.has(id);
+            const folded = details.length - detailLimit;
+            const rowDetails = expanded || folded <= 1 ? details : details.slice(0, detailLimit);
+            const heading = title ? cell(title, row) : null;
             return (
-              <li key={getRowId(row)}>
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: the role is set when the row is clickable. */}
-                <div
-                  role={onRowClick ? "button" : undefined}
-                  tabIndex={onRowClick ? 0 : undefined}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  onKeyDown={
-                    onRowClick
-                      ? (e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            onRowClick(row);
-                          }
-                        }
-                      : undefined
-                  }
-                  className={cn(
-                    "grid gap-2 px-4 py-3.5 outline-none",
-                    onRowClick &&
-                      "cursor-pointer active:bg-(--table-row-hover) focus-visible:bg-(--table-row-hover)",
-                  )}
-                >
-                  {title || rowTrailing.length ? (
-                    <div className="flex min-w-0 items-start justify-between gap-3">
-                      {title ? (
-                        <div className="min-w-0 flex-1 break-words font-medium text-md">
-                          {cell(title, row)}
-                        </div>
-                      ) : null}
-                      {rowTrailing.length ? (
-                        // A button here (e.g. a lone icon action) is not a tap on the row.
-                        // biome-ignore lint/a11y/noStaticElementInteractions: only stops the row's handler.
-                        <div
-                          className="-my-1 flex shrink-0 items-center gap-2"
-                          onClick={(e) => e.stopPropagation()}
-                          onKeyDown={(e) => e.stopPropagation()}
-                        >
-                          {rowTrailing.map((c) => (
-                            <Fragment key={c.id}>{cell(c, row)}</Fragment>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                  {rowSubtitles.length ? (
-                    <div className="-mt-1 grid gap-0.5 text-muted-foreground text-sm">
-                      {rowSubtitles.map((c) => (
-                        <div key={c.id} className="min-w-0 break-words">
-                          {cell(c, row)}
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                  {details.length ? (
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                      {details.map((c) => (
-                        <div key={c.id} className="contents">
-                          <dt className="text-muted-foreground">{c.header}</dt>
-                          <dd
-                            className={cn("min-w-0 break-words text-right", c.align === "end" && "tabular")}
-                          >
+              <li
+                key={id}
+                className={cn(
+                  "relative grid gap-3 px-4 py-3.5",
+                  // Links and buttons in any cell rise above the row's stretched button.
+                  "[&_a]:relative [&_a]:z-[1] [&_button:not([data-row-open])]:relative [&_button:not([data-row-open])]:z-[1]",
+                  onRowClick &&
+                    "transition-colors duration-(--duration-fast) has-[[data-row-open]:active]:bg-(--table-row-hover) has-[[data-row-open]:focus-visible]:bg-(--table-row-hover)",
+                  rowClassName?.(row),
+                )}
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    {onRowClick ? (
+                      <button
+                        type="button"
+                        data-row-open=""
+                        onClick={() => onRowClick(row)}
+                        className="block w-full break-words text-left font-medium text-md text-strong leading-snug outline-none after:absolute after:inset-0"
+                      >
+                        {heading}
+                      </button>
+                    ) : heading !== null ? (
+                      <div className="break-words font-medium text-md text-strong leading-snug">
+                        {heading}
+                      </div>
+                    ) : null}
+                    {rowSubtitles.length ? (
+                      <div className="mt-0.5 grid gap-0.5 text-muted-foreground text-sm">
+                        {rowSubtitles.map((c) => (
+                          <div key={c.id} className="min-w-0 break-words">
                             {cell(c, row)}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  ) : null}
-                  {actions.length ? (
-                    // The buttons act on their own, not as a tap on the row.
-                    // biome-ignore lint/a11y/noStaticElementInteractions: only stops the row's handler.
-                    <div
-                      className="flex flex-wrap items-center justify-end gap-2"
-                      onClick={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => e.stopPropagation()}
-                    >
-                      {actions.map((c) => (
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                  {rowTrailing.length ? (
+                    <div className="relative z-[1] -my-0.5 flex shrink-0 items-center gap-2">
+                      {rowTrailing.map((c) => (
                         <Fragment key={c.id}>{cell(c, row)}</Fragment>
                       ))}
                     </div>
                   ) : null}
+                  {onRowClick ? (
+                    <ChevronRightIcon aria-hidden className="mt-0.5 -mr-1 size-4 shrink-0 text-subtle" />
+                  ) : null}
                 </div>
+                {rowDetails.length ? (
+                  <dl className="-mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {rowDetails.map((c) => (
+                      <div key={c.id} className="flex min-w-0 max-w-full items-baseline gap-1.5">
+                        <dt className="shrink-0 text-muted-foreground">{c.header}</dt>
+                        <dd className={cn("min-w-0 break-words", c.align === "end" && "tabular")}>
+                          {cell(c, row)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+                {folded > 1 ? (
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => toggle(id)}
+                    className="relative z-[1] -my-1 inline-flex min-h-8 items-center gap-1 justify-self-start rounded-md text-brand-ink text-sm outline-none focus-visible:shadow-(--focus-shadow)"
+                  >
+                    <ChevronDownIcon
+                      aria-hidden
+                      className={cn(
+                        "size-4 transition-transform duration-(--duration-fast)",
+                        expanded && "rotate-180",
+                      )}
+                    />
+                    {expanded ? "Daha az göster" : `${formatNumber(folded)} alan daha`}
+                  </button>
+                ) : null}
+                {actions.length ? (
+                  <div className="relative z-[1] flex flex-wrap items-center justify-end gap-2">
+                    {actions.map((c) => (
+                      <Fragment key={c.id}>{cell(c, row)}</Fragment>
+                    ))}
+                  </div>
+                ) : null}
               </li>
             );
           })}
@@ -621,3 +847,5 @@ function MobileList<T>({
     </div>
   );
 }
+
+const NO_SORT = "__default";

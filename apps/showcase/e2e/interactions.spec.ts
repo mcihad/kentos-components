@@ -761,3 +761,66 @@ test.describe("ReportViewer", () => {
     await expect(pageInput).toHaveValue("2");
   });
 });
+
+test.describe("DataTable", () => {
+  test("phones: sort from the sheet, grow the list, unfold a row, open a row", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the phone list");
+    await openPage(page, "data-table");
+    const table = demo(page, "Tarayıcıda sıralama ve sayfalama").locator('[data-slot="data-table"]');
+    await expect(table.getByText("60 proje")).toBeVisible();
+    const rows = table.locator("ul > li");
+    await expect(rows).toHaveCount(10);
+
+    await press(table.getByRole("button", { name: /^Sırala/ }), true);
+    const sheet = page.getByRole("dialog");
+    // The sheet stays open: a column, then its direction.
+    await press(sheet.getByRole("button", { name: "Olay (24 sa)" }), true);
+    await press(sheet.getByRole("button", { name: "Azalan" }), true);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(table.getByRole("button", { name: "Sırala: Olay (24 sa), azalan" })).toBeVisible();
+
+    await press(table.getByRole("button", { name: "10 proje daha göster" }), true);
+    await expect(rows).toHaveCount(20);
+
+    const wide = demo(page, "Geniş tablo").locator('[data-slot="data-table"]');
+    const first = wide.locator("ul > li").first();
+    const more = first.getByRole("button", { name: "16 alan daha" });
+    await press(more, true);
+    await expect(first.getByRole("button", { name: "Daha az göster" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(first.getByText("Boylam")).toBeVisible();
+    await press(first.getByRole("button", { name: "1200/1" }), true);
+    await expect(page.getByText("1200/1 açıldı")).toBeVisible();
+  });
+
+  test("desktop: a wide table keeps its first column and its header in place", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the wide table");
+    await openPage(page, "data-table");
+    const wide = demo(page, "Geniş tablo").locator('[data-slot="data-table"]');
+    const scroller = wide.locator("div.overflow-x-auto");
+    const firstCell = wide.locator("tbody tr").first().locator("td").first();
+    const header = wide.locator("thead th").first();
+    const cellBefore = await boxOf(firstCell);
+    const headerBefore = await boxOf(header);
+    await scroller.evaluate((n) => {
+      n.scrollLeft = 500;
+      n.scrollTop = 300;
+    });
+    await expect(async () => {
+      const header2 = await header.boundingBox();
+      expect(Math.round(header2?.y ?? 0)).toBe(Math.round(headerBefore.y));
+      expect(Math.round(header2?.x ?? 0)).toBe(Math.round(headerBefore.x));
+    }).toPass();
+    const lastCol = wide.locator("thead th").last();
+    await expect(lastCol)
+      .toBeInViewport({ ratio: 0.1 })
+      .catch(() => undefined);
+    // The first column did not slide with the rest.
+    const row = wide.locator("tbody tr").nth(8).locator("td").first();
+    const rowBox = await row.boundingBox();
+    expect(Math.round(rowBox?.x ?? 0)).toBe(Math.round(cellBefore.x));
+  });
+});

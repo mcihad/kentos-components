@@ -60,7 +60,7 @@ enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
 - **M5 Adapt, don't shrink.** On phones, popovers and dropdowns become
   bottom sheets (`ActionMenu`, `Select`, `Combobox`, `DatePicker`, `Drawer`,
   `ToolbarMenu` with `entries` do it),
-  side panels become sheets, tables become cards (`DataTable` `mobile`
+  side panels become sheets, tables become lists (`DataTable` `mobile`
   roles), page actions become a FAB with a sheet (`PageWrapper`), split
   views stack (`Resizable`). Use these components instead of re-solving it.
 - **M6 Viewport.** Use `svh`/`dvh`, never `vh` or `h-screen`. Fixed bottom
@@ -119,7 +119,8 @@ and `compact` density.
 - **Records.** `DataTable`: sentence-case labels on a light band, numbers
   and dates end-aligned and tabular, the primary column
   `font-medium text-strong`, row actions as ghost buttons or `ActionMenu`;
-  toolbar, header and cells share one 16px inset. Cards on phones.
+  toolbar, header and cells share one 16px inset; wide tables freeze the
+  first column. On phones a list: title, "label value" pairs, a sort sheet.
 - **Lists.** A `card` with `divide-y` rows.
 - **Forms.** One column, `max-w-2xl`, `grid gap-5`, a `Field` for every
   control, submit at the end (sticky footer on phones for long forms).

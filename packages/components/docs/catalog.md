@@ -281,7 +281,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 
 - `common/stat-strip` StatStrip, Stat — KPI cards grid.
 - `common/permission-matrix` PermissionMatrix — role × permission table for hundreds of both: windowed, sticky names, groups, search, unsaved changes; one role at a time on phones.
-- `common/data-table` DataTable, DataColumn — sortable records table; cards on phones.
+- `common/data-table` DataTable, DataColumn — sortable records table: frozen first column and fixed header for wide tables; a native-style list with a sort sheet on phones.
 - `common/pagination` Pagination, pageWindow — pages and page size.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.
 - `ui/avatar` Avatar… — picture/initials, status, groups.

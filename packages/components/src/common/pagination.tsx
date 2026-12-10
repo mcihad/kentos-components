@@ -26,6 +26,11 @@ type Common = {
   itemLabel?: string;
   /** Disables the controls while a page loads. */
   disabled?: boolean;
+  /**
+   * The phone form at any width: "‹ 3 / 12 ›" without page numbers or first/last, for a narrow
+   * box on a wide screen (a phone already gets it from the screen width).
+   */
+  compact?: boolean;
   className?: string;
 };
 
@@ -57,6 +62,7 @@ export function Pagination(props: PaginationProps) {
     onPageSizeChange,
     itemLabel,
     disabled = false,
+    compact = false,
     className,
   } = props;
   const numbered = props.total !== undefined;
@@ -124,7 +130,7 @@ export function Pagination(props: PaginationProps) {
             <Button
               variant="ghost"
               size="icon-sm"
-              className="hidden sm:inline-flex"
+              className={compact ? "hidden" : "hidden sm:inline-flex"}
               aria-label="İlk sayfa"
               disabled={disabled || !hasPrev}
               onClick={() => go(1)}
@@ -140,11 +146,11 @@ export function Pagination(props: PaginationProps) {
             onClick={() => go(page - 1)}
           >
             <ChevronLeftIcon />
-            <span className="max-sm:sr-only">Önceki</span>
+            <span className={compact ? "sr-only" : "max-sm:sr-only"}>Önceki</span>
           </Button>
           {numbered && pageCount ? (
             <>
-              <ul className="hidden items-center gap-1 md:flex">
+              <ul className={cn("hidden items-center gap-1", !compact && "md:flex")}>
                 {pageWindow(page, pageCount).map((p, i) =>
                   p === "gap" ? (
                     // biome-ignore lint/suspicious/noArrayIndexKey: gaps are positional.
@@ -168,7 +174,7 @@ export function Pagination(props: PaginationProps) {
                   ),
                 )}
               </ul>
-              <span className="px-1.5 text-muted-foreground tabular md:hidden">
+              <span className={cn("px-1.5 text-muted-foreground tabular", !compact && "md:hidden")}>
                 {formatNumber(page)} / {formatNumber(pageCount)}
               </span>
             </>
@@ -180,14 +186,14 @@ export function Pagination(props: PaginationProps) {
             disabled={disabled || !hasNext}
             onClick={() => go(page + 1)}
           >
-            <span className="max-sm:sr-only">Sonraki</span>
+            <span className={compact ? "sr-only" : "max-sm:sr-only"}>Sonraki</span>
             <ChevronRightIcon />
           </Button>
           {numbered && pageCount ? (
             <Button
               variant="ghost"
               size="icon-sm"
-              className="hidden sm:inline-flex"
+              className={compact ? "hidden" : "hidden sm:inline-flex"}
               aria-label="Son sayfa"
               disabled={disabled || !hasNext}
               onClick={() => go(pageCount)}
