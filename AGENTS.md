@@ -106,9 +106,10 @@ with `workspace:@mcihad/kentos-components@*`). To release: raise `version` in
 `packages/components/package.json`, commit, then
 `git tag v<version> && git push origin v<version>`; the
 [publish workflow](.github/workflows/publish.yml) runs `pnpm check` and
-publishes with provenance. `pnpm pack:check` lists what the tarball holds;
-`pnpm release` publishes from this machine (needs `npm login`). Only on an
-explicit request from the user.
+publishes with provenance (npm trusted publishing, set on the package's
+npm settings). `pnpm pack:check` lists what the tarball holds; `pnpm release`
+publishes from this machine without provenance (needs `npm login` as the npm
+user `mcihad`, who owns the scope). Only on an explicit request from the user.
 
 ## Definition of done
 
