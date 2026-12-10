@@ -37,6 +37,9 @@ Shared conventions:
 | Address: il, ilçe, mahalle         | `AddressPicker` (async lists, retry); one line: `formatAddress`           |
 | 2–4 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`         |
 | Pick from many (searchable)        | `Combobox`, `MultiSelect`                                                 |
+| Lookup list users extend (birim)   | `KeyValueSelect` (by category, + to add in place); data: `lib/key-value`  |
+| Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)   |
+| Pick a record from a table         | `EntitySelect` (table dialog; phone list in a bottom sheet)               |
 | Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                       |
 | Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`               |
 | Protect a form with unsaved edits  | `useUnsavedChanges` + `UnsavedChangesDialog`; dirty check: `isDirty`      |
@@ -113,7 +116,12 @@ Shared conventions:
 ## Choices — [components/choices.md](components/choices.md)
 
 - `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
-- `common/combobox` Combobox, MultiSelect, ComboboxList — searchable pickers (sheet on phones); the bare option list for custom triggers.
+- `common/combobox` Combobox, MultiSelect, ComboboxList — searchable pickers (sheet on phones); the bare option list for custom triggers (with an optional "“x” ekle" row).
+- `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place; optional category picker.
+- `common/entity-select` EntitySelect, EntityPicker — a record from another table: field + searchable table in a dialog (bottom sheet and phone list on phones), keyboard picking, browser or server search and paging.
+- `common/foreign-select` ForeignSelect — a foreign key: stores the key, shows "{kod} – {ad}"; quick search, `resolve` for keys not loaded, "Tabloda ara" opens the table.
+- `lib/key-value` KeyValueItem, KeyValueSource, keyValueKey, keyValueProblem, memoryKeyValueSource… — key-value lists as data: items by category, key suggestion, add rules, an in-memory source.
+- `lib/foreign-key` ForeignKeyMeta, foreignAccessors, foreignLabel, filterRows… — foreign keys as data: key field and display template to picker accessors.
 - `common/assignee-picker` AssigneePicker, assigneeOptions — people or units from an org tree for havale/assignment; grouped by unit path, avatars, Turkish search, sheet on phones.
 - `ui/slider` Slider — one or two thumbs.
 
@@ -125,7 +133,7 @@ Shared conventions:
 - `common/date-time-picker` DateTimePicker — `Date` edited as date + time fields on one row.
 - `common/schedule` ScheduleView — day/week appointment grid: overlaps side by side, now line, bookable slots, hatched unavailable times; on phones a day strip and swipe.
 - `common/deadline-chip` DeadlineChip, deadlineChipContent — "3 iş günü kaldı" / "Bugün son gün" / "2 gün gecikti" chip for legal deadlines; on time or late once done.
-- `common/picker-field` PickerField, pickerInputClass — the field shell the date and time pickers share (value button or input, ×, dropdown or phone sheet); build your own picker on it.
+- `common/picker-field` PickerField, pickerInputClass — the field shell the date and time pickers share (value button or input, ×, joined action buttons, dropdown or phone sheet); build your own picker on it.
 - `lib/schedule` layoutDay, daySlots, weekDays, moveSlotFocus, swipeDirection… — the schedule's overlap layout, slots and keyboard maths.
 - `lib/business-days` legalDeadline, deadlineStatus, addBusinessDays, businessDaysBetween, turkishHolidays, workCalendar… — Turkish working days with public holidays and bayram eves; legal deadlines that move past days off.
 - `lib/date` startOfDay, addDays, monthGrid, parseDay, formatRange, groupByDay… — day maths, tr-TR day formats, grouping dated items by day.

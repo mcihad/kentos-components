@@ -824,3 +824,57 @@ test.describe("DataTable", () => {
     expect(Math.round(rowBox?.x ?? 0)).toBe(Math.round(cellBefore.x));
   });
 });
+
+test.describe("Record pickers", () => {
+  test("KeyValueSelect adds a missing value from the search and picks it", async ({ page, isMobile }) => {
+    await openPage(page, "record-pickers");
+    const box = demo(page, "Değer listesi");
+    await press(box.getByRole("button", { name: "Stok tipi", exact: true }), isMobile);
+    const search = page.getByPlaceholder("Stok tipi ara");
+    await search.fill("Mamul");
+    await press(page.getByRole("option", { name: "“Mamul” ekle" }), isMobile);
+    await expect(box.getByText("Kayıtta saklanan: MAMUL")).toBeVisible();
+    await expect(box.getByRole("button", { name: "Stok tipi", exact: true })).toHaveText("Mamul");
+  });
+
+  test("KeyValueSelect's + adds a value with a code suggested from its name", async ({ page, isMobile }) => {
+    await openPage(page, "record-pickers");
+    const box = demo(page, "Değer listesi");
+    await press(box.getByRole("button", { name: "Yeni değer ekle" }).first(), isMobile);
+    await page.getByLabel("Ad", { exact: true }).fill("Koli (12'li)");
+    await expect(page.getByLabel("Kod", { exact: true })).toHaveValue("KOLI_12_LI");
+    await press(page.getByRole("button", { name: "Ekle", exact: true }), isMobile);
+    await expect(box.getByText("Kayıtta saklanan: KOLI_12_LI")).toBeVisible();
+  });
+
+  test("EntitySelect picks a row: keyboard on desktop, a tap on phones", async ({ page, isMobile }) => {
+    await openPage(page, "record-pickers");
+    const box = demo(page, "Tablodan kayıt seçimi");
+    await press(box.getByRole("button", { name: "Mükellef", exact: true }), isMobile);
+    const picker = page.getByRole("dialog", { name: "Mükellef seçin" });
+    await picker.getByRole("searchbox").fill("gorukle");
+    if (isMobile) {
+      await picker.getByRole("button", { name: "Fatma Demir" }).tap();
+    } else {
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+    }
+    await expect(picker).toBeHidden();
+    await expect(box.getByText("Kayıtta saklanan: m7 · Görükle")).toBeVisible();
+  });
+
+  test("ForeignSelect shows a stored key by its row and stores the picked key", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "record-pickers");
+    const box = demo(page, "Yabancı anahtar");
+    const field = box.getByRole("button", { name: "Birim (sunucuda arar)" });
+    await expect(field).toContainText("BIM – Bilgi İşlem Müdürlüğü");
+    await press(field, isMobile);
+    await page.getByPlaceholder("Birim ara").fill("zabita");
+    await press(page.getByRole("option", { name: /ZAB – Zabıta Müdürlüğü/ }), isMobile);
+    await expect(box.getByText("Kayıtta saklanan: birim_id = 13")).toBeVisible();
+  });
+});

@@ -93,6 +93,7 @@ const BasicsPage = lazyPage(() => import("./pages/basics"), "BasicsPage");
 const ButtonsPage = lazyPage(() => import("./pages/buttons"), "ButtonsPage");
 const ChartsPage = lazyPage(() => import("./pages/charts"), "ChartsPage");
 const ChoicesPage = lazyPage(() => import("./pages/choices"), "ChoicesPage");
+const RecordPickersPage = lazyPage(() => import("./pages/record-pickers"), "RecordPickersPage");
 const CodePage = lazyPage(() => import("./pages/code"), "CodePage");
 const ContentPage = lazyPage(() => import("./pages/content"), "ContentPage");
 const DataPage = lazyPage(() => import("./pages/data"), "DataPage");
@@ -366,6 +367,31 @@ const pages: ShowcasePage[] = [
       "aralık",
     ],
     component: ChoicesPage,
+  },
+  {
+    id: "record-pickers",
+    label: "Kayıt seçiciler",
+    group: "Bileşenler",
+    branch: "forms",
+    icon: TableIcon,
+    keywords: [
+      "KeyValueSelect",
+      "EntitySelect",
+      "EntityPicker",
+      "ForeignSelect",
+      "anahtar değer",
+      "key value",
+      "lookup",
+      "birim tipi",
+      "stok tipi",
+      "yabancı anahtar",
+      "foreign key",
+      "ilişki",
+      "varlık seç",
+      "tablodan seç",
+      "değer ekle",
+    ],
+    component: RecordPickersPage,
   },
   {
     id: "dates",

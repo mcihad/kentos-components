@@ -10,7 +10,9 @@ import { ActionSheet, ActionSheetContent } from "./action-sheet";
  * × that empties it, and what opens: a dropdown on desktop, a bottom sheet on
  * phones. DatePicker, DateRangePicker and TimePicker are built on it; build a
  * picker of your own (a period, a colour) the same way, so it looks and
- * behaves like them.
+ * behaves like them. `actions` adds buttons joined to the field's end (add a
+ * value, browse a table); without children the field only reports
+ * `onOpenChange(true)`, for pickers that open a dialog of their own.
  *
  *   <PickerField slot="period-field" open={open} onOpenChange={setOpen} text={label} placeholder="Dönem seçin"
  *     icon={CalendarRangeIcon} sheetTitle="Dönem seçin" clearLabel="Dönemi temizle" sheet={useIsMobile()}>
@@ -40,6 +42,20 @@ const popoverClass =
 export const pickerInputClass =
   "h-full min-w-0 flex-1 bg-transparent pr-2.5 text-base tabular outline-none placeholder:text-(--input-placeholder) disabled:cursor-not-allowed md:text-sm";
 
+/** A button joined to the end of a `PickerField` ("Yeni değer ekle"). */
+export type PickerFieldAction = {
+  icon: LucideIcon;
+  /** Accessible name and tooltip. */
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+};
+
+// Right padding of the value button and position of the × for 0–2 joined actions (40px each, 36px from md).
+const actionPad = ["", "pr-10 md:pr-9", "pr-20 md:pr-18"] as const;
+const clearPad = ["pr-11 md:pr-9", "pr-20 md:pr-17", "pr-30 md:pr-26"] as const;
+const clearAt = ["right-1.5", "right-11.5 md:right-10.5", "right-21.5 md:right-19.5"] as const;
+
 /** Props of `PickerField`. */
 export type PickerFieldProps = {
   /** `data-slot` of the root ("date-field"); a picker's blur check can look for it. */
@@ -50,7 +66,11 @@ export type PickerFieldProps = {
   text: string | null;
   placeholder: string;
   /** The field's icon (a calendar, a clock): in the field button, and the button of an editable field. */
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  /** Drawn after the text inside the field button: a code, a chevron. */
+  trailing?: ReactNode;
+  /** Buttons joined to the field's end (at most two), after the ×. */
+  actions?: readonly PickerFieldAction[];
   /** Name of the icon button of an editable field; "Seçiciyi aç" by default. */
   iconLabel?: string;
   /** Title of the phone sheet. */
@@ -72,12 +92,15 @@ export type PickerFieldProps = {
   inputRef?: RefObject<HTMLInputElement | null>;
   /** Marks the editable field invalid (red border). */
   invalid?: boolean;
-  /** `bodyClassName` and `showCancel` of the phone sheet. */
-  sheetProps?: Pick<ComponentProps<typeof ActionSheetContent>, "bodyClassName" | "showCancel">;
+  /** `className` (height), `bodyClassName`, `showCancel` and `cancelLabel` of the phone sheet. */
+  sheetProps?: Pick<
+    ComponentProps<typeof ActionSheetContent>,
+    "className" | "bodyClassName" | "showCancel" | "cancelLabel"
+  >;
   /** `className` (width: `w-auto` by default) and `aria-label` of the dropdown. */
   popoverProps?: Pick<ComponentProps<typeof PopoverPrimitive.Content>, "className" | "aria-label">;
-  /** What opens: the calendar or the list. */
-  children: ReactNode;
+  /** What opens: the calendar or the list. Leave out to open a dialog of your own from `onOpenChange`. */
+  children?: ReactNode;
 };
 
 /**
@@ -92,6 +115,8 @@ export function PickerField({
   text,
   placeholder,
   icon: Icon,
+  trailing,
+  actions = [],
   iconLabel = "Seçiciyi aç",
   sheetTitle,
   onClear,
@@ -111,6 +136,7 @@ export function PickerField({
   children,
 }: PickerFieldProps) {
   const button = useRef<HTMLButtonElement>(null);
+  const joined = Math.min(actions.length, 2) as 0 | 1 | 2;
   const field = input ? (
     <button
       ref={button}
@@ -121,7 +147,7 @@ export function PickerField({
       disabled={disabled}
       className="grid h-full w-10 shrink-0 place-items-center rounded-l-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:bg-(--surface-hover) focus-visible:text-foreground disabled:pointer-events-none md:w-9 [&>svg]:size-4"
     >
-      <Icon aria-hidden />
+      {Icon ? <Icon aria-hidden /> : null}
     </button>
   ) : (
     <button
@@ -133,12 +159,13 @@ export function PickerField({
       aria-label={ariaLabel ? `${ariaLabel}: ${text ?? placeholder}` : undefined}
       aria-invalid={ariaInvalid}
       disabled={disabled}
-      className={cn(triggerClass, onClear && "pr-11 md:pr-9")}
+      className={cn(triggerClass, onClear ? clearPad[joined] : actionPad[joined])}
     >
-      <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      {Icon ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null}
       <span className={cn("min-w-0 flex-1 truncate tabular", !text && "text-subtle")}>
         {text ?? placeholder}
       </span>
+      {trailing}
     </button>
   );
   const wrapClass = cn(
@@ -160,23 +187,47 @@ export function PickerField({
         (inputRef?.current ?? button.current)?.focus();
       }}
       // 36px (28px from md) with a 40px hit area on phones and touch screens (DESIGN.md M2).
-      className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:content-[''] hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) max-md:after:-inset-0.5 md:size-7 md:pointer-coarse:after:-inset-1.5 [&>svg]:size-3.5"
+      className={cn(
+        "absolute top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:content-[''] hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) max-md:after:-inset-0.5 md:size-7 md:pointer-coarse:after:-inset-1.5 [&>svg]:size-3.5",
+        clearAt[joined],
+      )}
     >
       <XIcon aria-hidden />
     </button>
   ) : null;
+  // Joined segments at the end: a hairline before each, full height, the field's own hover.
+  const joinedActions = joined ? (
+    <div data-slot="picker-field-actions" className="absolute inset-y-0 right-0 flex">
+      {actions.slice(0, 2).map((a) => (
+        <button
+          key={a.label}
+          type="button"
+          aria-label={a.label}
+          title={a.label}
+          disabled={disabled || a.disabled}
+          onClick={a.onClick}
+          className="grid w-10 place-items-center border-(--input-border) border-l text-muted-foreground outline-none transition-colors duration-(--duration-fast) last:rounded-r-md hover:bg-(--surface-hover) hover:text-foreground focus-visible:bg-(--surface-hover) focus-visible:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50 md:w-9 [&>svg]:size-4"
+        >
+          <a.icon aria-hidden />
+        </button>
+      ))}
+    </div>
+  ) : null;
 
-  if (sheet) {
+  if (sheet || children === undefined) {
     return (
       <div data-slot={slot} {...rootProps} className={wrapClass}>
         <Slot.Root onClick={() => onOpenChange(true)}>{field as ReactElement}</Slot.Root>
         {input}
         {clear}
-        <ActionSheet open={open} onOpenChange={onOpenChange}>
-          <ActionSheetContent title={sheetTitle} {...sheetProps}>
-            {children}
-          </ActionSheetContent>
-        </ActionSheet>
+        {joinedActions}
+        {children === undefined ? null : (
+          <ActionSheet open={open} onOpenChange={onOpenChange}>
+            <ActionSheetContent title={sheetTitle} {...sheetProps}>
+              {children}
+            </ActionSheetContent>
+          </ActionSheet>
+        )}
       </div>
     );
   }
@@ -187,6 +238,7 @@ export function PickerField({
           <PopoverPrimitive.Trigger asChild>{field}</PopoverPrimitive.Trigger>
           {input}
           {clear}
+          {joinedActions}
         </div>
       </PopoverPrimitive.Anchor>
       <PopoverPrimitive.Portal>

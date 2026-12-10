@@ -254,14 +254,15 @@ const due = legalDeadline(received, 15, "businessDays"); // bilgi edinme
 `DeadlineStatus` (a table cell or a custom chip). Rules: pass a fixed `now`
 on the server or in tests, so the text does not depend on the clock.
 
-## `common/picker-field` — `PickerField`, `pickerInputClass`, type `PickerFieldProps`
+## `common/picker-field` — `PickerField`, `pickerInputClass`, types `PickerFieldProps`, `PickerFieldAction`
 
 The field shell `DatePicker`, `DateRangePicker` and `TimePicker` are built on:
 a button showing the chosen value (or an input with an icon button), an
 optional × that empties it, and what opens: a dropdown on desktop, a bottom
 sheet on phones. Build a picker of your own (a period, a colour, a list of
 units) on it so it looks and behaves like them. It keeps no value: the picker
-owns `open` and the value and passes the `text`.
+owns `open` and the value and passes the `text`. `KeyValueSelect`,
+`ForeignSelect` and `EntitySelect` (choices.md) are built on it too.
 
 ```tsx
 <PickerField
@@ -288,17 +289,20 @@ owns `open` and the value and passes the `text`.
 </PickerField>;
 ```
 
-| Prop                           | Notes                                                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `slot`                         | `data-slot` of the root; the picker can find its own field with it (`closest("[data-slot=date-field]")`)                       |
-| `open`, `onOpenChange`         | controlled; the field button, the icon button and Radix's outside click all use them                                           |
-| `text`, `placeholder`          | the chosen value as text, `null` shows the placeholder; the button is named "`ariaLabel`: text"                                |
-| `icon`, `iconLabel`            | `LucideIcon` of the field; `iconLabel` names the icon button of an editable field                                              |
-| `input`, `inputRef`, `invalid` | an editable field: your `<input className={pickerInputClass}>` (add `pr-11 md:pr-9` while the × shows)                         |
-| `onClear`, `clearLabel`        | the × shows when `onClear` is given; it focuses the input or the field button afterwards                                       |
-| `sheet`                        | phone presentation (pass `useIsMobile(mobile)`); `sheetTitle` titles the sheet, `sheetProps` is `bodyClassName` / `showCancel` |
-| `popoverProps`                 | `className` (width: `w-auto` by default) and `aria-label` of the dropdown                                                      |
-| `rootProps`, `className`       | native props and classes of the root `div`                                                                                     |
+| Prop                           | Notes                                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `slot`                         | `data-slot` of the root; the picker can find its own field with it (`closest("[data-slot=date-field]")`)                                                     |
+| `open`, `onOpenChange`         | controlled; the field button, the icon button and Radix's outside click all use them                                                                         |
+| `text`, `placeholder`          | the chosen value as text, `null` shows the placeholder; the button is named "`ariaLabel`: text"                                                              |
+| `icon`, `iconLabel`            | optional `LucideIcon` of the field; `iconLabel` names the icon button of an editable field                                                                   |
+| `trailing`                     | drawn after the text inside the field button: a code, a chevron                                                                                              |
+| `actions`                      | `PickerFieldAction[]` (`{ icon, label, onClick, disabled? }`, at most two): buttons joined to the field's end, after the ×                                   |
+| `input`, `inputRef`, `invalid` | an editable field: your `<input className={pickerInputClass}>` (add `pr-11 md:pr-9` while the × shows)                                                       |
+| `onClear`, `clearLabel`        | the × shows when `onClear` is given; it focuses the input or the field button afterwards                                                                     |
+| `sheet`                        | phone presentation (pass `useIsMobile(mobile)`); `sheetTitle` titles the sheet, `sheetProps` is `className` / `bodyClassName` / `showCancel` / `cancelLabel` |
+| `children`                     | what opens; leave out and the field only calls `onOpenChange(true)`, for a dialog of your own (`EntitySelect`)                                               |
+| `popoverProps`                 | `className` (width: `w-auto` by default) and `aria-label` of the dropdown                                                                                    |
+| `rootProps`, `className`       | native props and classes of the root `div`                                                                                                                   |
 
 Rules: the content you pass closes the picker itself (`onOpenChange(false)`)
 after a pick; for a draft that needs confirming (the `TimePicker` sheet) keep

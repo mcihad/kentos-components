@@ -1,0 +1,397 @@
+import { ChevronsUpDownIcon, PlusIcon } from "lucide-react";
+import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
+import {
+  categoryItems,
+  type KeyValueCategory,
+  type KeyValueItem,
+  type KeyValueSource,
+  keyValueKey,
+  keyValueProblem,
+  offeredItems,
+  uniqueKey,
+} from "../lib/key-value";
+import { foldText } from "../lib/search";
+import { useIsMobile } from "../lib/use-mobile";
+import { cn } from "../lib/utils";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Combobox, ComboboxList, type ComboboxOption } from "./combobox";
+import { Field } from "./field";
+import { PickerField } from "./picker-field";
+import { Spinner } from "./spinner";
+
+/*
+ * Picks a value from a key-value list (birim tipi, stok tipi) and adds a
+ * missing one on the spot: the + joined to the field opens a short form (name,
+ * suggested code), and a search that finds nothing offers "“Koli” ekle". The
+ * list comes from a `KeyValueSource` by category; fields on one page that read
+ * the same source and category share one load and see each other's additions.
+ * With `categories` and `onCategoryChange` the field leads with a category
+ * picker ("anahtar"), and changing it empties the value.
+ *
+ *   const units = memoryKeyValueSource(seed); // or an API source
+ *   <KeyValueSelect source={units} category="birim-tipi" value={unit} onValueChange={setUnit} />
+ */
+
+// One load per source and category, shared by every field on the page.
+const loads = new WeakMap<KeyValueSource, Map<string, Promise<KeyValueItem[]>>>();
+const listeners = new WeakMap<KeyValueSource, Set<(item: KeyValueItem) => void>>();
+
+function load(source: KeyValueSource, category: string, fresh = false): Promise<KeyValueItem[]> {
+  let byCategory = loads.get(source);
+  if (!byCategory) {
+    byCategory = new Map();
+    loads.set(source, byCategory);
+  }
+  const known = byCategory.get(category);
+  if (known && !fresh) return known;
+  const next = source.list(category);
+  byCategory.set(category, next);
+  // A failed load is not kept: the next field (or "Yeniden dene") asks again.
+  next.catch(() => {
+    if (byCategory.get(category) === next) byCategory.delete(category);
+  });
+  return next;
+}
+
+function announce(source: KeyValueSource, item: KeyValueItem) {
+  const byCategory = loads.get(source);
+  const known = byCategory?.get(item.category);
+  if (byCategory && known) {
+    byCategory.set(
+      item.category,
+      known.then((list) => (list.some((i) => i.key === item.key) ? list : [...list, item])),
+    );
+  }
+  for (const listener of listeners.get(source) ?? []) listener(item);
+}
+
+type Status = { state: "loading" } | { state: "ready"; items: KeyValueItem[] } | { state: "failed" };
+
+function useCategory(source: KeyValueSource, category: string) {
+  const [status, setStatus] = useState<Status>({ state: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setStatus({ state: "loading" });
+    load(source, category, attempt > 0).then(
+      (items) => live && setStatus({ state: "ready", items: categoryItems(items, category) }),
+      () => live && setStatus({ state: "failed" }),
+    );
+    const onAdd = (item: KeyValueItem) => {
+      if (item.category !== category) return;
+      setStatus((s) =>
+        s.state === "ready" && !s.items.some((i) => i.key === item.key)
+          ? { state: "ready", items: categoryItems([...s.items, item], category) }
+          : s,
+      );
+    };
+    let set = listeners.get(source);
+    if (!set) {
+      set = new Set();
+      listeners.set(source, set);
+    }
+    set.add(onAdd);
+    return () => {
+      live = false;
+      set.delete(onAdd);
+    };
+  }, [source, category, attempt]);
+  return { status, retry: () => setAttempt((n) => n + 1) };
+}
+
+/** Props of `KeyValueSelect`. */
+export type KeyValueSelectProps = {
+  /** Where the lists are read and added (`memoryKeyValueSource` or an API source). */
+  source: KeyValueSource;
+  /** Key of the list to pick from ("birim-tipi"). */
+  category: string;
+  /** Key of the chosen item ("KG"), or null. */
+  value: string | null;
+  onValueChange: (key: string | null, item: KeyValueItem | null) => void;
+  /** Lists to choose from; with `onCategoryChange` the field leads with a category picker. */
+  categories?: readonly KeyValueCategory[];
+  onCategoryChange?: (category: string) => void;
+  /** Whether users may add values here; by default when the source can create and the category is extensible. */
+  allowAdd?: boolean;
+  /** Called after an item was added (and chosen). */
+  onAdded?: (item: KeyValueItem) => void;
+  placeholder?: string;
+  categoryPlaceholder?: string;
+  /** Title of the phone sheet; defaults to the category's name. */
+  title?: string;
+  /** Shows an × that empties the field. */
+  clearable?: boolean;
+  addLabel?: string;
+  clearLabel?: string;
+  disabled?: boolean;
+  id?: string;
+  className?: string;
+  "aria-label"?: string;
+  "aria-invalid"?: boolean | "true" | "false";
+  /** Forces the phone (true) or desktop (false) presentation. */
+  mobile?: boolean;
+};
+
+/** Picks a value of a key-value list by category and adds a missing one in place. */
+export function KeyValueSelect({
+  source,
+  category,
+  value,
+  onValueChange,
+  categories,
+  onCategoryChange,
+  allowAdd,
+  onAdded,
+  placeholder = "Seçin",
+  categoryPlaceholder = "Liste seçin",
+  title,
+  clearable = false,
+  addLabel = "Yeni değer ekle",
+  clearLabel = "Seçimi temizle",
+  disabled,
+  id,
+  className,
+  mobile,
+  ...aria
+}: KeyValueSelectProps) {
+  const sheet = useIsMobile(mobile);
+  const { status, retry } = useCategory(source, category);
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"list" | "add">("list");
+  const [label, setLabel] = useState("");
+  const [key, setKey] = useState("");
+  const [keyTouched, setKeyTouched] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const formId = useId();
+
+  const meta = categories?.find((c) => c.key === category);
+  const name = meta?.label ?? title ?? placeholder;
+  const items = status.state === "ready" ? status.items : [];
+  const chosen = items.find((i) => i.key === value) ?? null;
+  const canAdd = (allowAdd ?? meta?.extensible !== false) && !!source.create && status.state === "ready";
+  const suggested = useMemo(
+    () =>
+      uniqueKey(
+        keyValueKey(label),
+        items.map((i) => i.key),
+      ),
+    [label, items],
+  );
+  const shownKey = keyTouched ? key : suggested;
+
+  const options = useMemo(
+    (): ComboboxOption[] =>
+      offeredItems(items, value).map((i) => ({
+        value: i.key,
+        label: i.label,
+        description: i.active === false ? "Kullanımdan kalktı" : i.description,
+        keywords: [i.key],
+      })),
+    [items, value],
+  );
+
+  const startAdd = (typed = "") => {
+    setLabel(typed);
+    setKey("");
+    setKeyTouched(false);
+    setProblem(null);
+    setMode("add");
+    setOpen(true);
+  };
+
+  const create = async (draftLabel: string, draftKey: string) => {
+    if (!source.create) return;
+    const draft = { label: draftLabel.trim(), key: draftKey };
+    const found = keyValueProblem(items, category, draft);
+    if (found) {
+      setProblem(found);
+      return false;
+    }
+    setSaving(true);
+    setProblem(null);
+    try {
+      const item = await source.create(category, draft);
+      announce(source, item);
+      onValueChange(item.key, item);
+      onAdded?.(item);
+      setOpen(false);
+      return true;
+    } catch (e) {
+      setProblem(e instanceof Error && e.message ? e.message : "Değer eklenemedi. Yeniden deneyin.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // From the search row: add at once with the suggested code; a problem opens the form to fix it.
+  const quickAdd = async (typed: string) => {
+    setLabel(typed);
+    setKeyTouched(false);
+    setMode("add");
+    const ok = await create(
+      typed,
+      uniqueKey(
+        keyValueKey(typed),
+        items.map((i) => i.key),
+      ),
+    );
+    if (!ok) setOpen(true);
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    void create(label, shownKey);
+  };
+
+  const text =
+    status.state === "failed"
+      ? "Liste yüklenemedi"
+      : chosen
+        ? chosen.label
+        : value !== null && status.state === "loading"
+          ? "Yükleniyor…"
+          : value;
+
+  const form = (
+    <form
+      id={formId}
+      onSubmit={submit}
+      noValidate
+      className={cn("grid gap-3", sheet ? "px-3 pt-1 pb-2" : "w-80 p-3")}
+    >
+      {sheet ? null : <p className="font-medium text-sm">Yeni {name.toLocaleLowerCase("tr")} değeri</p>}
+      <Field label="Ad" htmlFor={`${formId}-label`} error={problem ?? undefined}>
+        <Input
+          id={`${formId}-label`}
+          value={label}
+          autoFocus={!sheet}
+          autoComplete="off"
+          aria-invalid={problem ? true : undefined}
+          onChange={(e) => {
+            setLabel(e.target.value);
+            setProblem(null);
+          }}
+        />
+      </Field>
+      <Field label="Kod" htmlFor={`${formId}-key`} hint="Kayıtlarda bu kod saklanır; addan önerilir.">
+        <Input
+          id={`${formId}-key`}
+          value={shownKey}
+          autoComplete="off"
+          spellCheck={false}
+          className="font-mono uppercase"
+          onChange={(e) => {
+            setKeyTouched(true);
+            setKey(
+              foldText(e.target.value)
+                .toUpperCase()
+                .replace(/[^A-Z0-9_]/g, ""),
+            );
+            setProblem(null);
+          }}
+        />
+      </Field>
+      <div className={cn("flex justify-end gap-2", sheet && "grid grid-cols-2")}>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          Vazgeç
+        </Button>
+        <Button type="submit" loading={saving}>
+          Ekle
+        </Button>
+      </div>
+    </form>
+  );
+
+  const list =
+    status.state === "failed" ? (
+      <div className="grid justify-items-center gap-2 px-4 py-6 text-center text-muted-foreground text-sm">
+        Liste yüklenemedi.
+        <Button variant="outline" size="sm" onClick={retry}>
+          Yeniden dene
+        </Button>
+      </div>
+    ) : (
+      <ComboboxList
+        options={options}
+        multiple={false}
+        sheet={sheet}
+        loading={status.state === "loading"}
+        searchPlaceholder={`${name} ara`}
+        emptyText={canAdd ? "Bu listede değer yok; + ile ekleyin." : "Eşleşen değer yok."}
+        isSelected={(v) => v === value}
+        onPick={(o) => {
+          onValueChange(o.value, items.find((i) => i.key === o.value) ?? null);
+          setOpen(false);
+        }}
+        onCreate={canAdd ? (q) => void quickAdd(q) : undefined}
+      />
+    );
+
+  const field = (
+    <PickerField
+      slot="key-value-select"
+      open={open}
+      onOpenChange={(next) => {
+        if (next && !open) setMode("list");
+        setOpen(next);
+      }}
+      text={text}
+      placeholder={placeholder}
+      sheetTitle={mode === "add" ? `Yeni ${name.toLocaleLowerCase("tr")} değeri` : name}
+      trailing={
+        saving && !open ? (
+          <Spinner className="size-4 text-muted-foreground" />
+        ) : (
+          <ChevronsUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        )
+      }
+      actions={canAdd ? [{ icon: PlusIcon, label: addLabel, onClick: () => startAdd() }] : undefined}
+      onClear={clearable && value !== null ? () => onValueChange(null, null) : undefined}
+      clearLabel={clearLabel}
+      disabled={disabled}
+      id={id}
+      ariaLabel={aria["aria-label"]}
+      ariaInvalid={aria["aria-invalid"] ?? (status.state === "failed" ? true : undefined)}
+      sheet={sheet}
+      className={categories && onCategoryChange ? undefined : className}
+      sheetProps={
+        mode === "add"
+          ? { showCancel: false }
+          : { className: cn(options.length > 6 && "h-[min(80svh,40rem)]"), bodyClassName: "overflow-hidden" }
+      }
+      popoverProps={{
+        className: mode === "add" ? "w-auto" : "w-(--radix-popover-trigger-width) min-w-60",
+        "aria-label": mode === "add" ? `Yeni ${name.toLocaleLowerCase("tr")} değeri` : name,
+      }}
+    >
+      {mode === "add" ? form : list}
+    </PickerField>
+  );
+
+  if (!categories || !onCategoryChange) return field;
+  return (
+    <div
+      data-slot="key-value-select-group"
+      className={cn("grid gap-2 md:grid-cols-[minmax(9rem,2fr)_3fr]", className)}
+    >
+      <Combobox
+        options={categories.map((c) => ({ value: c.key, label: c.label, description: c.description }))}
+        value={category}
+        onValueChange={(next) => {
+          if (!next || next === category) return;
+          onCategoryChange(next);
+          onValueChange(null, null);
+        }}
+        placeholder={categoryPlaceholder}
+        aria-label={categoryPlaceholder}
+        disabled={disabled}
+        mobile={mobile}
+      />
+      {field}
+    </div>
+  );
+}

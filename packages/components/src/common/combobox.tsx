@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive, Slot } from "radix-ui";
 import {
   type ComponentType,
@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { matchesQuery } from "../lib/search";
+import { foldText, matchesQuery } from "../lib/search";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Badge } from "../ui/badge";
@@ -104,6 +104,13 @@ export type ComboboxListProps = {
   loading?: boolean;
   /** Phone sheet presentation: taller rows, the list fills the sheet. */
   sheet: boolean;
+  /**
+   * Offers to add what was typed when no option reads the same: a last row
+   * "“Koli” ekle" calls this with the trimmed query.
+   */
+  onCreate?: (query: string) => void;
+  /** Text of the add row; `“{query}” ekle` by default. */
+  createLabel?: (query: string) => ReactNode;
 };
 
 /**
@@ -121,9 +128,14 @@ export function ComboboxList({
   onSearchChange,
   loading,
   sheet,
+  onCreate,
+  createLabel = (q) => `“${q}” ekle`,
 }: ComboboxListProps) {
   const [query, setQuery] = useState("");
   const groups = useFiltered(options, query, !!onSearchChange);
+  const typed = query.trim();
+  const canCreate =
+    !!onCreate && !!typed && !loading && !options.some((o) => foldText(o.label) === foldText(typed));
   // Without a search box nothing in the list takes focus, and the arrow keys
   // are handled on the list's root: focus it so the keyboard works at once.
   const root = useRef<HTMLDivElement>(null);
@@ -157,7 +169,7 @@ export function ComboboxList({
             <Spinner />
             Yükleniyor…
           </div>
-        ) : (
+        ) : canCreate ? null : (
           <CommandEmpty className="py-6 text-center text-muted-foreground text-sm">{emptyText}</CommandEmpty>
         )}
         {loading
@@ -206,6 +218,21 @@ export function ComboboxList({
                 })}
               </CommandGroup>
             ))}
+        {canCreate ? (
+          <CommandGroup className="border-t first:border-t-0">
+            <CommandItem
+              value={`__create__${typed}`}
+              onSelect={() => onCreate?.(typed)}
+              className={cn(
+                "gap-2.5 text-(--text-brand) data-[selected=true]:bg-(--surface-hover) data-[selected=true]:text-(--text-brand)",
+                sheet && "min-h-11 rounded-lg px-3 text-md",
+              )}
+            >
+              <PlusIcon className="text-current" />
+              <span className="min-w-0 flex-1 truncate">{createLabel(typed)}</span>
+            </CommandItem>
+          </CommandGroup>
+        ) : null}
       </CommandList>
     </Command>
   );
