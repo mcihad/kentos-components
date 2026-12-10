@@ -102,12 +102,13 @@ cannot see it).
 
 `packages/components` is published to npm as `@mcihad/kentos-components`
 (applications alias it to `@kentos/components`; the showcase does the same
-with `workspace:@mcihad/kentos-components@*`). To release: raise `version` in
-`packages/components/package.json`, commit, then
-`git tag v<version> && git push origin v<version>`; the
-[publish workflow](.github/workflows/publish.yml) runs `pnpm check` and
-publishes with provenance (npm trusted publishing, set on the package's
-npm settings). `pnpm pack:check` lists what the tarball holds; `pnpm release`
+with `workspace:@mcihad/kentos-components@*`). To release, raise `version` in
+`packages/components/package.json` and push the commit to `master`. The
+[publish workflow](.github/workflows/publish.yml) skips versions already on
+npm. For a new version it runs `pnpm check` and publishes with provenance
+using the package's GitHub Actions trusted publisher for `publish.yml`.
+Pushing a matching `v<version>` tag also triggers the workflow.
+`pnpm pack:check` lists what the tarball holds; `pnpm release`
 publishes from this machine without provenance (needs `npm login` as the npm
 user `mcihad`, who owns the scope). Only on an explicit request from the user.
 
