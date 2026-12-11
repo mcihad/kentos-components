@@ -121,7 +121,8 @@ export function Demo({
           </p>
         ) : null}
       </div>
-      <div className="card overflow-hidden">
+      {/* A site menu opens its panel in place, below the card's edge. */}
+      <div className="card overflow-hidden has-[[data-slot=navigation-menu]]:overflow-visible">
         <div className={cn("flex flex-wrap items-center gap-3 p-4 md:p-6", className)}>{children}</div>
         <div className="border-t">
           <button

@@ -68,6 +68,8 @@ export type PickerFieldProps = {
   placeholder: string;
   /** The field's icon (a calendar, a clock): in the field button, and the button of an editable field. */
   icon?: LucideIcon;
+  /** Drawn before the text in place of the icon: a colour, a flag. */
+  leading?: ReactNode;
   /** Drawn after the text inside the field button: a code, a chevron. */
   trailing?: ReactNode;
   /** Buttons joined to the field's end (at most two), after the ×. */
@@ -116,6 +118,7 @@ export function PickerField({
   text,
   placeholder,
   icon: Icon,
+  leading,
   trailing,
   actions = [],
   iconLabel = "Seçiciyi aç",
@@ -168,7 +171,7 @@ export function PickerField({
       disabled={disabled}
       className={cn(triggerClass, onClear ? clearPad[joined] : actionPad[joined])}
     >
-      {Icon ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null}
+      {leading ?? (Icon ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null)}
       <span id={valueId} className={cn("min-w-0 flex-1 truncate tabular", !text && "text-subtle")}>
         {text ?? placeholder}
       </span>

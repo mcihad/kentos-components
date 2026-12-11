@@ -311,6 +311,8 @@
      control shows without its tick (WCAG 1.4.11). */
   --choice-off: color-mix(in oklab, var(--neutral-500) 40%, var(--neutral-600));
   --choice-off-hover: var(--neutral-650);
+  /* A given star; its line (--status-warning-solid) carries the 3:1. */
+  --rating-star: #f0b532;
 
   --table-header-bg: var(--neutral-50);
   /* Header labels and their rule take a little of the accent, so tables

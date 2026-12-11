@@ -97,14 +97,40 @@ Repeat the action's verb: "Kaydet" → "Kaydedildi".
 
 ## `common/spinner` — `Spinner`
 
-Rotating indicator (`label` for screen readers, default "Yükleniyor"); size
-with `className="size-5"`. Inside buttons while their action runs.
+Rotating indicator (`label` for screen readers, default "Yükleniyor"; `null`
+when text beside it says the same); size with `className="size-5"`. In a
+button use its `loading` prop.
 
 ## `ui/progress` — `Progress`
 
-Radix progress bar: `value` and `max`; `value={null}` sweeps
-indeterminately. The indicator moves with `transform`; colour with
+Radix progress bar for work under way (a level is a `Meter`): `value` and
+`max`; `value={null}` sweeps indeterminately. Name it with `aria-label`. The indicator moves with `transform`; colour with
 `indicatorClassName`.
+
+## `common/meter` — `Meter`, `meterLevel`, types `MeterLevel`, `MeterTone`
+
+How full something is: an appropriation, a quota, a water tank. A level, not
+work under way (that is `Progress`).
+
+```tsx
+<Meter
+  label="Akaryakıt ödeneği"
+  value={spent}
+  max={budget}
+  levels={[
+    { from: 0.8, tone: "warning", label: "Ödeneğin sonuna yaklaşıldı" },
+    { from: 1, tone: "danger", label: "Ödenek aşıldı" },
+  ]}
+/>;
+```
+
+| Prop                    | Notes                                                                                                                                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`, `min`, `max`   | a value over `max` fills the bar and is written as it is ("%112")                                                                                                                                                       |
+| `levels`                | `{ from, tone, label }[]`, `from` as a part of the whole (0–1); tones `brand`, `success`, `warning`, `danger`. Works downwards too: `from: 0` danger, `0.4` brand. Always give a `label`: colour alone tells too little |
+| `valueText`             | the value in words ("640 / 800 m³"); the percentage by default                                                                                                                                                          |
+| `target`, `targetLabel` | a mark where the value should be by now                                                                                                                                                                                 |
+| `hint`, `size`          | a line under the bar; `sm`, `default`, `lg`                                                                                                                                                                             |
 
 ## `common/states` — `EmptyState`, `ErrorState`, `SuccessState`
 

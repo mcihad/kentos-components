@@ -82,6 +82,49 @@ Where a page sits: links to the pages above it, then the current page
 | `BreadcrumbSeparator` | Presentational `<li>` with a chevron; children replace it.                                                                                                                       |
 | `BreadcrumbEllipsis`  | Levels left out of a long trail; put it in a `DropdownMenuTrigger` with an `aria-label` listing them in a menu. Its hit area is 40px on phones, so the trigger needs no padding. |
 
+## `common/site-menu` — `SiteMenu`, types `SiteMenuItem`, `SiteMenuLink`
+
+The main menu of a site citizens visit, from data: a bar whose entries open
+panels of links on desktop, a "Menü" button and a sheet on phones. Behind a
+sign-in use `Sidebar`.
+
+```tsx
+<SiteMenu
+  items={[
+    {
+      label: "Hizmetler",
+      groups: [
+        {
+          title: "Ödeme ve borç",
+          links: [
+            { label: "Emlak vergisi", href: "/odeme/emlak", icon: HomeIcon, description: "Borç sorgulayın" },
+          ],
+        },
+      ],
+    },
+    { label: "İletişim", href: "/iletisim" },
+  ]}
+  footer={<Button className="w-full">153 Çağrı Merkezi</Button>}
+/>;
+```
+
+| Prop            | Notes                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `items`         | an entry is a link (`href`) or a panel (`groups`); `current` marks the open page            |
+| `linkComponent` | draws the links for a router; takes the props of an `<a>` (define it outside the component) |
+| `footer`        | under the links in the phone sheet                                                          |
+| `mobile`        | forces the phone or desktop menu                                                            |
+
+The panel is drawn in place, so no ancestor may clip it (`overflow-hidden`).
+
+## `ui/navigation-menu` — `NavigationMenu`, `NavigationMenuList`, `NavigationMenuItem`, `NavigationMenuTrigger`, `NavigationMenuContent`, `NavigationMenuLink`, `NavigationMenuViewport`, `navigationMenuItemClass`
+
+The Radix parts behind `SiteMenu`, for a panel that is not a list of links.
+Opens on hover and press; keyboard and focus are Radix's. `viewport={false}`
+gives each menu a panel of its own instead of the shared one; set its width
+on `NavigationMenuContent`. A plain link in the bar takes
+`className={navigationMenuItemClass}`. No phone form of its own.
+
 ## `ui/collapsible` — `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent`
 
 ## `ui/scroll-area` — `ScrollArea`, `ScrollBar`

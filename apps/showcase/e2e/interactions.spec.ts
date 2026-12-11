@@ -1403,3 +1403,191 @@ test.describe("choices and ranges", () => {
     await expect(list.getByLabel("Başlangıç")).toBeHidden();
   });
 });
+
+test.describe("MonthPicker", () => {
+  test("a month of another year is picked", async ({ page, isMobile }) => {
+    await openPage(page, "month-picker");
+    const field = demo(page, "Ay seçici").locator('[data-slot="month-field"] button').first();
+    await press(field, isMobile);
+    const panel = page.getByRole("dialog");
+    await expect(panel.getByRole("button", { name: "Kasım 2026" })).toHaveAttribute("aria-pressed", "true");
+    await press(panel.getByRole("button", { name: "2026, yıl seçin" }), isMobile);
+    await press(panel.getByRole("button", { name: "2024" }), isMobile);
+    await press(panel.getByRole("button", { name: "Mart 2024" }), isMobile);
+    await expect(panel).toBeHidden();
+    await expect(field).toContainText("Mart 2024");
+  });
+
+  test("the arrow keys move between the months", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a keyboard is the desktop behaviour");
+    await openPage(page, "month-picker");
+    const field = demo(page, "Ay seçici").locator('[data-slot="month-field"] button').first();
+    await field.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Kasım 2026" })).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Enter");
+    await expect(field).toContainText("Temmuz 2026");
+  });
+});
+
+test.describe("ColorPicker", () => {
+  const open = async (page: Page, isMobile: boolean) => {
+    await openPage(page, "color-picker");
+    const field = demo(page, "Renk seçici").locator('[data-slot="color-field"] button').first();
+    await expect(field).toContainText("Turkuaz");
+    await press(field, isMobile);
+    return { field, panel: page.getByRole("dialog") };
+  };
+
+  test("a ready colour, a code and the area each change the colour", async ({ page, isMobile }) => {
+    const { field, panel } = await open(page, isMobile);
+    await press(panel.locator("label", { has: page.getByRole("radio", { name: "Kırmızı" }) }), isMobile);
+    await expect(field).toContainText("Kırmızı");
+
+    const code = panel.getByRole("textbox", { name: "Renk kodu" });
+    await code.fill("0A0B0C");
+    await expect(field).toContainText("#0A0B0C");
+    await code.fill("mavi");
+    await expect(code).toHaveAttribute("aria-invalid", "true");
+    await code.blur();
+    await expect(code).toHaveValue("#0A0B0C");
+
+    // The top right corner of the area is the full hue.
+    const area = panel.getByRole("slider", { name: "Doygunluk ve parlaklık" });
+    const box = await boxOf(area);
+    const stroke = line(within(box, 0.5, 0.5), { x: box.x + box.width + 20, y: box.y - 20 });
+    await (isMobile ? touchPath(page, stroke) : mousePath(page, stroke));
+    await expect(area).toHaveAttribute("aria-valuetext", "Doygunluk %100, parlaklık %100");
+    await expect(panel).toBeVisible();
+  });
+
+  test("the hue of a grey is kept", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a keyboard is the desktop behaviour");
+    const { panel } = await open(page, isMobile);
+    await panel.getByRole("textbox", { name: "Renk kodu" }).fill("808080");
+    const hue = panel.getByRole("slider", { name: "Renk tonu" });
+    await expect(hue).toHaveAttribute("aria-valuenow", /^180/);
+    const area = panel.getByRole("slider", { name: "Doygunluk ve parlaklık" });
+    await area.focus();
+    await page.keyboard.press("Shift+ArrowRight");
+    await expect(area).toHaveAttribute("aria-valuetext", "Doygunluk %10, parlaklık %50");
+    await expect(hue).toHaveAttribute("aria-valuenow", /^1[78]\d/);
+  });
+});
+
+test.describe("Rating", () => {
+  test("a score is given, and taken back", async ({ page, isMobile }) => {
+    await openPage(page, "rating");
+    const group = demo(page, "Yıldızla puanlama").getByRole("radiogroup", { name: "Randevu hizmeti" });
+    const star = (n: number) => group.locator("label").nth(n - 1);
+    await expect(group.getByRole("radio", { name: "4: İyi" })).toBeChecked();
+    await press(star(2), isMobile);
+    await expect(group.getByRole("radio", { name: "2: Kötü" })).toBeChecked();
+    await press(star(2), isMobile);
+    await expect(group.locator("input:checked")).toHaveCount(0);
+  });
+
+  test("the arrow keys change the score", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a keyboard is the desktop behaviour");
+    await openPage(page, "rating");
+    const group = demo(page, "Yıldızla puanlama").getByRole("radiogroup", { name: "Randevu hizmeti" });
+    await group.getByRole("radio", { name: "4: İyi" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(group.getByRole("radio", { name: "5: Çok iyi" })).toBeChecked();
+    await page.keyboard.press("Delete");
+    await expect(group.locator("input:checked")).toHaveCount(0);
+  });
+});
+
+test.describe("SiteMenu", () => {
+  test("the press that follows the mouse does not close the panel", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a panel opens on desktop only");
+    await openPage(page, "site-menu");
+    const bar = demo(page, "Site menüsü");
+    const trigger = bar.getByRole("button", { name: "Hizmetler" });
+    const link = bar.getByRole("link", { name: /Emlak vergisi/ });
+    await trigger.hover();
+    await expect(link).toBeVisible();
+    await trigger.click();
+    await page.waitForTimeout(400);
+    await expect(link).toBeVisible();
+    await trigger.click();
+    await expect(link).toBeHidden();
+  });
+
+  test("the panel stays inside the window", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a panel opens on desktop only");
+    await openPage(page, "site-menu");
+    const bar = demo(page, "Site menüsü");
+    await bar.getByRole("button", { name: "Hizmetler" }).click();
+    const panel = bar.locator('[data-slot="navigation-menu-viewport"]');
+    await expect(panel).toBeVisible();
+    await page.waitForTimeout(400);
+    const box = await boxOf(panel);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+  });
+
+  test("on a phone the menu is a sheet, open at the current page", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the sheet is the phone behaviour");
+    await openPage(page, "site-menu");
+    await demo(page, "Site menüsü").getByRole("button", { name: "Menü" }).tap();
+    const sheet = page.getByRole("dialog");
+    const here = sheet.getByRole("link", { name: /Duyurular/ });
+    await expect(here).toHaveAttribute("aria-current", "page");
+    await sheet.getByRole("button", { name: "Hizmetler" }).tap();
+    await expect(here).toBeHidden();
+    await sheet.getByRole("link", { name: /Emlak vergisi/ }).tap();
+    await expect(sheet).toBeHidden();
+  });
+});
+
+test.describe("Tour", () => {
+  test("it lights each target and ends", async ({ page, isMobile }) => {
+    await openPage(page, "tour");
+    const area = demo(page, "Ekran turu");
+    await press(area.getByRole("button", { name: "Turu başlat" }), isMobile);
+    const card = page.getByRole("dialog");
+    await expect(card).toHaveAccessibleName("Başvuru ekranına hoş geldiniz");
+    const next = card.getByRole("button", { name: "İleri" });
+    await press(next, isMobile);
+    await expect(card).toHaveAccessibleName("Başvuru arayın");
+
+    // The light is around the search field, and the card does not cover it.
+    const light = page.locator('[data-slot="tour-light"]');
+    await expect(light).toHaveAttribute("data-lit", "true");
+    await page.waitForTimeout(500);
+    const target = await area.locator("[data-tour=ara]").boundingBox();
+    const lit = await light.boundingBox();
+    const over = await card.boundingBox();
+    if (!target || !lit || !over) throw new Error("no box");
+    expect(Math.abs(lit.x + 6 - target.x)).toBeLessThan(2);
+    expect(Math.abs(lit.y + 6 - target.y)).toBeLessThan(2);
+    expect(over.y >= target.y + target.height || over.y + over.height <= target.y).toBe(true);
+
+    await press(next, isMobile);
+    await press(next, isMobile);
+    await expect(card).toHaveAccessibleName("Bekleyenler burada");
+    await press(card.getByRole("button", { name: "Bitir" }), isMobile);
+    await expect(card).toBeHidden();
+    await expect(area.getByText("Tur tamamlandı.")).toBeVisible();
+  });
+
+  test("a press on the page keeps it open, Escape closes it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a keyboard is the desktop behaviour");
+    await openPage(page, "tour");
+    const start = demo(page, "Ekran turu").getByRole("button", { name: "Turu başlat" });
+    await start.click();
+    const card = page.getByRole("dialog");
+    await expect(card).toBeVisible();
+    await page.mouse.click(20, 400);
+    await expect(card).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(card).toHaveAccessibleName("Başvuru arayın");
+    await page.keyboard.press("Escape");
+    await expect(card).toBeHidden();
+    await expect(start).toBeFocused();
+  });
+});

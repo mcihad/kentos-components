@@ -126,6 +126,40 @@ Preview of a link's target on hover. Hover only: on touch screens the tap
 follows the link, so the trigger must be a link to the full content and the
 card must hold nothing that is not also there.
 
+## `common/tour` — `Tour`, type `TourStep`
+
+Shows a new user around a screen: dims it, lights one thing at a time and
+says what it is for. The card stands beside the target on desktop, at the
+bottom (or top) of the screen on phones.
+
+```tsx
+const tour = useTour("basvuru-turu"); // lib/tour: opens by itself the first time
+<Tour
+  {...tour}
+  steps={[
+    { title: "Hoş geldiniz", text: "Ekranı bir dakikada tanıyalım." },
+    { target: "[data-tour=ara]", title: "Başvuru arayın", text: "Ad ya da numara yazın." },
+  ]}
+/>;
+```
+
+| Prop                   | Notes                                                                                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `steps`                | `{ title, text, target?, side? }`; `target` is a selector or a function, without one (or when it is hidden) the card stands in the middle; `side` is kept if it fits |
+| `open`, `onOpenChange` | controlled; `useTour` gives both                                                                                                                                     |
+| `onStepChange(index)`  | before a step shows: open the tab or menu its target is in (the step waits up to 1.5 s for it)                                                                       |
+| `onFinish`             | the last step was finished, not when it is closed early                                                                                                              |
+
+Arrow keys move, Escape closes; the page under it cannot be pressed. Rules:
+three to five steps, one sentence each; leave a way to start it again (the
+help menu). Not for news of a version or for errors.
+
+## `lib/tour` — `useTour`, `placeTourCard`, type `TourSide`
+
+`useTour(storageKey, { auto })` gives `{ open, onOpenChange }`: it opens the
+tour on a person's first visit and remembers in `localStorage` that it was
+closed. `placeTourCard(target, card, screen, { side })` is the placement.
+
 ## `ui/command` — `Command`, `CommandDialog`, `CommandInput`, `CommandList`, `CommandEmpty`, `CommandGroup`, `CommandItem`, `CommandShortcut`, `CommandSeparator`
 
 cmdk based. `CommandDialog` takes `open`, `onOpenChange`, `title`

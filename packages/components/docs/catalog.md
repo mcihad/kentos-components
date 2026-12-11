@@ -22,6 +22,7 @@ Shared conventions:
 | Need                               | Use                                                                       |
 | ---------------------------------- | ------------------------------------------------------------------------- |
 | App frame, navigation              | `AppShell` + `Sidebar` (admin) or `AppShellNav` / `AppShellBottomNav`     |
+| Top menu of a public site          | `SiteMenu` (panels on desktop, a sheet on phones)                         |
 | Menu deeper than one level         | `SidebarTree` + `SidebarTreeBranch` inside the `Sidebar`                  |
 | A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)               |
 | Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows    |
@@ -43,18 +44,21 @@ Shared conventions:
 | A number range, from–to            | `RangeInput`; one number to slide or type: `SliderInput`                  |
 | A period or band picked on a chart | `RangeChart`; over any picture or scale: `RangeBrush`                     |
 | Pick from many (searchable)        | `Combobox`, `MultiSelect`                                                 |
+| A colour, a score                  | `ColorPicker`; `Rating` (stars, faces)                                    |
 | Lookup list users extend (birim)   | `KeyValueSelect` (by category, + to add in place); data: `lib/key-value`  |
 | Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)   |
 | Pick a record from a table         | `EntitySelect` (table dialog; phone list in a bottom sheet)               |
 | Pick several records from a table  | `EntityMultiSelect` (check boxes, "Seç (n)")                              |
 | Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                       |
 | Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`               |
+| Show a new user around             | `Tour` + `useTour`                                                        |
 | Protect a form with unsaved edits  | `useUnsavedChanges` + `UnsavedChangesDialog`; dirty check: `isDirty`      |
 | Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`                  |
 | Bell with unread count; offline    | `NotificationPanel` (bell + list); `ConnectionBanner` (offline)           |
 | Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                         |
 | Empty / failed / success / loading | `EmptyState` / `ErrorState` / `SuccessState` / content-shaped `Skeleton`  |
 | KPI numbers                        | `StatStrip` + `Stat`; a trend inside one: `Sparkline`                     |
+| How full: quota, budget, tank      | `Meter` (limits with colours); work under way: `Progress`                 |
 | A chart of any kind                | `EChart` with an ECharts option (never hand-drawn, no other library)      |
 | Label–value details                | `DescriptionList`                                                         |
 | Edit a detail value in place       | `InlineEdit` inside a `DescriptionItem` (pencil, ✓ / ×, async save)       |
@@ -65,6 +69,7 @@ Shared conventions:
 | Markdown text: reports, guides     | `Markdown`; a whole document: `MarkdownViewer`; writing: `MarkdownEditor` |
 | Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)       |
 | A time, or a day with a time       | `TimePicker`; `DateTimePicker` (`DatePicker` for a bare day)              |
+| A month or a year, no day          | `MonthPicker`, `YearPicker`                                               |
 | Appointments on a day or week grid | `ScheduleView` (overlaps, now line, bookable slots; day strip on phones)  |
 | Inspection form in the field       | `InspectionChecklist` (uygun / uygun değil, note and photo on failure)    |
 | Records waiting to be sent         | `SyncQueueButton` in the app bar, `SyncQueue` on a page                   |
@@ -137,6 +142,8 @@ Shared conventions:
 
 - `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
 - `common/checkbox-group` CheckboxGroup — several choices in sight: plain rows, a bordered list or chips; groups, select all, a limit.
+- `common/rating` Rating — stars or faces to give a score, or to show one.
+- `common/color-picker` ColorPicker — a map layer's, tag's or category's colour: swatches, area, code.
 - `common/switch-list` SwitchList, SwitchRow — a settings screen; saves with a promise, turns back when it fails, nested settings.
 - `common/combobox` Combobox, MultiSelect, ComboboxList — searchable pickers (sheet on phones); the bare option list for custom triggers (with an optional "“x” ekle" row).
 - `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place; optional category picker.
@@ -146,6 +153,7 @@ Shared conventions:
 - `lib/foreign-key` ForeignKeyMeta, foreignAccessors, foreignLabel, filterRows, batchResolve… — foreign keys as data: key field and display template to picker accessors; many lookups in one request.
 - `common/assignee-picker` AssigneePicker, assigneeOptions — people or units from an org tree for havale/assignment; grouped by unit path, avatars, Turkish search, sheet on phones.
 - `lib/selection` selectionState, selectMany, optionRun… — "select all", runs picked with Shift.
+- `lib/color` parseColor, textOn, contrastRatio, colorSwatches… — colours people pick, as data.
 
 ## Ranges — [components/range.md](components/range.md)
 
@@ -160,11 +168,13 @@ Shared conventions:
 
 - `common/calendar` Calendar — Turkish month grid, single/range; month and year pickers, swipe on phones.
 - `common/date-picker` DatePicker, DateRangePicker — field + calendar (sheet on phones); `editable` to type "GG.AA.YYYY".
+- `common/month-picker` MonthPicker, YearPicker — a month or a year (accrual, budget, report periods).
 - `common/time-picker` TimePicker — time of day "09:30" by `step`, `min`/`max`; list on desktop, hour/minute sheet on phones; `editable` to type "SS:DD".
 - `common/date-time-picker` DateTimePicker — `Date` edited as date + time fields on one row.
 - `common/schedule` ScheduleView — day/week appointment grid: overlaps side by side, now line, bookable slots, hatched unavailable times; on phones a day strip and swipe.
 - `common/deadline-chip` DeadlineChip, deadlineChipContent — "3 iş günü kaldı" / "Bugün son gün" / "2 gün gecikti" chip for legal deadlines; on time or late once done.
 - `common/picker-field` PickerField, pickerInputClass — the field shell the date and time pickers share (value button or input, ×, joined action buttons, dropdown or phone sheet); build your own picker on it.
+- `common/picker-grid` PickerGrid — months or years as a grid of buttons with arrow keys.
 - `lib/schedule` layoutDay, daySlots, weekDays, moveSlotFocus, swipeDirection… — the schedule's overlap layout, slots and keyboard maths.
 - `lib/business-days` legalDeadline, deadlineStatus, addBusinessDays, businessDaysBetween, turkishHolidays, workCalendar… — Turkish working days with public holidays and bayram eves; legal deadlines that move past days off.
 - `lib/date` startOfDay, addDays, monthGrid, parseDay, formatRange, groupByDay… — day maths, tr-TR day formats, grouping dated items by day.
@@ -178,6 +188,7 @@ Shared conventions:
 - `ui/sonner` Toaster, ToastTone — toasts (mount once).
 - `common/spinner` Spinner — rotating indicator.
 - `ui/progress` Progress — progress bar, indeterminate with `null`.
+- `common/meter` Meter — how full a quota, budget or tank is; changes colour past its limits.
 - `common/states` EmptyState, ErrorState, SuccessState — nothing to show / failed with retry / done, with a reference to keep.
 
 ## Overlays — [components/overlays.md](components/overlays.md)
@@ -191,6 +202,8 @@ Shared conventions:
 - `ui/tooltip` Tooltip… — short hints (needs `TooltipProvider`); `openOnTap` for touch.
 - `ui/hover-card` HoverCard… — link preview on hover (desktop only by nature).
 - `ui/command` Command, CommandDialog… — command palette (cmdk).
+- `common/tour` Tour — shows a new user around a screen, step by step.
+- `lib/tour` useTour, placeTourCard — opens a tour on the first visit.
 
 ## Dialogs — [components/dialogs.md](components/dialogs.md)
 
@@ -311,6 +324,8 @@ Shared conventions:
 
 - `ui/tabs` Tabs…, TabsNav — page sections; link tabs.
 - `ui/breadcrumb` Breadcrumb… — parent pages trail.
+- `common/site-menu` SiteMenu — a public site's top menu: panels of links on desktop, a sheet on phones.
+- `ui/navigation-menu` NavigationMenu… — the Radix parts behind it.
 - `ui/collapsible` Collapsible… — show/hide region.
 - `ui/scroll-area` ScrollArea — styled scroll container.
 - `ui/separator` Separator — rule.

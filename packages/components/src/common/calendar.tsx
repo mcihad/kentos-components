@@ -27,6 +27,7 @@ import {
   weekdayNames,
 } from "../lib/date";
 import { cn } from "../lib/utils";
+import { PickerGrid } from "./picker-grid";
 
 /*
  * A month calendar in Turkish, weeks starting on Monday. Picks one day
@@ -398,7 +399,7 @@ export function Calendar(props: CalendarProps) {
             key={year}
             slot="calendar-months"
             label="Ay seçin"
-            className="grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] content-center"
+            className="absolute inset-0 grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] content-center"
             cells={Array.from({ length: 12 }, (_, i) => {
               const m = new Date(year, i, 1);
               return {
@@ -425,7 +426,7 @@ export function Calendar(props: CalendarProps) {
           <PickerGrid
             slot="calendar-years"
             label="Yıl seçin"
-            className="grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] content-start overflow-y-auto overscroll-contain"
+            className="absolute inset-0 grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] content-start overflow-y-auto overscroll-contain"
             cells={Array.from({ length: lastYear - firstYear + 1 }, (_, i) => {
               const y = firstYear + i;
               return {
@@ -445,82 +446,6 @@ export function Calendar(props: CalendarProps) {
           />
         ) : null}
       </div>
-    </div>
-  );
-}
-
-type Cell = {
-  id: string;
-  label: string;
-  name: string;
-  selected: boolean;
-  current: boolean;
-  disabled: boolean;
-};
-
-/** Months or years as a grid of buttons over the days, with arrow keys. */
-function PickerGrid({
-  slot,
-  label,
-  cells,
-  start,
-  onPick,
-  className,
-}: {
-  slot: string;
-  label: string;
-  cells: Cell[];
-  start: number;
-  onPick: (index: number) => void;
-  className?: string;
-}) {
-  const [cursor, setCursor] = useState(start);
-  const ref = useRef<HTMLDivElement>(null);
-  // The tab stop: the cursor, else the start, else the first pickable cell.
-  const pickable = (i: number) => !!cells[i] && !cells[i].disabled;
-  const stop = pickable(cursor) ? cursor : pickable(start) ? start : cells.findIndex((c) => !c.disabled);
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const el = ref.current;
-    if (!el) return;
-    const cols = getComputedStyle(el).gridTemplateColumns.split(" ").length || 1;
-    let next = gridStep(e.key, stop, cells.length, cols);
-    if (next === null) return;
-    e.preventDefault();
-    // Skip unpickable cells in the direction of travel.
-    const dir = next < stop ? -1 : 1;
-    while (cells[next]?.disabled && next + dir >= 0 && next + dir < cells.length) next += dir;
-    if (cells[next]?.disabled) return;
-    setCursor(next);
-    el.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
-  };
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to a grid of buttons.
-    <div
-      ref={ref}
-      role="group"
-      aria-label={label}
-      data-slot={slot}
-      onKeyDown={onKeyDown}
-      className={cn("absolute inset-0 grid gap-1.5 p-1", className)}
-    >
-      {cells.map((c, i) => (
-        <button
-          key={c.id}
-          type="button"
-          tabIndex={i === stop ? 0 : -1}
-          disabled={c.disabled}
-          aria-label={c.name}
-          aria-pressed={c.selected}
-          onClick={() => onPick(i)}
-          className={cn(
-            "h-10 rounded-md text-sm capitalize tabular outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40",
-            c.current && "font-semibold text-(--text-brand)",
-            c.selected && "bg-(--brand-bg) font-semibold text-(--brand-fg) hover:bg-(--brand-bg-hover)",
-          )}
-        >
-          {c.label}
-        </button>
-      ))}
     </div>
   );
 }
@@ -587,31 +512,6 @@ function NavButton({
       {children}
     </button>
   );
-}
-
-/** Where a key moves the cursor in a grid of `count` cells, `cols` wide; null for other keys. */
-function gridStep(key: string, i: number, count: number, cols: number): number | null {
-  const to = (n: number) => Math.min(count - 1, Math.max(0, n));
-  switch (key) {
-    case "ArrowLeft":
-      return to(i - 1);
-    case "ArrowRight":
-      return to(i + 1);
-    case "ArrowUp":
-      return to(i - cols);
-    case "ArrowDown":
-      return to(i + cols);
-    case "Home":
-      return 0;
-    case "End":
-      return count - 1;
-    case "PageUp":
-      return to(i - cols * 3);
-    case "PageDown":
-      return to(i + cols * 3);
-    default:
-      return null;
-  }
 }
 
 /** Where a navigation key moves the focused day, or null for other keys. */

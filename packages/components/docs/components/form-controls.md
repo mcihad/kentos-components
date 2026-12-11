@@ -208,7 +208,9 @@ numbers and escaped `color`/`label`.
 
 ## `ui/label` — `Label`
 
-Radix label; pair with `htmlFor`.
+Radix label; pair with `htmlFor`, or use `Field`, which does it. An icon may
+stand inside. Fades with a disabled control: a `peer` before it, or a
+`group` with `data-disabled="true"` around both.
 
 ## `common/field` — `Field`, `CheckField`, `FormError`
 

@@ -18,7 +18,7 @@ function Progress({
       data-slot="progress"
       value={value}
       max={max}
-      className={cn("relative h-2 w-full overflow-hidden rounded-full bg-(--surface-muted)", className)}
+      className={cn("relative h-2 w-full overflow-hidden rounded-full bg-(--surface-active)", className)}
       {...props}
     >
       <ProgressPrimitive.Indicator

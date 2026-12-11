@@ -76,6 +76,55 @@ spinner and takes no more changes; when the promise fails it turns back and
 says `errorLabel`. Set `checked` before the promise resolves. `children` show
 while the row is on; `aside` stands before the switch.
 
+## `common/color-picker` — `ColorPicker`
+
+A colour a person gives something of their own: a map layer, a tag, a
+category. Ready colours, and any other from an area, a hue bar, its code or
+(Chromium) the screen. The interface's own colours come from tokens, never
+from here.
+
+```tsx
+<ColorPicker value={color} onValueChange={setColor} clearable />
+<ColorPicker value={color} onValueChange={setColor} swatches={categoryColors} custom={false} />
+```
+
+| Prop                     | Notes                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `value`, `onValueChange` | `"#rrggbb"` in lower case, or `null`; called while dragging, so save on close      |
+| `swatches`               | `{ value, name }[]`; the name is shown in the field and read out (`colorSwatches`) |
+| `custom`                 | `false` limits the choice to the swatches                                          |
+| `clearable`, `doneLabel` | an ×; the button that closes the sheet on phones ("Tamam")                         |
+
+Text on a chosen colour: `textOn(color)` (`lib/color`), never a fixed white.
+
+## `lib/color` — `parseColor`, `hexToHsv`, `hsvToHex`, `contrastRatio`, `textOn`, `colorSwatches`, types `ColorSwatch`, `Hsv`
+
+Colours as data. `parseColor("1A2B3C" | "#abc")` gives `"#rrggbb"` or `null`;
+`textOn` gives black or white, whichever reads better; `contrastRatio` is
+WCAG's (1–21); `colorSwatches` are eighteen named colours that tell layers
+apart.
+
+## `common/rating` — `Rating`
+
+How good something was: stars, or five faces for a citizens' survey. Native
+radio buttons. Without `onValueChange` it only shows a result, fractions
+included.
+
+```tsx
+<Rating label="Randevu hizmeti" value={score} onValueChange={setScore} showLabel clearable />
+<Rating label="Memnuniyet" value={4.3} count={1284} />
+```
+
+| Prop                  | Notes                                                                     |
+| --------------------- | ------------------------------------------------------------------------- |
+| `value`               | 1 to `max` (5 by default), `null` while nothing is given                  |
+| `label`               | required: what is rated, for screen readers. Inside `Field` use `group`   |
+| `shape`               | `"star"`, `"face"` (always five)                                          |
+| `labels`, `showLabel` | a word per score ("Çok kötü" … "Çok iyi" for five); `showLabel` writes it |
+| `clearable`           | the given score pressed again, or Delete, takes it back                   |
+| `count`               | votes, shown with a result                                                |
+| `size`                | `sm`, `default`, `lg` (a tablet at the counter)                           |
+
 ## `lib/selection` — `selectionState`, `selectMany`, `inOptionOrder`, `optionRun`, type `Selectable`
 
 What `CheckboxGroup` counts with, for lists of your own: the state of "select

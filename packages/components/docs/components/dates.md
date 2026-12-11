@@ -62,6 +62,24 @@ phones; `mobile` forces either).
   applied when its end is picked or a preset is chosen; closing earlier
   discards the half-picked range. The field writes "3 – 9 Kas 2026".
 
+## `common/month-picker` — `MonthPicker`, `YearPicker`
+
+A month or a year: the period of an accrual, a budget, a report. Fields like
+`DatePicker` (dropdown on desktop, bottom sheet on phones), no day asked.
+
+```tsx
+<MonthPicker value={month} onValueChange={setMonth} max={today()} clearable />
+<YearPicker value={2026} onValueChange={setYear} min={2010} />
+```
+
+| Prop                                 | Notes                                                                                    |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `value`, `onValueChange`             | `MonthPicker`: a `Date` (called with the first day of the month); `YearPicker`: a number |
+| `min`, `max`                         | any day of the first and last month; numbers for a year                                  |
+| `isDisabled`                         | `MonthPicker`: closed months besides those                                               |
+| `thisMonthLabel`, `thisYearLabel`    | the shortcut under the grid ("Bu ay", "Bu yıl")                                          |
+| `clearable`, `placeholder`, `mobile` | as in `DatePicker`; the placeholder also titles the sheet                                |
+
 ## `common/time-picker` — `TimePicker`
 
 A time of day ("09:30", 24-hour) as a field that opens a list of times by
@@ -297,6 +315,7 @@ not hide the value from screen readers. `KeyValueSelect`,
 | `open`, `onOpenChange`         | controlled; the field button, the icon button and Radix's outside click all use them                                                                         |
 | `text`, `placeholder`          | the chosen value as text, `null` shows the placeholder; the button is named "`ariaLabel`: text"                                                              |
 | `icon`, `iconLabel`            | optional `LucideIcon` of the field; `iconLabel` names the icon button of an editable field                                                                   |
+| `leading`                      | drawn before the text in place of the icon: a colour, a flag                                                                                                 |
 | `trailing`                     | drawn after the text inside the field button: a code, a chevron                                                                                              |
 | `actions`                      | `PickerFieldAction[]` (`{ icon, label, onClick, disabled? }`, at most two): buttons joined to the field's end, after the ×                                   |
 | `input`, `inputRef`, `invalid` | an editable field: your `<input className={pickerInputClass}>` (add `pr-11 md:pr-9` while the × shows)                                                       |
@@ -312,6 +331,14 @@ the draft in your content. The × has a 40px hit area on phones and touch
 screens (36px visible; 28px from `md`). The dropdown does not take the focus
 when it opens, so focus your own content (a list, a calendar) yourself, as in
 the snippet (the phone sheet takes the focus itself, so skip it there).
+
+## `common/picker-grid` — `PickerGrid`, type `PickerCell`
+
+The grid of months or years inside `Calendar` and `MonthPicker`: buttons with
+one tab stop, moved by the arrow keys, Home/End and Page Up/Down. Give it
+`cells` (`{ id, label, name, selected, current, disabled }`), `start`,
+`onPick(index)`, `label`, `slot` and the columns as `className`; `autoFocus`
+focuses the cursor's cell on mount.
 
 ## `lib/schedule` — `layoutDay`, `daySlots`, `clipToGrid`, `weekDays`, `shiftDate`, `scheduleTitle`, `formatTimeSpan`, `eventLabel`, `nowMinutes`, `moveSlotFocus`, `swipeDirection`, `gridHours`, `gridMinutes`, `atGridMinute`, `overlapsAny`, `touchesDay`, types `TimeSpan`, `GridHours`, `GridSpan`, `PlacedItem`, `Slot`, `SlotPosition`
 

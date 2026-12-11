@@ -67,6 +67,7 @@ const ButtonsPage = area(() => import("./pages/buttons"), "ButtonsPage");
 const ChartsPage = area(() => import("./pages/charts"), "ChartsPage");
 const ChoicesPage = area(() => import("./pages/choices"), "ChoicesPage");
 const CodePage = area(() => import("./pages/code"), "CodePage");
+const ColorPickerPage = area(() => import("./pages/color-picker"), "ColorPickerPage");
 const ContentPage = area(() => import("./pages/content"), "ContentPage");
 const DataPage = area(() => import("./pages/data"), "DataPage");
 const DataTablePage = area(() => import("./pages/data-table"), "DataTablePage");
@@ -79,11 +80,14 @@ const FilesPage = area(() => import("./pages/files"), "FilesPage");
 const FormLayoutPage = area(() => import("./pages/form-layout"), "FormLayoutPage");
 const FormsPage = area(() => import("./pages/forms"), "FormsPage");
 const InputsPage = area(() => import("./pages/inputs"), "InputsPage");
+const LabelPage = area(() => import("./pages/label"), "LabelPage");
 const LauncherPage = area(() => import("./pages/launcher"), "LauncherPage");
 const LegalPage = area(() => import("./pages/legal"), "LegalPage");
 const MarkdownPage = area(() => import("./pages/markdown"), "MarkdownPage");
 const MenusPage = area(() => import("./pages/menus"), "MenusPage");
+const MeterPage = area(() => import("./pages/meter"), "MeterPage");
 const MoneyPage = area(() => import("./pages/money"), "MoneyPage");
+const MonthPickerPage = area(() => import("./pages/month-picker"), "MonthPickerPage");
 const NavigationPage = area(() => import("./pages/navigation"), "NavigationPage");
 const NotificationsPage = area(() => import("./pages/notifications"), "NotificationsPage");
 const OverlaysPage = area(() => import("./pages/overlays"), "OverlaysPage");
@@ -91,15 +95,20 @@ const OverviewPage = area(() => import("./pages/overview"), "OverviewPage");
 const PageLayoutPage = area(() => import("./pages/page-layout"), "PageLayoutPage");
 const PanelsPage = area(() => import("./pages/panels"), "PanelsPage");
 const PatternsPage = area(() => import("./pages/patterns"), "PatternsPage");
+const ProgressPage = area(() => import("./pages/progress"), "ProgressPage");
 const RangePage = area(() => import("./pages/range"), "RangePage");
+const RatingPage = area(() => import("./pages/rating"), "RatingPage");
 const RecordPickersPage = area(() => import("./pages/record-pickers"), "RecordPickersPage");
 const ReportsPage = area(() => import("./pages/reports"), "ReportsPage");
 const ShellPage = area(() => import("./pages/shell"), "ShellPage");
 const SidebarPage = area(() => import("./pages/sidebar"), "SidebarPage");
 const SidebarTreePage = area(() => import("./pages/sidebar-tree"), "SidebarTreePage");
+const SiteMenuPage = area(() => import("./pages/site-menu"), "SiteMenuPage");
+const SpinnerPage = area(() => import("./pages/spinner"), "SpinnerPage");
 const TabsPage = area(() => import("./pages/tabs"), "TabsPage");
 const ThemingPage = area(() => import("./pages/theming"), "ThemingPage");
 const TokensPage = area(() => import("./pages/tokens"), "TokensPage");
+const TourPage = area(() => import("./pages/tour"), "TourPage");
 const TrFieldsPage = area(() => import("./pages/tr-fields"), "TrFieldsPage");
 
 type Entry = Omit<ShowcasePage, "group" | "branch" | "icon">;
@@ -199,6 +208,7 @@ const sections: Section[] = [
             FormsPage,
             ["Metin alanları ve Field"],
           ),
+          whole("label", "Etiket", "Label, etiket, form", LabelPage),
           part(
             "input-group",
             "Ekli alan",
@@ -332,6 +342,13 @@ const sections: Section[] = [
           part("multi-select", "Çoklu seçim", "Listeden birden çok değer.", "MultiSelect", ChoicesPage, [
             "Çoklu seçim",
           ]),
+          whole(
+            "color-picker",
+            "Renk seçici",
+            "ColorPicker, renk, palet, katman rengi, hex",
+            ColorPickerPage,
+          ),
+          whole("rating", "Puanlama", "Rating, puan, yıldız, yüz ifadesi, memnuniyet, anket", RatingPage),
         ],
       },
       {
@@ -543,6 +560,12 @@ const sections: Section[] = [
             "DateRangePicker, dönem, aralık",
             DatesPage,
             ["Tarih aralığı seçici"],
+          ),
+          whole(
+            "month-picker",
+            "Ay ve yıl seçici",
+            "MonthPicker, YearPicker, ay, yıl, dönem, tahakkuk, bütçe",
+            MonthPickerPage,
           ),
           part(
             "time-picker",
@@ -830,6 +853,7 @@ const sections: Section[] = [
             DataPage,
             ["Sayı kartları"],
           ),
+          whole("meter", "Doluluk çubuğu", "Meter, doluluk, kota, bütçe, ödenek, eşik, hedef", MeterPage),
           part(
             "stacked-bars",
             "Yığılmış çubuk grafik",
@@ -1133,6 +1157,8 @@ const sections: Section[] = [
           part("skeleton", "İskelet", "Yüklenirken içeriğin biçimi.", "Skeleton, yükleniyor", FeedbackPage, [
             "İskelet",
           ]),
+          whole("progress", "İlerleme çubuğu", "Progress, ilerleme, yüzde", ProgressPage),
+          whole("spinner", "Bekleme simgesi", "Spinner, yükleniyor, bekliyor", SpinnerPage),
           part(
             "notifications",
             "Bildirim paneli",
@@ -1249,6 +1275,7 @@ const sections: Section[] = [
           part("hover-card", "Önizleme kartı", "Bağlantının önizlemesi.", "HoverCard", OverlaysPage, [
             "Önizleme kartı",
           ]),
+          whole("tour", "Tanıtım turu", "Tour, useTour, tur, ilk giriş, tanıtım, onboarding", TourPage),
         ],
       },
       {
@@ -1360,6 +1387,12 @@ const sections: Section[] = [
             "Breadcrumb",
             NavigationPage,
             ["Konum (breadcrumb)"],
+          ),
+          whole(
+            "site-menu",
+            "Site menüsü",
+            "SiteMenu, NavigationMenu, üst menü, vatandaş, web sitesi",
+            SiteMenuPage,
           ),
         ],
       },
