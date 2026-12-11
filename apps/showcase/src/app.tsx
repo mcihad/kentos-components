@@ -43,6 +43,7 @@ import {
   FileTextIcon,
   FolderOpenIcon,
   FormInputIcon,
+  HardHatIcon,
   HistoryIcon,
   IdCardIcon,
   LayersIcon,
@@ -103,6 +104,7 @@ const DialogsPage = lazyPage(() => import("./pages/dialogs"), "DialogsPage");
 const DrawerPage = lazyPage(() => import("./pages/drawer"), "DrawerPage");
 const FeedbackPage = lazyPage(() => import("./pages/feedback"), "FeedbackPage");
 const FilesPage = lazyPage(() => import("./pages/files"), "FilesPage");
+const FieldWorkPage = lazyPage(() => import("./pages/field-work"), "FieldWorkPage");
 const ReportsPage = lazyPage(() => import("./pages/reports"), "ReportsPage");
 const FormsPage = lazyPage(() => import("./pages/forms"), "FormsPage");
 const InputsPage = lazyPage(() => import("./pages/inputs"), "InputsPage");
@@ -620,6 +622,35 @@ const pages: ShowcasePage[] = [
     icon: HistoryIcon,
     keywords: ["AuditList", "AuditViewer", "audit", "denetim", "geri al", "değişiklik", "geçmiş", "log"],
     component: AuditPage,
+  },
+  {
+    id: "field-work",
+    label: "Saha ve denetim",
+    group: "Bileşenler",
+    branch: "content",
+    icon: HardHatIcon,
+    keywords: [
+      "InspectionChecklist",
+      "SyncQueue",
+      "SyncQueueButton",
+      "RouteList",
+      "BeforeAfter",
+      "saha",
+      "denetim",
+      "denetim formu",
+      "kontrol listesi",
+      "uygunsuzluk",
+      "çevrimdışı",
+      "gönderim kuyruğu",
+      "rota",
+      "durak",
+      "güzergâh",
+      "yol tarifi",
+      "önce sonra",
+      "karşılaştırma",
+      "fotoğraf",
+    ],
+    component: FieldWorkPage,
   },
   {
     id: "charts",

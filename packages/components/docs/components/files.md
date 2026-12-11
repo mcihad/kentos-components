@@ -251,6 +251,7 @@ location cannot be had the reason is shown and only the time is stamped.
 | `note`                    | a line under time and place, e.g. the record number               |
 | `maxSize`                 | longest side in pixels (2048)                                     |
 | `gallery`                 | also offer "Galeriden seç" (on); its stamp says when it was added |
+| `compact`                 | small outline buttons, inside a row of a longer form              |
 | `now`, `labels`           | the clock (tests) and texts                                       |
 
 ```tsx

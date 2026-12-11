@@ -73,6 +73,7 @@ export function PhotoCapture({
   note,
   maxSize = 2048,
   gallery = true,
+  compact = false,
   disabled = false,
   now = () => new Date(),
   labels,
@@ -93,6 +94,8 @@ export function PhotoCapture({
   maxSize?: number;
   /** Also offers "Galeriden seç" (an existing picture; its stamp still says now). */
   gallery?: boolean;
+  /** Small outline buttons, for use inside a row of a longer form. */
+  compact?: boolean;
   disabled?: boolean;
   /** The clock, for tests. */
   now?: () => Date;
@@ -169,15 +172,22 @@ export function PhotoCapture({
 
   return (
     <div data-slot="photo-capture" className={cn("grid gap-3", className)} {...props}>
-      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
-        <Button type="button" disabled={disabled || full} onClick={() => camera.current?.click()}>
+      <div className={compact ? "flex flex-wrap gap-2" : "grid grid-cols-1 gap-2 sm:flex sm:flex-wrap"}>
+        <Button
+          type="button"
+          variant={compact ? "outline" : "default"}
+          size={compact ? "sm" : "default"}
+          disabled={disabled || full}
+          onClick={() => camera.current?.click()}
+        >
           <CameraIcon />
           {texts.take}
         </Button>
         {gallery ? (
           <Button
             type="button"
-            variant="outline"
+            variant={compact ? "ghost" : "outline"}
+            size={compact ? "sm" : "default"}
             disabled={disabled || full}
             onClick={() => picker.current?.click()}
           >
@@ -239,7 +249,7 @@ export function PhotoCapture({
         </ul>
       ) : null}
 
-      <div aria-live="polite" className="grid gap-1 text-xs">
+      <div aria-live="polite" className="grid gap-1 text-xs empty:absolute">
         {status ? (
           <p className={cn("flex items-start gap-1.5", status.tone)}>
             <status.icon aria-hidden className="mt-px size-3.5 shrink-0" />

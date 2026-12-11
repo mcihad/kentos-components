@@ -910,3 +910,120 @@ test.describe("Record pickers", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("Field work", () => {
+  test("InspectionChecklist refuses to finish, goes to what is missing, then finishes", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "field-work");
+    const list = demo(page, "Denetim listesi").locator('[data-slot="inspection-checklist"]');
+    const answer = (item: string, result: string) =>
+      press(list.getByRole("radiogroup", { name: item }).getByText(result, { exact: true }), isMobile);
+    const finish = list.getByRole("button", { name: "Denetimi tamamla" });
+
+    await press(finish, isMobile);
+    await expect(list.getByText("3 maddede eksik var.")).toBeVisible();
+    const extinguishers = list.getByRole("radiogroup", { name: "Yangın tüpleri dolu ve süresi geçmemiş" });
+    await expect(extinguishers.getByRole("radio").first()).toBeFocused();
+
+    // A failure asks for its reason: the note opens and takes the focus.
+    await answer("Acil çıkış açık ve önü boş", "Uygun değil");
+    await answer("Yangın tüpleri dolu ve süresi geçmemiş", "Uygun");
+    await answer("Davlumbaz ve baca temiz", "Kapsam dışı");
+    await press(finish, isMobile);
+    const row = list.locator('[data-slot="inspection-item"][data-problem="note"]');
+    await expect(row.getByRole("textbox", { name: "Not" })).toBeFocused();
+    await page.keyboard.type("Önünde koli var.");
+    await expect(list.locator("[data-problem]")).toHaveCount(0);
+
+    await press(finish, isMobile);
+    await expect(page.getByText("Denetim kaydedildi: 2 uygun, 2 uygun değil")).toBeVisible();
+  });
+
+  test("SyncQueue waits offline, sends online and asks before deleting", async ({ page, isMobile }) => {
+    await openPage(page, "field-work");
+    const card = demo(page, "Gönderim kuyruğu");
+    const queue = card.locator('[data-slot="sync-queue"]');
+    await press(card.getByText("Çevrimdışı", { exact: true }), isMobile);
+    await expect(queue.getByText("3 kayıt bu cihazda bekliyor")).toBeVisible();
+    await expect(queue.getByRole("button", { name: "Şimdi gönder" })).toBeDisabled();
+
+    await press(queue.getByRole("button", { name: "Denetim 2026/118: sil" }), isMobile);
+    const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+    await expect(dialog.getByText("“Denetim 2026/118” henüz gönderilmedi.")).toBeVisible();
+    await press(dialog.getByRole("button", { name: "Kaydı sil" }), isMobile);
+    await expect(queue.locator('[data-slot="sync-item"]')).toHaveCount(3);
+
+    await press(card.getByText("Çevrimiçi", { exact: true }), isMobile);
+    await press(queue.getByRole("button", { name: "Şimdi gönder" }), isMobile);
+    await expect(queue.getByText("Tüm kayıtlar gönderildi")).toBeVisible();
+  });
+
+  test("the queue button opens a popover on desktop and a sheet on a phone", async ({ page, isMobile }) => {
+    await openPage(page, "field-work");
+    const card = demo(page, "Uygulama çubuğunda kuyruk düğmesi");
+    await press(card.getByRole("button", { name: "1 kayıt gönderilemedi" }), isMobile);
+    const panel = page.getByRole("dialog", { name: "Gönderilecek kayıtlar" });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText("Denetim 2026/115", { exact: true })).toBeVisible();
+    await expect(panel).toHaveAttribute("data-slot", isMobile ? "drawer" : "popover-content");
+  });
+
+  test("RouteList finishes a stop, skips one with a reason, takes it back and reorders", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "field-work");
+    const route = demo(page, "Rota listesi").locator('[data-slot="route-list"]');
+    const open = route.locator("[data-open]");
+    await expect(open).toHaveAttribute("data-stop", "r3");
+
+    await press(route.getByRole("button", { name: "Sırayı düzenle" }), isMobile);
+    await press(route.getByRole("button", { name: "Pazar yeri: öne al" }), isMobile);
+    await expect(route.locator("[data-stop]").nth(1)).toHaveAttribute("data-stop", "r5");
+    await expect(route.getByRole("button", { name: "Pazar yeri: öne al" })).toBeFocused();
+    await press(route.getByRole("button", { name: "Bitti" }), isMobile);
+
+    await press(route.getByRole("button", { name: "Tamamlandı", exact: true }), isMobile);
+    await expect(route.getByText("3 / 5 durak")).toBeVisible();
+    await expect(open).toHaveAttribute("data-stop", "r5");
+    await expect(open.locator('[data-slot="route-stop-title"]')).toBeFocused();
+
+    await press(route.getByRole("button", { name: "Atla", exact: true }), isMobile);
+    const reason = isMobile
+      ? page.getByRole("button", { name: "Adres kapalı" })
+      : page.getByRole("menuitem", { name: "Adres kapalı" });
+    await press(reason, isMobile);
+    await expect(route.getByText("2 tamamlandı, 2 atlandı")).toBeVisible();
+
+    await press(route.getByText("2 tamamlandı, 2 atlandı"), isMobile);
+    await expect(route.getByText("Adres kapalı")).toBeVisible();
+    await press(route.getByRole("button", { name: "Pazar yeri: geri al" }), isMobile);
+    await expect(route.getByText("3 / 5 durak")).toBeVisible();
+    await expect(open).toHaveAttribute("data-stop", "r5");
+  });
+
+  test("BeforeAfter: drag, keys and full screen", async ({ page, isMobile }) => {
+    await openPage(page, "field-work");
+    const card = demo(page, "Önce ve sonra");
+    const slider = card.getByRole("slider");
+    const frame = await boxOf(card.locator('[data-slot="before-after-frame"]'));
+    const path = line(within(frame, 0.5, 0.5), within(frame, 0.2, 0.5));
+    await (isMobile ? touchPath(page, path) : mousePath(page, path));
+    await expect
+      .poll(async () => Number(await slider.getAttribute("aria-valuenow")))
+      .toBeLessThan(isMobile ? 30 : 23);
+
+    await slider.focus();
+    await page.keyboard.press("End");
+    await expect(slider).toHaveAttribute("aria-valuenow", "100");
+    await page.keyboard.press("ArrowLeft");
+    await expect(slider).toHaveAttribute("aria-valuenow", "98");
+
+    await press(card.getByRole("button", { name: "Fotoğrafları büyüt" }), isMobile);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+});

@@ -60,6 +60,10 @@ Shared conventions:
 | Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)       |
 | A time, or a day with a time       | `TimePicker`; `DateTimePicker` (`DatePicker` for a bare day)              |
 | Appointments on a day or week grid | `ScheduleView` (overlaps, now line, bookable slots; day strip on phones)  |
+| Inspection form in the field       | `InspectionChecklist` (uygun / uygun değil, note and photo on failure)    |
+| Records waiting to be sent         | `SyncQueueButton` in the app bar, `SyncQueue` on a page                   |
+| Stops of a day's route             | `RouteList` (current stop open, skip reasons, reorder)                    |
+| Before and after photos            | `BeforeAfter` (divider to drag, or side by side)                          |
 | Scan a barcode or QR code          | `BarcodeScanner` (browser detector, typing fallback; no decoding library) |
 | Show a PDF                         | `PdfViewer` (pdf.js loads on first use, as its own chunk)                 |
 | Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                            |
@@ -221,6 +225,16 @@ Shared conventions:
 - `common/pdf-viewer` PdfViewer — PDF pages in a scrolling frame: counter "3 / 12", page buttons, zoom, fit width, pinch, download; pdf.js loads lazily.
 - `lib/barcode` barcodeFormats, usableFormats, scanProblem, scanMode, shouldReport… — the scanner's pure helpers and the detector wrapper.
 - `lib/pdf` openPdf, pdfProblem, stepZoom, pageBox, currentPage… — the only module that imports pdf.js, and the viewer's pure maths.
+
+## Field work — [components/field-work.md](components/field-work.md)
+
+- `common/inspection-checklist` InspectionChecklist — denetim form: one-tap answers, note and photos under failures, progress and finish at the bottom on phones; `readOnly` report.
+- `common/sync-queue` SyncQueue, SyncQueueButton — records saved offline and waiting to be sent: list with errors and retry; cloud button with a count for the app bar.
+- `common/route-list` RouteList — a day's stops: current one open with directions, call, done and skip; finished ones folded; reorder.
+- `common/before-after` BeforeAfter — two photos under a draggable divider, or side by side.
+- `lib/inspection` inspectionSummary, inspectionProblem… — inspection answers as data: counts, score, what is missing.
+- `lib/sync` syncSummary, sortSyncItems — the queue's counts and order.
+- `lib/route` routeSummary, moveStop, directionsUrl, formatDistance… — stops, distances and map links.
 
 ## Code and data — [components/code.md](components/code.md)
 
