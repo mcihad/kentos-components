@@ -128,6 +128,31 @@ if (readFileSync(themeInit, "utf8") !== readFileSync(showcaseCopy, "utf8")) {
   );
 }
 
+// Every demo of a showcase area that is split into pages is on exactly one of them.
+const showcase = join(root, "apps/showcase/src");
+const menu = readFileSync(join(showcase, "pages.ts"), "utf8");
+const areaOf = new Map(
+  [...menu.matchAll(/const (\w+) = area\(\(\) => import\("\.\/pages\/([\w-]+)"\)/g)].map((m) => [m[1], m[2]]),
+);
+const placed = new Map();
+for (const m of menu.matchAll(/\bpart\(([\s\S]*?)\[([\s\S]*?)\],?\s*\)/g)) {
+  const file = areaOf.get(/(\w+Page),\s*$/.exec(m[1])?.[1]);
+  if (!placed.has(file)) placed.set(file, []);
+  placed.get(file).push(...[...m[2].matchAll(/"([^"]+)"/g)].map((t) => t[1]));
+}
+for (const [file, titles] of placed) {
+  const text = readFileSync(join(showcase, `pages/${file}.tsx`), "utf8");
+  const demos = [...text.matchAll(/<(?:Demo\s+title|OnPage part)="([^"]+)"/g)].map((t) => t[1]);
+  for (const title of demos) {
+    const count = titles.filter((t) => t === title).length;
+    if (count !== 1)
+      problems.push(`showcase ${file}.tsx: demo "${title}" is on ${count} pages (src/pages.ts)`);
+  }
+  for (const title of titles) {
+    if (!demos.includes(title)) problems.push(`showcase pages.ts: no demo "${title}" in ${file}.tsx`);
+  }
+}
+
 // The plugin ships the same lookup agent the repository uses.
 const scout = ".claude/agents/kit-scout.md";
 const pluginScout = "plugins/kentos-ui/agents/kit-scout.md";

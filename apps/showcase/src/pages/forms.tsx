@@ -128,25 +128,14 @@ export function FormsPage() {
         </Field>
       </Demo>
       <Demo
-        title="Onay kutusu, anahtar ve radyo grubu"
-        description="Hemen etkili olan ayarlarda anahtar (Switch), formla kaydedilenlerde onay kutusu kullanın."
+        title="Onay kutusu"
+        description="Formla birlikte kaydedilen seçimler için; hemen etkili olan ayarlarda anahtar (Switch) kullanın. Bir kısmı seçiliyken çizgi gösterir."
         className="grid gap-5"
         code={`<div className="flex items-center gap-2.5">
   <Checkbox id="mail" defaultChecked />
   <Label htmlFor="mail">Bağlantıyı e-postayla da gönder</Label>
 </div>
-<div className="flex items-center gap-2.5">
-  <Switch id="notify" checked={notify} onCheckedChange={setNotify} />
-  <Label htmlFor="notify">Bildirimleri aç</Label>
-</div>
-<Switch size="lg" onIcon={MoonIcon} offIcon={SunIcon} aria-label="Gece görünümü" />
-<Switch pending checked aria-label="Kaydediliyor" />
-<RadioGroup defaultValue="full">
-  <div className="flex items-center gap-2.5">
-    <RadioGroupItem value="full" id="ip-full" />
-    <Label htmlFor="ip-full">Tam adres</Label>
-  </div>
-</RadioGroup>`}
+<Checkbox checked="indeterminate" aria-label="Bir kısmı seçili" />`}
       >
         <div className="flex items-center gap-2.5">
           <Checkbox id="f-mail" defaultChecked />
@@ -160,6 +149,18 @@ export function FormsPage() {
             Bir kısmı seçili
           </Label>
         </div>
+      </Demo>
+      <Demo
+        title="Anahtar"
+        description="Hemen etkili olan ayarlar için; formla kaydedilenlerde onay kutusu kullanın. pending, değişiklik kaydedilirken bekletir."
+        className="grid gap-5"
+        code={`<div className="flex items-center gap-2.5">
+  <Switch id="notify" checked={notify} onCheckedChange={setNotify} />
+  <Label htmlFor="notify">Bildirimleri aç</Label>
+</div>
+<Switch size="lg" onIcon={MoonIcon} offIcon={SunIcon} aria-label="Gece görünümü" />
+<Switch pending checked aria-label="Kaydediliyor" />`}
+      >
         <div className="flex items-center gap-2.5">
           <Switch id="f-notify" checked={notify} onCheckedChange={setNotify} />
           <Label htmlFor="f-notify" className="font-normal">
@@ -178,6 +179,18 @@ export function FormsPage() {
             Kaydediliyor
           </Label>
         </div>
+      </Demo>
+      <Demo
+        title="Radyo grubu"
+        description="Alt alta okunan seçeneklerden biri. İki ile beş kısa seçenekte segment seçici, uzun listelerde seçim kutusu daha az yer kaplar."
+        className="grid gap-5"
+        code={`<RadioGroup defaultValue="full">
+  <div className="flex items-center gap-2.5">
+    <RadioGroupItem value="full" id="ip-full" />
+    <Label htmlFor="ip-full">Tam adres</Label>
+  </div>
+</RadioGroup>`}
+      >
         <RadioGroup defaultValue="full" className="gap-2.5">
           {[
             ["full", "Tam adres"],

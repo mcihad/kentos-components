@@ -13,7 +13,7 @@
 export type KnownIssue = {
   /** axe rule id, e.g. "color-contrast". */
   rule: string;
-  /** Showcase page id as the tests name it: "buttons", "data-table", "overview" for the home page. */
+  /** Showcase page id as the tests name it: "button", "data-table", "overview" for the home page. */
   page: string;
   /** Matched against the element's selector (axe's `target`): a substring, or a RegExp. */
   selector: string | RegExp;
@@ -28,7 +28,7 @@ export type KnownIssue = {
 export const knownIssues: KnownIssue[] = [
   {
     rule: "color-contrast",
-    page: "inputs",
+    page: "input-group",
     selector: `[data-align="end"]`,
     reason:
       "accepted: the addon of the disabled input group (opacity 0.7); WCAG 1.4.3 exempts disabled controls, axe cannot see the state",

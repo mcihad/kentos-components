@@ -168,21 +168,12 @@ export function OverlaysPage() {
         </Sheet>
       </Demo>
       <Demo
-        title="Açılır pencere ve menü"
+        title="Açılır pencere"
+        description="Bir düğmenin yanında açılan küçük alan: süzgeç, kısa ayar."
         code={`<Popover>
   <PopoverTrigger asChild><Button variant="outline">Filtre</Button></PopoverTrigger>
   <PopoverContent>…</PopoverContent>
-</Popover>
-
-<DropdownMenu>
-  <DropdownMenuTrigger asChild><Button variant="outline">İşlemler <ChevronDownIcon /></Button></DropdownMenuTrigger>
-  <DropdownMenuContent align="start">
-    <DropdownMenuLabel>Hata</DropdownMenuLabel>
-    <DropdownMenuItem>Çöz</DropdownMenuItem>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem variant="destructive">Sil</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>`}
+</Popover>`}
       >
         <Popover>
           <PopoverTrigger asChild>
@@ -193,6 +184,20 @@ export function OverlaysPage() {
             <Input placeholder="production" />
           </PopoverContent>
         </Popover>
+      </Demo>
+      <Demo
+        title="Temel menü"
+        description="Ham DropdownMenu. Telefonda alttan sayfa olarak açılması için ActionMenu kullanın."
+        code={`<DropdownMenu>
+  <DropdownMenuTrigger asChild><Button variant="outline">İşlemler <ChevronDownIcon /></Button></DropdownMenuTrigger>
+  <DropdownMenuContent align="start">
+    <DropdownMenuLabel>Hata</DropdownMenuLabel>
+    <DropdownMenuItem>Çöz</DropdownMenuItem>
+    <DropdownMenuSeparator />
+    <DropdownMenuItem variant="destructive">Sil</DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu>`}
+      >
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline">
@@ -211,8 +216,8 @@ export function OverlaysPage() {
         </DropdownMenu>
       </Demo>
       <Demo
-        title="İpucu ve önizleme kartı"
-        description="İpucu (Tooltip) kısa açıklama içindir ve TooltipProvider gerektirir. İpuçları dokunmatik ekranda açılmaz; düğme olmayan bir öğeyi (zaman, avatar) açıklayan ipucu openOnTap ile dokununca açılır. HoverCard bir bağlantının önizlemesidir; telefonda dokunuş bağlantıyı açar."
+        title="İpucu"
+        description="Kısa açıklama içindir ve TooltipProvider gerektirir. İpuçları dokunmatik ekranda açılmaz; düğme olmayan bir öğeyi (zaman, avatar) açıklayan ipucu openOnTap ile dokununca açılır."
         code={`<TooltipProvider>…</TooltipProvider> // uygulama kökünde
 
 <Tooltip>
@@ -241,9 +246,18 @@ export function OverlaysPage() {
           </TooltipTrigger>
           <TooltipContent>3 Aralık 2026 14:32</TooltipContent>
         </Tooltip>
+      </Demo>
+      <Demo
+        title="Önizleme kartı"
+        description="Bir bağlantının önizlemesi; telefonda dokunuş bağlantıyı açar."
+        code={`<HoverCard>
+  <HoverCardTrigger asChild><a href="/hatalar/1">KALEM-1A</a></HoverCardTrigger>
+  <HoverCardContent>…</HoverCardContent>
+</HoverCard>`}
+      >
         <HoverCard>
           <HoverCardTrigger asChild>
-            <a href="#/overlays" className="text-link underline-offset-4 hover:underline">
+            <a href="#/hover-card" className="text-link underline-offset-4 hover:underline">
               KALEM-1A
             </a>
           </HoverCardTrigger>

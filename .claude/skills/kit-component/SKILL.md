@@ -34,9 +34,9 @@ source rules (loaded with the file) and DESIGN.md §2:
 
 ## 3. Show it
 
-Add a `Demo` to the area page in `apps/showcase/src/pages/` (see
-[templates/demo.tsx](templates/demo.tsx)); a new area also needs an entry in
-`apps/showcase/src/app.tsx` `pages[]` with `keywords`.
+Add a `Demo` to an area file in `apps/showcase/src/pages/` (see
+[templates/demo.tsx](templates/demo.tsx)) and give a new component its own
+page in `apps/showcase/src/pages.ts`.
 
 ## 4. Document it
 

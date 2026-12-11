@@ -25,7 +25,7 @@ async function boxOf(target: Locator) {
 
 test.describe("SignaturePad", () => {
   test("drawing removes the placeholder and enables Geri al", async ({ page, isMobile }) => {
-    await openPage(page, "forms");
+    await openPage(page, "signature-pad");
     const pad = demo(page, "İmza alanı: boş ve zorunlu").locator('[data-slot="signature-pad"]').first();
     const placeholder = pad.getByText("Buraya imzalayın");
     const undo = pad.getByRole("button", { name: "Geri al" });
@@ -63,7 +63,7 @@ test.describe("SignaturePad", () => {
 
 test.describe("ImageViewer", () => {
   const open = async (page: Page) => {
-    await openPage(page, "files");
+    await openPage(page, "image-viewer");
     const opener = demo(page, "Galeri ve görüntüleyici").getByRole("button", {
       name: "Görüntüleyiciyi 3. fotoğrafta aç",
     });
@@ -107,7 +107,7 @@ test.describe("FileUpload", () => {
     demo(page, "Kamera ve tek dosya").locator('[data-slot="file-upload"]').first();
 
   test("choosing a file through the hidden input adds a row", async ({ page }) => {
-    await openPage(page, "files");
+    await openPage(page, "file-upload");
     const upload = field(page);
     const rows = upload.locator('[data-slot="file-upload-item"]');
     await expect(rows).toHaveCount(2);
@@ -123,7 +123,7 @@ test.describe("FileUpload", () => {
   });
 
   test("a wrong type is turned away with a sentence", async ({ page }) => {
-    await openPage(page, "files");
+    await openPage(page, "file-upload");
     const upload = field(page);
     const rows = upload.locator('[data-slot="file-upload-item"]');
     await expect(rows).toHaveCount(2);
@@ -145,7 +145,7 @@ test.describe("FileUpload", () => {
 
   test("dropping a file on the box adds it", async ({ page, isMobile }) => {
     test.skip(isMobile, "drag and drop is a desktop behaviour");
-    await openPage(page, "files");
+    await openPage(page, "file-upload");
     const upload = field(page);
     const rows = upload.locator('[data-slot="file-upload-item"]');
     await expect(rows).toHaveCount(2);
@@ -176,7 +176,7 @@ test.describe("TimePicker on a phone", () => {
   });
 
   test("Tamam applies the picked hour", async ({ page }) => {
-    await openPage(page, "dates");
+    await openPage(page, "time-picker");
     const card = demo(page, "Saat seçici");
     const field = card.locator("#tp-opens");
     await expect(field).toHaveText("09:30");
@@ -195,7 +195,7 @@ test.describe("TimePicker on a phone", () => {
   });
 
   test("Vazgeç keeps the old value", async ({ page }) => {
-    await openPage(page, "dates");
+    await openPage(page, "time-picker");
     const field = demo(page, "Saat seçici").locator("#tp-opens");
     await expect(field).toHaveText("09:30");
 
@@ -212,7 +212,7 @@ test.describe("TimePicker on a phone", () => {
 
 test.describe("DateTimePicker", () => {
   test("clearing the time field and leaving it keeps the day and shows 09:00", async ({ page }) => {
-    await openPage(page, "dates");
+    await openPage(page, "date-time-picker");
     const card = demo(page, "Tarih ve saat seçici");
     // "Son teslim" is editable: both fields are text boxes (the date's id is `dtp-deadline`).
     const day = card.locator("#dtp-deadline");
@@ -285,7 +285,7 @@ test.describe("NotificationPanel", () => {
 
 test.describe("Wizard", () => {
   test("İleri on an empty first step shows the field errors and stays", async ({ page, isMobile }) => {
-    await openPage(page, "basics");
+    await openPage(page, "wizard");
     const wizard = demo(page, "Sihirbaz");
     await expect(wizard.getByRole("heading", { name: "Başvuran" })).toBeVisible();
 
@@ -309,7 +309,7 @@ test.describe("InlineEdit", () => {
   const edits = (page: Page) => demo(page, "Yerinde düzenleme").locator('[data-slot="inline-edit"]');
 
   test("Escape cancels an edit", async ({ page }) => {
-    await openPage(page, "content");
+    await openPage(page, "inline-edit");
     const name = edits(page).nth(0);
     const input = name.getByRole("textbox", { name: "Ad" });
     // "Ad" opens in edit mode.
@@ -324,7 +324,7 @@ test.describe("InlineEdit", () => {
   });
 
   test("a save that fails shows Kaydedilemedi and keeps the field open", async ({ page, isMobile }) => {
-    await openPage(page, "content");
+    await openPage(page, "inline-edit");
     const phone = edits(page).nth(1);
     await press(phone.getByRole("button", { name: "Telefon düzenle" }), isMobile);
     const input = phone.getByRole("textbox", { name: "Telefon" });
@@ -341,7 +341,7 @@ test.describe("InlineEdit", () => {
 
 test.describe("Combobox", () => {
   test("typing narrows the list and Enter picks the option", async ({ page, isMobile }) => {
-    await openPage(page, "choices");
+    await openPage(page, "combobox");
     const card = demo(page, "Combobox");
     const trigger = card.locator("#cb-district");
     await expect(trigger).toHaveText("Çankaya");
@@ -368,7 +368,7 @@ test.describe("ScheduleView", () => {
     page,
     isMobile,
   }) => {
-    await openPage(page, "dates");
+    await openPage(page, "schedule");
     const view = schedule(page);
     const title = view.locator('[data-slot="schedule-title"]');
     const first = (await title.textContent()) ?? "";
@@ -390,7 +390,7 @@ test.describe("ScheduleView", () => {
   });
 
   test("Gün shows one day and the buttons step a day", async ({ page, isMobile }) => {
-    await openPage(page, "dates");
+    await openPage(page, "schedule");
     const view = schedule(page);
     const title = view.locator('[data-slot="schedule-title"]');
     await press(view.locator("label", { hasText: /^Gün$/ }), isMobile);
@@ -407,7 +407,7 @@ test.describe("ScheduleView", () => {
     page,
     isMobile,
   }) => {
-    await openPage(page, "dates");
+    await openPage(page, "schedule");
     const card = demo(page, "Randevu takvimi");
     const event = card.getByRole("button", { name: "09:30–10:00, Nikah işlemi, Salon 2" });
     await expect(event).toBeVisible();
@@ -417,7 +417,7 @@ test.describe("ScheduleView", () => {
   });
 
   test("an empty slot books a new appointment", async ({ page, isMobile }) => {
-    await openPage(page, "dates");
+    await openPage(page, "schedule");
     const card = demo(page, "Randevu takvimi");
     await press(card.getByRole("button", { name: /08:00–08:30, boş$/ }).first(), isMobile);
 
@@ -429,7 +429,7 @@ test.describe("ScheduleView", () => {
 
   test("a sideways swipe on the phone moves one day and back", async ({ page, isMobile }) => {
     test.skip(!isMobile, "the day strip and the swipe are the phone behaviour");
-    await openPage(page, "dates");
+    await openPage(page, "schedule");
     const view = schedule(page);
     const picked = view.locator('[data-slot="schedule-strip"] [aria-pressed="true"]');
     const start = (await picked.getAttribute("aria-label")) ?? "";
@@ -455,7 +455,7 @@ test.describe("BarcodeScanner", () => {
       const refuse = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
       if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = refuse;
     });
-    await openPage(page, "files");
+    await openPage(page, "barcode-scanner");
     const card = demo(page, "Barkod ve QR okuyucu");
     await press(card.getByRole("button", { name: "Tarayıcıyı aç" }), isMobile);
 
@@ -497,7 +497,7 @@ test.describe("BarcodeScanner", () => {
         return stream;
       };
     });
-    await openPage(page, "files");
+    await openPage(page, "barcode-scanner");
     const card = demo(page, "Barkod ve QR okuyucu");
     await press(card.getByRole("button", { name: "Tarayıcıyı aç" }), isMobile);
     const scanner = page.getByRole("dialog", { name: "Kod tara" });
@@ -516,7 +516,7 @@ test.describe("BarcodeScanner", () => {
 
 test.describe("PdfViewer", () => {
   test("shows 1 / 3 and the page buttons move between the pages", async ({ page, isMobile }) => {
-    await openPage(page, "files");
+    await openPage(page, "pdf-viewer");
     const viewer = demo(page, "PDF görüntüleyici").locator('[data-slot="pdf-viewer"]').first();
     const counter = viewer.locator('[data-slot="pdf-viewer-counter"]');
     await expect(counter).toHaveText("1 / 3");
@@ -528,7 +528,7 @@ test.describe("PdfViewer", () => {
   });
 
   test("a document that does not open says so and offers Yeniden dene", async ({ page }) => {
-    await openPage(page, "files");
+    await openPage(page, "pdf-viewer");
     const card = demo(page, "PDF açılamadığında");
     await expect(card.locator('[data-slot="pdf-viewer-error"]')).toBeVisible();
     await expect(card.getByRole("button", { name: "Yeniden dene" })).toBeVisible();
@@ -539,7 +539,7 @@ test.describe("PdfViewer", () => {
 test.describe("Assistant chat", () => {
   test("Enter sends on a keyboard and Durdur ends the answer", async ({ page, isMobile }) => {
     test.skip(isMobile, "on touch screens Enter is a new line");
-    await openPage(page, "ai");
+    await openPage(page, "chat");
     const card = demo(page, "Asistan sohbeti");
     const log = card.getByRole("log", { name: "Konuşma" });
     const field = card.getByRole("textbox", { name: "Mesaj" });
@@ -556,7 +556,7 @@ test.describe("Assistant chat", () => {
 
   test("on a touch screen Enter is a new line and the button sends", async ({ page, isMobile }) => {
     test.skip(!isMobile, "the touch behaviour");
-    await openPage(page, "ai");
+    await openPage(page, "chat");
     const card = demo(page, "Asistan sohbeti");
     const field = card.getByRole("textbox", { name: "Mesaj" });
     await field.tap();
@@ -569,7 +569,7 @@ test.describe("Assistant chat", () => {
   });
 
   test("scrolling up shows the jump button, which goes back to the end", async ({ page, isMobile }) => {
-    await openPage(page, "ai");
+    await openPage(page, "chat");
     const card = demo(page, "Asistan sohbeti");
     const log = card.getByRole("log", { name: "Konuşma" });
     const atEnd = () => log.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight <= 48);
@@ -587,7 +587,7 @@ test.describe("Assistant chat", () => {
 
 test.describe("Municipal fields", () => {
   test("a plate is grouped and upper-cased as it is typed", async ({ page, isMobile }) => {
-    await openPage(page, "tr-fields");
+    await openPage(page, "plate-input");
     const card = demo(page, "Araç plakası");
     const field = card.getByRole("textbox", { name: "Araç", exact: true });
     await press(field, isMobile);
@@ -597,7 +597,7 @@ test.describe("Municipal fields", () => {
   });
 
   test("ada moves on to parsel and a pasted pair fills both", async ({ page, isMobile }) => {
-    await openPage(page, "tr-fields");
+    await openPage(page, "parcel-input");
     const card = demo(page, "Ada ve parsel");
     const ada = card.locator("#tr-parcel-empty");
     const parsel = card.locator("#tr-parcel-empty-parsel");
@@ -623,7 +623,7 @@ test.describe("Municipal fields", () => {
   });
 
   test("the assignee search finds people by unvan, Turkish-aware", async ({ page, isMobile }) => {
-    await openPage(page, "choices");
+    await openPage(page, "assignee-picker");
     const card = demo(page, "Personel ve birim seçici");
     // The badges lie over the trigger; press the free space at its end.
     const trigger = card.getByRole("combobox", { name: /Kişi ya da birim seçin/ });
@@ -640,7 +640,7 @@ test.describe("Municipal fields", () => {
   });
 
   test("a debt row picks its earlier instalments and the total follows", async ({ page, isMobile }) => {
-    await openPage(page, "money");
+    await openPage(page, "debt-list");
     const card = demo(page, "Borç ve taksit listesi");
     await press(
       card.locator("[data-slot=debt-item]", { hasText: "Emlak Vergisi 2026 / 2. taksit" }),
@@ -658,7 +658,7 @@ test.describe("Municipal fields", () => {
   test("a field photo is stamped with time and place", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 40.18284, longitude: 29.06102, accuracy: 9 });
-    await openPage(page, "files");
+    await openPage(page, "photo-capture");
     const card = demo(page, "Saha fotoğrafı");
     // A real picture the canvas can decode: 64x48, drawn in the page.
     const jpeg = await page.evaluate(async () => {
@@ -683,7 +683,7 @@ test.describe("Municipal fields", () => {
   });
 
   test("the permission matrix searches, grants, counts and undoes", async ({ page, isMobile }) => {
-    await openPage(page, "data-table");
+    await openPage(page, "permission-matrix");
     const card = demo(page, "Yetki matrisi");
     await card.getByRole("searchbox", { name: "İzin ara" }).fill("imar sil");
     await expect(card.getByRole("rowheader", { name: "İmar · Sil" })).toBeVisible();
@@ -710,7 +710,7 @@ test.describe("Municipal fields", () => {
 
 test.describe("ReportViewer", () => {
   test("runs, opens a drill-down row, sorts and finds text across pages", async ({ page, isMobile }) => {
-    await openPage(page, "reports");
+    await openPage(page, "report-viewer");
     const viewer = demo(page, "Görüntüleyici").locator('[data-slot="report-viewer"]');
     if (isMobile) {
       await press(
@@ -764,7 +764,7 @@ test.describe("ReportViewer", () => {
   test("full screen: menus, sheets and dialogs open above it and outlive it", async ({ page, isMobile }) => {
     // With its closing animation: the menu that starts full screen is still leaving when it begins.
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await openPage(page, "reports");
+    await openPage(page, "report-viewer");
     const viewer = demo(page, "Görüntüleyici").locator('[data-slot="report-viewer"]');
     const fullscreen = () => page.evaluate(() => document.fullscreenElement?.getAttribute("data-slot") ?? "");
     // ActionMenu: a sheet of buttons on phones, a menu on desktop.
@@ -873,7 +873,7 @@ test.describe("DataTable", () => {
 
 test.describe("Record pickers", () => {
   test("KeyValueSelect adds a missing value from the search and picks it", async ({ page, isMobile }) => {
-    await openPage(page, "record-pickers");
+    await openPage(page, "key-value-select");
     const box = demo(page, "Değer listesi");
     await press(box.getByRole("button", { name: "Stok tipi", exact: true }), isMobile);
     const search = page.getByPlaceholder("Stok tipi ara");
@@ -884,7 +884,7 @@ test.describe("Record pickers", () => {
   });
 
   test("KeyValueSelect's + adds a value with a code suggested from its name", async ({ page, isMobile }) => {
-    await openPage(page, "record-pickers");
+    await openPage(page, "key-value-select");
     const box = demo(page, "Değer listesi");
     await press(box.getByRole("button", { name: "Yeni değer ekle" }).first(), isMobile);
     await page.getByLabel("Ad", { exact: true }).fill("Koli (12'li)");
@@ -894,7 +894,7 @@ test.describe("Record pickers", () => {
   });
 
   test("EntitySelect picks a row: keyboard on desktop, a tap on phones", async ({ page, isMobile }) => {
-    await openPage(page, "record-pickers");
+    await openPage(page, "entity-select");
     const box = demo(page, "Tablodan kayıt seçimi");
     await press(box.getByRole("button", { name: "Mükellef", exact: true }), isMobile);
     const picker = page.getByRole("dialog", { name: "Mükellef seçin" });
@@ -914,7 +914,7 @@ test.describe("Record pickers", () => {
     page,
     isMobile,
   }) => {
-    await openPage(page, "record-pickers");
+    await openPage(page, "foreign-select");
     const box = demo(page, "Yabancı anahtar");
     const field = box.getByRole("button", { name: "Birim (sunucuda arar)" });
     await expect(field).toContainText("BIM – Bilgi İşlem Müdürlüğü");
@@ -925,7 +925,7 @@ test.describe("Record pickers", () => {
   });
 
   test("EntityMultiSelect checks rows and confirms them with Seç (n)", async ({ page, isMobile }) => {
-    await openPage(page, "record-pickers");
+    await openPage(page, "entity-multi-select");
     const box = demo(page, "Birden çok kayıt");
     await press(box.getByRole("button", { name: "Tebligat yapılacak mükellefler", exact: true }), isMobile);
     const picker = page.getByRole("dialog", { name: "Tebligat yapılacak mükellefler" });
@@ -937,7 +937,7 @@ test.describe("Record pickers", () => {
   });
 
   test("ForeignSelect creates a missing record and picks it", async ({ page, isMobile }) => {
-    await openPage(page, "record-pickers");
+    await openPage(page, "foreign-select");
     const box = demo(page, "Yabancı anahtar");
     await press(box.getByRole("button", { name: "Birim (sunucuda arar)" }), isMobile);
     await page.getByPlaceholder("Birim ara").fill("Kütüphane");
@@ -948,7 +948,7 @@ test.describe("Record pickers", () => {
   });
 
   test("batchResolve resolves a list of ForeignSelects in one request", async ({ page }) => {
-    await openPage(page, "record-pickers");
+    await openPage(page, "foreign-select");
     const box = demo(page, "Listede toplu çözümleme");
     await expect(box.getByText("Sunucuya giden çözümleme isteği: 1 ([10, 17, 11, 13])")).toBeVisible();
     await expect(
@@ -962,7 +962,7 @@ test.describe("Field work", () => {
     page,
     isMobile,
   }) => {
-    await openPage(page, "field-work");
+    await openPage(page, "inspection-checklist");
     const list = demo(page, "Denetim listesi").locator('[data-slot="inspection-checklist"]');
     const answer = (item: string, result: string) =>
       press(list.getByRole("radiogroup", { name: item }).getByText(result, { exact: true }), isMobile);
@@ -988,7 +988,7 @@ test.describe("Field work", () => {
   });
 
   test("SyncQueue waits offline, sends online and asks before deleting", async ({ page, isMobile }) => {
-    await openPage(page, "field-work");
+    await openPage(page, "sync-queue");
     const card = demo(page, "Gönderim kuyruğu");
     const queue = card.locator('[data-slot="sync-queue"]');
     await press(card.getByText("Çevrimdışı", { exact: true }), isMobile);
@@ -1007,7 +1007,7 @@ test.describe("Field work", () => {
   });
 
   test("the queue button opens a popover on desktop and a sheet on a phone", async ({ page, isMobile }) => {
-    await openPage(page, "field-work");
+    await openPage(page, "sync-queue");
     const card = demo(page, "Uygulama çubuğunda kuyruk düğmesi");
     await press(card.getByRole("button", { name: "1 kayıt gönderilemedi" }), isMobile);
     const panel = page.getByRole("dialog", { name: "Gönderilecek kayıtlar" });
@@ -1020,7 +1020,7 @@ test.describe("Field work", () => {
     page,
     isMobile,
   }) => {
-    await openPage(page, "field-work");
+    await openPage(page, "route-list");
     const route = demo(page, "Rota listesi").locator('[data-slot="route-list"]');
     const open = route.locator("[data-open]");
     await expect(open).toHaveAttribute("data-stop", "r3");
@@ -1051,7 +1051,7 @@ test.describe("Field work", () => {
   });
 
   test("BeforeAfter: drag, keys and full screen", async ({ page, isMobile }) => {
-    await openPage(page, "field-work");
+    await openPage(page, "before-after");
     const card = demo(page, "Önce ve sonra");
     const slider = card.getByRole("slider");
     const frame = await boxOf(card.locator('[data-slot="before-after-frame"]'));
@@ -1092,7 +1092,7 @@ test.describe("Form layout", () => {
   });
 
   test("errors: focus, summary, level rows and Enter to the next field", async ({ page, isMobile }) => {
-    await openPage(page, "form-layout");
+    await openPage(page, "form-errors");
     const form = demo(page, "Hatalar ve alt çubuk");
     await press(form.getByRole("button", { name: "Gönder" }), isMobile);
     await expect(form.getByText("4 alan düzeltilmeli")).toBeVisible();
@@ -1127,7 +1127,7 @@ test.describe("Form layout", () => {
   });
 
   test("a new row takes the focus, a removed one gives it on", async ({ page, isMobile }) => {
-    await openPage(page, "form-layout");
+    await openPage(page, "form-rows");
     const rows = demo(page, "Tekrarlanan kayıtlar");
     await press(rows.getByRole("button", { name: "Hissedar ekle" }), isMobile);
     const added = rows.getByRole("group", { name: "4. hissedar" });
@@ -1180,7 +1180,7 @@ test.describe("Form layout", () => {
 
 test.describe("choices and ranges", () => {
   test("RangeBrush: drawn, pushed along, resized, cleared", async ({ page, isMobile }) => {
-    await openPage(page, "range");
+    await openPage(page, "range-brush");
     const brush = demo(page, "Aralık fırçası").getByRole("group", { name: "Gürültü yasağı" });
     const drag = isMobile ? touchPath : mousePath;
     const plot = await boxOf(brush.locator('[data-slot="range-brush-plot"]'));
@@ -1209,7 +1209,9 @@ test.describe("choices and ranges", () => {
 
   test("RangeBrush: a swipe up scrolls the page and chooses nothing", async ({ page, isMobile }) => {
     test.skip(!isMobile, "touch only");
-    await openPage(page, "range");
+    await openPage(page, "range-brush");
+    // Whatever else is on the page, there is room below to scroll to.
+    await page.addStyleTag({ content: "main { padding-bottom: 100vh; }" });
     const brush = demo(page, "Aralık fırçası").getByRole("group", { name: "Gürültü yasağı" });
     const plot = await boxOf(brush.locator('[data-slot="range-brush-plot"]'));
     const top = await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0);
@@ -1222,7 +1224,7 @@ test.describe("choices and ranges", () => {
   });
 
   test("RangeBrush: keys, and Escape puts a drag back", async ({ page, isMobile }) => {
-    await openPage(page, "range");
+    await openPage(page, "range-brush");
     const brush = demo(page, "Aralık fırçası").getByRole("group", { name: "Yol çalışması saatleri" });
     const [start, end] = [brush.getByRole("slider").first(), brush.getByRole("slider").last()];
     await end.focus();
@@ -1249,7 +1251,7 @@ test.describe("choices and ranges", () => {
   });
 
   test("RangeChart hands the bars it covers to the chart above", async ({ page, isMobile }) => {
-    await openPage(page, "range");
+    await openPage(page, "range-chart");
     const card = demo(page, "Grafikten dönem seçimi");
     await press(card.getByRole("button", { name: "Seçimi kaldır" }), isMobile);
     await expect(card.getByText(/^6 Oca 2025 – 28 Ara 2026: /)).toBeVisible();
@@ -1260,7 +1262,7 @@ test.describe("choices and ranges", () => {
   });
 
   test("RangeInput: typed, reversed, slid, left open", async ({ page }) => {
-    await openPage(page, "range");
+    await openPage(page, "range-input");
     const age = demo(page, "Sayı aralığı").getByRole("group", { name: "Bina yaşı" }).first();
     const [low, high] = [age.getByRole("textbox").first(), age.getByRole("textbox").last()];
     const thumb = age.getByRole("slider", { name: "En az" });
@@ -1285,7 +1287,7 @@ test.describe("choices and ranges", () => {
   });
 
   test("SliderInput keeps a typed number on its scale", async ({ page }) => {
-    await openPage(page, "range");
+    await openPage(page, "slider-input");
     const card = demo(page, "Kaydırıcı ve kutu");
     const box = card.getByRole("textbox", { name: "Taksit sayısı" });
     await box.fill("90");
@@ -1300,7 +1302,7 @@ test.describe("choices and ranges", () => {
     page,
     isMobile,
   }) => {
-    await openPage(page, "choices");
+    await openPage(page, "checkbox-group");
     const card = demo(page, "Onay kutusu listesi");
     const papers = card.getByRole("group", { name: "Verilen belgeler" }).first();
     const all = papers.getByRole("checkbox", { name: /^Tümünü seç/ });
@@ -1332,7 +1334,7 @@ test.describe("choices and ranges", () => {
   });
 
   test("Segmented: pressed, stepped with the keys, dragged; never cut", async ({ page, isMobile }) => {
-    await openPage(page, "forms");
+    await openPage(page, "segmented");
     const card = demo(page, "Segment seçici");
     const view = card.getByRole("radiogroup", { name: "Görünüm" });
     const radio = (name: string) => view.getByRole("radio", { name });
@@ -1384,7 +1386,7 @@ test.describe("choices and ranges", () => {
   });
 
   test("SwitchRow waits while it saves and turns back when that fails", async ({ page, isMobile }) => {
-    await openPage(page, "choices");
+    await openPage(page, "switch-list");
     const list = demo(page, "Ayar listesi");
     const mail = list.getByRole("switch", { name: "E-posta" });
     await press(list.getByText("E-posta", { exact: true }), isMobile);

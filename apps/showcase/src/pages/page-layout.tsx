@@ -49,7 +49,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Demo, Page } from "../demo";
+import { Demo, OnPage, Page } from "../demo";
 
 const projects = [
   { name: "e-Belediye", platform: ".NET", events: "12.480", errors: 14 },
@@ -486,22 +486,24 @@ export function PageLayoutPage() {
         <Fab icon={PlusIcon} label="Proje oluştur" onClick={() => toast("Yeni proje")} />
         <Fab icon={EllipsisIcon} label="İşlemler" extended onClick={() => toast("İşlemler")} />
       </Demo>
-      <section className="grid gap-3">
-        <h2 className="font-semibold text-lg">Parçalar</h2>
-        <div className="card divide-y">
-          {parts.map(([name, text]) => (
-            <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[16rem_1fr] sm:gap-4">
-              <code className="font-medium text-sm">{name}</code>
-              <p className="text-muted-foreground text-sm">{text}</p>
-            </div>
-          ))}
-        </div>
-        <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
-          İçe aktarma: <code>@kentos/components/layout/page</code>,{" "}
-          <code>@kentos/components/common/action-sheet</code>, <code>common/fab</code>,{" "}
-          <code>common/toolbar</code>.
-        </p>
-      </section>
+      <OnPage part="Parçalar">
+        <section className="grid gap-3">
+          <h2 className="font-semibold text-lg">Parçalar</h2>
+          <div className="card divide-y">
+            {parts.map(([name, text]) => (
+              <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[16rem_1fr] sm:gap-4">
+                <code className="font-medium text-sm">{name}</code>
+                <p className="text-muted-foreground text-sm">{text}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
+            İçe aktarma: <code>@kentos/components/layout/page</code>,{" "}
+            <code>@kentos/components/common/action-sheet</code>, <code>common/fab</code>,{" "}
+            <code>common/toolbar</code>.
+          </p>
+        </section>
+      </OnPage>
     </Page>
   );
 }

@@ -54,11 +54,11 @@ export function NavigationPage() {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href="#/navigation">Projeler</BreadcrumbLink>
+              <BreadcrumbLink href="#/breadcrumb">Projeler</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbLink href="#/navigation">e-Belediye</BreadcrumbLink>
+              <BreadcrumbLink href="#/breadcrumb">e-Belediye</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
@@ -69,7 +69,7 @@ export function NavigationPage() {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href="#/navigation">Projeler</BreadcrumbLink>
+              <BreadcrumbLink href="#/breadcrumb">Projeler</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
@@ -82,10 +82,10 @@ export function NavigationPage() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                   <DropdownMenuItem asChild>
-                    <a href="#/navigation">e-Belediye</a>
+                    <a href="#/breadcrumb">e-Belediye</a>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <a href="#/navigation">Ayarlar</a>
+                    <a href="#/breadcrumb">Ayarlar</a>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -118,11 +118,9 @@ export function NavigationPage() {
         </Collapsible>
       </Demo>
       <Demo
-        title="Kaydırma alanı ve ayraç"
-        className="grid w-full gap-4 sm:grid-cols-2"
-        code={`<ScrollArea className="h-40 rounded-md border">…</ScrollArea>
-<Separator />
-<Separator orientation="vertical" />`}
+        title="Kaydırma alanı"
+        className="block"
+        code={`<ScrollArea className="h-40 rounded-md border">…</ScrollArea>`}
       >
         <ScrollArea className="h-40 rounded-md border">
           <ul className="divide-y text-sm">
@@ -133,6 +131,13 @@ export function NavigationPage() {
             ))}
           </ul>
         </ScrollArea>
+      </Demo>
+      <Demo
+        title="Ayraç"
+        className="block"
+        code={`<Separator />
+<Separator orientation="vertical" />`}
+      >
         <div className="grid content-start gap-3 text-sm">
           <p>Üst bölüm</p>
           <Separator />

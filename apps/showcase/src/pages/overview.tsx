@@ -1,50 +1,16 @@
 import { StatStrip } from "@kentos/components/common/stat-strip";
 import { Badge } from "@kentos/components/ui/badge";
 import { Page } from "../demo";
+import { pages, type ShowcasePage } from "../pages";
 
-const sections = [
-  {
-    href: "#/tokens",
-    title: "Renkler ve tokenlar",
-    text: "Palet, anlamsal yüzey ve metin renkleri, durum renkleri, yazı ölçeği, köşe ve gölgeler.",
-  },
-  {
-    href: "#/theming",
-    title: "Görünüm ve temalar",
-    text: "Açık/koyu tema, yazı tipi, yoğunluk, köşeler, ana renk ve kart görünümü.",
-  },
-  { href: "#/buttons", title: "Düğmeler", text: "Altı varyant, sekiz boyut, simgeli ve simgesiz kullanım." },
-  {
-    href: "#/forms",
-    title: "Form elemanları",
-    text: "Metin alanları, seçim kutuları, anahtarlar, radyo grupları, alan etiketi ve ipuçları.",
-  },
-  {
-    href: "#/feedback",
-    title: "Geri bildirim",
-    text: "Uyarılar, rozetler, iskeletler, bildirimler, boş ve hata durumları.",
-  },
-  {
-    href: "#/overlays",
-    title: "Katmanlar",
-    text: "Diyalog, yan panel, açılır pencere, menü, ipucu kartı ve komut paleti.",
-  },
-  {
-    href: "#/navigation",
-    title: "Gezinme ve düzen",
-    text: "Sekmeler, segment seçici, açılır bölümler, kaydırma alanı, ayraç ve kısayol tuşları.",
-  },
-  {
-    href: "#/data",
-    title: "Veri gösterimi",
-    text: "Sayı kartları, tablolar, çubuk grafik, mini grafik, avatar ve kopyalanabilir değerler.",
-  },
-  {
-    href: "#/patterns",
-    title: "Sayfa kalıpları",
-    text: "Bileşenlerin bir araya geldiği liste, ayar ve boş sayfa örnekleri.",
-  },
-];
+/** The menu's branches with their pages. */
+function menuBranches() {
+  const map = new Map<string, ShowcasePage[]>();
+  for (const page of pages) {
+    if (page.branch) map.set(page.branch, [...(map.get(page.branch) ?? []), page]);
+  }
+  return [...map];
+}
 
 /** A copyable code block that scrolls sideways on phones. */
 function Snippet({ children }: { children: string }) {
@@ -61,6 +27,7 @@ function Snippet({ children }: { children: string }) {
 
 /** What the kit is and how it is used. */
 export function OverviewPage() {
+  const branches = menuBranches();
   return (
     <Page
       title="KentOS Bileşenleri"
@@ -151,15 +118,18 @@ import { Button } from "@kentos/components/ui/button";`}</Snippet>
       <section className="grid gap-3">
         <h2 className="font-semibold text-lg">Bölümler</h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {sections.map((s) => (
-            <li key={s.href}>
-              <a
-                href={s.href}
-                className="card grid h-full gap-1 p-4 transition-colors hover:bg-(--surface-hover)"
-              >
-                <span className="font-semibold">{s.title}</span>
-                <span className="text-muted-foreground text-sm leading-relaxed">{s.text}</span>
-              </a>
+          {branches.map(([label, list]) => (
+            <li key={label} className="card grid content-start gap-2 p-4">
+              <h3 className="font-semibold">{label}</h3>
+              <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+                {list.map((p) => (
+                  <li key={p.id}>
+                    <a href={`#/${p.id}`} className="text-link underline-offset-4 hover:underline">
+                      {p.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </li>
           ))}
         </ul>

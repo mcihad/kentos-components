@@ -11,6 +11,11 @@ export type PageMeta = {
   icon?: ComponentType<{ className?: string }>;
   prev?: { href: string; label: string };
   next?: { href: string; label: string };
+  /** Heading of a page that shows a part of its area file; without it the area's own is used. */
+  title?: string;
+  description?: string;
+  /** Titles of the demos on the page; all of the area's when omitted. */
+  demos?: readonly string[];
 };
 
 export const PageMetaContext = createContext<PageMeta>({});
@@ -40,12 +45,12 @@ export function Page({
   showHeader?: boolean;
   children: ReactNode;
 }) {
-  const { icon, prev, next } = useContext(PageMetaContext);
+  const { icon, prev, next, ...own } = useContext(PageMetaContext);
   return (
     <PageWrapper
       icon={icon}
-      title={title}
-      description={description}
+      title={own.title ?? title}
+      description={own.description ?? description}
       actions={actions}
       showHeader={showHeader}
       footerFixed
@@ -77,6 +82,17 @@ export function Page({
   );
 }
 
+/** Whether the open page shows this part of its area file. */
+function useOnPage(part: string) {
+  const { demos } = useContext(PageMetaContext);
+  return demos === undefined || demos.includes(part);
+}
+
+/** Something on an area that is not a `Demo` but belongs to one page, named in its `demos`. */
+export function OnPage({ part, children }: { part: string; children: ReactNode }) {
+  return useOnPage(part) ? children : null;
+}
+
 /** One example: a live preview and the code that renders it. */
 export function Demo({
   title,
@@ -92,7 +108,9 @@ export function Demo({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const shown = useOnPage(title);
   const id = title.toLocaleLowerCase("tr").replace(/[^a-z0-9ğüşıöç]+/g, "-");
+  if (!shown) return null;
   return (
     <section id={id} className="grid scroll-mt-20 gap-3">
       <div>

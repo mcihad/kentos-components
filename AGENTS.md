@@ -38,7 +38,7 @@ one file you need.
 | `packages/components/src/lib/`    | Framework-free helpers and hooks (`cn`, theme, format, date, …)                                           |
 | `packages/components/src/styles/` | `index.css` (apps import this), `tokens.css`, `fonts.css`, `form.css`                                     |
 | `packages/components/docs/`       | Reference shipped with the package (English)                                                              |
-| `apps/showcase/`                  | Vite showcase: one page per area, live demos with their code                                              |
+| `apps/showcase/`                  | Vite showcase: one page per component (`src/pages.ts`), live demos with their code                        |
 | `scripts/`                        | `kit-lint.mjs` (kit rules), `docs-check.mjs` (docs cover the API), `bundle-check.mjs` (built charts draw) |
 | `plugins/kentos-ui/`              | Claude Code plugin for application repos (skill + agent)                                                  |
 

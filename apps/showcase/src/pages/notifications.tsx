@@ -120,7 +120,7 @@ export function NotificationsPage() {
             onMarkAllRead={() => setItems((list) => list.map((n) => ({ ...n, read: true })))}
             footer={
               <Button variant="link" size="sm" asChild>
-                <a href="#/notifications#bildirim-listesi">Tümünü gör</a>
+                <a href="#/notifications">Tümünü gör</a>
               </Button>
             }
           />

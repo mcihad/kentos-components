@@ -333,7 +333,7 @@ export function ContentPage() {
           </CardContent>
         </Card>
         <Card asChild interactive>
-          <a href="#/content">
+          <a href="#/card">
             <CardHeader>
               <CardTitle>Kurulum rehberi</CardTitle>
               <CardDescription>SDK'yı beş dakikada bağlayın. Kartın tamamı bir bağlantıdır.</CardDescription>

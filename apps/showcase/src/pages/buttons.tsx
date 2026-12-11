@@ -145,7 +145,7 @@ export function ButtonsPage() {
         </Button>
         <Button disabled>Devre dışı</Button>
         <Button asChild variant="link">
-          <a href="#/forms">Bağlantı olarak</a>
+          <a href="#/input">Bağlantı olarak</a>
         </Button>
       </Demo>
       <Demo
