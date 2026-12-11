@@ -280,7 +280,7 @@ export function FieldWorkPage() {
         <Segmented
           label="Bağlantı"
           value={connection}
-          onChange={setConnection}
+          onValueChange={setConnection}
           options={[
             { value: "on", label: "Çevrimiçi" },
             { value: "off", label: "Çevrimdışı" },

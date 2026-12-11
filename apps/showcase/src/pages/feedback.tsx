@@ -234,7 +234,7 @@ toast.promise(save(), {
         <Segmented
           label="Bildirim görünümü"
           value={tone}
-          onChange={setTone}
+          onValueChange={setTone}
           options={[
             { value: "plain", label: "Düz" },
             { value: "tinted", label: "Renkli" },

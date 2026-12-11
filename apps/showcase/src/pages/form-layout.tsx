@@ -352,7 +352,7 @@ export function FormLayoutPage() {
         <Segmented
           label="Etiketin yeri"
           value={labels}
-          onChange={setLabels}
+          onValueChange={setLabels}
           options={[
             { value: "top", label: "Üstte" },
             { value: "start", label: "Solda" },
@@ -396,7 +396,7 @@ export function FormLayoutPage() {
         <Segmented
           label="Aralık"
           value={density}
-          onChange={setDensity}
+          onValueChange={setDensity}
           options={[
             { value: "compact", label: "Sıkı" },
             { value: "standard", label: "Standart" },

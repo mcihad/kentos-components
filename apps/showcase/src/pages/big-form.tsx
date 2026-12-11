@@ -74,7 +74,7 @@ export function BigFormPage() {
           <Segmented
             label="Bölümler"
             value={flow}
-            onChange={setFlow}
+            onValueChange={setFlow}
             options={[
               { value: "scroll", label: "Tek sayfa" },
               { value: "paged", label: "Bölüm bölüm" },

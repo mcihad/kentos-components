@@ -37,7 +37,7 @@ Shared conventions:
 | Plate, VKN, ada/parsel             | `PlateInput` / `VknInput` (`allowTckn`) / `ParcelInput`                   |
 | Legal deadline, working days       | `legalDeadline` + `DeadlineChip`; holidays: `turkishHolidays`             |
 | Address: il, ilçe, mahalle         | `AddressPicker` (async lists, retry); one line: `formatAddress`           |
-| 2–4 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`         |
+| 2–5 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`         |
 | Several options, all in sight      | `CheckboxGroup` (rows, list or chips; select all)                         |
 | Settings that apply at once        | `SwitchList` + `SwitchRow` (saving, nested settings)                      |
 | A number range, from–to            | `RangeInput`; one number to slide or type: `SliderInput`                  |
@@ -91,8 +91,9 @@ Shared conventions:
 - `ui/select` Select… — short option lists; bottom sheet on phones.
 - `ui/checkbox` Checkbox; `ui/switch` Switch — boolean controls (sizes; a switch can be `pending` and carry icons).
 - `ui/radio-group` RadioGroup, RadioGroupItem — exclusive options.
-- `common/segmented` Segmented, SegmentedOption — 2–4 exclusive options as a track.
+- `common/segmented` Segmented, SegmentedOption — 2–5 exclusive options as a track with a sliding thumb; breaks into rows when they do not fit; icons, counts, approve/reject colours.
 - `ui/toggle` Toggle; `ui/toggle-group` ToggleGroup — pressed-state buttons.
+- `lib/segment-layout` segmentLayout — how `Segmented` uses the width it has.
 
 ## Form layout — [components/form-layout.md](components/form-layout.md)
 

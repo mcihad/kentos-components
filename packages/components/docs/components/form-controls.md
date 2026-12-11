@@ -281,19 +281,39 @@ submitted. Lists of them: `CheckboxGroup`, `SwitchList` ([choices](choices.md)).
 
 ## `common/segmented` — `Segmented`, `SegmentedOption`
 
-A row of native radio buttons for 2–4 exclusive options (keyboard: arrows).
+One of two to five choices, all in sight; as high as an input. Native radio
+buttons (arrow keys); the chosen one can also be dragged along the track.
+Labels are never cut: what does not fit side by side breaks into even rows.
 
 ```tsx
 <Segmented
-  label="Tema" // accessible group name (legend)
+  label="Tema" // accessible name of the group
   value={mode}
-  onChange={setMode} // typed by the options' values
+  onValueChange={setMode} // typed by the options' values
   options={[
     { value: "light", label: "Açık", icon: SunIcon },
-    { value: "dark", label: "Koyu" },
+    { value: "dark", label: "Koyu", icon: MoonIcon },
   ]}
 />;
 ```
+
+| Prop        | Notes                                                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `options`   | `SegmentedOption[]`: `{ value, label, icon?, count?, tone?, disabled? }`; `tone` `"success" \| "danger"` for a verdict (Onayla, Reddet) |
+| `value`     | null while nothing is chosen; then set `required` in a form                                                                             |
+| `size`      | `"sm" \| "default" \| "lg"`: the heights of buttons and inputs                                                                          |
+| `variant`   | `"solid"` (default), or `"quiet"`: a raised thumb for a toolbar                                                                         |
+| `iconsOnly` | draws the icons alone, the labels as tooltips                                                                                           |
+
+It fills its container: `className="w-fit"` makes it as wide as its labels. In a
+form: `<Field label="Karar" group>`. `onChange` is the old name of
+`onValueChange` and still works. More than five choices: `Select` or
+`RadioGroup`.
+
+## `lib/segment-layout` — `segmentLayout`, type `SegmentLayout`
+
+`segmentLayout(widths, available)` picks the layout of a `Segmented`: equal
+widths, by the labels, tight, or rows as even as they can be.
 
 ## `ui/toggle` — `Toggle`, `toggleVariants`; `ui/toggle-group` — `ToggleGroup`, `ToggleGroupItem`
 

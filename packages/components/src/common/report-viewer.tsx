@@ -2114,7 +2114,7 @@ function ExportOptionsDialog({
               <Segmented
                 label={labels.resolution}
                 value={dpi}
-                onChange={setDpi}
+                onValueChange={setDpi}
                 options={dpiChoices.map((one) => ({ value: String(one), label: labels.dpi(one) }))}
               />
             </div>

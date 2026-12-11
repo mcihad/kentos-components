@@ -79,7 +79,7 @@ export function MoneyPage() {
         <Segmented
           label="Para birimi"
           value={currency}
-          onChange={setCurrency}
+          onValueChange={setCurrency}
           options={[
             { value: "TRY", label: "TRY" },
             { value: "USD", label: "USD" },

@@ -615,7 +615,7 @@ legalDeadline(start, 15, "businessDays", calendar);`}
           <NumberInput id="bd-amount" value={amount} onValueChange={setAmount} min={1} max={365} />
         </Field>
       </div>
-      <Segmented label="Süre birimi" value={unit} onChange={setUnit} options={unitOptions} />
+      <Segmented label="Süre birimi" value={unit} onValueChange={setUnit} options={unitOptions} />
       {due ? (
         <div className="grid gap-2 rounded-md border bg-card p-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">

@@ -53,9 +53,10 @@ export function AppearancePanel({ className }: { className?: string }) {
     <div className={cn("grid content-start gap-6", className)}>
       <Group title="Tema">
         <Segmented
+          size="sm"
           label="Tema"
           value={a.mode}
-          onChange={(mode) => setAppearance({ mode })}
+          onValueChange={(mode) => setAppearance({ mode })}
           options={[
             { value: "light", label: "Açık", icon: SunIcon },
             { value: "dark", label: "Koyu", icon: MoonIcon },
@@ -143,9 +144,10 @@ export function AppearancePanel({ className }: { className?: string }) {
       </Group>
       <Group title="Yazı boyutu">
         <Segmented
+          size="sm"
           label="Yazı boyutu"
           value={a.textSize ?? "standard"}
-          onChange={(textSize) => setAppearance({ textSize })}
+          onValueChange={(textSize) => setAppearance({ textSize })}
           options={[
             { value: "small", label: "Küçük" },
             { value: "standard", label: "Standart" },
@@ -156,9 +158,10 @@ export function AppearancePanel({ className }: { className?: string }) {
       </Group>
       <Group title="Yoğunluk">
         <Segmented
+          size="sm"
           label="Yoğunluk"
           value={a.density}
-          onChange={(density) => setAppearance({ density })}
+          onValueChange={(density) => setAppearance({ density })}
           options={[
             { value: "compact", label: "Sıkı" },
             { value: "standard", label: "Standart" },
@@ -168,9 +171,10 @@ export function AppearancePanel({ className }: { className?: string }) {
       </Group>
       <Group title="Köşeler">
         <Segmented
+          size="sm"
           label="Köşeler"
           value={a.radius}
-          onChange={(radius) => setAppearance({ radius })}
+          onValueChange={(radius) => setAppearance({ radius })}
           options={[
             { value: "square", label: "Köşeli" },
             { value: "tight", label: "Hafif" },
@@ -220,9 +224,10 @@ export function AppearancePanel({ className }: { className?: string }) {
       </Group>
       <Group title="Kartlar">
         <Segmented
+          size="sm"
           label="Kartlar"
           value={a.elevation}
-          onChange={(elevation) => setAppearance({ elevation })}
+          onValueChange={(elevation) => setAppearance({ elevation })}
           options={[
             { value: "flat", label: "Düz" },
             { value: "bordered", label: "Kenarlıklı" },

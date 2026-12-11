@@ -7,6 +7,7 @@ import {
   type SignatureStroke,
   signatureToSvg,
 } from "@kentos/components/common/signature-pad";
+import { Button } from "@kentos/components/ui/button";
 import { Checkbox } from "@kentos/components/ui/checkbox";
 import { Input } from "@kentos/components/ui/input";
 import { Label } from "@kentos/components/ui/label";
@@ -16,7 +17,18 @@ import { Switch } from "@kentos/components/ui/switch";
 import { Textarea } from "@kentos/components/ui/textarea";
 import { Toggle } from "@kentos/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@kentos/components/ui/toggle-group";
-import { BoldIcon, ItalicIcon, ListIcon, MoonIcon, SunIcon, TableIcon, UnderlineIcon } from "lucide-react";
+import {
+  BoldIcon,
+  CheckIcon,
+  ItalicIcon,
+  ListIcon,
+  MapIcon,
+  MoonIcon,
+  SunIcon,
+  TableIcon,
+  UnderlineIcon,
+  XIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { Demo, Page } from "../demo";
 
@@ -47,7 +59,6 @@ const sampleSignature: SignatureData = {
 
 /** Form controls and the Field wrapper. */
 export function FormsPage() {
-  const [view, setView] = useState<"list" | "table">("list");
   const [some, setSome] = useState<boolean | "indeterminate">("indeterminate");
   const [notify, setNotify] = useState(true);
   const [signature, setSignature] = useState<SignatureData | null>(sampleSignature);
@@ -182,29 +193,8 @@ export function FormsPage() {
           ))}
         </RadioGroup>
       </Demo>
-      <Demo
-        title="Segment seçici"
-        description="Segmented, birkaç seçenekten birini seçen yerel radyo düğmeleridir; klavyeyle ok tuşlarıyla gezilir."
-        code={`<Segmented
-  label="Görünüm"
-  value={view}
-  onChange={setView}
-  options={[
-    { value: "list", label: "Liste", icon: ListIcon },
-    { value: "table", label: "Tablo", icon: TableIcon },
-  ]}
-/>`}
-      >
-        <Segmented
-          label="Görünüm"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "list", label: "Liste", icon: ListIcon },
-            { value: "table", label: "Tablo", icon: TableIcon },
-          ]}
-        />
-      </Demo>
+      <SegmentedDemo />
+      <SegmentedSizes />
       <Demo
         title="Geçiş düğmeleri"
         code={`<Toggle aria-label="Kalın"><BoldIcon /></Toggle>
@@ -297,5 +287,163 @@ export function FormsPage() {
         <SignaturePad aria-label="Kayıtlı imza" height={9} readOnly value={sampleSignature} />
       </Demo>
     </Page>
+  );
+}
+
+type Verdict = "ok" | "no";
+
+function SegmentedDemo() {
+  const [view, setView] = useState("list");
+  const [status, setStatus] = useState("all");
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [unit, setUnit] = useState("desk");
+  return (
+    <Demo
+      title="Segment seçici"
+      description="Hepsi gözün önünde duran iki ile beş seçenekten biri. Seçili olan sürüklenebilir; klavyede ok tuşlarıyla gezilir. Etiketler kesilmez: yan yana sığmayınca eşit satırlara bölünür."
+      className="grid w-full max-w-xl gap-6"
+      code={`<Segmented
+  label="Görünüm"
+  value={view}
+  onValueChange={setView}
+  options={[
+    { value: "list", label: "Liste", icon: ListIcon },
+    { value: "table", label: "Tablo", icon: TableIcon },
+    { value: "map", label: "Harita", icon: MapIcon },
+  ]}
+/>
+<Segmented label="Durum" value={status} onValueChange={setStatus}
+  options={[{ value: "all", label: "Tümü", count: 128 }, { value: "open", label: "Açık", count: 14 }]} />
+
+// Henüz seçilmemiş (null) ve sonucu renkle söyleyen
+<Field label="Karar" group>
+  <Segmented label="Karar" value={verdict} onValueChange={setVerdict} required
+    options={[{ value: "ok", label: "Onayla", tone: "success" }, { value: "no", label: "Reddet", tone: "danger" }]} />
+</Field>`}
+    >
+      <Segmented
+        label="Görünüm"
+        value={view}
+        onValueChange={setView}
+        options={[
+          { value: "list", label: "Liste", icon: ListIcon },
+          { value: "table", label: "Tablo", icon: TableIcon },
+          { value: "map", label: "Harita", icon: MapIcon },
+        ]}
+      />
+      <Segmented
+        label="Durum"
+        value={status}
+        onValueChange={setStatus}
+        options={[
+          { value: "all", label: "Tümü", count: 128 },
+          { value: "open", label: "Açık", count: 14 },
+          { value: "late", label: "Geciken", count: 3 },
+          { value: "done", label: "Kapanan", count: 111 },
+        ]}
+      />
+      <Segmented
+        label="Başvuru kanalı"
+        value={unit}
+        onValueChange={setUnit}
+        options={[
+          { value: "desk", label: "Beyaz Masa" },
+          { value: "web", label: "e-Belediye" },
+          { value: "phone", label: "Çağrı merkezi" },
+          { value: "post", label: "Posta ve kargo" },
+          { value: "app", label: "Mobil uygulama" },
+        ]}
+      />
+      <Field label="Karar" group required>
+        <Segmented
+          label="Karar"
+          value={verdict}
+          onValueChange={setVerdict}
+          required
+          options={[
+            { value: "ok", label: "Onayla", icon: CheckIcon, tone: "success" },
+            { value: "no", label: "Reddet", icon: XIcon, tone: "danger" },
+          ]}
+        />
+      </Field>
+    </Demo>
+  );
+}
+
+function SegmentedSizes() {
+  const [view, setView] = useState("list");
+  const [day, setDay] = useState("week");
+  const views = [
+    { value: "list", label: "Liste", icon: ListIcon },
+    { value: "table", label: "Tablo", icon: TableIcon },
+    { value: "map", label: "Harita", icon: MapIcon },
+  ];
+  const days = [
+    { value: "day", label: "Gün" },
+    { value: "week", label: "Hafta" },
+    { value: "month", label: "Ay" },
+  ];
+  return (
+    <Demo
+      title="Segment seçici: boyutlar ve görünümler"
+      description="Yüksekliği aynı boydaki düğme ve girdilerle birdir. Araç çubuklarında sessiz görünümü (quiet) ve yalnız simgeleri (iconsOnly) kullanın."
+      className="grid w-full gap-5"
+      code={`<Segmented size="sm" … />
+<Segmented size="lg" … />
+<Segmented variant="quiet" className="w-fit" … />
+<Segmented variant="quiet" iconsOnly className="w-fit" … />
+<Segmented disabled … />`}
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Dönem, küçük"
+          size="sm"
+          className="w-fit"
+          value={day}
+          onValueChange={setDay}
+          options={days}
+        />
+        <Segmented label="Dönem" className="w-fit" value={day} onValueChange={setDay} options={days} />
+        <Segmented
+          label="Dönem, büyük"
+          size="lg"
+          className="w-fit"
+          value={day}
+          onValueChange={setDay}
+          options={days}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Dönem, sessiz"
+          variant="quiet"
+          className="w-fit"
+          value={day}
+          onValueChange={setDay}
+          options={days}
+        />
+        <Segmented
+          label="Görünüm, simge"
+          variant="quiet"
+          iconsOnly
+          className="w-fit"
+          value={view}
+          onValueChange={setView}
+          options={views}
+        />
+        <Button variant="outline">Dışa aktar</Button>
+        <Input className="w-44" placeholder="Ara" aria-label="Ara" />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Bir seçeneği kapalı"
+          className="w-fit"
+          value={view}
+          onValueChange={setView}
+          options={views.map((v) => ({ ...v, disabled: v.value === "map" }))}
+        />
+        <Segmented label="Kapalı" className="w-fit" disabled value={day} options={days} />
+      </div>
+    </Demo>
   );
 }

@@ -377,12 +377,12 @@ export function ScheduleView({
         <Segmented<ScheduleViewMode>
           label={labels.view}
           value={view}
-          onChange={changeView}
+          onValueChange={changeView}
           options={[
             { value: "day", label: labels.day },
             { value: "week", label: labels.week },
           ]}
-          className="max-md:flex-1 md:w-44"
+          className="max-md:flex-auto md:w-44"
         />
       </div>
 

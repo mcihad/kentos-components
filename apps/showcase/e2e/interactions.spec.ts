@@ -1331,6 +1331,58 @@ test.describe("choices and ranges", () => {
     await expect(days.getByRole("checkbox", { name: "Per" })).toBeEnabled();
   });
 
+  test("Segmented: pressed, stepped with the keys, dragged; never cut", async ({ page, isMobile }) => {
+    await openPage(page, "forms");
+    const card = demo(page, "Segment seçici");
+    const view = card.getByRole("radiogroup", { name: "Görünüm" });
+    const radio = (name: string) => view.getByRole("radio", { name });
+    await press(view.getByText("Tablo"), isMobile);
+    await expect(radio("Tablo")).toBeChecked();
+    await radio("Tablo").focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(radio("Liste")).toBeChecked();
+
+    const track = await boxOf(view);
+    const path = line(within(track, 0.15, 0.5), within(track, 0.85, 0.5), 10);
+    await (isMobile ? touchPath : mousePath)(page, path);
+    await expect(radio("Harita")).toBeChecked();
+    // Between two it goes to the one the pointer is on; the thumb stands under it.
+    const thumb = await boxOf(view.locator('[data-slot="segmented-thumb"]'));
+    const label = await boxOf(view.locator("label").last());
+    expect(Math.abs(thumb.x - label.x)).toBeLessThan(2);
+    expect(Math.abs(thumb.width - label.width)).toBeLessThan(2);
+
+    // Let go outside the track, the mouse drags nothing when it comes back.
+    if (!isMobile) {
+      await mousePath(
+        page,
+        line(within(track, 0.9, 0.9), { x: within(track, 0.9, 0.9).x, y: track.y + track.height + 2 }, 2),
+      );
+      await page.mouse.move(within(track, 0.1, 0.5).x, within(track, 0.1, 0.5).y, { steps: 4 });
+      await expect(view.locator("[data-shown]")).toHaveText("Harita");
+    }
+
+    // Nothing is chosen at first.
+    const verdict = card.getByRole("radiogroup", { name: "Karar" });
+    await expect(verdict.getByRole("radio", { checked: true })).toHaveCount(0);
+    await press(verdict.getByText("Reddet"), isMobile);
+    await expect(verdict.getByRole("radio", { name: "Reddet" })).toBeChecked();
+
+    // A label is as wide as its text, in as many rows as that takes.
+    for (const text of await card.locator('[data-slot="segmented"] label > span.truncate').all()) {
+      expect(await text.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    const heights = await boxOf(card.getByRole("radiogroup", { name: "Durum" }));
+    expect(heights.height > 60).toBe(isMobile);
+
+    const off = demo(page, "Segment seçici: boyutlar ve görünümler").getByRole("radiogroup", {
+      name: "Bir seçeneği kapalı",
+    });
+    const box = await boxOf(off);
+    await (isMobile ? touchPath : mousePath)(page, line(within(box, 0.12, 0.5), within(box, 0.95, 0.5), 10));
+    await expect(off.getByRole("radio", { name: "Tablo" })).toBeChecked();
+  });
+
   test("SwitchRow waits while it saves and turns back when that fails", async ({ page, isMobile }) => {
     await openPage(page, "choices");
     const list = demo(page, "Ayar listesi");

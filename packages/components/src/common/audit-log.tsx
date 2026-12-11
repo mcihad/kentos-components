@@ -1227,11 +1227,11 @@ function ChangeTable({
             <Segmented
               label={labels.kindFilter}
               value={kind}
-              onChange={(next) => narrow(() => setKind(next))}
-              className="max-w-full shrink-0 [&_label]:flex-auto [&_label]:px-2.5"
+              onValueChange={(next) => narrow(() => setKind(next))}
+              className="max-w-full shrink-0"
               options={[
-                { value: "all" as const, label: `${labels.allKinds} ${formatNumber(changes.length)}` },
-                ...kinds.map((k) => ({ value: k, label: `${labels[k]} ${formatNumber(counts[k])}` })),
+                { value: "all" as const, label: labels.allKinds, count: formatNumber(changes.length) },
+                ...kinds.map((k) => ({ value: k, label: labels[k], count: formatNumber(counts[k]) })),
               ]}
             />
           ) : null}

@@ -188,7 +188,7 @@ export function MarkdownViewer({
       className={cn("card @container min-w-0 overflow-clip", className)}
       {...props}
     >
-      <header className="relative flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2.5">
+      <header className="relative flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2.5 @md:px-4">
         <span
           aria-hidden
           className="grid size-9 shrink-0 place-items-center rounded-md bg-(--surface-brand-subtle) text-brand-ink"
@@ -202,7 +202,7 @@ export function MarkdownViewer({
             {minutes} dk okuma
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center @md:gap-1">
           {actions}
           {contents ? (
             <ActionMenu
@@ -223,12 +223,12 @@ export function MarkdownViewer({
             <Segmented
               label="Görünüm"
               value={view}
-              onChange={(next) => {
+              onValueChange={(next) => {
                 setView(next);
                 if (next === "source") setEdited(true);
               }}
-              // As wide as the labels: equal halves would cut "Önizleme" on phones.
-              className="shrink-0 [&_label]:flex-auto [&_label]:px-2.5"
+              variant="quiet"
+              size="sm"
               options={[
                 { value: "preview", label: "Önizleme", icon: EyeIcon },
                 editable

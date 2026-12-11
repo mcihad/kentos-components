@@ -124,7 +124,7 @@ function Choice<T extends string>({
       <span id={id} aria-hidden className="font-medium text-muted-foreground text-xs">
         {label}
       </span>
-      <Segmented label={label} value={value} options={options} onChange={onChange} />
+      <Segmented size="sm" label={label} value={value} options={options} onValueChange={onChange} />
     </div>
   );
 }
