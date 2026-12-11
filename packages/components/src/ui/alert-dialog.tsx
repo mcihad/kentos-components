@@ -1,5 +1,6 @@
 import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
+import { usePortalContainer } from "../lib/fullscreen"
 import { followVisualViewport } from "../lib/sheet-viewport"
 import { cn } from "../lib/utils"
 import { buttonVariants } from "./button"
@@ -16,7 +17,8 @@ function AlertDialogTrigger({ ...props }: React.ComponentProps<typeof AlertDialo
 }
 
 function AlertDialogPortal({ ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Portal>) {
-  return <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
+  const container = usePortalContainer()
+  return <AlertDialogPrimitive.Portal container={container} data-slot="alert-dialog-portal" {...props} />
 }
 
 function AlertDialogOverlay({

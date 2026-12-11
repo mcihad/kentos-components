@@ -1,6 +1,7 @@
 import { type LucideIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive, Slot } from "radix-ui";
 import { type ComponentProps, type ReactElement, type ReactNode, type RefObject, useId, useRef } from "react";
+import { usePortalContainer } from "../lib/fullscreen";
 import { cn } from "../lib/utils";
 import { ActionSheet, ActionSheetContent } from "./action-sheet";
 
@@ -136,6 +137,7 @@ export function PickerField({
   children,
 }: PickerFieldProps) {
   const button = useRef<HTMLButtonElement>(null);
+  const container = usePortalContainer();
   // A <label> names the button and hides its text from screen readers: the value describes it.
   const valueId = useId();
   const joined = Math.min(actions.length, 2) as 0 | 1 | 2;
@@ -250,7 +252,7 @@ export function PickerField({
           {joinedActions}
         </div>
       </PopoverPrimitive.Anchor>
-      <PopoverPrimitive.Portal>
+      <PopoverPrimitive.Portal container={container}>
         <PopoverPrimitive.Content
           align="start"
           sideOffset={4}

@@ -1,6 +1,8 @@
 # Overlays
 
-All overlays trap focus, close on Escape and portal to `<body>`.
+All overlays trap focus, close on Escape and portal to `<body>`, or into the
+element shown full screen (a report, a map): the browser draws nothing
+outside it ([`lib/fullscreen`](helpers.md)).
 
 Exit animations hold their last frame until the element unmounts (a base
 rule in `tokens.css` sets `--tw-animation-fill-mode: forwards` on closed

@@ -631,6 +631,7 @@ export function ReportViewer({
   const [scale, setScale] = useState(1);
   const [copied, setCopied] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [canFullscreen, setCanFullscreen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
   const [serviceOutline, setServiceOutline] = useState<OutlineEntry[] | null>(null);
@@ -759,6 +760,8 @@ export function ReportViewer({
   );
 
   useEffect(() => {
+    // Some phones (iPhones) cannot show an element full screen.
+    setCanFullscreen(document.fullscreenEnabled);
     const listener = () => setFullscreen(document.fullscreenElement === root.current);
     document.addEventListener("fullscreenchange", listener);
     return () => document.removeEventListener("fullscreenchange", listener);
@@ -970,7 +973,7 @@ export function ReportViewer({
   }
   const linkAndScreen: MenuEntry[] = [
     ...(shareUrl && tools.copyLink !== false ? [{ label: labels.copyLink, onSelect: copyLink }] : []),
-    ...(tools.fullscreen === false
+    ...(tools.fullscreen === false || !canFullscreen
       ? []
       : [
           {

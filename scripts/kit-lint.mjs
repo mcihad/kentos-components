@@ -80,6 +80,12 @@ const rules = [
     msg: "use ConfirmDialog / dialogs.confirm / toast, never the browser's dialogs",
   },
   {
+    id: "portal-container",
+    scopes: [KIT],
+    re: /<\w+Primitive\.Portal\b(?!.*\bcontainer=)/,
+    msg: "pass container={usePortalContainer()} (lib/fullscreen), or the overlay stays behind a full-screen element",
+  },
+  {
     id: "chart-library",
     scopes: [KIT, SHOWCASE],
     re: /(?:from\s+|import\s+|import\s*\(\s*)["'](?:recharts|chart\.js|react-chartjs-2|d3(?:-[a-z-]+)?|victory[a-z-]*|@nivo\/[\w-]+|highcharts[\w-]*|apexcharts|react-apexcharts|echarts-for-react|plotly\.js[\w-]*|react-plotly\.js|@visx\/[\w-]+|uplot)(?:\/[^"']*)?["']/,

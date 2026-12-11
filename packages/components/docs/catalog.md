@@ -336,6 +336,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `lib/use-mobile` useIsMobile — the phone/desktop switch (768px).
 - `lib/shortcut` useShortcuts, useShortcutFocus, formatShortcut… — keyboard shortcuts and their keycap texts.
 - `lib/sheet-viewport` followVisualViewport, focusSheetOnTouch — sheets above the keyboard.
+- `lib/fullscreen` usePortalContainer — overlays above an element shown full screen.
 - `lib/swipe-dismiss` attachSwipeDismiss — swipe to close side panels.
 
 Tokens: [tokens.md](tokens.md). Appearance: [theming.md](theming.md).

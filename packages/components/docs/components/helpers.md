@@ -78,6 +78,16 @@ an `onOpenAutoFocus` handler that focuses the panel instead of its first
 field on touch screens, so the keyboard does not open mid-animation. Used by
 `Dialog`, `Drawer` and `ActionSheet`; use it in custom bottom sheets.
 
+## `lib/fullscreen` — `usePortalContainer`
+
+Where an overlay must be drawn to be seen: inside the element shown full
+screen (`requestFullscreen()`), otherwise `undefined` (the body). Every kit
+overlay and the `Toaster` use it; pass it to your own portals:
+`<Portal container={usePortalContainer()}>`. An overlay left open on the way
+out of full screen keeps its state. Not covered: a page that only imitates
+full screen with a fixed element (MapLibre on iPhones); keep that element's
+`z-index` under 50.
+
 ## `lib/swipe-dismiss` — `attachSwipeDismiss`
 
 `attachSwipeDismiss(panel, { side, overlay, onDismiss })` adds swipe-to-close

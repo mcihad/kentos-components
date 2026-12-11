@@ -1,4 +1,5 @@
 import * as React from "react"
+import { usePortalContainer } from "../lib/fullscreen"
 import { followVisualViewport } from "../lib/sheet-viewport"
 import { attachSwipeDismiss } from "../lib/swipe-dismiss"
 import { cn } from "../lib/utils"
@@ -24,7 +25,8 @@ function SheetClose({
 function SheetPortal({
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Portal>) {
-  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
+  const container = usePortalContainer()
+  return <SheetPrimitive.Portal container={container} data-slot="sheet-portal" {...props} />
 }
 
 function SheetOverlay({

@@ -1,4 +1,5 @@
 import * as React from "react"
+import { usePortalContainer } from "../lib/fullscreen"
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport"
 import { cn } from "../lib/utils"
 import { XIcon } from "lucide-react"
@@ -21,7 +22,8 @@ function DialogTrigger({
 function DialogPortal({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
+  const container = usePortalContainer()
+  return <DialogPrimitive.Portal container={container} data-slot="dialog-portal" {...props} />
 }
 
 function DialogClose({

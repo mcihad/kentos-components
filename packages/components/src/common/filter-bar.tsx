@@ -1,6 +1,7 @@
 import { XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { type ComponentProps, type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
+import { usePortalContainer } from "../lib/fullscreen";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { ActionSheet, ActionSheetContent } from "./action-sheet";
@@ -102,6 +103,7 @@ export function FilterFacetChip({
   const [open, setOpen] = useState(false);
   const sheet = useIsMobile(mobile);
   const chip = useRef<HTMLButtonElement>(null);
+  const container = usePortalContainer();
   const active = isFilterActive(value);
 
   if (facet.hidden) return null;
@@ -220,7 +222,7 @@ export function FilterFacetChip({
       ) : (
         <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
           <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
-          <PopoverPrimitive.Portal>
+          <PopoverPrimitive.Portal container={container}>
             <PopoverPrimitive.Content
               align="start"
               sideOffset={6}

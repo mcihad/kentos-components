@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { usePortalContainer } from "../lib/fullscreen";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
 import { attachSwipeDismiss } from "../lib/swipe-dismiss";
 import { useIsMobile } from "../lib/use-mobile";
@@ -156,6 +157,7 @@ export function DrawerContent({
 }) {
   const { modal } = useContext(DrawerContext);
   const isMobile = useIsMobile(mobile);
+  const container = usePortalContainer();
   const effective: DrawerSide =
     isMobile && (side === "left" || side === "right") ? (mobileSide === "same" ? side : mobileSide) : side;
   const horizontal = effective === "left" || effective === "right";
@@ -283,7 +285,7 @@ export function DrawerContent({
   const vars = { "--drawer-size": initial, ...style } as CSSProperties;
 
   return (
-    <DialogPrimitive.Portal>
+    <DialogPrimitive.Portal container={container}>
       {modal ? (
         <DialogPrimitive.Overlay
           ref={backdrop}

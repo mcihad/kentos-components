@@ -1,6 +1,7 @@
 import { CopyIcon, ExternalLinkIcon, LightbulbIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { type ComponentProps, type MouseEvent, type ReactNode, useId, useState } from "react";
+import { usePortalContainer } from "../lib/fullscreen";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
@@ -342,6 +343,7 @@ export function LegalChip({
   details?: ReactNode;
 }) {
   const sheet = useIsMobile(mobile);
+  const container = usePortalContainer();
   const headingId = useId();
   const [inner, setInner] = useState(defaultOpen);
   const isOpen = open ?? inner;
@@ -440,7 +442,7 @@ export function LegalChip({
   return (
     <PopoverPrimitive.Root open={isOpen} onOpenChange={setOpen}>
       <PopoverPrimitive.Trigger asChild>{chip}</PopoverPrimitive.Trigger>
-      <PopoverPrimitive.Portal>
+      <PopoverPrimitive.Portal container={container}>
         <PopoverPrimitive.Content
           data-slot="legal-popover"
           align="start"

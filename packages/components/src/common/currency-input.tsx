@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import type { CalculationEntry } from "../lib/calculator";
+import { usePortalContainer } from "../lib/fullscreen";
 import { amountFormat, currencyInfo, formatAmount, maskAmount, parseAmount } from "../lib/money";
 import { matchesShortcut } from "../lib/shortcut";
 import { useIsMobile } from "../lib/use-mobile";
@@ -128,6 +129,7 @@ export function CurrencyInput({
   /** Classes of the inner input; `className` styles the whole control. */
   inputClassName?: string;
 }) {
+  const container = usePortalContainer();
   const info = currencyInfo(currency, locale);
   const format = amountFormat(info, { decimalSeparator, groupSeparator, fractionDigits });
   const mark =
@@ -406,7 +408,7 @@ export function CurrencyInput({
       >
         <PopoverPrimitive.Anchor asChild>{field}</PopoverPrimitive.Anchor>
         {asSheet ? null : (
-          <PopoverPrimitive.Portal>
+          <PopoverPrimitive.Portal container={container}>
             <PopoverPrimitive.Content
               align="end"
               sideOffset={4}

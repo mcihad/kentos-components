@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { usePortalContainer } from "../lib/fullscreen";
 import { cn } from "../lib/utils";
 import { Spinner } from "./spinner";
 
@@ -627,6 +628,7 @@ export function ImageViewer({
     title?: ViewerTexts["title"];
   }) {
   const content = useRef<HTMLDivElement | null>(null);
+  const container = usePortalContainer();
   const opener = useRef<HTMLElement | null>(null);
   if (images.length === 0) return null;
   const current = Math.min(Math.max(index, 0), images.length - 1);
@@ -638,7 +640,7 @@ export function ImageViewer({
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <DialogPrimitive.Portal>
+      <DialogPrimitive.Portal container={container}>
         <DialogPrimitive.Overlay
           data-slot="image-viewer-overlay"
           className="fixed inset-0 z-50 bg-(--media-backdrop) data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none"

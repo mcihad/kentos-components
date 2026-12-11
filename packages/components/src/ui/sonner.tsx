@@ -1,6 +1,8 @@
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon } from "lucide-react";
+import { Portal } from "radix-ui";
 import type * as React from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { usePortalContainer } from "../lib/fullscreen";
 import { useAppearance } from "../lib/theme";
 
 // Toasts confirm what just happened ("Kaydedildi") or report a failure.
@@ -32,9 +34,10 @@ const tintedToastClassNames = {
 
 const Toaster = ({ tone = "plain", toastOptions, ...props }: ToasterProps & { tone?: ToastTone }) => {
   const { resolved } = useAppearance();
+  const container = usePortalContainer();
   const tinted = tone === "tinted"
 
-  return (
+  const toaster = (
     <Sonner
       theme={resolved}
       className="toaster group"
@@ -74,6 +77,13 @@ const Toaster = ({ tone = "plain", toastOptions, ...props }: ToasterProps & { to
       }
       {...props}
     />
+  );
+  return container ? (
+    <Portal.Root container={container} className="contents">
+      {toaster}
+    </Portal.Root>
+  ) : (
+    toaster
   );
 };
 

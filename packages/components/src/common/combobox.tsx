@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { usePortalContainer } from "../lib/fullscreen";
 import { foldText, matchesQuery } from "../lib/search";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
@@ -299,6 +300,7 @@ function PickerFrame({
   doneLabel: string;
   children: (sheet: boolean) => ReactNode;
 }) {
+  const container = usePortalContainer();
   if (sheet) {
     return (
       <>
@@ -322,7 +324,7 @@ function PickerFrame({
       <PopoverPrimitive.Anchor asChild>
         <div className="w-full min-w-0">{trigger}</div>
       </PopoverPrimitive.Anchor>
-      <PopoverPrimitive.Portal>
+      <PopoverPrimitive.Portal container={container}>
         <PopoverPrimitive.Content
           align="start"
           sideOffset={4}

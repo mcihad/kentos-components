@@ -1,4 +1,5 @@
 import * as React from "react"
+import { usePortalContainer } from "../lib/fullscreen"
 import { useIsMobile } from "../lib/use-mobile"
 import { cn } from "../lib/utils"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
@@ -64,13 +65,14 @@ function SelectContent({
   sheet?: boolean
 }) {
   const asSheet = useIsMobile(sheet)
+  const container = usePortalContainer()
   if (asSheet) {
     // The popper wrapper is pinned to the bottom edge by a rule in
     // styles/tokens.css ([data-select-sheet]). The portal takes one child, and
     // a closed list leaves it, so the backdrop shows only while the sheet is
     // in the wrapper; a tap on it is outside the list and closes it.
     return (
-      <SelectPrimitive.Portal>
+      <SelectPrimitive.Portal container={container}>
         <div className="group/select-sheet contents">
           <div
             aria-hidden
@@ -98,7 +100,7 @@ function SelectContent({
     )
   }
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(

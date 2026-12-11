@@ -17,4 +17,5 @@ paths:
   showcase).
 - Overlay primitives must work on phones: `Dialog` and `Sheet` already
   follow the keyboard (`../lib/sheet-viewport`) and swipe
-  (`../lib/swipe-dismiss`); reuse those helpers in new overlays.
+  (`../lib/swipe-dismiss`); reuse those helpers in new overlays. Every
+  `Portal` takes `container={usePortalContainer()}` (`../lib/fullscreen`).

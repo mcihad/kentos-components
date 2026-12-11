@@ -760,6 +760,52 @@ test.describe("ReportViewer", () => {
     await press(hit, isMobile);
     await expect(pageInput).toHaveValue("2");
   });
+
+  test("full screen: menus, sheets and dialogs open above it and outlive it", async ({ page, isMobile }) => {
+    // With its closing animation: the menu that starts full screen is still leaving when it begins.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openPage(page, "reports");
+    const viewer = demo(page, "Görüntüleyici").locator('[data-slot="report-viewer"]');
+    const fullscreen = () => page.evaluate(() => document.fullscreenElement?.getAttribute("data-slot") ?? "");
+    // ActionMenu: a sheet of buttons on phones, a menu on desktop.
+    const choose = async (trigger: string, item: string) => {
+      await press(viewer.getByRole("button", { name: trigger }), isMobile);
+      const role = isMobile ? "button" : "menuitem";
+      await press(page.getByRole(isMobile ? "dialog" : "menu").getByRole(role, { name: item }), isMobile);
+    };
+    const run = async () => {
+      const form = isMobile ? page.getByRole("dialog") : viewer.locator('[data-slot="report-parameters"]');
+      if (isMobile) await press(viewer.getByRole("button", { name: "Parametreler" }).last(), true);
+      await press(form.getByRole("button", { name: "Bu yıl", exact: true }), isMobile);
+      await press(form.getByRole("button", { name: "Çalıştır" }).last(), isMobile);
+      await expect(viewer.locator('[data-slot="report-document"] iframe')).toBeVisible();
+    };
+
+    await run();
+    await choose("Diğer araçlar", "Tam ekran");
+    await expect.poll(fullscreen).toBe("report-viewer");
+    await expect(page.locator("[role=dialog], [role=menu]")).toHaveCount(0);
+
+    // Presses reach only what is on top, so these fail on an overlay left behind.
+    await run();
+    await choose("Dışa aktar", "Seçeneklerle dışa aktar…");
+    const options = page.getByRole("dialog", { name: "Dışa aktarma seçenekleri" });
+    await options.getByRole("textbox", { name: "Sayfa aralığı" }).fill("1-2");
+    await press(options.getByRole("combobox"), isMobile);
+    await press(page.getByRole("option", { name: /^XLSX/ }), isMobile);
+
+    // Leaving full screen keeps the open dialog and what was typed into it.
+    await page.evaluate(() => document.exitFullscreen());
+    await expect.poll(fullscreen).toBe("");
+    await expect(options.getByRole("textbox", { name: "Sayfa aralığı" })).toHaveValue("1-2");
+    await press(options.getByRole("button", { name: "Kapat" }), isMobile);
+    await expect(options).toBeHidden();
+
+    await choose("Diğer araçlar", "Tam ekran");
+    await expect.poll(fullscreen).toBe("report-viewer");
+    await choose("Diğer araçlar", "Tam ekrandan çık");
+    await expect.poll(fullscreen).toBe("");
+  });
 });
 
 test.describe("DataTable", () => {

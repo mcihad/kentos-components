@@ -8,6 +8,7 @@ import {
   useCallback,
   useRef,
 } from "react";
+import { usePortalContainer } from "../lib/fullscreen";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
 import { cn } from "../lib/utils";
 
@@ -95,6 +96,7 @@ export function ActionSheetContent({
   /** Classes for the scrolling area around the children. */
   bodyClassName?: string;
 }) {
+  const container = usePortalContainer();
   const panel = useRef<HTMLDivElement | null>(null);
   const backdrop = useRef<HTMLDivElement | null>(null);
   const closer = useRef<HTMLButtonElement | null>(null);
@@ -173,7 +175,7 @@ export function ActionSheetContent({
   };
 
   return (
-    <DialogPrimitive.Portal>
+    <DialogPrimitive.Portal container={container}>
       <DialogPrimitive.Overlay
         ref={backdrop}
         data-slot="action-sheet-backdrop"

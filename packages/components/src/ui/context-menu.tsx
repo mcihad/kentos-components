@@ -1,6 +1,7 @@
 // Right-click menus (long-press on touch screens), styled like the dropdown
 // menu. On phones prefer common/action-menu, which opens a bottom sheet.
 import * as React from "react"
+import { usePortalContainer } from "../lib/fullscreen"
 import { cn } from "../lib/utils"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import { ContextMenu as ContextMenuPrimitive } from "radix-ui"
@@ -14,8 +15,9 @@ function ContextMenu({
 function ContextMenuPortal({
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Portal>) {
+  const container = usePortalContainer()
   return (
-    <ContextMenuPrimitive.Portal data-slot="context-menu-portal" {...props} />
+    <ContextMenuPrimitive.Portal container={container} data-slot="context-menu-portal" {...props} />
   )
 }
 
@@ -34,8 +36,9 @@ function ContextMenuContent({
   className,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Content>) {
+  const container = usePortalContainer()
   return (
-    <ContextMenuPrimitive.Portal>
+    <ContextMenuPrimitive.Portal container={container}>
       <ContextMenuPrimitive.Content
         data-slot="context-menu-content"
         className={cn(
