@@ -206,57 +206,71 @@ export function EChart({
           <Skeleton className="absolute inset-0" />
         )}
       </div>
-      {table ? (
-        <Collapsible className="min-w-0">
-          <CollapsibleTrigger className="group/table flex min-h-10 items-center gap-1.5 rounded-md text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:shadow-(--focus-shadow) md:min-h-8">
-            <ChevronDownIcon
-              aria-hidden
-              className="size-4 transition-transform duration-(--duration-fast) group-data-[state=closed]/table:-rotate-90"
-            />
-            {tableText}
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="relative max-h-72 overflow-auto rounded-lg border">
-              <table className="w-full border-collapse text-sm">
-                <caption className="sr-only">{label}</caption>
-                <thead className="sticky top-0 bg-(--table-header-bg)">
-                  <tr>
-                    {table.head.map((cell, k) => (
-                      <th
-                        // biome-ignore lint/suspicious/noArrayIndexKey: columns are fixed; two may share a name.
-                        key={k}
-                        scope="col"
-                        className={cn(
-                          "border-b px-3 py-2 font-semibold text-(--table-head-fg) text-xs",
-                          k === 0 ? "text-left" : "text-right",
-                        )}
-                      >
-                        {cell}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {table.rows.map((row, r) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: rows are the data's order.
-                    <tr key={r}>
-                      {row.map((cell, k) => (
-                        <td
-                          // biome-ignore lint/suspicious/noArrayIndexKey: columns are fixed.
-                          key={k}
-                          className={cn("px-3 py-1.5", k === 0 ? "text-left" : "text-right tabular")}
-                        >
-                          {cell}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-      ) : null}
+      {table ? <ChartData label={label} table={table} text={tableText} /> : null}
     </figure>
+  );
+}
+
+/** A chart's numbers as a table behind a toggle: what `EChart table` shows, for a drawing of your own around a chart. */
+export function ChartData({
+  label,
+  table,
+  text = "Veriyi tablo olarak göster",
+}: {
+  /** The table's caption: what the chart shows. */
+  label: string;
+  table: ChartTable;
+  text?: string;
+}) {
+  return (
+    <Collapsible className="min-w-0">
+      <CollapsibleTrigger className="group/table flex min-h-10 items-center gap-1.5 rounded-md text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:shadow-(--focus-shadow) md:min-h-8">
+        <ChevronDownIcon
+          aria-hidden
+          className="size-4 transition-transform duration-(--duration-fast) group-data-[state=closed]/table:-rotate-90"
+        />
+        {text}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="relative max-h-72 overflow-auto rounded-lg border">
+          <table className="w-full border-collapse text-sm">
+            <caption className="sr-only">{label}</caption>
+            <thead className="sticky top-0 bg-(--table-header-bg)">
+              <tr>
+                {table.head.map((cell, k) => (
+                  <th
+                    // biome-ignore lint/suspicious/noArrayIndexKey: columns are fixed; two may share a name.
+                    key={k}
+                    scope="col"
+                    className={cn(
+                      "border-b px-3 py-2 font-semibold text-(--table-head-fg) text-xs",
+                      k === 0 ? "text-left" : "text-right",
+                    )}
+                  >
+                    {cell}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {table.rows.map((row, r) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: rows are the data's order.
+                <tr key={r}>
+                  {row.map((cell, k) => (
+                    <td
+                      // biome-ignore lint/suspicious/noArrayIndexKey: columns are fixed.
+                      key={k}
+                      className={cn("px-3 py-1.5", k === 0 ? "text-left" : "text-right tabular")}
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

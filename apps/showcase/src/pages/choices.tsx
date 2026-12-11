@@ -1,19 +1,23 @@
 import { AssigneePicker } from "@kentos/components/common/assignee-picker";
+import { CheckboxGroup, type CheckboxOption } from "@kentos/components/common/checkbox-group";
 import { CheckboxCard, RadioCard, RadioCardGroup, SwitchCard } from "@kentos/components/common/choice-card";
 import { Combobox, type ComboboxOption, MultiSelect } from "@kentos/components/common/combobox";
 import { Field } from "@kentos/components/common/field";
+import { SwitchList, SwitchRow } from "@kentos/components/common/switch-list";
 import { type AssigneeRef, findOrgEntry, type OrgUnit } from "@kentos/components/lib/org";
 import { Badge } from "@kentos/components/ui/badge";
-import { Slider } from "@kentos/components/ui/slider";
 import {
   BellIcon,
   BuildingIcon,
   ClockIcon,
   DatabaseIcon,
+  HeartPulseIcon,
   MailIcon,
   MessageCircleIcon,
   ServerIcon,
   SmartphoneIcon,
+  SoupIcon,
+  SparklesIcon,
   UserIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -89,7 +93,7 @@ function useServerSearch() {
   return { setQuery, loading, options };
 }
 
-/** Choice cards, Combobox, MultiSelect and Slider. */
+/** Choice cards, check box lists, settings, Combobox and MultiSelect. */
 export function ChoicesPage() {
   const [plan, setPlan] = useState("team");
   const [retention, setRetention] = useState("30");
@@ -101,9 +105,6 @@ export function ChoicesPage() {
   const [municipality, setMunicipality] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>(["ödeme", "mobil"]);
   const [team, setTeam] = useState<string[]>(["ayse", "mehmet", "zeynep", "ali", "elif"]);
-  const [volume, setVolume] = useState(60);
-  const [range, setRange] = useState([100, 350]);
-  const [sample, setSample] = useState(25);
   const server = useServerSearch();
 
   return (
@@ -201,6 +202,7 @@ export function ChoicesPage() {
         />
       </Demo>
 
+      <CheckboxGroupDemo />
       <Demo
         title="Anahtar kartları"
         description="Hemen etkili olan ayarlar için. Anahtar kartın sonunda durur."
@@ -228,6 +230,7 @@ export function ChoicesPage() {
         />
         <SwitchCard title="Sesli uyarı" description="Kurum planında açılır." disabled />
       </Demo>
+      <SwitchListDemo />
 
       <Demo
         title="Combobox"
@@ -327,69 +330,6 @@ export function ChoicesPage() {
         </Field>
       </Demo>
 
-      <Demo
-        title="Kaydırıcı"
-        description="Tek değer ya da iki tutamaçlı aralık. Ok tuşları adım adım, Page Up/Down on adım, Home/End uçlara gider. formatValue sürüklerken tutamacın üstünde değeri gösterir; marks altına etiket koyar."
-        className="grid w-full max-w-xl gap-6"
-        code={`<Slider value={[volume]} onValueChange={([v]) => setVolume(v)} thumbLabels={["Ses düzeyi"]} />
-<Slider
-  value={range}
-  onValueChange={setRange}
-  min={0}
-  max={500}
-  step={10}
-  minStepsBetweenThumbs={5}
-  formatValue={(v) => \`₺\${v}\`}
-  thumbLabels={["En düşük", "En yüksek"]}
-  marks={[{ value: 0, label: "₺0" }, { value: 250, label: "₺250" }, { value: 500, label: "₺500" }]}
-/>`}
-      >
-        <div className="grid gap-2">
-          <div className="flex justify-between text-sm">
-            <span className="font-medium">Ses düzeyi</span>
-            <span className="text-muted-foreground tabular">%{volume}</span>
-          </div>
-          <Slider value={[volume]} onValueChange={([v]) => setVolume(v ?? 0)} thumbLabels={["Ses düzeyi"]} />
-        </div>
-        <div className="grid gap-2">
-          <div className="flex justify-between text-sm">
-            <span className="font-medium">Fiyat aralığı</span>
-            <span className="text-muted-foreground tabular">
-              ₺{range[0]} – ₺{range[1]}
-            </span>
-          </div>
-          <Slider
-            value={range}
-            onValueChange={setRange}
-            min={0}
-            max={500}
-            step={10}
-            minStepsBetweenThumbs={5}
-            formatValue={(v) => `₺${v}`}
-            thumbLabels={["En düşük", "En yüksek"]}
-            marks={[
-              { value: 0, label: "₺0" },
-              { value: 250, label: "₺250" },
-              { value: 500, label: "₺500" },
-            ]}
-          />
-        </div>
-        <div className="grid gap-2">
-          <div className="flex justify-between text-sm">
-            <span className="font-medium">Örnekleme oranı</span>
-            <span className="text-muted-foreground tabular">%{sample}</span>
-          </div>
-          <Slider
-            value={[sample]}
-            onValueChange={([v]) => setSample(v ?? 0)}
-            step={25}
-            formatValue={(v) => `%${v}`}
-            thumbLabels={["Örnekleme oranı"]}
-            marks={[0, 25, 50, 75, 100].map((v) => ({ value: v, label: `%${v}` }))}
-          />
-        </div>
-        <Slider defaultValue={[40]} disabled thumbLabels={["Devre dışı"]} />
-      </Demo>
       <AssigneeDemo />
     </Page>
   );
@@ -487,6 +427,160 @@ function AssigneeDemo() {
       <Field label="Sorumlu" htmlFor="as-owner">
         <AssigneePicker id="as-owner" units={org} value={owner} onValueChange={setOwner} multiple={false} />
       </Field>
+    </Demo>
+  );
+}
+
+// ── Check box lists ─────────────────────────────────────────────────────
+
+const papers: CheckboxOption[] = [
+  { value: "dilekce", label: "Başvuru dilekçesi", group: "Başvuru sahibi" },
+  { value: "kimlik", label: "Kimlik fotokopisi", group: "Başvuru sahibi" },
+  {
+    value: "vekalet",
+    label: "Vekâletname",
+    description: "Başvuruyu vekil yapıyorsa",
+    group: "Başvuru sahibi",
+  },
+  { value: "tapu", label: "Tapu senedi", group: "Yapı" },
+  { value: "proje", label: "Onaylı mimari proje", group: "Yapı" },
+  {
+    value: "iskan",
+    label: "Yapı kullanma izin belgesi",
+    description: "Sistemde kayıtlı",
+    group: "Yapı",
+    disabled: true,
+  },
+];
+const services: CheckboxOption[] = [
+  {
+    value: "temizlik",
+    label: "Ev temizliği",
+    description: "İki haftada bir",
+    icon: SparklesIcon,
+    aside: "128 kişi",
+  },
+  {
+    value: "yemek",
+    label: "Sıcak yemek",
+    description: "Hafta içi her gün",
+    icon: SoupIcon,
+    aside: "342 kişi",
+  },
+  {
+    value: "saglik",
+    label: "Evde sağlık",
+    description: "Hemşire ziyareti",
+    icon: HeartPulseIcon,
+    aside: "86 kişi",
+  },
+];
+const days: CheckboxOption[] = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((label) => ({
+  value: label,
+  label,
+}));
+
+function CheckboxGroupDemo() {
+  const [given, setGiven] = useState(["dilekce", "iskan"]);
+  const [wanted, setWanted] = useState(["yemek"]);
+  const [open, setOpen] = useState(["Pzt", "Çar", "Cum"]);
+  return (
+    <Demo
+      title="Onay kutusu listesi"
+      description="Birden çok seçimin hepsi gözün önündeyse. Satırın tamamı tıklanır; Shift ile tıklamak aradaki satırları da seçer. Grup başlığı gruptakilerin tümünü seçer, max en çok kaç seçileceğini sınırlar."
+      className="grid w-full items-start gap-6 lg:grid-cols-2"
+      code={`<Field label="Verilen belgeler" group>
+  <CheckboxGroup
+    options={papers}   // { value, label, description?, icon?, aside?, group?, disabled? }
+    value={given}
+    onValueChange={setGiven}
+    selectAll
+  />
+</Field>
+<CheckboxGroup variant="list" options={services} value={wanted} onValueChange={setWanted} />
+<CheckboxGroup variant="chips" options={days} value={open} onValueChange={setOpen} max={4} />`}
+    >
+      <Field label="Verilen belgeler" group>
+        <CheckboxGroup options={papers} value={given} onValueChange={setGiven} selectAll />
+      </Field>
+      <div className="grid content-start gap-6">
+        <Field label="İstenen hizmetler" group>
+          <CheckboxGroup variant="list" options={services} value={wanted} onValueChange={setWanted} />
+        </Field>
+        <Field label="Ziyaret günleri" hint="En çok dört gün" group>
+          <CheckboxGroup variant="chips" options={days} value={open} onValueChange={setOpen} max={4} />
+        </Field>
+      </div>
+    </Demo>
+  );
+}
+
+// ── Settings ────────────────────────────────────────────────────────────
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+function SwitchListDemo() {
+  const [sms, setSms] = useState(true);
+  const [mail, setMail] = useState(false);
+  const [quiet, setQuiet] = useState(true);
+  const [from, setFrom] = useState<string | null>("22");
+  return (
+    <Demo
+      title="Ayar listesi"
+      description="Hemen geçerli olan ayarlar. Satırın tamamı tıklanır. onCheckedChange söz (Promise) döndürürse anahtar hemen döner ve kaydedilene kadar bekler; kaydedilemezse geri döner. Açık ayarın ayrıntısı altında görünür."
+      className="grid w-full max-w-xl gap-4"
+      code={`<SwitchList title="Bildirimler">
+  <SwitchRow
+    icon={MessageCircleIcon}
+    title="SMS"
+    description="Borç ve randevu hatırlatmaları"
+    checked={sms}
+    onCheckedChange={(on) => api.save({ sms: on }).then(() => setSms(on))}
+  />
+  <SwitchRow title="Sessiz saatler" checked={quiet} onCheckedChange={setQuiet}>
+    <Field label="Başlangıç"><Combobox … /></Field>
+  </SwitchRow>
+</SwitchList>`}
+    >
+      <SwitchList title="Bildirimler" description="Size nasıl haber verelim?">
+        <SwitchRow
+          icon={MessageCircleIcon}
+          title="SMS"
+          description="Borç ve randevu hatırlatmaları"
+          checked={sms}
+          onCheckedChange={(on) => wait(1200).then(() => setSms(on))}
+        />
+        <SwitchRow
+          icon={MailIcon}
+          title="E-posta"
+          description="Bu örnekte kaydedilemez"
+          checked={mail}
+          onCheckedChange={() => wait(1200).then(() => Promise.reject(new Error("offline")))}
+        />
+        <SwitchRow
+          icon={BellIcon}
+          title="Sessiz saatler"
+          description="Gece bildirim gelmez"
+          checked={quiet}
+          onCheckedChange={setQuiet}
+        >
+          <Field label="Başlangıç" className="max-w-52">
+            <Combobox
+              options={["21", "22", "23"].map((h) => ({ value: h, label: `${h}.00` }))}
+              value={from}
+              onValueChange={setFrom}
+            />
+          </Field>
+        </SwitchRow>
+        <SwitchRow
+          icon={ServerIcon}
+          title="Acil durum duyuruları"
+          description="Valilik kararıyla her zaman açık"
+          checked
+          onCheckedChange={setMail}
+          disabled
+        />
+      </SwitchList>
     </Demo>
   );
 }

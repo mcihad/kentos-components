@@ -1177,3 +1177,175 @@ test.describe("Form layout", () => {
     await expect(sections.getByRole("heading", { level: 2 })).toHaveText("İmar durumu");
   });
 });
+
+test.describe("choices and ranges", () => {
+  test("RangeBrush: drawn, pushed along, resized, cleared", async ({ page, isMobile }) => {
+    await openPage(page, "range");
+    const brush = demo(page, "Aralık fırçası").getByRole("group", { name: "Gürültü yasağı" });
+    const drag = isMobile ? touchPath : mousePath;
+    const plot = await boxOf(brush.locator('[data-slot="range-brush-plot"]'));
+    const across = (from: number, to: number) =>
+      drag(page, line(within(plot, from, 0.5), within(plot, to, 0.5), 12));
+    await expect(brush.getByText("Bütün gün")).toBeVisible();
+
+    await across(0.25, 0.5);
+    await expect(brush.getByText("06.00 – 12.00")).toBeVisible();
+    // Inside the stretch: it moves, as long as before.
+    await across(0.375, 0.625);
+    await expect(brush.getByText("12.00 – 18.00")).toBeVisible();
+    // On an end: it gets longer.
+    await across(0.75, 0.875);
+    await expect(brush.getByText("12.00 – 21.00")).toBeVisible();
+    // A press beside it brings it there.
+    await press(brush.locator('[data-slot="range-brush-plot"]'), isMobile);
+    await expect(brush.getByText("12.00 – 21.00")).toBeVisible();
+    await across(0.1, 0.1);
+    await expect(brush.getByText("00.00 – 09.00")).toBeVisible();
+
+    await press(brush.getByRole("button", { name: "Seçimi kaldır" }), isMobile);
+    await expect(brush.getByText("Bütün gün")).toBeVisible();
+    await expect(brush.getByRole("slider").first()).toBeFocused();
+  });
+
+  test("RangeBrush: a swipe up scrolls the page and chooses nothing", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "touch only");
+    await openPage(page, "range");
+    const brush = demo(page, "Aralık fırçası").getByRole("group", { name: "Gürültü yasağı" });
+    const plot = await boxOf(brush.locator('[data-slot="range-brush-plot"]'));
+    const top = await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0);
+    const start = within(plot, 0.4, 0.8);
+    await touchPath(page, line(start, { x: start.x + 14, y: start.y - 260 }, 14));
+    await expect(brush.getByText("Bütün gün")).toBeVisible();
+    await expect
+      .poll(async () => (await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)) - top)
+      .toBeGreaterThan(100);
+  });
+
+  test("RangeBrush: keys, and Escape puts a drag back", async ({ page, isMobile }) => {
+    await openPage(page, "range");
+    const brush = demo(page, "Aralık fırçası").getByRole("group", { name: "Yol çalışması saatleri" });
+    const [start, end] = [brush.getByRole("slider").first(), brush.getByRole("slider").last()];
+    await end.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(end).toHaveAttribute("aria-valuetext", "16.30");
+    await page.keyboard.press("Shift+ArrowLeft");
+    await expect(start).toHaveAttribute("aria-valuetext", "09.00");
+    await expect(end).toHaveAttribute("aria-valuetext", "16.00");
+    await start.focus();
+    await page.keyboard.press("End");
+    await expect(start).toHaveAttribute("aria-valuetext", "15.00");
+
+    if (isMobile) return;
+    const plot = await boxOf(brush.locator('[data-slot="range-brush-plot"]'));
+    const [from, to] = [within(plot, 0.1, 0.5), within(plot, 0.3, 0.5)];
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    await expect(brush.getByText("02.30 – 07.00")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(brush.getByText("15.00 – 16.00")).toBeVisible();
+    await page.mouse.up();
+    await expect(brush.getByText("15.00 – 16.00")).toBeVisible();
+  });
+
+  test("RangeChart hands the bars it covers to the chart above", async ({ page, isMobile }) => {
+    await openPage(page, "range");
+    const card = demo(page, "Grafikten dönem seçimi");
+    await press(card.getByRole("button", { name: "Seçimi kaldır" }), isMobile);
+    await expect(card.getByText(/^6 Oca 2025 – 28 Ara 2026: /)).toBeVisible();
+    const plot = await boxOf(card.locator('[data-slot="range-brush-plot"]'));
+    const week = (n: number) => within(plot, (n + 0.5) / 104, 0.5);
+    await (isMobile ? touchPath : mousePath)(page, line(week(10), week(40), 12));
+    await expect(card.getByText(/^17 Mar 2025 – 13 Eki 2025: /)).toBeVisible();
+  });
+
+  test("RangeInput: typed, reversed, slid, left open", async ({ page }) => {
+    await openPage(page, "range");
+    const age = demo(page, "Sayı aralığı").getByRole("group", { name: "Bina yaşı" }).first();
+    const [low, high] = [age.getByRole("textbox").first(), age.getByRole("textbox").last()];
+    const thumb = age.getByRole("slider", { name: "En az" });
+    await expect(low).toHaveValue("30");
+    await high.fill("12");
+    await high.press("Enter");
+    await expect(low).toHaveValue("12");
+    await expect(high).toHaveValue("30");
+    await thumb.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(low).toHaveValue("13");
+    await page.keyboard.press("Home");
+    await expect(low).toHaveValue("");
+    await low.fill("on beş");
+    await low.blur();
+    await expect(low).toHaveValue("");
+
+    const worth = demo(page, "Sayı aralığı").getByRole("group", { name: "Rayiç bedel" }).first();
+    await worth.getByRole("slider", { name: "En çok" }).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(worth.getByRole("textbox").last()).toHaveValue("2.000.000");
+  });
+
+  test("SliderInput keeps a typed number on its scale", async ({ page }) => {
+    await openPage(page, "range");
+    const card = demo(page, "Kaydırıcı ve kutu");
+    const box = card.getByRole("textbox", { name: "Taksit sayısı" });
+    await box.fill("90");
+    await box.press("Enter");
+    await expect(box).toHaveValue("36");
+    await box.press("ArrowDown");
+    await expect(box).toHaveValue("35");
+    await expect(card.getByRole("slider", { name: "Taksit sayısı" })).toHaveAttribute("aria-valuenow", "35");
+  });
+
+  test("CheckboxGroup: a group at once, a run with Shift, no more than its limit", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "choices");
+    const card = demo(page, "Onay kutusu listesi");
+    const papers = card.getByRole("group", { name: "Verilen belgeler" }).first();
+    const all = papers.getByRole("checkbox", { name: /^Tümünü seç/ });
+    await expect(all).toHaveAttribute("aria-checked", "mixed");
+    await press(papers.getByText("Yapı", { exact: true }), isMobile);
+    await expect(papers.getByRole("checkbox", { name: "Tapu senedi" })).toBeChecked();
+    await expect(papers.getByRole("checkbox", { name: "Onaylı mimari proje" })).toBeChecked();
+    await press(papers.getByText("Tümünü seç"), isMobile);
+    await expect(all).toBeChecked();
+    await press(papers.getByText("Tümünü seç"), isMobile);
+    // What cannot be changed stays.
+    await expect(papers.getByRole("checkbox", { name: "Yapı kullanma izin belgesi" })).toBeChecked();
+    await expect(papers.getByRole("checkbox", { name: "Tapu senedi" })).not.toBeChecked();
+
+    if (!isMobile) {
+      await papers.getByText("Kimlik fotokopisi").click();
+      await papers.getByText("Onaylı mimari proje").click({ modifiers: ["Shift"] });
+      for (const name of ["Kimlik fotokopisi", "Vekâletname", "Tapu senedi", "Onaylı mimari proje"]) {
+        await expect(papers.getByRole("checkbox", { name })).toBeChecked();
+      }
+      await expect(papers.getByRole("checkbox", { name: "Başvuru dilekçesi" })).not.toBeChecked();
+    }
+
+    const days = card.getByRole("group", { name: "Ziyaret günleri" }).first();
+    await press(days.getByText("Sal"), isMobile);
+    await expect(days.getByRole("checkbox", { name: "Per" })).toBeDisabled();
+    await press(days.getByText("Pzt"), isMobile);
+    await expect(days.getByRole("checkbox", { name: "Per" })).toBeEnabled();
+  });
+
+  test("SwitchRow waits while it saves and turns back when that fails", async ({ page, isMobile }) => {
+    await openPage(page, "choices");
+    const list = demo(page, "Ayar listesi");
+    const mail = list.getByRole("switch", { name: "E-posta" });
+    await press(list.getByText("E-posta", { exact: true }), isMobile);
+    await expect(mail).toBeChecked();
+    await expect(mail).toHaveAttribute("aria-busy", "true");
+    await press(mail, isMobile);
+    await expect(mail).toBeChecked();
+    await expect(list.getByRole("alert")).toHaveText("Kaydedilemedi. Yeniden deneyin.");
+    await expect(mail).not.toBeChecked();
+
+    const quiet = list.getByRole("switch", { name: "Sessiz saatler" });
+    await expect(list.getByLabel("Başlangıç")).toBeVisible();
+    await press(quiet, isMobile);
+    await expect(list.getByLabel("Başlangıç")).toBeHidden();
+  });
+});

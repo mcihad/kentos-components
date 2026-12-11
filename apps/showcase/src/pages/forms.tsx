@@ -16,7 +16,7 @@ import { Switch } from "@kentos/components/ui/switch";
 import { Textarea } from "@kentos/components/ui/textarea";
 import { Toggle } from "@kentos/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@kentos/components/ui/toggle-group";
-import { BoldIcon, ItalicIcon, ListIcon, TableIcon, UnderlineIcon } from "lucide-react";
+import { BoldIcon, ItalicIcon, ListIcon, MoonIcon, SunIcon, TableIcon, UnderlineIcon } from "lucide-react";
 import { useState } from "react";
 import { Demo, Page } from "../demo";
 
@@ -48,6 +48,7 @@ const sampleSignature: SignatureData = {
 /** Form controls and the Field wrapper. */
 export function FormsPage() {
   const [view, setView] = useState<"list" | "table">("list");
+  const [some, setSome] = useState<boolean | "indeterminate">("indeterminate");
   const [notify, setNotify] = useState(true);
   const [signature, setSignature] = useState<SignatureData | null>(sampleSignature);
   return (
@@ -127,6 +128,8 @@ export function FormsPage() {
   <Switch id="notify" checked={notify} onCheckedChange={setNotify} />
   <Label htmlFor="notify">Bildirimleri aç</Label>
 </div>
+<Switch size="lg" onIcon={MoonIcon} offIcon={SunIcon} aria-label="Gece görünümü" />
+<Switch pending checked aria-label="Kaydediliyor" />
 <RadioGroup defaultValue="full">
   <div className="flex items-center gap-2.5">
     <RadioGroupItem value="full" id="ip-full" />
@@ -141,9 +144,27 @@ export function FormsPage() {
           </Label>
         </div>
         <div className="flex items-center gap-2.5">
+          <Checkbox id="f-some" checked={some} onCheckedChange={setSome} />
+          <Label htmlFor="f-some" className="font-normal">
+            Bir kısmı seçili
+          </Label>
+        </div>
+        <div className="flex items-center gap-2.5">
           <Switch id="f-notify" checked={notify} onCheckedChange={setNotify} />
           <Label htmlFor="f-notify" className="font-normal">
             Bildirimleri aç ({notify ? "açık" : "kapalı"})
+          </Label>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <Switch id="f-night" onIcon={MoonIcon} offIcon={SunIcon} size="lg" defaultChecked />
+          <Label htmlFor="f-night" className="font-normal">
+            Gece görünümü
+          </Label>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <Switch id="f-saving" pending checked />
+          <Label htmlFor="f-saving" className="font-normal">
+            Kaydediliyor
           </Label>
         </div>
         <RadioGroup defaultValue="full" className="gap-2.5">

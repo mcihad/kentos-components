@@ -38,6 +38,10 @@ Shared conventions:
 | Legal deadline, working days       | `legalDeadline` + `DeadlineChip`; holidays: `turkishHolidays`             |
 | Address: il, ilçe, mahalle         | `AddressPicker` (async lists, retry); one line: `formatAddress`           |
 | 2–4 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`         |
+| Several options, all in sight      | `CheckboxGroup` (rows, list or chips; select all)                         |
+| Settings that apply at once        | `SwitchList` + `SwitchRow` (saving, nested settings)                      |
+| A number range, from–to            | `RangeInput`; one number to slide or type: `SliderInput`                  |
+| A period or band picked on a chart | `RangeChart`; over any picture or scale: `RangeBrush`                     |
 | Pick from many (searchable)        | `Combobox`, `MultiSelect`                                                 |
 | Lookup list users extend (birim)   | `KeyValueSelect` (by category, + to add in place); data: `lib/key-value`  |
 | Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)   |
@@ -85,7 +89,7 @@ Shared conventions:
 - `ui/label` Label — Radix label.
 - `common/field` Field, CheckField, FormError — label + control + hint/error wiring; its place in a form's grid.
 - `ui/select` Select… — short option lists; bottom sheet on phones.
-- `ui/checkbox` Checkbox; `ui/switch` Switch — boolean controls.
+- `ui/checkbox` Checkbox; `ui/switch` Switch — boolean controls (sizes; a switch can be `pending` and carry icons).
 - `ui/radio-group` RadioGroup, RadioGroupItem — exclusive options.
 - `common/segmented` Segmented, SegmentedOption — 2–4 exclusive options as a track.
 - `ui/toggle` Toggle; `ui/toggle-group` ToggleGroup — pressed-state buttons.
@@ -131,6 +135,8 @@ Shared conventions:
 ## Choices — [components/choices.md](components/choices.md)
 
 - `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
+- `common/checkbox-group` CheckboxGroup — several choices in sight: plain rows, a bordered list or chips; groups, select all, a limit.
+- `common/switch-list` SwitchList, SwitchRow — a settings screen; saves with a promise, turns back when it fails, nested settings.
 - `common/combobox` Combobox, MultiSelect, ComboboxList — searchable pickers (sheet on phones); the bare option list for custom triggers (with an optional "“x” ekle" row).
 - `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place; optional category picker.
 - `common/entity-select` EntitySelect, EntityMultiSelect, EntityPicker — one or several records from another table: field + searchable table in a dialog (bottom sheet and phone list on phones), keyboard picking, check boxes and "Seç (n)" for several, browser or server search and paging.
@@ -138,7 +144,16 @@ Shared conventions:
 - `lib/key-value` KeyValueItem, KeyValueSource, keyValueKey, keyValueProblem, memoryKeyValueSource… — key-value lists as data: items by category, key suggestion, add rules, an in-memory source.
 - `lib/foreign-key` ForeignKeyMeta, foreignAccessors, foreignLabel, filterRows, batchResolve… — foreign keys as data: key field and display template to picker accessors; many lookups in one request.
 - `common/assignee-picker` AssigneePicker, assigneeOptions — people or units from an org tree for havale/assignment; grouped by unit path, avatars, Turkish search, sheet on phones.
+- `lib/selection` selectionState, selectMany, optionRun… — "select all", runs picked with Shift.
+
+## Ranges — [components/range.md](components/range.md)
+
 - `ui/slider` Slider — one or two thumbs.
+- `common/range-input` RangeInput, SliderInput — numbers slid or typed: from–to (open ends, uneven stops, a distribution above) or one.
+- `common/range-brush` RangeBrush — drag over a picture or a plain track to pick a stretch of it; keyboard too.
+- `charts/range-chart` RangeChart, barsBetween — small ECharts bars under a brush, to choose the period a list or larger chart shows.
+- `lib/range` NumberRange, inRange, readNumber, countBars, drawSpan… — number ranges, uneven scales, distributions.
+- `lib/fit-labels` fitLabels, useFitLabels — hides labels along a scale that do not fit.
 
 ## Dates — [components/dates.md](components/dates.md)
 

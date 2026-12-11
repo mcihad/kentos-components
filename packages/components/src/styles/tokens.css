@@ -307,6 +307,10 @@
   --input-border-hover: var(--border-strong);
   --input-border-focus: var(--focus-ring);
   --input-placeholder: var(--text-subtle);
+  /* An unticked box and a switch that is off: 3:1 on every surface, so the
+     control shows without its tick (WCAG 1.4.11). */
+  --choice-off: color-mix(in oklab, var(--neutral-500) 40%, var(--neutral-600));
+  --choice-off-hover: var(--neutral-650);
 
   --table-header-bg: var(--neutral-50);
   /* Header labels and their rule take a little of the accent, so tables
@@ -423,6 +427,8 @@
 
   --card-shadow: none;
   --input-bg: var(--chrome-700);
+  --choice-off: rgb(255 255 255 / 0.38);
+  --choice-off-hover: rgb(255 255 255 / 0.5);
   --table-header-bg: var(--chrome-700);
   --table-row-hover: var(--chrome-700);
   --sidebar-bg: var(--chrome-800);

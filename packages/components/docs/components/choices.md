@@ -28,6 +28,60 @@ own props (`checked`/`onCheckedChange`, `value`, `disabled`, `id`,
 `RadioCardGroup` `columns` (1–4) applies from `sm` up; phones stack. Use
 `SwitchCard` for settings that apply at once, `CheckboxCard` inside forms.
 
+## `common/checkbox-group` — `CheckboxGroup`, type `CheckboxOption`
+
+Several choices that are all in sight; above about ten use `MultiSelect`. The
+whole row is the target, and Shift + click takes every row in between.
+
+```tsx
+<Field label="Verilen belgeler" group>
+  <CheckboxGroup options={papers} value={given} onValueChange={setGiven} selectAll />
+</Field>;
+```
+
+| Prop                     | Notes                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `options`                | `CheckboxOption[]`: `{ value, label, description?, icon?, aside?, group?, disabled? }`                    |
+| `value`, `onValueChange` | the chosen values, always in the order of the options                                                     |
+| `variant`                | `"plain"` (default), `"list"` (bordered rows, good under a thumb), `"chips"` (short labels side by side)  |
+| `columns`                | 1–4, by the group's own width                                                                             |
+| `selectAll`              | a first row that ticks everything (`selectAllLabel`); a dash when some are. `group`s get their own anyway |
+| `max`                    | no more than this many: the rest wait until one is unticked                                               |
+
+Name the group: `Field group`, or `aria-label`. Disabled options keep their
+state through "select all".
+
+## `common/switch-list` — `SwitchList`, `SwitchRow`
+
+A settings screen: rows that apply at once (nothing to submit; inside a form
+use `CheckboxGroup`). The whole row is the target.
+
+```tsx
+<SwitchList title="Bildirimler">
+  <SwitchRow
+    icon={MessageCircleIcon}
+    title="SMS"
+    description="Borç ve randevu hatırlatmaları"
+    checked={sms}
+    onCheckedChange={(on) => api.save({ sms: on }).then(() => setSms(on))}
+  />
+  <SwitchRow title="Sessiz saatler" checked={quiet} onCheckedChange={setQuiet}>
+    <Field label="Başlangıç">…</Field>
+  </SwitchRow>
+</SwitchList>;
+```
+
+`onCheckedChange` may return a promise: the switch turns at once, shows a
+spinner and takes no more changes; when the promise fails it turns back and
+says `errorLabel`. Set `checked` before the promise resolves. `children` show
+while the row is on; `aside` stands before the switch.
+
+## `lib/selection` — `selectionState`, `selectMany`, `inOptionOrder`, `optionRun`, type `Selectable`
+
+What `CheckboxGroup` counts with, for lists of your own: the state of "select
+all" (`true` / `false` / `"indeterminate"`), ticking many at once around
+disabled ones, values in the list's order, the run between two options.
+
 ## `common/combobox` — `Combobox`, `MultiSelect`, `ComboboxList`, types `ComboboxOption`, `ComboboxListProps`
 
 Searchable pickers: a dropdown under the field on desktop, a bottom sheet
@@ -426,32 +480,3 @@ type ForeignKeyMeta = {
   loader leaves out to null, and forgets a failed load so the next ask tries
   again. One caller aborting does not cancel the others. `clear()` forgets
   everything (after an edit); `prime(rows)` remembers rows already at hand.
-
-## `ui/slider` — `Slider`
-
-Radix slider with kit styling. One thumb per value (`[v]` or `[from, to]`);
-arrows step, Page Up/Down ×10, Home/End to the ends.
-
-| Prop                                                                     | Notes                                                                 |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `value`/`defaultValue`, `onValueChange`, `onValueCommit`                 | Radix                                                                 |
-| `min`, `max`, `step`, `minStepsBetweenThumbs`, `orientation`, `disabled` | Radix                                                                 |
-| `thumbLabels`                                                            | accessible name per thumb (required: a `Label` does not reach thumbs) |
-| `formatValue`                                                            | value bubble above the thumb while dragged or focused                 |
-| `marks`                                                                  | `{ value, label? }[]` labels under the track                          |
-
-```tsx
-<Slider
-  value={range}
-  onValueChange={setRange}
-  min={0}
-  max={500}
-  step={10}
-  formatValue={(v) => `₺${v}`}
-  thumbLabels={["En düşük", "En yüksek"]}
-  marks={[
-    { value: 0, label: "₺0" },
-    { value: 500, label: "₺500" },
-  ]}
-/>;
-```

@@ -257,10 +257,16 @@ long or searchable lists use `Combobox`.
 
 ## `ui/checkbox` — `Checkbox`; `ui/switch` — `Switch`
 
-`checked` / `onCheckedChange`. Checkbox values can be `"indeterminate"`
-(drawn as a minus, for "some of these"):
-use `onCheckedChange={(v) => set(v === true)}`. Use `Switch` for settings that
-apply at once, `Checkbox` inside forms that are submitted.
+`checked` / `onCheckedChange`, `size` `"sm" | "default" | "lg"`. Checkbox values
+can be `"indeterminate"` (a dash, for "some of these"): use
+`onCheckedChange={(v) => set(v === true)}`. Both are larger on phones and
+coarse pointers, with a hit area beyond what is drawn.
+
+`Switch` only: `pending` (the change is being saved: a spinner, no more
+changes, the focus stays), `onIcon` / `offIcon` in the thumb.
+
+Use `Switch` for settings that apply at once, `Checkbox` inside forms that are
+submitted. Lists of them: `CheckboxGroup`, `SwitchList` ([choices](choices.md)).
 
 ## `ui/radio-group` — `RadioGroup`, `RadioGroupItem`
 

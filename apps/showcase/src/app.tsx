@@ -68,6 +68,7 @@ import {
   Rows3Icon,
   ScaleIcon,
   ShapesIcon,
+  SlidersHorizontalIcon,
   SparklesIcon,
   SquareMenuIcon,
   SquarePenIcon,
@@ -110,6 +111,7 @@ const FieldWorkPage = lazyPage(() => import("./pages/field-work"), "FieldWorkPag
 const ReportsPage = lazyPage(() => import("./pages/reports"), "ReportsPage");
 const BigFormPage = lazyPage(() => import("./pages/big-form"), "BigFormPage");
 const FormLayoutPage = lazyPage(() => import("./pages/form-layout"), "FormLayoutPage");
+const RangePage = lazyPage(() => import("./pages/range"), "RangePage");
 const FormsPage = lazyPage(() => import("./pages/forms"), "FormsPage");
 const InputsPage = lazyPage(() => import("./pages/inputs"), "InputsPage");
 const LauncherPage = lazyPage(() => import("./pages/launcher"), "LauncherPage");
@@ -389,16 +391,39 @@ const pages: ShowcasePage[] = [
       "havale",
       "atama",
       "müdürlük",
-      "Slider",
       "CheckboxCard",
+      "CheckboxGroup",
+      "SwitchList",
       "RadioCard",
       "SwitchCard",
       "kart",
       "çoklu seçim",
-      "kaydırıcı",
-      "aralık",
+      "onay kutusu",
+      "anahtar",
+      "ayarlar",
     ],
     component: ChoicesPage,
+  },
+  {
+    id: "range",
+    label: "Aralık seçimi",
+    group: "Bileşenler",
+    branch: "forms",
+    icon: SlidersHorizontalIcon,
+    keywords: [
+      "Slider",
+      "SliderInput",
+      "RangeInput",
+      "RangeBrush",
+      "RangeChart",
+      "kaydırıcı",
+      "dönem",
+      "fırça",
+      "en az",
+      "en çok",
+      "dağılım",
+    ],
+    component: RangePage,
   },
   {
     id: "record-pickers",

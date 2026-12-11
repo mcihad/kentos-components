@@ -5,7 +5,7 @@ has no chart engine of its own. `echarts` is an optional peer dependency: an
 application that draws charts runs `pnpm add echarts`. Design rules:
 [DESIGN.md](../../DESIGN.md) §9.
 
-## `charts/echart` — `EChart`, `EChartsOption`, `ChartTheme`, `ChartTable`, `EChartInstance`
+## `charts/echart` — `EChart`, `EChartsOption`, `ChartTheme`, `ChartTable`, `EChartInstance`, `ChartData`
 
 Any ECharts option in the kit's theme. ECharts loads with the first chart, as a
 chunk of its own (about 280 kB gzipped). The chart redraws when mode, accent,
@@ -46,10 +46,15 @@ const usage = (t: ChartTheme): EChartsOption => ({
 | `onReady`   | the `EChartInstance`, once per instance (a changed appearance makes a new one): attach events here |
 | `errorText` | shown in place of a chart that cannot be loaded or drawn (the error goes to the console)           |
 
+`ChartData` is that table behind its toggle alone, for a chart inside a
+drawing of your own (`RangeChart`).
+
 Rules:
 
 - Define the option function outside the component, or memoize it: a new one
   replays the entrance. What the reader switched off in a legend stays off.
+- To pick a part of a chart (a period, a price band) use `RangeChart`
+  ([range](range.md)), not `dataZoom` or ECharts' brush.
 - No `dataZoom` of type `inside` and no `roam: true` on phones: they take the
   swipe that scrolls the page. (The theme turns treemap roaming off.)
 - A series that sets `animation: true` itself overrides reduced motion: leave
