@@ -36,7 +36,7 @@ one file you need.
 | `packages/components/src/layout/` | `app-shell`, `sidebar`, `page` (the application frame)                                                    |
 | `packages/components/src/charts/` | `echart` (Apache ECharts); two small SVG charts                                                           |
 | `packages/components/src/lib/`    | Framework-free helpers and hooks (`cn`, theme, format, date, …)                                           |
-| `packages/components/src/styles/` | `index.css` (apps import this), `tokens.css`, `fonts.css`                                                 |
+| `packages/components/src/styles/` | `index.css` (apps import this), `tokens.css`, `fonts.css`, `form.css`                                     |
 | `packages/components/docs/`       | Reference shipped with the package (English)                                                              |
 | `apps/showcase/`                  | Vite showcase: one page per area, live demos with their code                                              |
 | `scripts/`                        | `kit-lint.mjs` (kit rules), `docs-check.mjs` (docs cover the API), `bundle-check.mjs` (built charts draw) |

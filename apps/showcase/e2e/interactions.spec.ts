@@ -1073,3 +1073,107 @@ test.describe("Field work", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
   });
 });
+
+test.describe("Form layout", () => {
+  test("columns follow the form's width, short fields pair up on phones", async ({ page, isMobile }) => {
+    await openPage(page, "form-layout");
+    const form = demo(page, "Kolonlar ve alan genişliği");
+    const box = (label: string) => boxOf(form.getByLabel(label, { exact: true }));
+    const [il, ilce, kapi, daire] = [
+      await box("İl"),
+      await box("İlçe"),
+      await box("Kapı no"),
+      await box("Daire no"),
+    ];
+    if (isMobile) expect(ilce.y).toBeGreaterThan(il.y + il.height);
+    else expect(ilce.y).toBeCloseTo(il.y, 0);
+    expect(daire.y).toBeCloseTo(kapi.y, 0);
+    expect(daire.x).toBeGreaterThan(kapi.x + kapi.width);
+  });
+
+  test("errors: focus, summary, level rows and Enter to the next field", async ({ page, isMobile }) => {
+    await openPage(page, "form-layout");
+    const form = demo(page, "Hatalar ve alt çubuk");
+    await press(form.getByRole("button", { name: "Gönder" }), isMobile);
+    await expect(form.getByText("4 alan düzeltilmeli")).toBeVisible();
+    await expect(form.getByLabel("Ad soyad")).toBeFocused();
+    await expect(form.getByLabel("Ad soyad")).toHaveAttribute("aria-invalid", "true");
+
+    await press(form.getByRole("button", { name: /^Adres \(Talep\)/ }), isMobile);
+    await expect(form.getByLabel("Adres")).toBeFocused();
+
+    await form.getByLabel("Ad soyad").fill("Ayşe Yıldız");
+    await expect(form.getByText("3 alan düzeltilmeli")).toBeVisible();
+    // One field of the row still has its message: the controls stay level.
+    if (!isMobile) {
+      const [ad, telefon] = [
+        await boxOf(form.getByLabel("Ad soyad")),
+        await boxOf(form.getByLabel("Telefon")),
+      ];
+      expect(telefon.y).toBeCloseTo(ad.y, 0);
+    }
+    await form.getByLabel("Ad soyad").press("Enter");
+    await expect(form.getByLabel("Telefon")).toBeFocused();
+    await page.keyboard.press("Shift+Enter");
+    await expect(form.getByLabel("Ad soyad")).toBeFocused();
+
+    await press(form.getByRole("button", { name: "3 hatalı alan" }), isMobile);
+    await expect(form.getByLabel("Telefon")).toBeFocused();
+    // The bar's button goes on to the next error each time, and over again at the end.
+    for (const label of ["Konu", "Adres", "Telefon"]) {
+      await press(form.getByRole("button", { name: "3 hatalı alan" }), isMobile);
+      await expect(form.getByLabel(label)).toBeFocused();
+    }
+  });
+
+  test("a new row takes the focus, a removed one gives it on", async ({ page, isMobile }) => {
+    await openPage(page, "form-layout");
+    const rows = demo(page, "Tekrarlanan kayıtlar");
+    await press(rows.getByRole("button", { name: "Hissedar ekle" }), isMobile);
+    const added = rows.getByRole("group", { name: "4. hissedar" });
+    await expect(added.getByLabel("Ad soyad")).toBeFocused();
+    await press(added.getByRole("button", { name: "Hissedarı sil: 4. hissedar" }), isMobile);
+    await expect(added).toBeHidden();
+    await expect(rows.getByRole("group", { name: "Ali Korkmaz" }).getByLabel("Ad soyad")).toBeFocused();
+  });
+
+  test("a form of hundreds of fields: menu, field search, folded sections, one at a time", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "big-form");
+    // The menu is beside the form on desktop and in a sheet on phones.
+    const menu = async () => {
+      if (!isMobile) return page.getByRole("navigation", { name: "Form bölümleri" });
+      await page.getByRole("button", { name: /^Bölümler/ }).tap();
+      return page.getByRole("dialog", { name: "Bölümler" });
+    };
+    await press((await menu()).getByRole("button", { name: /^Yüklenici/ }), isMobile);
+    const heading = page.getByRole("button", { name: "Yüklenici", exact: true });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+
+    // Folded fields are still found.
+    await heading.press("Space");
+    const target = page.locator("#yuklenici").getByLabel("Yetki belge no");
+    await expect(target).toBeHidden();
+    await (await menu()).getByRole("searchbox", { name: "Alan ara" }).fill("yetki belge");
+    await page.keyboard.press("Enter");
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+
+    // Two fields of one name are told apart by their group.
+    const second = await menu();
+    await second.getByRole("searchbox", { name: "Alan ara" }).fill("oda sicil");
+    await press(second.getByRole("button", { name: /Proje müellifleri, Statik proje/ }), isMobile);
+    await expect(page.getByRole("group", { name: "Statik proje" }).getByLabel("Oda sicil no")).toBeFocused();
+
+    await press(page.getByText("Bölüm bölüm"), isMobile);
+    const sections = page.locator('[data-slot="form-section"]:visible');
+    await expect(sections).toHaveCount(1);
+    await press((await menu()).getByRole("button", { name: /^Taşınmaz/ }), isMobile);
+    await expect(sections.getByRole("heading", { level: 2 })).toHaveText("Taşınmaz");
+    await press(page.getByRole("button", { name: "Sonraki bölüm: İmar durumu" }), isMobile);
+    await expect(sections.getByRole("heading", { level: 2 })).toHaveText("İmar durumu");
+  });
+});

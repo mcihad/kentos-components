@@ -3,13 +3,14 @@
  *
  *   @import "@kentos/components/styles/index.css";
  *
- * Tailwind, its animations, the typefaces, the design tokens, and the
- * component sources for Tailwind to scan (so their classes are generated).
+ * Tailwind, its animations, the typefaces, the design tokens, the form grid,
+ * and the component sources for Tailwind to scan (so their classes are generated).
  * Import it from the application's main CSS file; add application tokens after.
  */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./fonts.css";
 @import "./tokens.css";
+@import "./form.css";
 
 @source "../";

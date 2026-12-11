@@ -1,0 +1,470 @@
+/*
+ * Fields and form grids: common/field, common/form-layout, common/form-rows.
+ *
+ * A form grid takes its columns from its own width (container queries), so one
+ * form fits a page, a drawer and a phone. Everything hangs on direct children
+ * of the grid: a Field deeper down (an AddressPicker's, a dialog's) keeps its
+ * plain look. In the components layer, so a utility class always wins.
+ *
+ * Grid attributes: data-columns, data-labels, data-density, data-variant.
+ * A field's width in each number of columns comes as --form-span-2 … -6
+ * (spanVariables in lib/form-layout).
+ */
+@layer components {
+  /* A field on its own: label, control and message under one another. */
+  [data-slot="field"] {
+    display: grid;
+    gap: 0.375rem;
+  }
+  [data-slot="field-label"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  [data-slot="field-control"] {
+    display: contents;
+  }
+  /* A check box with its label beside it. */
+  [data-slot="field"][data-check] > [data-slot="field-control"] {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+
+  .form-body {
+    container-type: inline-size;
+  }
+
+  /* --- The grid ------------------------------------------------------- */
+
+  .form-grid {
+    --form-tracks: 2;
+    --form-gap-x: 1.25rem;
+    --form-gap-y: 1.25rem;
+    --form-gap-label: 0.375rem;
+    display: grid;
+    grid-template-columns: repeat(var(--form-tracks), minmax(0, 1fr));
+    column-gap: var(--form-gap-x);
+    align-items: start;
+    /* Rows are spaced by the fields' own margin: a row gap would also open up
+       between a field's label, control and message, which are grid rows too. */
+    margin-block-end: calc(var(--form-gap-y) * -1);
+  }
+  .form-grid[data-density="compact"] {
+    --form-gap-x: 0.75rem;
+    --form-gap-y: 0.625rem;
+    --form-gap-label: 0.25rem;
+    --control-h-md: var(--control-h-sm);
+  }
+  .form-grid[data-density="roomy"] {
+    --form-gap-x: 2rem;
+    --form-gap-y: 1.75rem;
+    --form-gap-label: 0.5rem;
+    --control-h-md: var(--control-h-lg);
+  }
+  .form-grid > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin-block-end: var(--form-gap-y);
+  }
+  .form-grid > [data-slot="form-group"]:not(:first-child) {
+    margin-block-start: 0.625rem;
+  }
+  .form-grid > [data-slot="field"] {
+    gap: 0;
+  }
+  .form-grid > [data-slot="field"] > [data-slot="field-label"] {
+    padding-block-end: var(--form-gap-label);
+  }
+  .form-grid > [data-slot="field"]:not([data-check]) > [data-slot="field-control"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+  }
+  .form-grid > [data-slot="field"][data-check] > [data-slot="field-control"] {
+    min-height: max(var(--control-h-md), 2.5rem);
+  }
+  .form-grid > [data-slot="field"] > [data-slot="field-message"] {
+    padding-block-start: var(--form-gap-label);
+  }
+  @media (min-width: 768px) {
+    .form-grid > [data-slot="field"][data-check] > [data-slot="field-control"] {
+      min-height: var(--control-h-md);
+    }
+  }
+
+  /* Labels on top: label, control and message share the row's three lines, so
+     controls stay level when one label wraps or one field has a message. */
+  .form-grid[data-labels="top"] > [data-slot="field"] {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-self: stretch;
+  }
+  .form-grid[data-labels="top"] > [data-slot="field"] > [data-slot="field-label"] {
+    align-self: end;
+    grid-row: 1;
+  }
+  .form-grid[data-labels="top"] > [data-slot="field"] > [data-slot="field-control"] {
+    align-self: start;
+    grid-row: 2;
+  }
+  .form-grid[data-labels="top"] > [data-slot="field"] > [data-slot="field-message"] {
+    grid-row: 3;
+  }
+
+  /* --- Columns by width ------------------------------------------------ */
+
+  /* Phones: one column; two short fields share a row. */
+  @container not (min-width: 28rem) {
+    .form-grid > [data-slot="field"][data-short] {
+      grid-column: span 1;
+    }
+    /* Check boxes one under another are a list, not separate fields. */
+    .form-grid:not([data-variant="ruled"]) > [data-slot="field"][data-check]:has(+ [data-check]) {
+      margin-block-end: 0;
+    }
+  }
+
+  /* A packed form gets its second column earlier: narrow tablets, not phones. */
+  @container (min-width: 24rem) {
+    .form-grid[data-labels="top"][data-density="compact"]:not([data-columns="1"]) > [data-slot="field"] {
+      grid-column: span var(--form-span-2, 1);
+    }
+  }
+
+  @container (min-width: 28rem) {
+    .form-grid[data-columns="1"] {
+      --form-tracks: 1;
+    }
+    .form-grid[data-labels="top"]:not([data-columns="1"]) > [data-slot="field"] {
+      grid-column: span var(--form-span-2, 1);
+    }
+
+    /* Labels before the control. */
+    .form-grid:not([data-labels="top"]) {
+      --form-tracks: 1;
+      --form-gap-y: 0.875rem;
+    }
+    .form-grid:not([data-labels="top"])[data-density="compact"] {
+      --form-gap-y: 0.375rem;
+    }
+    .form-grid:not([data-labels="top"])[data-density="roomy"] {
+      --form-gap-y: 1.25rem;
+    }
+    .form-grid:not([data-labels="top"]) > [data-slot="field"]:not([data-labels="top"]) {
+      grid-template-columns: var(--form-label-w, 10rem) minmax(0, 1fr);
+      column-gap: 1rem;
+    }
+    .form-grid:not([data-labels="top"])
+      > [data-slot="field"]:not([data-labels="top"])
+      > [data-slot="field-label"] {
+      grid-column: 1;
+      align-self: start;
+      min-height: var(--control-h-md);
+      padding-block-end: 0;
+    }
+    .form-grid[data-labels="end"] > [data-slot="field"]:not([data-labels="top"]) > [data-slot="field-label"] {
+      justify-content: flex-end;
+      text-align: end;
+    }
+    .form-grid:not([data-labels="top"])
+      > [data-slot="field"]:not([data-labels="top"])
+      > :is([data-slot="field-control"], [data-slot="field-message"]) {
+      grid-column: 2;
+    }
+  }
+
+  @container (min-width: 36rem) {
+    .form-grid[data-labels="top"][data-density="compact"]:is([data-columns="3"], [data-columns="6"]) {
+      --form-tracks: 3;
+    }
+    .form-grid[data-labels="top"][data-density="compact"]:is([data-columns="3"], [data-columns="6"])
+      > [data-slot="field"] {
+      grid-column: span var(--form-span-3, 1);
+    }
+  }
+  /* Four columns go through three. */
+  @container (min-width: 40rem) {
+    .form-grid[data-labels="top"][data-density="compact"][data-columns="4"] {
+      --form-tracks: 3;
+    }
+    .form-grid[data-labels="top"][data-density="compact"][data-columns="4"] > [data-slot="field"] {
+      grid-column: span var(--form-span-3, 1);
+    }
+  }
+  @container (min-width: 42rem) {
+    .form-grid[data-labels="top"]:is([data-columns="3"], [data-columns="6"]) {
+      --form-tracks: 3;
+    }
+    .form-grid[data-labels="top"]:is([data-columns="3"], [data-columns="6"]) > [data-slot="field"] {
+      grid-column: span var(--form-span-3, 1);
+    }
+  }
+  @container (min-width: 46rem) {
+    .form-grid:not([data-labels="top"]):not([data-columns="1"]) {
+      --form-tracks: 2;
+    }
+    .form-grid:not([data-labels="top"]):not([data-columns="1"]) > [data-slot="field"] {
+      grid-column: span var(--form-span-2, 1);
+    }
+    .form-grid[data-labels="top"]:not([data-density="compact"])[data-columns="4"] {
+      --form-tracks: 3;
+    }
+    .form-grid[data-labels="top"]:not([data-density="compact"])[data-columns="4"] > [data-slot="field"] {
+      grid-column: span var(--form-span-3, 1);
+    }
+  }
+  @container (min-width: 48rem) {
+    .form-grid[data-labels="top"][data-density="compact"][data-columns="4"] {
+      --form-tracks: 4;
+    }
+    .form-grid[data-labels="top"][data-density="compact"][data-columns="4"] > [data-slot="field"] {
+      grid-column: span var(--form-span-4, 1);
+    }
+  }
+  @container (min-width: 56rem) {
+    .form-grid[data-labels="top"][data-density][data-columns="4"] {
+      --form-tracks: 4;
+    }
+    .form-grid[data-labels="top"][data-density][data-columns="4"] > [data-slot="field"] {
+      grid-column: span var(--form-span-4, 1);
+    }
+  }
+  @container (min-width: 60rem) {
+    .form-grid[data-labels="top"][data-density="compact"][data-columns="6"] {
+      --form-tracks: 6;
+    }
+    .form-grid[data-labels="top"][data-density="compact"][data-columns="6"] > [data-slot="field"] {
+      grid-column: span var(--form-span-6, 1);
+    }
+  }
+  @container (min-width: 70rem) {
+    .form-grid:not([data-labels="top"]):is([data-columns="3"], [data-columns="6"]) {
+      --form-tracks: 3;
+    }
+    .form-grid:not([data-labels="top"]):is([data-columns="3"], [data-columns="6"]) > [data-slot="field"] {
+      grid-column: span var(--form-span-3, 1);
+    }
+  }
+  @container (min-width: 72rem) {
+    .form-grid[data-labels="top"][data-columns="6"] {
+      --form-tracks: 6;
+    }
+    .form-grid[data-labels="top"][data-columns="6"] > [data-slot="field"] {
+      grid-column: span var(--form-span-6, 1);
+    }
+  }
+  @container (min-width: 90rem) {
+    .form-grid:not([data-labels="top"])[data-columns="4"] {
+      --form-tracks: 4;
+    }
+    .form-grid:not([data-labels="top"])[data-columns="4"] > [data-slot="field"] {
+      grid-column: span var(--form-span-4, 1);
+    }
+  }
+
+  /* --- Ruled: the cells of a printed form ------------------------------ */
+
+  /* More attributes than the densities above, so it wins over each. */
+  .form-grid[data-variant="ruled"][data-labels][data-density] {
+    --form-gap-y: 0px;
+    gap: 1px;
+    align-items: stretch;
+    margin-block-end: 0;
+    /* The outer lines are the section's own. */
+    overflow: clip;
+  }
+  .form-grid[data-variant="ruled"] > :not([data-slot="field"]) {
+    padding: 0.75rem;
+  }
+  .form-grid[data-variant="ruled"] > [data-slot="field"] {
+    position: relative;
+    /* Two cells share a line, and its colour is translucent in dark mode: each
+       paints it afresh on the card's colour, so it comes out the same. */
+    box-shadow:
+      0 0 0 1px var(--border-subtle),
+      0 0 0 1px var(--surface-card);
+  }
+  /* The cell is the control's frame: the control gives up its own. Tokens, so
+     every kit control obeys. */
+  .form-grid[data-variant="ruled"] > [data-slot="field"] > [data-slot="field-control"] {
+    --input-border: transparent;
+    --input-border-hover: transparent;
+    --input-border-focus: transparent;
+    --input-bg: transparent;
+    --focus-shadow: 0 0 transparent;
+    --shadow-focus-danger: 0 0 transparent;
+  }
+  .form-grid[data-variant="ruled"] [aria-invalid="true"] {
+    --destructive: transparent;
+  }
+  .form-grid[data-variant="ruled"] > [data-slot="field"] > [data-slot="field-label"] {
+    padding: 0.4375rem calc(0.625rem + 1px) 0;
+  }
+  .form-grid[data-variant="ruled"] > [data-slot="field"] > [data-slot="field-message"] {
+    padding: 0 calc(0.625rem + 1px) 0.5rem;
+  }
+  .form-grid[data-variant="ruled"] > [data-slot="field"][data-check] > [data-slot="field-control"],
+  .form-grid[data-variant="ruled"] > [data-slot="field"][role="group"] > [data-slot="field-control"] {
+    padding: 0.375rem calc(0.625rem + 1px) 0.5rem;
+  }
+  .form-grid[data-variant="ruled"] > [data-slot="field"][data-check] > [data-slot="field-control"] {
+    padding-block: 0.25rem;
+  }
+  .form-grid[data-variant="ruled"] > [data-slot="field"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .form-grid[data-variant="ruled"] > [data-slot="field"]:has(:focus-visible)::after {
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+  .form-grid[data-variant="ruled"] > [data-slot="field"][data-invalid] {
+    background-color: color-mix(in oklab, var(--status-danger-bg) 65%, transparent);
+  }
+  .form-grid[data-variant="ruled"] > [data-slot="field"][data-invalid]:not(:has(:focus-visible))::after {
+    box-shadow: inset 0 0 0 1px var(--status-danger-border);
+  }
+  @container (min-width: 28rem) {
+    .form-grid[data-variant="ruled"]:not([data-labels="top"]) > [data-slot="field"]:not([data-labels="top"]) {
+      column-gap: 0;
+    }
+    .form-grid[data-variant="ruled"]:not([data-labels="top"])
+      > [data-slot="field"]:not([data-labels="top"])
+      > [data-slot="field-label"] {
+      grid-row: 1 / span 2;
+      align-self: stretch;
+      align-items: flex-start;
+      min-height: calc(var(--control-h-md) + 2px);
+      /* The first line level with a one-line control's text. */
+      padding: calc((var(--control-h-md) - 1rem) / 2) 0.75rem 0.25rem;
+      border-inline-end: 1px solid var(--border-subtle);
+      background-color: color-mix(in oklab, var(--surface-muted) 70%, transparent);
+    }
+    .form-grid[data-variant="ruled"]:not([data-labels="top"])
+      > [data-slot="field"]:not([data-labels="top"])
+      > [data-slot="field-control"] {
+      align-content: center;
+    }
+    /* A check box has no label column: its cell is whole. */
+    .form-grid[data-variant="ruled"]:not([data-labels="top"])
+      > [data-slot="field"][data-check]
+      > :is([data-slot="field-control"], [data-slot="field-message"]) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* --- Repeating rows (common/form-rows) -------------------------------- */
+
+  .form-rows-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem;
+    row-gap: 0.75rem;
+  }
+  .form-rows-row > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .form-rows-row > [data-short] {
+    grid-column: span 1;
+  }
+  @container (min-width: 28rem) {
+    .form-rows-row > [data-slot="field"] {
+      grid-column: span 1;
+    }
+  }
+  @container (min-width: 44rem) {
+    .form-rows-row {
+      grid-template-columns: var(--form-rows-columns);
+      gap: 0;
+    }
+    .form-rows-row > * {
+      grid-column: auto;
+    }
+    .form-rows-row > [data-slot="field"] {
+      position: relative;
+      align-content: start;
+      gap: 0;
+      border-inline-start: 1px solid var(--border-subtle);
+    }
+    .form-rows-row > [data-slot="field"] > [data-slot="field-label"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .form-rows-row > [data-slot="field"] > [data-slot="field-control"] {
+      --input-border: transparent;
+      --input-border-hover: transparent;
+      --input-border-focus: transparent;
+      --input-bg: transparent;
+      --focus-shadow: 0 0 transparent;
+      --shadow-focus-danger: 0 0 transparent;
+      padding-block: 1px;
+    }
+    .form-rows-row > [data-slot="field"][data-check] > [data-slot="field-control"] {
+      justify-content: center;
+      min-height: calc(var(--control-h-md) + 2px);
+    }
+    .form-rows-row > [data-slot="field"][data-check] > [data-slot="field-control"] > label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .form-rows-row > [data-slot="field"] > [data-slot="field-message"] {
+      padding: 0 calc(0.625rem + 1px) 0.375rem;
+    }
+    .form-rows-row > [data-slot="field"] [aria-invalid="true"] {
+      --destructive: transparent;
+    }
+    .form-rows-row > [data-slot="field"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .form-rows-row > [data-slot="field"]:has(:focus-visible)::after {
+      box-shadow: inset 0 0 0 2px var(--focus-ring);
+    }
+    .form-rows-row > [data-slot="field"][data-invalid] {
+      background-color: color-mix(in oklab, var(--status-danger-bg) 65%, transparent);
+    }
+    .form-rows-row > [data-slot="field"][data-invalid]:not(:has(:focus-visible))::after {
+      box-shadow: inset 0 0 0 1px var(--status-danger-border);
+    }
+  }
+
+  /* --- A field just jumped to ------------------------------------------- */
+
+  [data-slot="field"][data-flash] {
+    border-radius: var(--radius-md);
+    animation: kentos-field-flash 1.6s var(--ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="field"][data-flash] {
+      animation: none;
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 4px;
+    }
+  }
+}
+
+@keyframes kentos-field-flash {
+  0%,
+  40% {
+    background-color: var(--surface-brand-subtle);
+    outline: 4px solid var(--surface-brand-subtle);
+  }
+  100% {
+    background-color: transparent;
+    outline: 4px solid transparent;
+  }
+}

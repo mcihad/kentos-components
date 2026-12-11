@@ -27,6 +27,8 @@ Shared conventions:
 | Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows    |
 | Search and filters above a list    | `FilterBar` (facet chips; sheets on phones), in `DataTable`'s `toolbar`   |
 | Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …         |
+| Form of many fields, columns       | `FormLayout` + `FormSection` (section menu, field search, density)        |
+| Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                           |
 | Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)      |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                    |
 | Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`      |
@@ -81,12 +83,20 @@ Shared conventions:
 - `common/otp-input` OtpInput — one-time code boxes (SMS autofill).
 - `common/signature-pad` SignaturePad, signatureToSvg, signatureToPath, normalizeSignature… — draw a signature with finger, pen or mouse; stroke data.
 - `ui/label` Label — Radix label.
-- `common/field` Field, FormError — label + control + hint/error wiring.
+- `common/field` Field, CheckField, FormError — label + control + hint/error wiring; its place in a form's grid.
 - `ui/select` Select… — short option lists; bottom sheet on phones.
 - `ui/checkbox` Checkbox; `ui/switch` Switch — boolean controls.
 - `ui/radio-group` RadioGroup, RadioGroupItem — exclusive options.
 - `common/segmented` Segmented, SegmentedOption — 2–4 exclusive options as a track.
 - `ui/toggle` Toggle; `ui/toggle-group` ToggleGroup — pressed-state buttons.
+
+## Form layout — [components/form-layout.md](components/form-layout.md)
+
+- `common/form-layout` FormLayout, FormSection, FormGroup, FormActions, FormErrorSummary — forms from five to hundreds of fields: columns, label places, spacing, plain / card / ruled, sections, save bar, errors.
+- `common/form-rows` FormRows, FormRowsColumn — repeating records as a table of fields; cards on phones.
+- `common/form-view-menu` FormViewMenu, FormViewOptions — the person filling in the form chooses columns, labels, spacing, surface.
+- `common/form-nav` FormNav, FormSectionState — section menu with progress, errors and a field search (`FormLayout nav` shows it).
+- `lib/form-layout` useFormLayout, isFilled, parseFormView… — the form's sections, fields and errors, live; saved views.
 
 ## Turkish identity and contact fields — [components/tr-fields.md](components/tr-fields.md)
 

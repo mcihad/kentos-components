@@ -1,0 +1,182 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  createFormIndex,
+  defaultFormView,
+  type FormIndexField,
+  fieldPlace,
+  isFilled,
+  nextError,
+  parseFormView,
+  sectionNeighbours,
+  spanVariables,
+  summarizeForm,
+  trackSpan,
+} from "./form-layout";
+
+const field = (id: string, over: Partial<FormIndexField> = {}): FormIndexField => ({
+  id,
+  label: id,
+  section: "a",
+  required: false,
+  element: null,
+  ...over,
+});
+const section = (id: string) => ({ id, title: id.toUpperCase(), element: null });
+
+describe("trackSpan", () => {
+  it("keeps the span where the form has all its columns", () => {
+    expect(trackSpan(2, 4, 4)).toBe(2);
+    expect(trackSpan(1, 3, 3)).toBe(1);
+  });
+
+  it("takes its share of fewer columns, at least one", () => {
+    expect(trackSpan(2, 4, 2)).toBe(1);
+    expect(trackSpan(3, 4, 2)).toBe(2);
+    expect(trackSpan(1, 6, 2)).toBe(1);
+    expect(trackSpan(4, 6, 3)).toBe(2);
+    expect(trackSpan(6, 6, 2)).toBe(2);
+  });
+
+  it("is never wider than the form", () => {
+    expect(trackSpan(6, 2, 2)).toBe(2);
+    expect(trackSpan(3, 2, 3)).toBe(2);
+  });
+
+  it("fills the row for full", () => {
+    expect(trackSpan("full", 4, 2)).toBe(2);
+    expect(trackSpan("full", 4, 4)).toBe(4);
+  });
+});
+
+describe("spanVariables", () => {
+  it("names only the widths above one", () => {
+    expect(spanVariables(1, 4)).toEqual({});
+    expect(spanVariables(2, 4)).toEqual({ "--form-span-3": 2, "--form-span-4": 2, "--form-span-6": 2 });
+  });
+});
+
+describe("isFilled", () => {
+  it("counts zero, true and dates as values", () => {
+    for (const v of [0, true, "x", new Date(), ["a"]]) expect(isFilled(v)).toBe(true);
+  });
+
+  it("does not count nothing, blanks and unticked boxes", () => {
+    for (const v of [null, undefined, "", "  ", false, [], Number.NaN]) expect(isFilled(v)).toBe(false);
+  });
+});
+
+describe("parseFormView", () => {
+  it("keeps what it knows and falls back for the rest", () => {
+    expect(parseFormView({ columns: 4, labels: "start", density: "tiny", extra: 1 })).toEqual({
+      ...defaultFormView,
+      columns: 4,
+      labels: "start",
+    });
+  });
+
+  it("survives anything", () => {
+    for (const v of [null, undefined, "x", 3, []]) expect(parseFormView(v)).toEqual(defaultFormView);
+  });
+});
+
+describe("summarizeForm", () => {
+  const fields = [
+    field("1", { required: true, filled: true }),
+    field("2", { required: true, filled: false, error: "Yazın." }),
+    field("3", { section: "b", required: true, filled: true }),
+    field("4", { section: "b", required: true }),
+    field("5", { section: null, error: "Yanlış." }),
+  ];
+  const summary = summarizeForm([section("a"), section("b"), section("c")], fields);
+
+  it("counts each section", () => {
+    expect(
+      summary.sections.map(({ id, errors, required, filled, complete }) => [
+        id,
+        errors,
+        required,
+        filled,
+        complete,
+      ]),
+    ).toEqual([
+      ["a", 1, 2, 1, false],
+      // A required field that does not say whether it is filled is not counted.
+      ["b", 0, 1, 1, true],
+      ["c", 0, 0, 0, false],
+    ]);
+  });
+
+  it("counts the form, with the fields outside any section", () => {
+    expect(summary.errors.map((f) => f.id)).toEqual(["2", "5"]);
+    expect([summary.required, summary.filled]).toEqual([3, 2]);
+  });
+
+  it("walks the errors and starts over", () => {
+    expect(nextError(summary, null)?.id).toBe("2");
+    expect(nextError(summary, "2")?.id).toBe("5");
+    expect(nextError(summary, "3")?.id).toBe("5");
+    expect(nextError(summary, "5")?.id).toBe("2");
+    expect(nextError(summarizeForm([], []), null)).toBeNull();
+  });
+
+  it("says where a field is", () => {
+    expect(fieldPlace(summary, field("x", { group: "Statik proje" }))).toBe("A, Statik proje");
+    expect(fieldPlace(summary, field("x", { section: null }))).toBe("");
+  });
+});
+
+describe("sectionNeighbours", () => {
+  const sections = [section("a"), section("b"), section("c")];
+
+  it("finds the sections around one", () => {
+    expect(sectionNeighbours(sections, "b")).toEqual({ index: 1, previous: "a", next: "c" });
+    expect(sectionNeighbours(sections, "a")).toEqual({ index: 0, previous: null, next: "b" });
+    expect(sectionNeighbours(sections, "c")).toEqual({ index: 2, previous: "b", next: null });
+  });
+
+  it("points to the first when there is none", () => {
+    expect(sectionNeighbours(sections, null)).toEqual({ index: -1, previous: null, next: "a" });
+  });
+});
+
+describe("createFormIndex", () => {
+  it("counts a burst of reports once", async () => {
+    const index = createFormIndex();
+    const listener = vi.fn();
+    index.subscribe(listener);
+    index.putSection(section("a"));
+    for (let i = 0; i < 300; i++) index.putField(field(String(i)));
+    expect(index.read().fields).toHaveLength(0);
+    await Promise.resolve();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(index.read().fields).toHaveLength(300);
+    expect(index.read().sections[0]?.fields).toHaveLength(300);
+  });
+
+  it("gives the same summary until something changes", () => {
+    const index = createFormIndex();
+    index.putField(field("1"));
+    index.flush();
+    const before = index.read();
+    expect(index.read()).toBe(before);
+    index.dropField("nothing");
+    index.flush();
+    expect(index.read()).toBe(before);
+    index.dropField("1");
+    index.flush();
+    expect(index.read().fields).toEqual([]);
+  });
+
+  it("tells when another section is on screen, and only then", () => {
+    const index = createFormIndex();
+    const listener = vi.fn();
+    const stop = index.subscribe(listener);
+    index.setActive("a");
+    index.setActive("a");
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(index.readActive()).toBe("a");
+    stop();
+    index.setActive("b");
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+});

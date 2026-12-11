@@ -210,21 +210,32 @@ numbers and escaped `color`/`label`.
 
 Radix label; pair with `htmlFor`.
 
-## `common/field` — `Field`, `FormError`
+## `common/field` — `Field`, `CheckField`, `FormError`
+
+A labelled control. An only-child control gets the label's id, the error
+(`aria-invalid`) and the description by itself.
 
 ```tsx
-<Field label="Proje adı" htmlFor="name" hint="Kısa kimlikler bu adla başlar." error={error}>
-  <Input id="name" aria-invalid={!!error} />
+<Field label="Proje adı" required hint="Kısa kimlikler bu adla başlar." error={error}>
+  <Input value={name} onChange={…} />
 </Field>
+<CheckField label="Asansör var"><Checkbox checked={lift} onCheckedChange={…} /></CheckField>
 <FormError message={submitError} />
 ```
 
-| Prop      | Type        | Notes                             |
-| --------- | ----------- | --------------------------------- |
-| `label`   | `ReactNode` | required                          |
-| `htmlFor` | `string`    | id of the control                 |
-| `hint`    | `ReactNode` | shown when there is no error      |
-| `error`   | `string`    | replaces the hint, `role="alert"` |
+| Prop                      | Type                  | Notes                                                                                                 |
+| ------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `label`                   | `ReactNode`           | required                                                                                              |
+| `htmlFor`                 | `string`              | id of the control; needed when it is not the only child, or is a `Select` (id on its `SelectTrigger`) |
+| `error`, `hint`           | `string`, `ReactNode` | the error replaces the hint, `role="alert"`                                                           |
+| `required`                | `boolean`             | asterisk, "zorunlu" for screen readers                                                                |
+| `action`                  | `ReactNode`           | at the end of the label's row: a help button, a link (`Field`)                                        |
+| `group`                   | `boolean`             | several controls under one label (radio buttons, en × boy) (`Field`)                                  |
+| `span`, `short`, `labels` | `1…6 \| "full"`, …    | its place in a form's grid: columns taken; two short fields share a phone row; `labels="top"`         |
+| `filled`                  | `boolean`             | `isFilled(value)`, for the form's progress                                                            |
+
+Inside a `FormSection` or `FormGroup` ([form-layout.md](form-layout.md)) the
+form decides where labels sit and how many columns there are.
 
 ## `ui/select` — `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton`, `SelectScrollDownButton`
 

@@ -154,6 +154,8 @@ export function AppShell({
         data-bottom-nav={bottomNav || undefined}
         className={cn(
           "grid min-h-svh w-full grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto_auto] bg-background",
+          // Room the app bar takes at the top; what sticks below it starts there.
+          (counts.header ?? 0) > 0 && "[--shell-top:calc(var(--topbar-h)+env(safe-area-inset-top))]",
           // Room the bottom tab bar takes on phones; page footers and FABs add it.
           // The bar already clears the home indicator, so they must not
           // (--page-safe-bottom).

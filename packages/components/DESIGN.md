@@ -122,11 +122,14 @@ and `compact` density.
   toolbar, header and cells share one 16px inset; wide tables freeze the
   first column. On phones a list: title, "label value" pairs, a sort sheet.
 - **Lists.** A `card` with `divide-y` rows.
-- **Forms.** One column, `max-w-2xl`, `grid gap-5`, a `Field` for every
-  control, submit at the end (sticky footer on phones for long forms).
-  Dangerous actions in their own section
-  (`rounded-lg border border-destructive/35 px-5 py-4`) with a destructive
-  button and a confirming dialog.
+- **Forms.** Short forms (up to about ten fields): one column, `max-w-2xl`,
+  `grid gap-5`, a `Field` for every control, submit at the end. Longer ones:
+  `FormLayout` with `FormSection`s; as many columns as the fields are short,
+  one on phones; `FormActions` in sight at the bottom; from about forty
+  fields `nav` (section menu, field search) and `FormErrorSummary`. Field
+  order is tab order: never reorder with CSS. Dangerous actions in their own
+  section (`rounded-lg border border-destructive/35 px-5 py-4`) with a
+  destructive button and a confirming dialog.
 - **States.** `EmptyState` says what is missing and offers one action;
   `ErrorState` says what failed and offers a retry; loading is a `Skeleton`
   shaped like the content.

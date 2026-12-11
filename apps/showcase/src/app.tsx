@@ -36,7 +36,9 @@ import {
   CalendarDaysIcon,
   ChartColumnIcon,
   ChartSplineIcon,
+  ClipboardListIcon,
   CodeXmlIcon,
+  Columns3Icon,
   CompassIcon,
   DatabaseIcon,
   FileChartColumnIcon,
@@ -106,6 +108,8 @@ const FeedbackPage = lazyPage(() => import("./pages/feedback"), "FeedbackPage");
 const FilesPage = lazyPage(() => import("./pages/files"), "FilesPage");
 const FieldWorkPage = lazyPage(() => import("./pages/field-work"), "FieldWorkPage");
 const ReportsPage = lazyPage(() => import("./pages/reports"), "ReportsPage");
+const BigFormPage = lazyPage(() => import("./pages/big-form"), "BigFormPage");
+const FormLayoutPage = lazyPage(() => import("./pages/form-layout"), "FormLayoutPage");
 const FormsPage = lazyPage(() => import("./pages/forms"), "FormsPage");
 const InputsPage = lazyPage(() => import("./pages/inputs"), "InputsPage");
 const LauncherPage = lazyPage(() => import("./pages/launcher"), "LauncherPage");
@@ -203,6 +207,32 @@ const pages: ShowcasePage[] = [
       "signatureToSvg",
     ],
     component: FormsPage,
+  },
+  {
+    id: "form-layout",
+    label: "Form yerleşimi",
+    group: "Bileşenler",
+    branch: "forms",
+    icon: Columns3Icon,
+    keywords: [
+      "FormLayout",
+      "FormSection",
+      "FormGroup",
+      "FormActions",
+      "FormErrorSummary",
+      "FormRows",
+      "FormNav",
+      "FormViewMenu",
+      "CheckField",
+      "kolon",
+      "sütun",
+      "etiket",
+      "sıkı",
+      "rahat",
+      "bölüm",
+      "tablo",
+    ],
+    component: FormLayoutPage,
   },
   {
     id: "inputs",
@@ -911,6 +941,14 @@ const pages: ShowcasePage[] = [
     icon: TableIcon,
     keywords: ["liste", "form", "boş durum"],
     component: PatternsPage,
+  },
+  {
+    id: "big-form",
+    label: "Büyük form",
+    group: "Örnekler",
+    icon: ClipboardListIcon,
+    keywords: ["FormLayout", "form", "ruhsat", "yüzlerce alan", "bölüm menüsü", "alan ara"],
+    component: BigFormPage,
   },
 ];
 
