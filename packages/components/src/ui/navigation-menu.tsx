@@ -1,6 +1,7 @@
 import * as React from "react"
 import { ChevronDownIcon } from "lucide-react"
 import { NavigationMenu as NavigationMenuPrimitive } from "radix-ui"
+import { placePanel } from "../lib/place-panel"
 import { cn } from "../lib/utils"
 
 // The menu of a website: links, and buttons that open a panel of links. Ready
@@ -95,16 +96,60 @@ function NavigationMenuTrigger({
 
 const panelClass = "rounded-lg border bg-popover text-popover-foreground shadow-(--shadow-lg)"
 
+/**
+ * Keeps an open panel in sight: above its menu where there is no room below,
+ * inside the sides of the window, scrolling when it is taller than the room.
+ */
+function keepInSight(content: HTMLElement) {
+  // The panel all menus share, under the whole bar, or the menu's own.
+  const frame = content.closest<HTMLElement>("[data-slot=navigation-menu-frame]")
+  const panel = frame ?? content
+  const anchor = content.closest(
+    frame ? "[data-slot=navigation-menu]" : "[data-slot=navigation-menu-item]"
+  )
+  if (!anchor) return
+  const place = () => {
+    const { side, align, left, room } = placePanel(
+      anchor.getBoundingClientRect(),
+      { width: content.offsetWidth, height: content.scrollHeight },
+      { width: document.documentElement.clientWidth, height: window.innerHeight }
+    )
+    content.style.setProperty("--navigation-menu-room", `${room}px`)
+    panel.dataset.side = side
+    panel.style.left = align === "end" ? "auto" : `${left}px`
+    panel.style.right = align === "end" ? "0" : "auto"
+  }
+  place()
+  const resize = new ResizeObserver(place)
+  resize.observe(content)
+  window.addEventListener("resize", place)
+  return () => {
+    resize.disconnect()
+    window.removeEventListener("resize", place)
+  }
+}
+
 function NavigationMenuContent({
   className,
+  ref,
   ...props
 }: React.ComponentProps<typeof NavigationMenuPrimitive.Content>) {
+  const placed = React.useCallback(
+    (content: HTMLDivElement | null) => {
+      if (typeof ref === "function") ref(content)
+      else if (ref) ref.current = content
+      return content ? keepInSight(content) : undefined
+    },
+    [ref]
+  )
   return (
     <NavigationMenuPrimitive.Content
+      ref={placed}
       data-slot="navigation-menu-content"
       className={cn(
-        "absolute top-0 left-0 w-max max-w-[calc(100vw-2rem)] p-2 data-[motion^=from-]:animate-in data-[motion^=from-]:fade-in data-[motion^=to-]:animate-out data-[motion^=to-]:fade-out data-[motion=from-end]:slide-in-from-right-24 data-[motion=from-start]:slide-in-from-left-24 data-[motion=to-end]:slide-out-to-right-24 data-[motion=to-start]:slide-out-to-left-24",
-        "group-data-[viewport=false]/navigation-menu:top-full group-data-[viewport=false]/navigation-menu:z-50 group-data-[viewport=false]/navigation-menu:mt-1.5 group-data-[viewport=false]/navigation-menu:rounded-lg group-data-[viewport=false]/navigation-menu:border group-data-[viewport=false]/navigation-menu:bg-popover group-data-[viewport=false]/navigation-menu:shadow-(--shadow-lg)",
+        "absolute top-0 left-0 max-h-(--navigation-menu-room) w-max max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain p-2 data-[motion^=from-]:animate-in data-[motion^=from-]:fade-in data-[motion^=to-]:animate-out data-[motion^=to-]:fade-out data-[motion=from-end]:slide-in-from-right-24 data-[motion=from-start]:slide-in-from-left-24 data-[motion=to-end]:slide-out-to-right-24 data-[motion=to-start]:slide-out-to-left-24",
+        // A panel of its own (viewport={false}).
+        "group-data-[viewport=false]/navigation-menu:top-full group-data-[viewport=false]/navigation-menu:z-50 group-data-[viewport=false]/navigation-menu:my-1.5 group-data-[viewport=false]/navigation-menu:rounded-lg group-data-[viewport=false]/navigation-menu:border group-data-[viewport=false]/navigation-menu:bg-popover group-data-[viewport=false]/navigation-menu:shadow-(--shadow-lg) data-[side=top]:top-auto! data-[side=top]:bottom-full",
         className
       )}
       {...props}
@@ -117,12 +162,15 @@ function NavigationMenuViewport({
   ...props
 }: React.ComponentProps<typeof NavigationMenuPrimitive.Viewport>) {
   return (
-    <div className="absolute top-full left-0 isolate z-50 flex justify-center group-data-[align=end]/navigation-menu:right-0 group-data-[align=end]/navigation-menu:left-auto">
+    <div
+      data-slot="navigation-menu-frame"
+      className="group/frame absolute top-full left-0 isolate z-50 data-[side=top]:top-auto data-[side=top]:bottom-full"
+    >
       <NavigationMenuPrimitive.Viewport
         data-slot="navigation-menu-viewport"
         className={cn(
           panelClass,
-          "relative mt-1.5 h-(--radix-navigation-menu-viewport-height) w-(--radix-navigation-menu-viewport-width) origin-top overflow-hidden transition-[width,height] duration-(--duration-base) data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          "relative my-1.5 h-(--radix-navigation-menu-viewport-height) w-(--radix-navigation-menu-viewport-width) origin-top overflow-hidden transition-[width,height] duration-(--duration-base) group-data-[side=top]/frame:origin-bottom data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
           className
         )}
         {...props}

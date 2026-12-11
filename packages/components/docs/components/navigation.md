@@ -85,8 +85,9 @@ Where a page sits: links to the pages above it, then the current page
 ## `common/site-menu` — `SiteMenu`, types `SiteMenuItem`, `SiteMenuLink`
 
 The main menu of a site citizens visit, from data: a bar whose entries open
-panels of links on desktop, a "Menü" button and a sheet on phones. Behind a
-sign-in use `Sidebar`.
+panels of links on desktop, a "Menü" button and a sheet on phones and where
+the entries do not fit. It fills the room beside the brand (`className="justify-end"`
+moves it to the end). Behind a sign-in use `Sidebar`.
 
 ```tsx
 <SiteMenu
@@ -120,10 +121,18 @@ The panel is drawn in place, so no ancestor may clip it (`overflow-hidden`).
 ## `ui/navigation-menu` — `NavigationMenu`, `NavigationMenuList`, `NavigationMenuItem`, `NavigationMenuTrigger`, `NavigationMenuContent`, `NavigationMenuLink`, `NavigationMenuViewport`, `navigationMenuItemClass`
 
 The Radix parts behind `SiteMenu`, for a panel that is not a list of links.
-Opens on hover and press; keyboard and focus are Radix's. `viewport={false}`
+Opens on hover and press; keyboard and focus are Radix's. A panel opens above
+its menu where there is no room below, and stays inside the window
+(`lib/place-panel`). `viewport={false}`
 gives each menu a panel of its own instead of the shared one; set its width
 on `NavigationMenuContent`. A plain link in the bar takes
 `className={navigationMenuItemClass}`. No phone form of its own.
+
+## `lib/place-panel` — `placePanel`, type `PanelPlace`
+
+`placePanel(anchor, panel, screen)` says on which side of its anchor a panel
+drawn in place opens, how far it moves sideways to stay in the window, and the
+height it may have. Panels in a portal get this from Radix.
 
 ## `ui/collapsible` — `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent`
 

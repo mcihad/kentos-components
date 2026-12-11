@@ -1502,6 +1502,19 @@ test.describe("Rating", () => {
 });
 
 test.describe("SiteMenu", () => {
+  /** The whole panel is inside the window, without scrolling to it. */
+  const inSight = async (page: Page, panel: Locator) => {
+    await expect(panel).toBeVisible();
+    await page.waitForTimeout(400);
+    const box = await panel.boundingBox();
+    const size = page.viewportSize();
+    if (!box || !size) throw new Error("no box");
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+  };
+
   test("the press that follows the mouse does not close the panel", async ({ page, isMobile }) => {
     test.skip(isMobile, "a panel opens on desktop only");
     await openPage(page, "site-menu");
@@ -1522,12 +1535,38 @@ test.describe("SiteMenu", () => {
     await openPage(page, "site-menu");
     const bar = demo(page, "Site menüsü");
     await bar.getByRole("button", { name: "Hizmetler" }).click();
-    const panel = bar.locator('[data-slot="navigation-menu-viewport"]');
-    await expect(panel).toBeVisible();
-    await page.waitForTimeout(400);
-    const box = await boxOf(panel);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+    await inSight(page, bar.locator('[data-slot="navigation-menu-viewport"]'));
+  });
+
+  test("a panel with no room below opens above its menu", async ({ page, isMobile }) => {
+    await openPage(page, "site-menu");
+    const area = demo(page, "Kendi paneliniz");
+    const trigger = area.getByRole("button", { name: "Duyurular" });
+    // At the end of the page the menu stands at the bottom of the window.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 480 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await press(trigger, isMobile);
+    const panel = area.locator('[data-slot="navigation-menu-content"]');
+    await inSight(page, panel);
+    const [over, under] = [await panel.boundingBox(), await trigger.boundingBox()];
+    if (!over || !under) throw new Error("no box");
+    expect(over.y + over.height).toBeLessThanOrEqual(under.y);
+  });
+
+  test("entries that do not fit give way to the button", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone always has the button");
+    await openPage(page, "site-menu");
+    const bar = demo(page, "Site menüsü");
+    const entries = bar.getByRole("button", { name: "Hizmetler" });
+    const button = bar.getByRole("button", { name: "Menü" });
+    await expect(entries).toBeVisible();
+    await page.setViewportSize({ width: 790, height: 800 });
+    await expect(button).toBeVisible();
+    await expect(entries).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(entries).toBeVisible();
+    await expect(button).toBeHidden();
   });
 
   test("on a phone the menu is a sheet, open at the current page", async ({ page, isMobile }) => {

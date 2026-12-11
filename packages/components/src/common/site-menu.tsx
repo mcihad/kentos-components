@@ -1,5 +1,14 @@
 import { MenuIcon } from "lucide-react";
-import { type ComponentProps, type ComponentType, type ReactNode, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  type ReactNode,
+  type RefObject,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../ui/accordion";
@@ -17,8 +26,9 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 
 /*
  * The main menu of a site citizens visit, from data: a bar whose entries open
- * panels of links on desktop, a "Menü" button and a sheet on phones. The menu
- * of an application behind a sign-in is the Sidebar.
+ * panels of links on desktop, a "Menü" button and a sheet on phones and where
+ * the entries do not fit. The menu of an application behind a sign-in is the
+ * Sidebar.
  *
  *   <SiteMenu items={[
  *     { label: "Hizmetler", groups: [{ title: "Ödeme", links: [{ label: "Emlak vergisi", href: "/odeme/emlak" }] }] },
@@ -73,52 +83,74 @@ export function SiteMenu({
   mobile?: boolean;
   className?: string;
 }) {
-  const phone = useIsMobile(mobile);
-  const root = useRef<HTMLElement>(null);
-  if (phone) {
-    return <PhoneMenu {...{ items, label, menuLabel, footer, A, className }} />;
+  const root = useRef<HTMLDivElement>(null);
+  const narrow = useIsMobile(mobile);
+  const tight = useTight(root, items.map((item) => item.label).join("|"), mobile === undefined && !narrow);
+  if (narrow || tight) {
+    return (
+      <div ref={root} data-slot="site-menu" className={cn("flex min-w-fit flex-1", className)}>
+        <PhoneMenu {...{ items, label, menuLabel, footer, A }} />
+      </div>
+    );
   }
+  // The entries must not widen what holds the menu, or it would always seem to have room.
   return (
-    <NavigationMenu
+    <div
       ref={root}
-      aria-label={label}
-      className={className}
-      // A panel grows from the menu's edge with more room beside it, and stops before the window's.
-      onValueChange={() => {
-        const el = root.current;
-        if (!el) return;
-        const { left, right } = el.getBoundingClientRect();
-        const after = document.documentElement.clientWidth - left;
-        el.dataset.align = right > after ? "end" : "start";
-        el.style.setProperty("--site-menu-room", `${Math.max(after, right) - 16}px`);
-      }}
+      data-slot="site-menu"
+      className={cn("flex min-w-0 flex-1 contain-inline-size", className)}
     >
-      <NavigationMenuList>
-        {items.map((item) => (
-          <NavigationMenuItem key={item.label}>
-            {item.groups ? (
-              <>
-                <NavigationMenuTrigger data-active={isCurrent(item) ? "" : undefined}>
-                  {item.label}
-                </NavigationMenuTrigger>
-                <NavigationMenuContent>
-                  <Panel groups={item.groups} A={A} />
-                </NavigationMenuContent>
-              </>
-            ) : (
-              <NavigationMenuLink
-                asChild
-                active={item.current}
-                className={cn(navigationMenuItemClass, "flex-row py-0")}
-              >
-                <A href={item.href}>{item.label}</A>
-              </NavigationMenuLink>
-            )}
-          </NavigationMenuItem>
-        ))}
-      </NavigationMenuList>
-    </NavigationMenu>
+      <NavigationMenu aria-label={label} className="flex-none">
+        <NavigationMenuList>
+          {items.map((item) => (
+            <NavigationMenuItem key={item.label}>
+              {item.groups ? (
+                <>
+                  <NavigationMenuTrigger data-active={isCurrent(item) ? "" : undefined}>
+                    {item.label}
+                  </NavigationMenuTrigger>
+                  <NavigationMenuContent>
+                    <Panel groups={item.groups} A={A} />
+                  </NavigationMenuContent>
+                </>
+              ) : (
+                <NavigationMenuLink
+                  asChild
+                  active={item.current}
+                  className={cn(navigationMenuItemClass, "flex-row py-0")}
+                >
+                  <A href={item.href}>{item.label}</A>
+                </NavigationMenuLink>
+              )}
+            </NavigationMenuItem>
+          ))}
+        </NavigationMenuList>
+      </NavigationMenu>
+    </div>
   );
+}
+
+/** Whether the bar of entries (`key`) is wider than the place it has, as on a tablet. */
+function useTight(root: RefObject<HTMLDivElement | null>, key: string, watch: boolean) {
+  // The width the entries need, kept while the button stands in for them.
+  const [short, setShort] = useState<{ key: string; need: number } | null>(null);
+  const tight = watch && short?.key === key;
+  const need = tight ? short.need : null;
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || !watch) return;
+    const measure = () => {
+      const width =
+        need ?? el.querySelector<HTMLElement>("[data-slot=navigation-menu-list]")?.offsetWidth ?? 0;
+      if (width > el.clientWidth) setShort({ key, need: width });
+      else if (need !== null) setShort(null);
+    };
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, [root, key, watch, need]);
+  return tight;
 }
 
 function Panel({ groups, A }: { groups: NonNullable<SiteMenuItem["groups"]>; A: Anchor }) {
@@ -127,10 +159,10 @@ function Panel({ groups, A }: { groups: NonNullable<SiteMenuItem["groups"]>; A: 
   return (
     <div
       className={cn(
-        "grid max-h-[70dvh] gap-x-3 gap-y-4 overflow-y-auto p-1",
+        "grid gap-x-3 gap-y-4 p-1",
         wide
-          ? "w-[min(42rem,var(--site-menu-room,42rem))] grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]"
-          : "w-[min(22rem,var(--site-menu-room,22rem))]",
+          ? "w-[min(42rem,calc(100vw-3.5rem))] grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]"
+          : "w-[min(22rem,calc(100vw-3.5rem))]",
       )}
     >
       {groups.map((group, i) => (
@@ -182,14 +214,12 @@ function PhoneMenu({
   menuLabel,
   footer,
   A,
-  className,
 }: {
   items: readonly SiteMenuItem[];
   label: string;
   menuLabel: string;
   footer?: ReactNode;
   A: Anchor;
-  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const current = items.find((item) => item.groups && isCurrent(item));
@@ -197,7 +227,7 @@ function PhoneMenu({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" className={className}>
+        <Button variant="ghost">
           <MenuIcon />
           {menuLabel}
         </Button>

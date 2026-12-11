@@ -141,7 +141,7 @@ function SiteBar({ mobile }: { mobile?: boolean }) {
         <LandmarkIcon aria-hidden className="size-5 shrink-0 text-brand-ink" />
         <span className="truncate">Örnek Belediyesi</span>
       </span>
-      <SiteMenu items={items} footer={footer} mobile={mobile} className="ml-auto" />
+      <SiteMenu items={items} footer={footer} mobile={mobile} className="justify-end" />
     </div>
   );
 }
@@ -154,7 +154,7 @@ export function SiteMenuPage() {
     >
       <Demo
         title="Site menüsü"
-        description="Masaüstünde başlığın altında geniş bir panel açılır; telefonda Menü düğmesi soldan bir sayfa açar. Bulunulan sayfa current ile işaretlenir."
+        description="Masaüstünde başlığın altında geniş bir panel açılır; telefonda ve sığmadığı yerde Menü düğmesi soldan bir sayfa açar. Bulunulan sayfa current ile işaretlenir."
         code={code}
       >
         <SiteBar />

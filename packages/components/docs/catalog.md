@@ -326,6 +326,7 @@ Shared conventions:
 - `ui/breadcrumb` Breadcrumb… — parent pages trail.
 - `common/site-menu` SiteMenu — a public site's top menu: panels of links on desktop, a sheet on phones.
 - `ui/navigation-menu` NavigationMenu… — the Radix parts behind it.
+- `lib/place-panel` placePanel — where a panel drawn in place opens so that it can be seen.
 - `ui/collapsible` Collapsible… — show/hide region.
 - `ui/scroll-area` ScrollArea — styled scroll container.
 - `ui/separator` Separator — rule.
