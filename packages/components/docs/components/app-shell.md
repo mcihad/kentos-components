@@ -95,3 +95,62 @@ big header with `showHeader`.
 | `AppShellFooter`                             | Quiet status line under the content.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `AppShellBottomNav`, `AppShellBottomNavItem` | Phone tab bar (up to five destinations; items `icon`, `label`, `badge` with `badgeLabel` for screen readers and `badgeTone` (`danger` for counts needing attention, `neutral` for plain totals), `active`/`asChild`), sticky at the bottom; hidden from md up unless `always`. While shown it sets `--shell-bottom`, which `PageFooter` and the page FAB add to their offsets. A light shadow above it (`--bottom-nav-shadow`) follows the elevation choice like the app bar's.                                       |
 | `useAppShell()`                              | `has(part)`, `navOpen`, `setNavOpen`, `mobile` (forced layout), `pageHeader`; null outside a shell.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+## `layout/nav-rail` — `NavRail`, types `NavRailEntry`, `NavRailLink`, `NavRailAction`
+
+The navigation rail, from data: an 80px column of a few main sections, an
+icon over a short label, for applications whose menu is too short for the
+`Sidebar`. A pill slides to the open section; a section with `children`
+opens a panel of its pages beside the rail (on hover with the mouse, on
+press, with → and the arrow keys). Inside `AppShell` it takes the
+sidebar's place.
+
+```tsx
+<AppShell>
+  <NavRail
+    brand={<Logo />}
+    action={{ label: "Yeni başvuru", icon: PlusIcon, onSelect: create }}
+    items={[
+      { label: "Özet", icon: LayoutDashboardIcon, href: "/" },
+      {
+        label: "Başvurular",
+        icon: InboxIcon,
+        href: "/basvurular",
+        current: true,
+        badge: 12,
+        badgeLabel: "12 yeni başvuru",
+      },
+      {
+        label: "Ruhsatlar",
+        icon: StampIcon,
+        children: [{ label: "İskân", href: "/ruhsat/iskan", description: "Yapı kullanma izni" }],
+      },
+    ]}
+    footerItems={[{ label: "Ayarlar", icon: SettingsIcon, href: "/ayarlar" }]}
+    footer={<AccountMenu />}
+    linkComponent={RouterLink}
+  />
+  <AppShellHeader>…</AppShellHeader>
+  <AppShellMain>…</AppShellMain>
+</AppShell>;
+```
+
+| Prop            | Notes                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| `items`         | up to seven sections; an entry is a link (`href`) or a panel (`children`, then not a link itself) |
+| `footerItems`   | at the bottom, an icon alone named by a tooltip (settings, help)                                  |
+| `brand`         | logo mark at the top, as tall as the app bar                                                      |
+| `action`        | the main action, a raised tile named by a tooltip; `href` or `onSelect`. Desktop only             |
+| `footer`        | under the rail: the account button                                                                |
+| `badge`         | a count on the icon, `badgeLabel` for screen readers, `badgeTone` `danger` (default) or `neutral` |
+| `linkComponent` | draws the links for a router; takes the props of an `<a>` (define it outside the component)       |
+| `mobile`        | forces the phone or desktop presentation (defaults to the shell's)                                |
+
+Rules: labels are one or two short words (they wrap to two lines at most).
+A menu with many sections or several levels belongs in the `Sidebar`.
+
+Phones: the bottom tab bar, like `AppShellBottomNav` (it sets `--shell-bottom`
+in a shell). Five tabs at most: with more sections, `footerItems` or a
+`footer`, the fifth is "Diğer" (`moreLabel`), a sheet with the rest. A
+section with pages opens a sheet of them. `brand` and `action` are not
+shown: the page's floating button (`PageAction`) carries the action.

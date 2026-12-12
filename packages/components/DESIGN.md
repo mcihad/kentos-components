@@ -72,7 +72,7 @@ enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
   `scrollbar-none fade-end` for chip strips). List cards run edge to edge
   below `sm` (`max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0`).
 - **M8 Thumb reach.** The main phone action sits at the bottom (FAB, sheet
-  buttons, page footer); app sections in `AppShellBottomNav` (at most five).
+  buttons, page footer); app sections in `AppShellBottomNav` or `NavRail` (at most five tabs).
   Destructive actions are never the easiest tap.
 - **M9 Gestures are extras.** Swipe to close, long-press menus and pull
   handles always have a button equivalent.

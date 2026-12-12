@@ -19,65 +19,65 @@ Shared conventions:
 
 ## Choosing
 
-| Need                               | Use                                                                       |
-| ---------------------------------- | ------------------------------------------------------------------------- |
-| App frame, navigation              | `AppShell` + `Sidebar` (admin) or `AppShellNav` / `AppShellBottomNav`     |
-| Top menu of a public site          | `SiteMenu` (panels on desktop, a sheet on phones)                         |
-| Menu deeper than one level         | `SidebarTree` + `SidebarTreeBranch` inside the `Sidebar`                  |
-| A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)               |
-| Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows    |
-| Search and filters above a list    | `FilterBar` (facet chips; sheets on phones), in `DataTable`'s `toolbar`   |
-| Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …         |
-| Form of many fields, columns       | `FormLayout` + `FormSection` (section menu, field search, density)        |
-| Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                           |
-| Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)      |
-| Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                    |
-| Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`      |
-| Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`             |
-| Phone, TC kimlik no, IBAN          | `PhoneInput` / `TcknInput` / `IbanInput`; KVKK display: `maskPhone`       |
-| Plate, VKN, ada/parsel             | `PlateInput` / `VknInput` (`allowTckn`) / `ParcelInput`                   |
-| Legal deadline, working days       | `legalDeadline` + `DeadlineChip`; holidays: `turkishHolidays`             |
-| Address: il, ilçe, mahalle         | `AddressPicker` (async lists, retry); one line: `formatAddress`           |
-| 2–5 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`         |
-| Several options, all in sight      | `CheckboxGroup` (rows, list or chips; select all)                         |
-| Settings that apply at once        | `SwitchList` + `SwitchRow` (saving, nested settings)                      |
-| A number range, from–to            | `RangeInput`; one number to slide or type: `SliderInput`                  |
-| A period or band picked on a chart | `RangeChart`; over any picture or scale: `RangeBrush`                     |
-| Pick from many (searchable)        | `Combobox`, `MultiSelect`                                                 |
-| A colour, a score                  | `ColorPicker`; `Rating` (stars, faces)                                    |
-| Lookup list users extend (birim)   | `KeyValueSelect` (by category, + to add in place); data: `lib/key-value`  |
-| Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)   |
-| Pick a record from a table         | `EntitySelect` (table dialog; phone list in a bottom sheet)               |
-| Pick several records from a table  | `EntityMultiSelect` (check boxes, "Seç (n)")                              |
-| Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                       |
-| Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`               |
-| Show a new user around             | `Tour` + `useTour`                                                        |
-| Protect a form with unsaved edits  | `useUnsavedChanges` + `UnsavedChangesDialog`; dirty check: `isDirty`      |
-| Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`                  |
-| Bell with unread count; offline    | `NotificationPanel` (bell + list); `ConnectionBanner` (offline)           |
-| Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                         |
-| Empty / failed / success / loading | `EmptyState` / `ErrorState` / `SuccessState` / content-shaped `Skeleton`  |
-| KPI numbers                        | `StatStrip` + `Stat`; a trend inside one: `Sparkline`                     |
-| How full: quota, budget, tank      | `Meter` (limits with colours); work under way: `Progress`                 |
-| A chart of any kind                | `EChart` with an ECharts option (never hand-drawn, no other library)      |
-| Label–value details                | `DescriptionList`                                                         |
-| Edit a detail value in place       | `InlineEdit` inside a `DescriptionItem` (pencil, ✓ / ×, async save)       |
-| Change history of records, undo    | `AuditList` + `AuditViewer`                                               |
-| A record's activity and comments   | `ActivityFeed` (by day, actors, attachments, comment slot)                |
-| An AI assistant chat               | `ChatThread` + `ChatMessage` + `PromptInput` (see ai.md)                  |
-| Mark text written by AI            | `AiDisclosure` (badge beside it, note under a chat)                       |
-| Markdown text: reports, guides     | `Markdown`; a whole document: `MarkdownViewer`; writing: `MarkdownEditor` |
-| Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)       |
-| A time, or a day with a time       | `TimePicker`; `DateTimePicker` (`DatePicker` for a bare day)              |
-| A month or a year, no day          | `MonthPicker`, `YearPicker`                                               |
-| Appointments on a day or week grid | `ScheduleView` (overlaps, now line, bookable slots; day strip on phones)  |
-| Inspection form in the field       | `InspectionChecklist` (uygun / uygun değil, note and photo on failure)    |
-| Records waiting to be sent         | `SyncQueueButton` in the app bar, `SyncQueue` on a page                   |
-| Stops of a day's route             | `RouteList` (current stop open, skip reasons, reorder)                    |
-| Before and after photos            | `BeforeAfter` (divider to drag, or side by side)                          |
-| Scan a barcode or QR code          | `BarcodeScanner` (browser detector, typing fallback; no decoding library) |
-| Show a PDF                         | `PdfViewer` (pdf.js loads on first use, as its own chunk)                 |
-| Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                            |
+| Need                               | Use                                                                                           |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| App frame, navigation              | `AppShell` + `Sidebar` (admin), `NavRail` (few sections), `AppShellNav` / `AppShellBottomNav` |
+| Top menu of a public site          | `SiteMenu` (panels on desktop, a sheet on phones)                                             |
+| Menu deeper than one level         | `SidebarTree` + `SidebarTreeBranch` inside the `Sidebar`                                      |
+| A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)                                   |
+| Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows                        |
+| Search and filters above a list    | `FilterBar` (facet chips; sheets on phones), in `DataTable`'s `toolbar`                       |
+| Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …                             |
+| Form of many fields, columns       | `FormLayout` + `FormSection` (section menu, field search, density)                            |
+| Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                                               |
+| Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)                          |
+| Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
+| Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`                          |
+| Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`                                 |
+| Phone, TC kimlik no, IBAN          | `PhoneInput` / `TcknInput` / `IbanInput`; KVKK display: `maskPhone`                           |
+| Plate, VKN, ada/parsel             | `PlateInput` / `VknInput` (`allowTckn`) / `ParcelInput`                                       |
+| Legal deadline, working days       | `legalDeadline` + `DeadlineChip`; holidays: `turkishHolidays`                                 |
+| Address: il, ilçe, mahalle         | `AddressPicker` (async lists, retry); one line: `formatAddress`                               |
+| 2–5 exclusive options              | `Segmented`; more or long labels: `RadioGroup` / `RadioCardGroup`                             |
+| Several options, all in sight      | `CheckboxGroup` (rows, list or chips; select all)                                             |
+| Settings that apply at once        | `SwitchList` + `SwitchRow` (saving, nested settings)                                          |
+| A number range, from–to            | `RangeInput`; one number to slide or type: `SliderInput`                                      |
+| A period or band picked on a chart | `RangeChart`; over any picture or scale: `RangeBrush`                                         |
+| Pick from many (searchable)        | `Combobox`, `MultiSelect`                                                                     |
+| A colour, a score                  | `ColorPicker`; `Rating` (stars, faces)                                                        |
+| Lookup list users extend (birim)   | `KeyValueSelect` (by category, + to add in place); data: `lib/key-value`                      |
+| Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)                       |
+| Pick a record from a table         | `EntitySelect` (table dialog; phone list in a bottom sheet)                                   |
+| Pick several records from a table  | `EntityMultiSelect` (check boxes, "Seç (n)")                                                  |
+| Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                                           |
+| Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`                                   |
+| Show a new user around             | `Tour` + `useTour`                                                                            |
+| Protect a form with unsaved edits  | `useUnsavedChanges` + `UnsavedChangesDialog`; dirty check: `isDirty`                          |
+| Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`                                      |
+| Bell with unread count; offline    | `NotificationPanel` (bell + list); `ConnectionBanner` (offline)                               |
+| Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                                             |
+| Empty / failed / success / loading | `EmptyState` / `ErrorState` / `SuccessState` / content-shaped `Skeleton`                      |
+| KPI numbers                        | `StatStrip` + `Stat`; a trend inside one: `Sparkline`                                         |
+| How full: quota, budget, tank      | `Meter` (limits with colours); work under way: `Progress`                                     |
+| A chart of any kind                | `EChart` with an ECharts option (never hand-drawn, no other library)                          |
+| Label–value details                | `DescriptionList`                                                                             |
+| Edit a detail value in place       | `InlineEdit` inside a `DescriptionItem` (pencil, ✓ / ×, async save)                           |
+| Change history of records, undo    | `AuditList` + `AuditViewer`                                                                   |
+| A record's activity and comments   | `ActivityFeed` (by day, actors, attachments, comment slot)                                    |
+| An AI assistant chat               | `ChatThread` + `ChatMessage` + `PromptInput` (see ai.md)                                      |
+| Mark text written by AI            | `AiDisclosure` (badge beside it, note under a chat)                                           |
+| Markdown text: reports, guides     | `Markdown`; a whole document: `MarkdownViewer`; writing: `MarkdownEditor`                     |
+| Numbers, dates, relative time      | `lib/format`, `lib/date`, `RelativeTime` (never `toLocaleString()`)                           |
+| A time, or a day with a time       | `TimePicker`; `DateTimePicker` (`DatePicker` for a bare day)                                  |
+| A month or a year, no day          | `MonthPicker`, `YearPicker`                                                                   |
+| Appointments on a day or week grid | `ScheduleView` (overlaps, now line, bookable slots; day strip on phones)                      |
+| Inspection form in the field       | `InspectionChecklist` (uygun / uygun değil, note and photo on failure)                        |
+| Records waiting to be sent         | `SyncQueueButton` in the app bar, `SyncQueue` on a page                                       |
+| Stops of a day's route             | `RouteList` (current stop open, skip reasons, reorder)                                        |
+| Before and after photos            | `BeforeAfter` (divider to drag, or side by side)                                              |
+| Scan a barcode or QR code          | `BarcodeScanner` (browser detector, typing fallback; no decoding library)                     |
+| Show a PDF                         | `PdfViewer` (pdf.js loads on first use, as its own chunk)                                     |
+| Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                                                |
 
 ## Buttons — [components/buttons.md](components/buttons.md)
 
@@ -223,6 +223,7 @@ Shared conventions:
 ## Application shell — [components/app-shell.md](components/app-shell.md)
 
 - `layout/app-shell` AppShell, AppShellSidebar, AppShellHeader, AppShellMain, AppShellBottomNav, useAppShell… — the app frame by regions.
+- `layout/nav-rail` NavRail — narrow rail of a few main sections, panels for their pages; the tab bar on phones.
 
 ## Application sidebar — [components/sidebar.md](components/sidebar.md)
 

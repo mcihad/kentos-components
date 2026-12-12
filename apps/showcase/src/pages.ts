@@ -88,6 +88,7 @@ const MenusPage = area(() => import("./pages/menus"), "MenusPage");
 const MeterPage = area(() => import("./pages/meter"), "MeterPage");
 const MoneyPage = area(() => import("./pages/money"), "MoneyPage");
 const MonthPickerPage = area(() => import("./pages/month-picker"), "MonthPickerPage");
+const NavRailPage = area(() => import("./pages/nav-rail"), "NavRailPage");
 const NavigationPage = area(() => import("./pages/navigation"), "NavigationPage");
 const NotificationsPage = area(() => import("./pages/notifications"), "NotificationsPage");
 const OverlaysPage = area(() => import("./pages/overlays"), "OverlaysPage");
@@ -1345,6 +1346,12 @@ const sections: Section[] = [
             "Ağaç menü",
             "SidebarTree, SidebarTreeBranch, kenar çubuğu, tree",
             SidebarTreePage,
+          ),
+          whole(
+            "nav-rail",
+            "Ray menü",
+            "NavRail, navigation rail, ray, dar menü, simge menü, alt sekme, bottom nav",
+            NavRailPage,
           ),
           whole(
             "launcher",

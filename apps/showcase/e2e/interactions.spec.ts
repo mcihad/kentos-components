@@ -1630,3 +1630,67 @@ test.describe("Tour", () => {
     await expect(start).toBeFocused();
   });
 });
+
+test.describe("NavRail", () => {
+  const panelOf = (page: Page) => page.locator('[data-slot="nav-rail-panel"]');
+
+  test("a section's pages open beside the rail and the pill follows", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the rail is the desktop presentation");
+    await openPage(page, "nav-rail");
+    const area = demo(page, "Ray menü");
+    const rail = area.locator('[data-slot="nav-rail"]');
+    const section = rail.getByRole("button", { name: "Ruhsatlar" });
+    await section.hover();
+    await expect(panelOf(page)).toBeVisible();
+    // The press that follows the mouse keeps the panel open.
+    await section.click();
+    await expect(panelOf(page)).toBeVisible();
+    await panelOf(page).getByRole("link", { name: /İskân/ }).click();
+    await expect(panelOf(page)).toBeHidden();
+    await expect(area.getByRole("heading", { name: "İskân" })).toBeVisible();
+    await page.waitForTimeout(400);
+    const pill = await rail.locator('[data-slot="nav-rail-indicator"] > span').last().boundingBox();
+    const target = await section.locator('[data-slot="nav-rail-pill"]').boundingBox();
+    if (!pill || !target) throw new Error("no box");
+    expect(Math.abs(pill.y - target.y)).toBeLessThan(1);
+  });
+
+  test("the keyboard walks the rail and its panels", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the rail is the desktop presentation");
+    await openPage(page, "nav-rail");
+    const rail = demo(page, "Ray menü").locator('[data-slot="nav-rail"]');
+    const section = rail.getByRole("button", { name: "Ruhsatlar" });
+    await rail.getByRole("link", { name: "Özet" }).focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(section).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    const first = panelOf(page).getByRole("link", { name: /Yapı ruhsatı/ });
+    await expect(first).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(panelOf(page).getByRole("link", { name: /İskân/ })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(panelOf(page)).toBeHidden();
+    await expect(section).toBeFocused();
+  });
+
+  test("on a phone the rest of the menu is in Diğer", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the tab bar is the phone presentation");
+    await openPage(page, "nav-rail");
+    const area = demo(page, "Ray menü");
+    const more = area.locator('[data-slot="nav-rail"]').getByRole("button", { name: "Diğer" });
+    await more.tap();
+    const sheet = page.getByRole("dialog", { name: "Diğer" });
+    await sheet.getByRole("link", { name: "Ayarlar" }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(area.getByRole("heading", { name: "Ayarlar" })).toBeVisible();
+    await expect(more).toHaveAttribute("data-current", "");
+    // A section with pages opens a sheet of them.
+    await area.locator('[data-slot="nav-rail"]').getByRole("button", { name: "Ruhsatlar" }).tap();
+    await page
+      .getByRole("dialog", { name: "Ruhsatlar" })
+      .getByRole("link", { name: /İşyeri açma/ })
+      .tap();
+    await expect(area.getByRole("heading", { name: "İşyeri açma" })).toBeVisible();
+  });
+});
