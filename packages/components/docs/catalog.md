@@ -52,7 +52,7 @@ Shared conventions:
 | Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                                           |
 | Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`                                   |
 | Show a new user around             | `Tour` + `useTour`                                                                            |
-| Protect a form with unsaved edits  | `useUnsavedChanges` + `UnsavedChangesDialog`; dirty check: `isDirty`                          |
+| Protect a form with unsaved edits  | `useUnsavedChanges` + `UnsavedChangesDialog` (pages and drawers); dirty check: `isDirty`      |
 | Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`                                      |
 | Bell with unread count; offline    | `NotificationPanel` (bell + list); `ConnectionBanner` (offline)                               |
 | Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                                             |

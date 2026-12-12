@@ -1245,9 +1245,9 @@ const sections: Section[] = [
             "unsaved-changes",
             "Kaydedilmemiş değişiklikler",
             "Formdan çıkarken uyarır.",
-            "UnsavedChangesDialog, useUnsavedChanges, isDirty, createLeaveGate, sayfadan çık",
+            "UnsavedChangesDialog, useUnsavedChanges, isDirty, createLeaveGate, sayfadan çık, çekmece",
             DialogsPage,
-            ["Kaydedilmemiş değişiklikler"],
+            ["Kaydedilmemiş değişiklikler", "Çekmecede form"],
           ),
           part(
             "dialog-host",

@@ -1694,3 +1694,43 @@ test.describe("NavRail", () => {
     await expect(area.getByRole("heading", { name: "İşyeri açma" })).toBeVisible();
   });
 });
+
+test.describe("A drawer form with unsaved changes", () => {
+  test("a refused close leaves it open and in place; Çık closes it", async ({ page, isMobile }) => {
+    await openPage(page, "unsaved-changes");
+    await press(demo(page, "Çekmecede form").getByRole("button", { name: "Başvuruyu düzenle" }), isMobile);
+    const drawer = page.getByRole("dialog", { name: "Başvuruyu düzenle" });
+    await expect(drawer).toBeVisible();
+    await drawer.getByLabel("Not").fill("Ekip yönlendirildi.");
+
+    const question = page.getByRole("alertdialog", { name: "Kaydedilmemiş değişiklikler var" });
+    if (isMobile) {
+      // Pulled well past the closing distance: the sheet asks instead of closing.
+      const grab = await boxOf(drawer.locator('[data-slot="drawer-grab"]'));
+      const from = { x: grab.x + grab.width / 2, y: grab.y + grab.height / 2 };
+      await touchPath(page, line(from, { x: from.x, y: from.y + 360 }, 12));
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    await expect(question).toBeVisible();
+    await press(question.getByRole("button", { name: "Sayfada kal" }), isMobile);
+    await expect(question).toBeHidden();
+    await expect(drawer.getByLabel("Not")).toHaveValue("Ekip yönlendirildi.");
+
+    // Back where it rests, not where the finger let go: on the bottom of the
+    // screen on a phone, against the right edge on a desktop.
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error("no viewport");
+    await expect
+      .poll(async () => {
+        const box = await drawer.boundingBox();
+        return box ? Math.round(isMobile ? box.y + box.height : box.x + box.width) : -1;
+      })
+      .toBe(isMobile ? viewport.height : viewport.width);
+
+    await press(drawer.getByRole("button", { name: "Vazgeç" }), isMobile);
+    await expect(question).toBeVisible();
+    await press(question.getByRole("button", { name: "Çık", exact: true }), isMobile);
+    await expect(drawer).toBeHidden();
+  });
+});

@@ -71,6 +71,21 @@ own Radix copy and has no resizable side drawers.
 Use a drawer for work that keeps the page in context; a `Dialog` for a
 short decision; a page for long flows.
 
+A form in a drawer that must not lose its changes: control `open` and let a
+close wait for `confirmLeave()` from `useUnsavedChanges` (below). Escape, the
+overlay, the close button, a swipe and the grab handle all arrive as
+`onOpenChange(false)`; when the application keeps `open` true, a dragged
+sheet or swiped panel springs back instead of staying where the finger let
+go.
+
+```tsx
+const { confirmLeave, dialogProps } = useUnsavedChanges(open && isDirty(saved, form));
+const close = async () => { if (await confirmLeave()) setOpen(false); };
+
+<Drawer open={open} onOpenChange={(next) => (next ? setOpen(true) : void close())}>…</Drawer>
+<UnsavedChangesDialog {...dialogProps} />
+```
+
 Types: `DrawerSide` (`right | left | top | bottom`), `DrawerSize` (`sm | md | lg | xl | full | auto` or a CSS length).
 
 ## `common/unsaved-changes` — `useUnsavedChanges`, `UnsavedChangesDialog`, `UnsavedChangesOptions`, `UnsavedChangesDialogProps`, `UnsavedChangesGuard`

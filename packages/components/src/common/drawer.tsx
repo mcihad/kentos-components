@@ -262,6 +262,16 @@ export function DrawerContent({
       );
     }
   };
+  // Back to the resting height and place after a drag that did not close.
+  const settle = (el: HTMLDivElement) => {
+    if (resizable) {
+      const limit = max();
+      if (el.offsetHeight > limit) setSize(limit);
+    }
+    el.setAttribute("data-settling", "");
+    el.removeAttribute("data-dragging");
+    backdrop.current?.removeAttribute("data-dragging");
+  };
   const onGrabUp = () => {
     const d = drag.current;
     const el = panel.current;
@@ -270,15 +280,14 @@ export function DrawerContent({
     const offset = Number.parseFloat(el.style.getPropertyValue("--sheet-drag")) || 0;
     if (offset > el.offsetHeight * dismissShare || (d.velocity > dismissVelocity && offset > 8)) {
       closer.current?.click();
+      // The application may keep the sheet open (it asks about unsaved changes first): it then
+      // settles back instead of staying where the finger let go.
+      requestAnimationFrame(() => {
+        if (el.isConnected && el.getAttribute("data-state") === "open") settle(el);
+      });
       return;
     }
-    if (resizable) {
-      const limit = max();
-      if (el.offsetHeight > limit) setSize(limit);
-    }
-    el.setAttribute("data-settling", "");
-    el.removeAttribute("data-dragging");
-    backdrop.current?.removeAttribute("data-dragging");
+    settle(el);
   };
 
   const animated = effective === "bottom";

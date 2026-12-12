@@ -114,26 +114,8 @@ export function attachSwipeDismiss(panel: HTMLElement, { side, overlay, onDismis
     if (s) s.style.opacity = String(1 - Math.min(1, Math.max(0, travel / width)));
   };
 
-  const onUp = () => {
-    if (!start) return;
-    const wasSwiping = swiping;
-    reset();
-    if (!wasSwiping) return;
-    panel.removeAttribute("data-swiping");
-    const s = shade();
-    const dismiss = travel > width * dismissShare || (velocity > dismissVelocity && travel > 16);
-    if (dismiss) {
-      // The exit animation starts from the inline transform and opacity.
-      panel.style.transition = "";
-      if (s) s.style.transition = "";
-      onDismiss();
-    }
-    // The finger lifts over whatever it ended on: that is not a tap. Armed
-    // after onDismiss, which may close by clicking a hidden button. The click
-    // follows pointerup at once; drop the guard soon in case none comes.
-    panel.addEventListener("click", swallowClick, { capture: true, once: true });
-    window.setTimeout(() => panel.removeEventListener("click", swallowClick, true), 100);
-    if (dismiss) return;
+  // Back to where the panel rests, with the overlay's shade.
+  const springBack = (s: HTMLElement | null) => {
     const spring = "var(--duration-panel) var(--ease-sheet)";
     panel.style.transition = `transform ${spring}`;
     panel.style.transform = "";
@@ -149,6 +131,35 @@ export function attachSwipeDismiss(panel: HTMLElement, { side, overlay, onDismis
       },
       { once: true },
     );
+  };
+
+  const onUp = () => {
+    if (!start) return;
+    const wasSwiping = swiping;
+    reset();
+    if (!wasSwiping) return;
+    panel.removeAttribute("data-swiping");
+    const s = shade();
+    const dismiss = travel > width * dismissShare || (velocity > dismissVelocity && travel > 16);
+    if (dismiss) {
+      // The exit animation starts from the inline transform and opacity.
+      panel.style.transition = "";
+      if (s) s.style.transition = "";
+      onDismiss();
+      // The application may keep the panel open (it asks about unsaved
+      // changes first): a Radix panel still reads data-state="open" a frame
+      // later, and springs back instead of staying where the finger let go.
+      requestAnimationFrame(() => {
+        if (panel.isConnected && panel.getAttribute("data-state") === "open") springBack(s);
+      });
+    }
+    // The finger lifts over whatever it ended on: that is not a tap. Armed
+    // after onDismiss, which may close by clicking a hidden button. The click
+    // follows pointerup at once; drop the guard soon in case none comes.
+    panel.addEventListener("click", swallowClick, { capture: true, once: true });
+    window.setTimeout(() => panel.removeEventListener("click", swallowClick, true), 100);
+    if (dismiss) return;
+    springBack(s);
   };
 
   panel.addEventListener("pointerdown", onDown);

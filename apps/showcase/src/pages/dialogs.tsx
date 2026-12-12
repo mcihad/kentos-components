@@ -10,6 +10,15 @@ import {
   ProgressDialog,
   type ProgressStep,
 } from "@kentos/components/common/dialogs";
+import {
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@kentos/components/common/drawer";
 import { Field } from "@kentos/components/common/field";
 import { Spinner } from "@kentos/components/common/spinner";
 import { UnsavedChangesDialog, useUnsavedChanges } from "@kentos/components/common/unsaved-changes";
@@ -151,6 +160,89 @@ useEffect(() => {
           </Button>
         </div>
       </div>
+      <UnsavedChangesDialog {...dialogProps} />
+    </Demo>
+  );
+}
+
+/** A form in a drawer that asks before it closes with unsaved changes. */
+function UnsavedDrawerDemo() {
+  const saved = { konu: "Kaldırım onarımı", not: "" };
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(saved);
+  const dirty = open && isDirty(saved, form, { ignoreBlank: true });
+  const { confirmLeave, dialogProps } = useUnsavedChanges(dirty);
+
+  // Escape, the overlay, the close button, a swipe and Vazgeç all come here.
+  const close = async () => {
+    if (await confirmLeave()) setOpen(false);
+  };
+
+  return (
+    <Demo
+      title="Çekmecede form"
+      description="Çekmecedeki bir form kirliyken kapatılmak istendiğinde sorar. Çekmece denetimli açılır; onOpenChange(false) doğrudan kapatmaz, confirmLeave() yanıtını bekler: Esc, arka plana tıklama, kapatma düğmesi, Vazgeç ve telefonda tutamaçtan aşağı çekme aynı yoldan geçer. Uygulama kapatmayı reddederse (Sayfada kal) çekilen sayfa ya da kaydırılan panel parmağın bıraktığı yerde kalmaz, yerine geri döner. Kayıt başarıyla bitince çekmece sormadan kapanır."
+      className="grid w-full max-w-xl gap-4"
+      code={`const dirty = open && isDirty(saved, form, { ignoreBlank: true });
+const { confirmLeave, dialogProps } = useUnsavedChanges(dirty);
+const close = async () => { if (await confirmLeave()) setOpen(false); };
+
+<Drawer open={open} onOpenChange={(next) => (next ? setOpen(true) : void close())}>
+  <DrawerContent side="right">
+    …
+    <Button variant="outline" onClick={() => void close()}>Vazgeç</Button>
+  </DrawerContent>
+</Drawer>
+<UnsavedChangesDialog {...dialogProps} />`}
+    >
+      <div>
+        <Button
+          onClick={() => {
+            setForm(saved);
+            setOpen(true);
+          }}
+        >
+          Başvuruyu düzenle
+        </Button>
+      </div>
+      <Drawer open={open} onOpenChange={(next) => (next ? setOpen(true) : void close())}>
+        <DrawerContent side="right">
+          <DrawerHeader>
+            <DrawerTitle>Başvuruyu düzenle</DrawerTitle>
+            <DrawerDescription>Değişiklik yapıp çekmeceyi kapatmayı deneyin.</DrawerDescription>
+          </DrawerHeader>
+          <DrawerBody className="grid content-start gap-5">
+            <Field label="Konu" htmlFor="unsaved-drawer-konu">
+              <Input
+                id="unsaved-drawer-konu"
+                value={form.konu}
+                onChange={(e) => setForm({ ...form, konu: e.target.value })}
+              />
+            </Field>
+            <Field label="Not" htmlFor="unsaved-drawer-not">
+              <Textarea
+                id="unsaved-drawer-not"
+                minRows={3}
+                value={form.not}
+                onChange={(e) => setForm({ ...form, not: e.target.value })}
+              />
+            </Field>
+          </DrawerBody>
+          <DrawerFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" onClick={() => void close()}>
+              Vazgeç
+            </Button>
+            <Button
+              onClick={() => {
+                toast.success("Kaydedildi");
+                setOpen(false);
+              }}
+            >
+              Kaydet
+            </Button>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
       <UnsavedChangesDialog {...dialogProps} />
     </Demo>
   );
@@ -461,6 +553,7 @@ export function DialogsPage() {
       </Demo>
 
       <UnsavedChangesDemo />
+      <UnsavedDrawerDemo />
 
       <Demo
         title="Komutla açma"
