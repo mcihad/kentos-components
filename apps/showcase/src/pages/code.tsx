@@ -1,8 +1,10 @@
 import { CodeBlock } from "@kentos/components/common/code-block";
 import { JsonViewer } from "@kentos/components/common/json-viewer";
 import { type LogLevel, type LogLine, LogViewer } from "@kentos/components/common/log-viewer";
+import { QrCode } from "@kentos/components/common/qr-code";
 import { type StackException, StackTrace } from "@kentos/components/common/stack-trace";
 import { Button } from "@kentos/components/ui/button";
+import { Input } from "@kentos/components/ui/input";
 import { PauseIcon, PlayIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Demo, Page } from "../demo";
@@ -244,6 +246,34 @@ export function CodePage() {
         </div>
         <LogViewer lines={lines} height="28rem" />
       </Demo>
+
+      <QrCodeDemo />
     </Page>
+  );
+}
+
+const setupAddress =
+  "otpauth://totp/Sivas%20Bld:ayse.yilmaz%40sivas.bel.tr?secret=JBSWY3DPEHPK3PXP&issuer=Sivas%20Bld&digits=6";
+
+function QrCodeDemo() {
+  const [value, setValue] = useState("https://www.sivas.bel.tr");
+  return (
+    <Demo
+      title="QR kod"
+      description="Telefonla okunacak bir bağlantı, kimlik doğrulayıcı kurulum adresi ya da herhangi bir metin. Her iki temada da açık zemin üzerinde koyu çizilir: koyu zeminde açık renkli kodu her kamera okumaz. Ekran okuyucu içeriği değil label'ı okur; kurulum adresinde gizli anahtar vardır. Boyut className ile verilir; QR koda sığmayan içerikte yerine bir not görünür."
+      className="flex w-full flex-wrap items-start gap-6"
+      code={`<QrCode value={adres} label="Kimlik doğrulayıcı kurulum kodu" className="size-44" />
+<QrCode value="https://www.sivas.bel.tr" label="Belediye sitesi" level="L" className="size-32" />`}
+    >
+      <QrCode value={setupAddress} label="Kimlik doğrulayıcı kurulum kodu" className="size-44" />
+      <div className="grid w-full max-w-xs gap-2">
+        <QrCode value={value} label="Yazdığınız metnin kodu" level="L" className="size-32" />
+        <Input
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          aria-label="QR koda çevrilecek metin"
+        />
+      </div>
+    </Demo>
   );
 }

@@ -92,3 +92,27 @@ const { ref, scrolls } = useScrolls();
 A ResizeObserver (on the box and its children) and a MutationObserver keep it
 current; it is `false` where ResizeObserver is missing. `overflows(el)` is the
 test itself (1px of rounding allowed).
+
+## `common/qr-code` — `QrCode`
+
+A QR code for a phone to read: a link, an authenticator's set-up address
+(`otpauth://…`), any text. Props: `value`, `label` (what screen readers
+hear — never the value, which may be a secret), `level` (error correction,
+`L | M | Q | H`, default `M`), `margin` (quiet zone in modules, default 4,
+the standard's), `tooLongLabel` (shown in the code's place when the value
+fits no QR code), and the `svg`'s own props. Size it with `className`
+(default `size-48`). Always dark modules on a white ground, in either
+theme: a code drawn light on dark is not read by every camera. Encoded by
+`uqr`, an optional peer dependency: install it in an application that
+draws one.
+
+```tsx
+<QrCode value={setup.authenticatorUri} label="Kimlik doğrulayıcı kurulum kodu" className="size-44" />;
+```
+
+## `lib/qr` — `qrModules`, `qrPath`, type `QrLevel`
+
+What `QrCode` draws, as plain functions: `qrModules(value, level?, margin?)`
+is the module grid (`true` is dark, quiet zone included; throws when the
+value does not fit), `qrPath(modules)` one SVG path for the dark modules, a
+run of neighbours as one rectangle. The only place `uqr` is imported.

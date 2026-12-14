@@ -955,6 +955,14 @@ const sections: Section[] = [
             ["Günlük görüntüleyici"],
           ),
           part(
+            "qr-code",
+            "QR kod",
+            "Telefonla okunacak kod çizer.",
+            "QrCode, qrModules, qrPath, karekod, kimlik doğrulayıcı, otpauth",
+            CodePage,
+            ["QR kod"],
+          ),
+          part(
             "markdown-viewer",
             "Markdown görüntüleyici",
             "Markdown belgesini okutur.",

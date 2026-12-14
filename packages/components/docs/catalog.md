@@ -76,6 +76,7 @@ Shared conventions:
 | Stops of a day's route             | `RouteList` (current stop open, skip reasons, reorder)                                        |
 | Before and after photos            | `BeforeAfter` (divider to drag, or side by side)                                              |
 | Scan a barcode or QR code          | `BarcodeScanner` (browser detector, typing fallback; no decoding library)                     |
+| Show a QR code to scan             | `QrCode` (dark on light in either theme; `uqr` as an optional peer)                           |
 | Show a PDF                         | `PdfViewer` (pdf.js loads on first use, as its own chunk)                                     |
 | Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                                                |
 
@@ -285,6 +286,8 @@ Shared conventions:
 - `common/log-viewer` LogViewer — virtualised log lines.
 - `lib/use-virtual` useVirtualizer — windowing hook.
 - `lib/use-scrolls` useScrolls, overflows — whether a box scrolls, so it takes focus only then.
+- `common/qr-code` QrCode — a QR code to scan: a link, an authenticator's set-up address (`uqr`, optional peer).
+- `lib/qr` qrModules, qrPath — the module grid and its SVG path.
 
 ## Markdown — [components/markdown.md](components/markdown.md)
 
