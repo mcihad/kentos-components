@@ -44,7 +44,11 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** The shared clock (ms), refreshed every 15 s while the tab is visible. */
+/**
+ * The shared clock (ms), refreshed every 15 s while the tab is visible — and never older than the render asking for
+ * it. Between two ticks the shared value lags behind, so a time that has only just happened (a record saved a second
+ * ago) read as one still to come, «birazdan»; the ticks are what keep a time current, not what "now" is.
+ */
 export function useNow(live = true): number {
   const shared = useSyncExternalStore(
     live ? subscribe : noopSubscribe,
@@ -53,7 +57,7 @@ export function useNow(live = true): number {
   );
   // Without live updates, freeze at the first render.
   const [fixed] = useState(() => Date.now());
-  return live ? shared : fixed;
+  return live ? Math.max(shared, Date.now()) : fixed;
 }
 
 function noopSubscribe() {
