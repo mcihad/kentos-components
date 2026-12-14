@@ -165,7 +165,8 @@ export function Step({
   );
   const headClass = cn(
     "relative flex min-w-0 gap-3 rounded-md outline-none",
-    vertical ? "items-start" : "flex-col items-center text-center sm:flex-row sm:items-start sm:text-left",
+    // A button centres its text by default, which would put a step's description in the middle of the line.
+    vertical ? "items-start text-left" : "flex-col items-center text-center sm:flex-row sm:items-start sm:text-left",
   );
   const headEl = href ? (
     <a
