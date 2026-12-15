@@ -842,6 +842,31 @@ test.describe("DataTable", () => {
     await expect(page.getByText("1200/1 açıldı")).toBeVisible();
   });
 
+  test("cursor list: more rows on demand; a button in a cell does not open its row", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "data-table");
+    const table = demo(page, "Kart içinde, imleçli liste").locator('[data-slot="data-table"]');
+    const rows = isMobile ? table.locator("ul > li") : table.locator("tbody tr");
+    await expect(rows).toHaveCount(5);
+
+    await press(rows.first().getByRole("button", { name: "Bildir" }), isMobile);
+    await expect(page.getByText(/bilgilendirildi/)).toBeVisible();
+    expect(new URL(page.url()).hash).toBe("#/data-table");
+
+    await press(table.getByRole("button", { name: "Daha fazla proje göster" }), isMobile);
+    await expect(rows).toHaveCount(10);
+    await press(table.getByRole("button", { name: "Daha fazla proje göster" }), isMobile);
+    await expect(rows).toHaveCount(15);
+    await expect(table.getByRole("button", { name: "Daha fazla proje göster" })).toHaveCount(0);
+
+    // The row follows its link: on phones the title is stretched over it, on desktop any cell will do.
+    const second = rows.nth(1);
+    await press(isMobile ? second.getByRole("link") : second.getByText("JavaScript"), isMobile);
+    await expect.poll(() => new URL(page.url()).hash).toBe("#/data-table/p2");
+  });
+
   test("desktop: a wide table keeps its first column and its header in place", async ({ page, isMobile }) => {
     test.skip(isMobile, "the wide table");
     await openPage(page, "data-table");

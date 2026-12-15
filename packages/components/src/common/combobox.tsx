@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive, Slot } from "radix-ui";
 import {
   type ComponentType,
@@ -29,6 +29,12 @@ import { Spinner } from "./spinner";
  *
  *   <Combobox options={districts} value={district} onValueChange={setDistrict} placeholder="İlçe seçin" />
  *   <MultiSelect options={tags} value={tags} onValueChange={setTags} placeholder="Etiket ekleyin" />
+ *
+ * MultiSelectButton is MultiSelect for a toolbar or a page's filters: one
+ * line beside Selects, the choice in words instead of badges.
+ *
+ *   <MultiSelectButton label="Proje" allLabel="Tüm projeler" countLabel={(n) => `${n} proje`}
+ *     options={projects} value={slugs} onValueChange={setSlugs} />
  */
 
 export type ComboboxOption = {
@@ -287,6 +293,7 @@ function PickerFrame({
   title,
   sheet,
   tall,
+  inline = false,
   doneLabel,
   children,
 }: {
@@ -297,6 +304,8 @@ function PickerFrame({
   sheet: boolean;
   /** Keeps a long list's sheet the same height while the search narrows it. */
   tall: boolean;
+  /** The trigger is as wide as its text (a toolbar button), not as its container. */
+  inline?: boolean;
   doneLabel: string;
   children: (sheet: boolean) => ReactNode;
 }) {
@@ -322,7 +331,7 @@ function PickerFrame({
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <PopoverPrimitive.Anchor asChild>
-        <div className="w-full min-w-0">{trigger}</div>
+        <div className={inline ? "w-fit max-w-full" : "w-full min-w-0"}>{trigger}</div>
       </PopoverPrimitive.Anchor>
       <PopoverPrimitive.Portal container={container}>
         <PopoverPrimitive.Content
@@ -584,6 +593,144 @@ export function MultiSelect({
           isSelected={(v) => value.includes(v)}
           onPick={(o) => toggle(o.value)}
         />
+      )}
+    </PickerFrame>
+  );
+}
+
+/** What the button of `MultiSelectButton` says: everything, the one choice, or how many. */
+export function multiSelectText(
+  options: readonly ComboboxOption[],
+  value: readonly string[],
+  allLabel: string,
+  countLabel: (count: number) => string,
+): string {
+  if (value.length === 0) return allLabel;
+  if (value.length > 1) return countLabel(value.length);
+  return options.find((o) => o.value === value[0])?.label ?? value[0];
+}
+
+/**
+ * Several choices in one line, sized and drawn like `Select`: for toolbars
+ * and page filters, where badges would push the row about. Choosing nothing
+ * means everything (`allLabel`); one choice shows its name, more their
+ * number. A dropdown on desktop, a bottom sheet on phones.
+ */
+export function MultiSelectButton({
+  options,
+  value,
+  onValueChange,
+  label,
+  allLabel = "Tümü",
+  countLabel = (n) => `${n} seçili`,
+  clearLabel = allLabel,
+  icon: Icon,
+  size = "sm",
+  searchable = options.length > 7,
+  searchPlaceholder,
+  emptyText,
+  loading,
+  disabled,
+  id,
+  className,
+  mobile,
+}: {
+  options: readonly ComboboxOption[];
+  value: readonly string[];
+  onValueChange: (value: string[]) => void;
+  /** What is chosen, a noun: "Proje". Names the button and titles the phone sheet. */
+  label: string;
+  /** Shown while nothing is chosen: "Tüm projeler". */
+  allLabel?: string;
+  countLabel?: (count: number) => string;
+  /** The row that empties the choice; reads `allLabel` by default. */
+  clearLabel?: string;
+  icon?: ComponentType<{ className?: string }>;
+  /** Heights of `Select` (default `sm`). */
+  size?: "sm" | "default";
+  /** Search box above the options; on by default above seven. */
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  emptyText?: ReactNode;
+  loading?: boolean;
+  disabled?: boolean;
+  id?: string;
+  className?: string;
+  /** Forces the phone (true) or desktop (false) presentation. */
+  mobile?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const sheet = useIsMobile(mobile);
+  const text = multiSelectText(options, value, allLabel, countLabel);
+  const all = value.length === 0;
+
+  const trigger = (
+    <TriggerSlot sheet={sheet} onOpen={() => setOpen(true)}>
+      <button
+        id={id}
+        type="button"
+        data-slot="multi-select-button"
+        data-size={size}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-label={`${label}: ${text}`}
+        disabled={disabled}
+        className={cn(
+          triggerClass,
+          "w-fit whitespace-nowrap data-[size=default]:h-[max(var(--control-h-md),2.5rem)] data-[size=sm]:h-[max(var(--control-h-sm),2.25rem)] data-[size=sm]:text-xs md:data-[size=default]:h-(--control-h-md) md:data-[size=sm]:h-(--control-h-sm)",
+          className,
+        )}
+      >
+        {Icon ? <Icon aria-hidden className="size-3.5 text-muted-foreground" /> : null}
+        <span className="max-w-40 truncate">{text}</span>
+        <ChevronDownIcon aria-hidden className="size-4 text-muted-foreground opacity-50" />
+      </button>
+    </TriggerSlot>
+  );
+
+  return (
+    <PickerFrame
+      open={open}
+      onOpenChange={setOpen}
+      trigger={trigger}
+      title={label}
+      sheet={sheet}
+      tall={options.length > 6}
+      inline
+      doneLabel={all ? "Kapat" : `Bitti (${value.length})`}
+    >
+      {(sheet) => (
+        <>
+          <button
+            type="button"
+            aria-pressed={all}
+            onClick={() => onValueChange([])}
+            className={cn(
+              "flex w-full shrink-0 items-center gap-2 text-left outline-none hover:bg-(--surface-hover) focus-visible:shadow-[inset_var(--focus-shadow)] aria-pressed:font-semibold [&_svg]:size-4 [&_svg]:text-(--text-brand)",
+              sheet
+                ? "mb-1 min-h-11 rounded-lg px-3 text-md"
+                : "min-h-[max(var(--control-h-md),2.25rem)] border-b px-3 text-sm",
+            )}
+          >
+            <span className="min-w-0 flex-1 truncate">{clearLabel}</span>
+            {all ? <CheckIcon aria-hidden /> : null}
+          </button>
+          <ComboboxList
+            options={options}
+            multiple
+            searchable={searchable}
+            searchPlaceholder={searchPlaceholder}
+            emptyText={emptyText}
+            loading={loading}
+            sheet={sheet}
+            isSelected={(v) => value.includes(v)}
+            onPick={(o) =>
+              onValueChange(
+                value.includes(o.value) ? value.filter((v) => v !== o.value) : [...value, o.value],
+              )
+            }
+          />
+        </>
       )}
     </PickerFrame>
   );

@@ -7,6 +7,7 @@ import { formatNumber, formatRelative } from "@kentos/components/lib/format";
 import type { Permission, PermissionRole } from "@kentos/components/lib/permissions";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@kentos/components/ui/card";
 import { SearchXIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -293,6 +294,75 @@ function CursorExample() {
   );
 }
 
+const activityColumns: DataColumn<Project>[] = [
+  {
+    id: "name",
+    header: "Proje",
+    value: (p) => p.name,
+    hideable: false,
+    mobile: "title",
+  },
+  { id: "platform", header: "Platform", value: (p) => p.platform, hideable: false, mobile: "subtitle" },
+  {
+    id: "events",
+    header: "Olay (24 sa)",
+    value: (p) => p.events,
+    align: "end",
+    hideable: false,
+    cell: (p) => formatNumber(p.events),
+  },
+  {
+    id: "open",
+    header: "Bildir",
+    hideable: false,
+    align: "end",
+    mobile: "trailing",
+    cell: (p) => (
+      <Button size="sm" variant="ghost" onClick={() => toast(`${p.owner} bilgilendirildi`)}>
+        Bildir
+      </Button>
+    ),
+  },
+];
+
+/** A list read by cursor inside a titled card: the table has no frame of its own. */
+function CardTable() {
+  const [count, setCount] = useState(5);
+  const [busy, setBusy] = useState(false);
+  const more = () => {
+    setBusy(true);
+    setTimeout(() => {
+      setCount((n) => n + 5);
+      setBusy(false);
+    }, 600);
+  };
+  return (
+    <Card className="w-full max-w-2xl gap-0 overflow-hidden py-0">
+      <CardHeader className="border-b py-4">
+        <CardTitle>Son hareketler</CardTitle>
+        <CardDescription>En son olay gönderen projeler</CardDescription>
+        <CardAction>
+          <Badge variant="info" size="sm">
+            Canlı
+          </Badge>
+        </CardAction>
+      </CardHeader>
+      <DataTable
+        flush
+        caption="Son hareketler"
+        columns={activityColumns}
+        rows={all.slice(0, count)}
+        getRowId={(p) => p.id}
+        manual
+        itemLabel="proje"
+        renderLink={(p, props) => <a href={`#/data-table/${p.id}`} {...props} />}
+        onLoadMore={count < 15 ? more : undefined}
+        loadingMore={busy}
+      />
+    </Card>
+  );
+}
+
 /** The data table and pagination. */
 export function DataTablePage() {
   const [q, setQ] = useState("");
@@ -399,6 +469,24 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
       >
         <NumberedExample />
         <CursorExample />
+      </Demo>
+
+      <Demo
+        title="Kart içinde, imleçli liste"
+        description="flush tablonun kendi çerçevesini kaldırır; başlıklı bir kartı kenardan kenara doldurur. Sunucu toplamı bilmeden sıradaki kayıtları veriyorsa onLoadMore satırların altına “Daha fazla proje göster” düğmesini koyar; son sayfada verilmez. renderLink satırı gerçek bir bağlantıya çevirir: satırın her yeri bağlantıyı izler, ⌘ ile yeni sekmede açar; hücredeki düğmeler ise satırı açmadan kendi işini yapar."
+        code={`<DataTable
+  flush
+  columns={columns}
+  rows={pages.flatMap((p) => p.projects)}
+  getRowId={(p) => p.id}
+  manual
+  itemLabel="proje"
+  renderLink={(p, props) => <Link to={projectPath(p)} {...props} />}
+  onLoadMore={hasNextPage ? fetchNextPage : undefined}
+  loadingMore={isFetchingNextPage}
+/>`}
+      >
+        <CardTable />
       </Demo>
 
       <Demo

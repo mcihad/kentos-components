@@ -131,7 +131,7 @@ What `CheckboxGroup` counts with, for lists of your own: the state of "select
 all" (`true` / `false` / `"indeterminate"`), ticking many at once around
 disabled ones, values in the list's order, the run between two options.
 
-## `common/combobox` — `Combobox`, `MultiSelect`, `ComboboxList`, types `ComboboxOption`, `ComboboxListProps`
+## `common/combobox` — `Combobox`, `MultiSelect`, `MultiSelectButton`, `multiSelectText`, `ComboboxList`, types `ComboboxOption`, `ComboboxListProps`
 
 Searchable pickers: a dropdown under the field on desktop, a bottom sheet
 with a fixed search box on phones (`mobile` forces either). Matching is
@@ -181,6 +181,28 @@ finger never moves it on purpose); a pressed row lights up instead.
 Pick with Enter or a click; Combobox closes, MultiSelect stays open (its
 phone sheet's button reads "Bitti (n)"). Use `Select` for short fixed lists
 (under ~7 options) and these for long or searchable ones.
+
+`MultiSelectButton` is `MultiSelect` for a toolbar or a page's `filters`:
+one line with the look and heights of `Select` (`size`, default `sm`), the
+choice in words instead of badges. Nothing chosen means everything.
+
+```tsx
+<MultiSelectButton
+  label="Proje"
+  allLabel="Tüm projeler"
+  countLabel={(n) => `${n} proje`}
+  icon={FolderIcon}
+  options={projects}
+  value={slugs}
+  onValueChange={setSlugs}
+/>;
+```
+
+Props: `label` (names the button, titles the sheet), `allLabel`,
+`countLabel(n)`, `clearLabel` (the first row, which empties the choice;
+`allLabel` by default), `icon`, `size`, `searchable` (on above seven
+options), `searchPlaceholder`, `emptyText`, `loading`, `disabled`, `mobile`.
+`multiSelectText` is the text it shows, for a summary elsewhere.
 
 `ComboboxList` is the search box and option list on their own, for a picker
 with its own trigger and frame (`FilterFacetChip` uses it): `options`,

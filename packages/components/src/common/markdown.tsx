@@ -100,6 +100,12 @@ const languageNames: Partial<Record<Language, string>> = {
   bash: "Kabuk",
   go: "Go",
   sql: "SQL",
+  dart: "Dart",
+  java: "Java",
+  kotlin: "Kotlin",
+  rust: "Rust",
+  yaml: "YAML",
+  xml: "XML",
 };
 
 function sameOrigin(src: string, base: string): boolean {

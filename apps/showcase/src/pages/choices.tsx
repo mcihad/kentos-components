@@ -1,16 +1,23 @@
 import { AssigneePicker } from "@kentos/components/common/assignee-picker";
 import { CheckboxGroup, type CheckboxOption } from "@kentos/components/common/checkbox-group";
 import { CheckboxCard, RadioCard, RadioCardGroup, SwitchCard } from "@kentos/components/common/choice-card";
-import { Combobox, type ComboboxOption, MultiSelect } from "@kentos/components/common/combobox";
+import {
+  Combobox,
+  type ComboboxOption,
+  MultiSelect,
+  MultiSelectButton,
+} from "@kentos/components/common/combobox";
 import { Field } from "@kentos/components/common/field";
 import { SwitchList, SwitchRow } from "@kentos/components/common/switch-list";
 import { type AssigneeRef, findOrgEntry, type OrgUnit } from "@kentos/components/lib/org";
 import { Badge } from "@kentos/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import {
   BellIcon,
   BuildingIcon,
   ClockIcon,
   DatabaseIcon,
+  FolderIcon,
   HeartPulseIcon,
   MailIcon,
   MessageCircleIcon,
@@ -36,6 +43,13 @@ const districts: ComboboxOption[] = [
   { value: "besiktas", label: "Beşiktaş", group: "İstanbul", disabled: true },
   { value: "konak", label: "Konak", group: "İzmir", keywords: ["35"] },
   { value: "bornova", label: "Bornova", group: "İzmir" },
+];
+
+const projects: ComboboxOption[] = [
+  { value: "kalem", label: "KentOS Kalem" },
+  { value: "bildirim", label: "KentOS Bildirim" },
+  { value: "platform", label: "KentOS Platform" },
+  { value: "arsiv", label: "KentOS Arşiv" },
 ];
 
 const people: ComboboxOption[] = [
@@ -105,6 +119,8 @@ export function ChoicesPage() {
   const [municipality, setMunicipality] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>(["ödeme", "mobil"]);
   const [team, setTeam] = useState<string[]>(["ayse", "mehmet", "zeynep", "ali", "elif"]);
+  const [scope, setScope] = useState<string[]>([]);
+  const [period, setPeriod] = useState("24h");
   const server = useServerSearch();
 
   return (
@@ -328,6 +344,40 @@ export function ChoicesPage() {
             maxBadges={2}
           />
         </Field>
+      </Demo>
+
+      <Demo
+        title="Araç çubuğunda çoklu seçim"
+        description="MultiSelectButton, sayfa süzgeçlerinde ve araç çubuklarında Select ile aynı boyda durur; seçim rozet yerine sözle yazılır. Hiçbiri seçili değilken hepsi geçerlidir. Telefonda alttan açılır."
+        className="flex w-full flex-wrap items-center gap-2"
+        code={`<MultiSelectButton
+  label="Proje"
+  allLabel="Tüm projeler"
+  countLabel={(n) => \`\${n} proje\`}
+  icon={FolderIcon}
+  options={projects}
+  value={scope}
+  onValueChange={setScope}
+/>`}
+      >
+        <MultiSelectButton
+          label="Proje"
+          allLabel="Tüm projeler"
+          countLabel={(n) => `${n} proje`}
+          icon={FolderIcon}
+          options={projects}
+          value={scope}
+          onValueChange={setScope}
+        />
+        <Select value={period} onValueChange={setPeriod}>
+          <SelectTrigger size="sm" aria-label="Dönem">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="24h">Son 24 saat</SelectItem>
+            <SelectItem value="7d">Son 7 gün</SelectItem>
+          </SelectContent>
+        </Select>
       </Demo>
 
       <AssigneeDemo />

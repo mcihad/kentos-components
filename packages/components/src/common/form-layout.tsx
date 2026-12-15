@@ -505,7 +505,7 @@ export function FormSection({
   description?: ReactNode;
   /** Buttons at the end of the heading. */
   actions?: ReactNode;
-  /** `"start"` puts the heading beside the fields where there is room (settings). */
+  /** `"start"` puts the heading beside the fields where there is room (settings); sections one after another are divided by a rule. */
   heading?: "top" | "start";
   /** The heading folds the section. Folded fields stay in the form. */
   collapsible?: boolean;
@@ -576,6 +576,10 @@ export function FormSection({
             "@container/section w-full min-w-0 scroll-mt-[calc(var(--shell-top,0px)+1rem)]",
             variant === "ruled" && "overflow-clip rounded-lg border bg-card",
             variant === "card" && !side && "card",
+            // Settings: a rule between one subject and the next.
+            side &&
+              variant === "plain" &&
+              "[[data-slot=form-section]+&]:border-t [[data-slot=form-section]+&]:pt-8",
             className,
           )}
           {...props}
@@ -584,13 +588,14 @@ export function FormSection({
             <header
               data-slot="form-section-header"
               className={cn(
-                "flex min-w-0 items-start gap-3",
+                "flex min-w-0 flex-wrap items-start gap-3",
+                side && "@3xl/section:flex-col",
                 variant === "plain" && !side && cn("border-b pb-2.5", shownOpen && "mb-5"),
                 variant === "card" && !side && cn("px-4 py-3 md:px-(--card-p)", shownOpen && "border-b"),
                 variant === "ruled" && cn("bg-(--surface-muted) px-3 py-2", shownOpen && "border-b"),
               )}
             >
-              <div className="min-w-0 flex-1">
+              <div className={cn("min-w-0", side ? "flex-[1_1_14rem] @3xl/section:flex-none" : "flex-1")}>
                 <h2
                   id={headingId}
                   className={cn(
@@ -793,7 +798,7 @@ export function FormActions({
         "grid gap-2 border-t pt-3 pb-[max(0.75rem,var(--page-safe-bottom,env(safe-area-inset-bottom)))] print:hidden",
         // Paints over the page's padding without taking room there, so nothing shows beside it.
         sticky &&
-          "sticky bottom-(--form-bottom,var(--shell-bottom,0px)) z-10 bg-background shadow-[0_0_0_var(--form-bleed)_var(--background)] [--form-bleed:1rem] [clip-path:inset(0_calc(var(--form-bleed)*-1))] md:[--form-bleed:var(--gutter)]",
+          "sticky bottom-(--form-bottom,var(--shell-bottom,0px)) z-10 bg-(--form-surface,var(--background)) shadow-[0_0_0_var(--form-bleed)_var(--form-surface,var(--background))] [--form-bleed:1rem] [clip-path:inset(0_calc(var(--form-bleed)*-1))] md:[--form-bleed:var(--gutter)]",
         "@2xl/form:flex @2xl/form:items-center @2xl/form:gap-4 @2xl/form:rounded-lg @2xl/form:border @2xl/form:bg-card @2xl/form:px-4 @2xl/form:py-2.5",
         sticky &&
           "@2xl/form:bottom-[calc(var(--form-bottom,var(--shell-bottom,0px))+0.75rem)] @2xl/form:shadow-(--shadow-lg) @2xl/form:[clip-path:none]",

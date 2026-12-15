@@ -25,7 +25,8 @@ Shared conventions:
 | Top menu of a public site          | `SiteMenu` (panels on desktop, a sheet on phones)                                             |
 | Menu deeper than one level         | `SidebarTree` + `SidebarTreeBranch` inside the `Sidebar`                                      |
 | A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)                                   |
-| Records list                       | `DataTable` (cards on phones) + `Pagination`; small lists: `card` rows                        |
+| Records list                       | `DataTable` (cards on phones) + `Pagination`                                                  |
+| A few records with their actions   | `RecordList` + `RecordRow` (keys, members, sessions)                                          |
 | Search and filters above a list    | `FilterBar` (facet chips; sheets on phones), in `DataTable`'s `toolbar`                       |
 | Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …                             |
 | Form of many fields, columns       | `FormLayout` + `FormSection` (section menu, field search, density)                            |
@@ -43,7 +44,7 @@ Shared conventions:
 | Settings that apply at once        | `SwitchList` + `SwitchRow` (saving, nested settings)                                          |
 | A number range, from–to            | `RangeInput`; one number to slide or type: `SliderInput`                                      |
 | A period or band picked on a chart | `RangeChart`; over any picture or scale: `RangeBrush`                                         |
-| Pick from many (searchable)        | `Combobox`, `MultiSelect`                                                                     |
+| Pick from many (searchable)        | `Combobox`, `MultiSelect`; in a toolbar or page filters: `MultiSelectButton`                  |
 | A colour, a score                  | `ColorPicker`; `Rating` (stars, faces)                                                        |
 | Lookup list users extend (birim)   | `KeyValueSelect` (by category, + to add in place); data: `lib/key-value`                      |
 | Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)                       |
@@ -146,7 +147,7 @@ Shared conventions:
 - `common/rating` Rating — stars or faces to give a score, or to show one.
 - `common/color-picker` ColorPicker — a map layer's, tag's or category's colour: swatches, area, code.
 - `common/switch-list` SwitchList, SwitchRow — a settings screen; saves with a promise, turns back when it fails, nested settings.
-- `common/combobox` Combobox, MultiSelect, ComboboxList — searchable pickers (sheet on phones); the bare option list for custom triggers (with an optional "“x” ekle" row).
+- `common/combobox` Combobox, MultiSelect, MultiSelectButton, ComboboxList — searchable pickers (sheet on phones); one line for toolbars; the bare option list for custom triggers (with an optional "“x” ekle" row).
 - `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place; optional category picker.
 - `common/entity-select` EntitySelect, EntityMultiSelect, EntityPicker — one or several records from another table: field + searchable table in a dialog (bottom sheet and phone list on phones), keyboard picking, check boxes and "Seç (n)" for several, browser or server search and paging.
 - `common/foreign-select` ForeignSelect — a foreign key: stores the key, shows "{kod} – {ad}"; quick search, `resolve` for keys not loaded, "Tabloda ara" opens the table, `onCreate` for a missing record.
@@ -199,7 +200,7 @@ Shared conventions:
 - `ui/popover` Popover… — anchored floating panel.
 - `ui/dropdown-menu` DropdownMenu… — desktop menu (prefer `ActionMenu`).
 - `ui/context-menu` ContextMenu… — right-click / long-press menu.
-- `common/action-menu` ActionMenu, ActionContextMenu, MenuEntry — menus as data; dropdown or bottom sheet by device.
+- `common/action-menu` ActionMenu, ActionContextMenu, MenuEntry — menus as data; dropdown or bottom sheet by device. Entries can be links, carry an avatar or a check (switching organization, assigning a person).
 - `ui/tooltip` Tooltip… — short hints (needs `TooltipProvider`); `openOnTap` for touch.
 - `ui/hover-card` HoverCard… — link preview on hover (desktop only by nature).
 - `ui/command` Command, CommandDialog… — command palette (cmdk).
@@ -351,6 +352,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/stat-strip` StatStrip, Stat — KPI cards grid.
 - `common/permission-matrix` PermissionMatrix — role × permission table for hundreds of both: windowed, sticky names, groups, search, unsaved changes; one role at a time on phones.
 - `common/data-table` DataTable, DataColumn — sortable records table: frozen first column and fixed header for wide tables; a native-style list with a sort sheet on phones.
+- `common/record-list` RecordList, RecordRow — a few records as rows: leading picture, title, badge, a line, actions at the end.
 - `common/pagination` Pagination, pageWindow — pages and page size.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.
 - `ui/avatar` Avatar… — picture/initials, status, groups.

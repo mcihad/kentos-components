@@ -94,7 +94,7 @@ Type: `PageActionProps` (the props of `PageAction`).
 Bottom sheet on Radix Dialog. `ActionSheetContent` takes `title` (required),
 `description`, `hideTitle`, `cancelLabel` ("Vazgeç"), `showCancel`,
 `bodyClassName` (the scrolling area around the children).
-`ActionSheetItem` takes `icon`, `label`, `description`, `variant`
+`ActionSheetItem` takes `icon` (or `media`, an avatar), `label`, `description`, `variant`
 (`default | primary | destructive`), `keepOpen`, `asChild`; choosing an item
 closes the sheet. Drag the handle down to dismiss (over 28% of the height or
 a flick); a short drag springs back. Mark a non-scrolling part of your

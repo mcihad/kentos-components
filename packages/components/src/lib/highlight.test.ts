@@ -14,6 +14,13 @@ describe("languageOf", () => {
     expect(languageOf("golang")).toBe("go");
     expect(languageOf("app.py")).toBe("python");
     expect(languageOf("data.json")).toBe("json");
+    expect(languageOf("lib/main.dart")).toBe("dart");
+    expect(languageOf("Main.kt")).toBe("kotlin");
+    expect(languageOf("lib.rs")).toBe("rust");
+    expect(languageOf("App.java")).toBe("java");
+    expect(languageOf("compose.yml")).toBe("yaml");
+    expect(languageOf(".env")).toBe("ini");
+    expect(languageOf("App.csproj")).toBe("xml");
     expect(languageOf("README")).toBe("plain");
     expect(languageOf(undefined)).toBe("plain");
   });
@@ -54,6 +61,55 @@ describe("highlightLines", () => {
 
   it("does not read digits inside names as numbers", () => {
     expect(kinds("value2 = x1", "python")).toEqual([]);
+  });
+
+  it("reads the keywords of Dart, Java, Kotlin and Rust", () => {
+    expect(kinds("final name = await load();", "dart")).toEqual(["keyword:final", "keyword:await"]);
+    expect(kinds("public record Order(int id) {}", "java")).toEqual([
+      "keyword:public",
+      "keyword:record",
+      "type:Order",
+      "keyword:int",
+    ]);
+    expect(kinds("suspend fun load(): Result", "kotlin")).toEqual([
+      "keyword:suspend",
+      "keyword:fun",
+      "type:Result",
+    ]);
+  });
+
+  it("tells a Rust lifetime from a character", () => {
+    expect(kinds("fn name<'a>(x: &'a str, c: char) -> 'z'", "rust")).toEqual([
+      "keyword:fn",
+      "type:'a",
+      "type:'a",
+      "string:'z'",
+    ]);
+  });
+
+  it("marks the keys of YAML and INI and keeps apostrophes and # in values", () => {
+    expect(kinds('  - image: "izci:1.4" # son sürüm', "yaml")).toEqual([
+      "type:image",
+      'string:"izci:1.4"',
+      "comment:# son sürüm",
+    ]);
+    expect(kinds("title: Kaydet'e basın #3", "yaml")).toEqual(["type:title", "comment:#3"]);
+    expect(kinds("url: http://x/#top", "yaml")).toEqual(["type:url"]);
+    expect(kinds("IZCI_PORT=5300", "ini")).toEqual(["type:IZCI_PORT", "number:5300"]);
+    expect(kinds("[server]", "ini")).toEqual(["type:[server]"]);
+  });
+
+  it("colours XML tags and attributes, not the text between them", () => {
+    expect(kinds(`<item id="3">Ayşe'nin kaydı 5</item>`, "xml")).toEqual([
+      "keyword:<item",
+      "type:id",
+      'string:"3"',
+      "keyword:>",
+      "keyword:</item>",
+    ]);
+    const lines = highlightLines("<!-- not\nsürüyor -->\n<a/>", "xml");
+    expect(lines[1]).toEqual([{ kind: "comment", text: "sürüyor -->" }]);
+    expect(lines[2]).toEqual([{ kind: "keyword", text: "<a/>" }]);
   });
 
   it("leaves plain text alone", () => {

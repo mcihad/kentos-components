@@ -1,6 +1,7 @@
 import { Sparkline } from "@kentos/components/charts/sparkline";
 import { type BarLayer, type Point, StackedBars } from "@kentos/components/charts/stacked-bars";
 import { CopyButton, SecretValue } from "@kentos/components/common/copy-button";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
 import { StatStrip } from "@kentos/components/common/stat-strip";
 import { tdClass, thClass, theadClass, trClass } from "@kentos/components/common/table";
 import { type AvatarPerson, UserAvatar, UserAvatarGroup } from "@kentos/components/common/user-avatar";
@@ -12,8 +13,13 @@ import {
   formatPercent,
   formatRelative,
 } from "@kentos/components/lib/format";
+import { Alert, AlertDescription } from "@kentos/components/ui/alert";
 import { Avatar, AvatarFallback } from "@kentos/components/ui/avatar";
 import { Badge } from "@kentos/components/ui/badge";
+import { Button } from "@kentos/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
+import { Switch } from "@kentos/components/ui/switch";
+import { TriangleAlertIcon } from "lucide-react";
 import { Demo, Page } from "../demo";
 
 const hour = 3_600_000;
@@ -104,6 +110,96 @@ export function DataPage() {
           </tbody>
         </table>
       </Demo>
+      <Demo
+        title="Kayıt satırları"
+        description="Sütun, sıralama ve sayfalama gerektirmeyen birkaç kayıt için: anahtarlar, üyeler, oturumlar. İşlemler satırın sonunda durur; satır daralınca metnin altına iner. Uzun listelerde DataTable kullanın."
+        className="grid w-full gap-5"
+        code={`<RecordList aria-label="Üyeler">
+  <RecordRow
+    leading={<UserAvatar name="Ayşe Yılmaz" />}
+    title="Ayşe Yılmaz"
+    badge={<Badge variant="secondary">siz</Badge>}
+    description="ayse@ornek.com, son etkinlik 3 dk önce"
+    actions={<Button variant="ghost" size="sm">Çıkar</Button>}
+  />
+</RecordList>`}
+      >
+        <RecordList aria-label="Üyeler">
+          <RecordRow
+            leading={<UserAvatar name="Ayşe Yılmaz" />}
+            title="Ayşe Yılmaz"
+            badge={<Badge variant="secondary">siz</Badge>}
+            description="ayse@ornek.com, son etkinlik 3 dk önce"
+            actions={<span className="text-muted-foreground text-sm">Sahip</span>}
+          />
+          <RecordRow
+            leading={<UserAvatar name="Mehmet Kaya" />}
+            title="Mehmet Kaya"
+            description="mehmet@ornek.com, son etkinlik dün"
+            actions={
+              <>
+                <Select defaultValue="admin">
+                  <SelectTrigger size="sm" className="w-32" aria-label="Mehmet Kaya için rol">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    <SelectItem value="admin">Yönetici</SelectItem>
+                    <SelectItem value="member">Üye</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button variant="ghost" size="sm" className="text-destructive">
+                  Çıkar
+                </Button>
+              </>
+            }
+          />
+        </RecordList>
+        <RecordList aria-label="API anahtarları">
+          <RecordRow
+            title="Üretim sunucuları"
+            description={
+              <>
+                <span className="font-mono text-xs">izk_live_8f2a…</span>, olay gönderme, son kullanım 2 dk
+                önce
+              </>
+            }
+            actions={
+              <>
+                <Switch defaultChecked aria-label="Üretim sunucuları etkin" />
+                <Button variant="ghost" size="sm" className="text-destructive">
+                  İptal et
+                </Button>
+              </>
+            }
+          />
+          <RecordRow
+            title="CI hattı"
+            badge={<Badge variant="secondary">Yükleme izinli</Badge>}
+            description={
+              <>
+                <span className="font-mono text-xs">izk_live_41c0…</span>, son kullanım 4 saat önce
+              </>
+            }
+            actions={
+              <>
+                <Switch defaultChecked aria-label="CI hattı etkin" />
+                <Button variant="ghost" size="sm" className="text-destructive">
+                  İptal et
+                </Button>
+              </>
+            }
+          >
+            <Alert variant="warning">
+              <TriangleAlertIcon />
+              <AlertDescription>
+                Bu anahtar bir tarayıcıdan kullanıldı; yükleme izni kapatıldı. CI için ayrı bir anahtar
+                oluşturun.
+              </AlertDescription>
+            </Alert>
+          </RecordRow>
+        </RecordList>
+      </Demo>
+
       <Demo
         title="Yığılmış çubuk grafik"
         description="Zaman serileri için; üzerine gelince kova ayrıntısı görünür. step kova genişliğidir (ms)."

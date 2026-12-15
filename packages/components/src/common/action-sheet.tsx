@@ -259,6 +259,7 @@ const itemClass =
  */
 export function ActionSheetItem({
   icon: ItemIcon,
+  media,
   label,
   description,
   variant = "default",
@@ -270,6 +271,8 @@ export function ActionSheetItem({
   ...props
 }: Omit<ComponentProps<"button">, "title"> & {
   icon?: Icon;
+  /** Drawn in place of the icon tile: an avatar, a flag. */
+  media?: ReactNode;
   label: string;
   description?: ReactNode;
   /** A choice: shows a check at the end when true (checkboxes, radio options). */
@@ -285,7 +288,8 @@ export function ActionSheetItem({
       data-slot="action-sheet-item"
       data-variant={variant}
       type={asChild ? undefined : "button"}
-      aria-pressed={checked}
+      aria-pressed={asChild ? undefined : checked}
+      aria-current={asChild && checked ? true : undefined}
       className={cn(itemClass, className)}
       {...props}
     >
@@ -302,6 +306,7 @@ export function ActionSheetItem({
           <ItemIcon className="size-[1.125rem]" />
         </span>
       ) : null}
+      {media ? <span className="grid size-9 shrink-0 place-items-center">{media}</span> : null}
       <Slot.Slottable>{children}</Slot.Slottable>
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span

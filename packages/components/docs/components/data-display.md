@@ -76,16 +76,20 @@ const columns: DataColumn<Project>[] = [
 | `manual`                              | Server mode: the table neither sorts nor pages; it reports choices.                                                                                                                                                                                                                         |
 | `pageSize`, `pageSizes`               | Browser paging (resets to page 1 on sort and when the data shrinks).                                                                                                                                                                                                                        |
 | `pagination`                          | Server paging: `Pagination` props rendered under the table.                                                                                                                                                                                                                                 |
+| `onLoadMore`, `loadingMore`           | Cursor lists (more follows, the total is unknown): a "Daha fazla proje göster" button under the rows. Leave `onLoadMore` out on the last page; the noun is `itemLabel`.                                                                                                                     |
 | `loading`, `refreshing`               | Skeleton rows on first load; dimmed rows and waiting controls while a new page or sort loads.                                                                                                                                                                                               |
 | `empty`, `error`                      | Replace the rows / the table.                                                                                                                                                                                                                                                               |
 | `columnsStorageKey`                   | Remembers hidden columns in the browser. The chooser keeps at least one column and offers "Varsayılana dön".                                                                                                                                                                                |
 | `toolbar`                             | Controls before the column chooser (search, a `FilterBar`); they get the full width on phones.                                                                                                                                                                                              |
-| `onRowClick`, `rowClassName`          | Clickable rows (Enter works too).                                                                                                                                                                                                                                                           |
+| `onRowClick`, `rowClassName`          | Clickable rows (Enter works too). Links, buttons and fields in a cell act on their own, without opening the row.                                                                                                                                                                            |
+| `renderLink`                          | Rows that open a page: `(p, props) => <Link to={…} {...props} />` draws the first column (the title on phones) as a real link, and the whole row follows it, also into a new tab. Instead of `onRowClick`.                                                                                  |
 | `maxHeight`                           | CSS max height ("28rem", "60svh"): rows scroll inside, the header row stays. Phones ignore it (the list scrolls with the page).                                                                                                                                                             |
 | `fill`                                | The table fills its parent's height (the parent needs one); rows scroll between toolbar and footer under a fixed header row. Phones ignore it.                                                                                                                                              |
+| `flush`                               | No card frame of its own, for a table that fills a titled card edge to edge; its first column lines up with the card's title.                                                                                                                                                               |
 | `mobileChevron`                       | Default `true`: a chevron ends a clickable phone row. `false` where a tap picks the row (a picker) instead of opening it.                                                                                                                                                                   |
 | `freezeFirstColumn`                   | Default `true`: the first column stays while a table wider than its box scrolls sideways.                                                                                                                                                                                                   |
 | `mobileDetails`                       | Fields a phone row shows before "N alan daha" (default 6).                                                                                                                                                                                                                                  |
+| `mobileSkipEmpty`                     | Phones: a field whose `value` is empty is left out of its row instead of showing a dash (default `false`).                                                                                                                                                                                  |
 | `mobile`                              | Forces the phone list (`true`) or the table (`false`); by default below md the rows become a list and sorting moves into a sheet.                                                                                                                                                           |
 
 Phone rows place each column by its `mobile` role: `title` (the row's
@@ -99,7 +103,44 @@ or trailing column with a `value` that is empty for a row is left out of that
 card instead of showing a dash. `mobileLayout(columns)` returns the
 placement. Without roles a row is a title and "label value" pairs.
 
-Types: `DataTableProps<T>`; `MobileRole` (`title | subtitle | trailing | leading | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers).
+Types: `DataTableProps<T>`; `RowLinkProps` (what `renderLink` spreads on its link); `MobileRole` (`title | subtitle | trailing | leading | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers).
+
+## `common/record-list` — `RecordList`, `RecordRow`
+
+A few records that need no columns, sorting or paging: API keys, members, open
+sessions, linked accounts. Every row has the same order, so lists on one page
+line up.
+
+```tsx
+<RecordList aria-label="Üyeler">
+  <RecordRow
+    leading={<UserAvatar name="Ayşe Yılmaz" />}
+    title="Ayşe Yılmaz"
+    badge={<Badge variant="secondary">siz</Badge>}
+    description="ayse@ornek.com, son etkinlik 3 dk önce"
+    actions={
+      <Button variant="ghost" size="sm">
+        Çıkar
+      </Button>
+    }
+  />
+</RecordList>;
+```
+
+| `RecordRow`   | Notes                                                                              |
+| ------------- | ---------------------------------------------------------------------------------- |
+| `title`       | required; the record's name                                                        |
+| `leading`     | an avatar or icon, level with the title                                            |
+| `badge`       | beside the title: a status, a type                                                 |
+| `description` | muted text under the title                                                         |
+| `actions`     | buttons, a switch, a select at the end; under the text where the row is too narrow |
+| `children`    | more about the record under the row (an `Alert`)                                   |
+
+`RecordList flush` drops the list's own frame, for a list that fills a titled
+card edge to edge; its rows line up with the card's title.
+
+Rules: one line about a record, not a paragraph; past about ten records, or
+when people compare values, use `DataTable`.
 
 ## `common/permission-matrix` — `PermissionMatrix`, type `PermissionMatrixLabels`
 

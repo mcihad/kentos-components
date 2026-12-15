@@ -1,3 +1,4 @@
+import { CheckIcon } from "lucide-react";
 import {
   type ComponentType,
   type PointerEvent,
@@ -65,23 +66,36 @@ import {
  *   <ActionContextMenu entries={entries} title="KALEM-1B"><IssueRow …/></ActionContextMenu>
  *
  * On phones shortcuts are left out, submenus become titled groups and
- * choices show a check.
+ * choices show a check. An entry that opens a page is a real link with
+ * `renderLink`.
  */
 
 type Icon = ComponentType<{ className?: string }>;
+
+/** What an entry's `renderLink` receives: spread it on the link element (a router link). */
+export type MenuLinkProps = { children?: ReactNode };
 
 export type MenuEntry =
   | {
       type?: "item";
       label: string;
       icon?: Icon;
-      /** Second line in the phone sheet. */
+      /** Drawn in place of `icon`: an avatar, a flag. */
+      media?: ReactNode;
+      /** Second line in the phone sheet, and in the dropdown with `showDescriptions`. */
       description?: string;
       /** Shown on desktop only, e.g. "⌘E". */
       shortcut?: string;
       variant?: "default" | "destructive";
       disabled?: boolean;
+      /** The one of several in use now (an organization, a view): ends with a check when true. */
+      checked?: boolean;
       onSelect?: () => void;
+      /**
+       * An entry that opens a page: `(props) => <Link to="/hesap" {...props} />` makes it a real
+       * link, which also opens in a new tab.
+       */
+      renderLink?: (props: MenuLinkProps) => ReactElement;
     }
   | { type: "separator" }
   | { type: "label"; label: string }
@@ -132,7 +146,7 @@ type Parts = typeof dropdownParts | typeof contextParts;
 
 const labelClass = "font-normal text-muted-foreground text-xs";
 
-function renderFloating(entries: readonly MenuEntry[], P: Parts): ReactNode {
+function renderFloating(entries: readonly MenuEntry[], P: Parts, descriptions = false): ReactNode {
   return entries.map((e, i) => {
     const key = i;
     switch (e.type) {
@@ -178,17 +192,38 @@ function renderFloating(entries: readonly MenuEntry[], P: Parts): ReactNode {
               {e.icon ? <e.icon /> : null}
               {e.label}
             </P.SubTrigger>
-            <P.SubContent className="min-w-48">{renderFloating(e.items, P)}</P.SubContent>
+            <P.SubContent className="min-w-48">{renderFloating(e.items, P, descriptions)}</P.SubContent>
           </P.Sub>
         );
-      default:
-        return (
-          <P.Item key={key} variant={e.variant} disabled={e.disabled} onSelect={() => e.onSelect?.()}>
-            {e.icon ? <e.icon /> : null}
-            {e.label}
+      default: {
+        const content = (
+          <>
+            {e.media ?? (e.icon ? <e.icon /> : null)}
+            {descriptions && e.description ? (
+              <span className="grid min-w-0">
+                {e.label}
+                <span className="text-muted-foreground text-xs">{e.description}</span>
+              </span>
+            ) : (
+              e.label
+            )}
             {e.shortcut ? <P.Shortcut>{e.shortcut}</P.Shortcut> : null}
+            {e.checked ? <CheckIcon aria-hidden className="ml-auto text-brand-ink" /> : null}
+          </>
+        );
+        return (
+          <P.Item
+            key={key}
+            variant={e.variant}
+            disabled={e.disabled}
+            aria-current={e.checked || undefined}
+            onSelect={() => e.onSelect?.()}
+            asChild={!!e.renderLink}
+          >
+            {e.renderLink ? e.renderLink({ children: content }) : content}
           </P.Item>
         );
+      }
     }
   });
 }
@@ -240,13 +275,18 @@ function renderSheet(entries: readonly MenuEntry[], title?: string): ReactNode {
         return (
           <ActionSheetItem
             key={key}
-            icon={e.icon}
+            icon={e.media ? undefined : e.icon}
+            media={e.media}
             label={e.label}
             description={e.description}
+            checked={e.checked}
             variant={e.variant === "destructive" ? "destructive" : "default"}
             disabled={e.disabled}
             onClick={() => e.onSelect?.()}
-          />
+            asChild={!!e.renderLink}
+          >
+            {e.renderLink?.({})}
+          </ActionSheetItem>
         );
     }
   });
@@ -262,6 +302,7 @@ export function ActionMenu({
   description,
   align = "end",
   mobile,
+  showDescriptions = false,
   contentClassName,
   children,
 }: {
@@ -272,6 +313,8 @@ export function ActionMenu({
   align?: "start" | "center" | "end";
   /** Forces the sheet (true) or the dropdown (false). */
   mobile?: boolean;
+  /** Shows the entries' second lines in the dropdown too. */
+  showDescriptions?: boolean;
   contentClassName?: string;
   /** The trigger, e.g. a Button. */
   children: ReactElement;
@@ -291,7 +334,7 @@ export function ActionMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
       <DropdownMenuContent align={align} className={cn("min-w-52", contentClassName)}>
-        {renderFloating(entries, dropdownParts)}
+        {renderFloating(entries, dropdownParts, showDescriptions)}
       </DropdownMenuContent>
     </DropdownMenu>
   );

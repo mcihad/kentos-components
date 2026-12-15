@@ -393,7 +393,8 @@ export function NotificationPanel({
       className={className}
       {...props}
     >
-      <BellIcon />
+      {/* As large as the other header icons on phones. */}
+      <BellIcon className="size-5 md:size-4" />
     </Button>
   );
   const list = (

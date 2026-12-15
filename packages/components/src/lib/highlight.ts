@@ -9,9 +9,28 @@
 
 export type TokenKind = "comment" | "string" | "number" | "keyword" | "literal" | "type" | "plain";
 export type Token = { kind: TokenKind; text: string };
-export type Language = "plain" | "js" | "ts" | "json" | "csharp" | "python" | "bash" | "go" | "sql";
+export type Language =
+  | "plain"
+  | "js"
+  | "ts"
+  | "json"
+  | "csharp"
+  | "python"
+  | "bash"
+  | "go"
+  | "sql"
+  | "dart"
+  | "java"
+  | "kotlin"
+  | "rust"
+  | "yaml"
+  | "ini"
+  | "xml";
 
-const keywords: Record<Exclude<Language, "plain" | "json">, string> = {
+/** Languages read as keys, values and markup instead of keywords. */
+type Markup = "plain" | "json" | "yaml" | "ini" | "xml";
+
+const keywords: Record<Exclude<Language, Markup>, string> = {
   js: "async await break case catch class const continue debugger default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while with yield",
   ts: "abstract as async await break case catch class const continue declare default delete do else enum export extends finally for from function if implements import in infer instanceof interface keyof let namespace new of private protected public readonly return satisfies static super switch this throw try type typeof var void while yield",
   csharp:
@@ -21,6 +40,11 @@ const keywords: Record<Exclude<Language, "plain" | "json">, string> = {
   bash: "case do done elif else esac export fi for function if in local return then until while",
   go: "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var",
   sql: "add all alter and as asc between by case create delete desc distinct drop else end exists from group having in index inner insert into is join left like limit not null offset on or order outer primary references right select set table then union update values when where with",
+  dart: "abstract as assert async await base break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory final finally for get hide if implements import in interface is late library mixin new on operator part required rethrow return sealed set show static super switch sync this throw try typedef var void when while with yield",
+  java: "abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for if implements import instanceof int interface long native new package permits private protected public record return sealed short static strictfp super switch synchronized this throw throws transient try var void volatile while yield",
+  kotlin:
+    "abstract actual annotation as break by catch class companion const constructor continue crossinline data do else enum expect external final finally for fun get if import in infix init inline inner interface internal is lateinit noinline object open operator out override package private protected public reified return sealed set super suspend tailrec this throw try typealias val var vararg when where while",
+  rust: "as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self static struct super trait type unsafe use where while",
 };
 
 const literals = new Set(["true", "false", "null", "undefined", "nil", "None", "True", "False", "NaN"]);
@@ -29,7 +53,7 @@ const keywordSets = new Map<Language, Set<string>>();
 function keywordSet(lang: Language): Set<string> {
   let set = keywordSets.get(lang);
   if (!set) {
-    const list = lang === "plain" || lang === "json" ? "" : keywords[lang];
+    const list = lang in keywords ? keywords[lang as keyof typeof keywords] : "";
     set = new Set(lang === "sql" ? list.split(" ").flatMap((k) => [k, k.toUpperCase()]) : list.split(" "));
     keywordSets.set(lang, set);
   }
@@ -69,6 +93,33 @@ export function languageOf(name: string | undefined | null): Language {
       return "go";
     case "sql":
       return "sql";
+    case "dart":
+      return "dart";
+    case "java":
+      return "java";
+    case "kt":
+    case "kts":
+    case "kotlin":
+      return "kotlin";
+    case "rs":
+    case "rust":
+      return "rust";
+    case "yml":
+    case "yaml":
+      return "yaml";
+    case "ini":
+    case "env":
+    case "conf":
+    case "toml":
+    case "nginx":
+    case "properties":
+      return "ini";
+    case "xml":
+    case "html":
+    case "svg":
+    case "csproj":
+    case "plist":
+      return "xml";
     default:
       return "plain";
   }
@@ -82,9 +133,41 @@ const lineComment: Partial<Record<Language, string>> = {
   python: "#",
   bash: "#",
   sql: "--",
+  dart: "//",
+  java: "//",
+  kotlin: "//",
+  rust: "//",
+  yaml: "#",
+  ini: "#",
 };
 
-const blockComments = new Set<Language>(["js", "ts", "csharp", "go", "sql"]);
+const cBlock = ["/*", "*/"] as const;
+const blockComments: Partial<Record<Language, readonly [open: string, close: string]>> = {
+  js: cBlock,
+  ts: cBlock,
+  csharp: cBlock,
+  go: cBlock,
+  sql: cBlock,
+  dart: cBlock,
+  java: cBlock,
+  kotlin: cBlock,
+  rust: cBlock,
+  xml: ["<!--", "-->"],
+};
+
+// A key and what ends it: "name: value", "- name: value", "NAME=value", "[section]".
+const keyOf: Partial<Record<Language, RegExp>> = {
+  yaml: /^(\s*(?:-\s+)*)([\w$./-]+|"[^"]*"|'[^']*')(?=\s*:(?:\s|$))/,
+  ini: /^(\s*(?:export\s+)?)([\w$.-]+(?=\s*=)|\[[^\]]*\])/,
+};
+
+/** Where a "#" starts a comment rather than sitting inside a value (a colour, an address). */
+function startsComment(line: string, i: number, mark: string): boolean {
+  return line.startsWith(mark, i) && (mark !== "#" || i === 0 || /\s/.test(line[i - 1]));
+}
+
+// Where a capital letter is a word like any other, not the name of a type.
+const untyped = new Set<Language>(["bash", "sql", "yaml", "ini", "xml"]);
 
 /** Splits one line into tokens; `inBlock` carries an open block comment from the previous line. */
 function tokenizeLine(line: string, lang: Language, inBlock: boolean): { tokens: Token[]; inBlock: boolean } {
@@ -98,33 +181,79 @@ function tokenizeLine(line: string, lang: Language, inBlock: boolean): { tokens:
   if (lang === "plain") return { tokens: [{ kind: "plain", text: line }], inBlock: false };
   const kw = keywordSet(lang);
   const comment = lineComment[lang];
+  const [open, close] = blockComments[lang] ?? [];
   let i = 0;
-  if (inBlock) {
-    const end = line.indexOf("*/");
+  if (inBlock && close) {
+    const end = line.indexOf(close);
     if (end < 0) return { tokens: [{ kind: "comment", text: line }], inBlock: true };
-    push("comment", line.slice(0, end + 2));
-    i = end + 2;
+    push("comment", line.slice(0, end + close.length));
+    i = end + close.length;
     inBlock = false;
   }
+  const key = keyOf[lang]?.exec(line);
+  if (key) {
+    push("plain", key[1]);
+    push("type", key[2]);
+    i = key[0].length;
+  }
+  // XML: quotes and names only mean something between "<" and ">".
+  let inTag = lang !== "xml";
   while (i < line.length) {
     const rest = line.slice(i);
     const ch = line[i];
-    if (comment && rest.startsWith(comment)) {
+    if (comment && startsComment(line, i, comment)) {
       push("comment", rest);
       break;
     }
-    if (blockComments.has(lang) && rest.startsWith("/*")) {
-      const end = line.indexOf("*/", i + 2);
+    if (open && close && rest.startsWith(open)) {
+      const end = line.indexOf(close, i + open.length);
       if (end < 0) {
         push("comment", rest);
         inBlock = true;
         break;
       }
-      push("comment", line.slice(i, end + 2));
-      i = end + 2;
+      push("comment", line.slice(i, end + close.length));
+      i = end + close.length;
       continue;
     }
-    if (ch === '"' || ch === "'" || ch === "`") {
+    if (lang === "xml") {
+      const tag = /^<[/?!]?[\w:.-]*/.exec(rest);
+      if (tag) {
+        push("keyword", tag[0]);
+        i += tag[0].length;
+        inTag = true;
+        continue;
+      }
+      const end = /^[/?]?>/.exec(rest);
+      if (end && inTag) {
+        push("keyword", end[0]);
+        i += end[0].length;
+        inTag = false;
+        continue;
+      }
+      const attribute = inTag ? /^[\w:.-]+(?=\s*=)/.exec(rest) : null;
+      if (attribute) {
+        push("type", attribute[0]);
+        i += attribute[0].length;
+        continue;
+      }
+      if (!inTag) {
+        const text = /^[^<]+/.exec(rest)?.[0] ?? ch;
+        push("plain", text);
+        i += text.length;
+        continue;
+      }
+    }
+    // Rust: 'a is a lifetime unless a quote closes it (a char).
+    const lifetime = lang === "rust" ? /^'[a-z_]\w*(?!')/.exec(rest) : null;
+    if (lifetime) {
+      push("type", lifetime[0]);
+      i += lifetime[0].length;
+      continue;
+    }
+    // An apostrophe inside a plain YAML or INI value ("Kaydet'e bas") opens no string.
+    const prose = (lang === "yaml" || lang === "ini") && i > 0 && /[\p{L}\p{N}]/u.test(line[i - 1]);
+    if (!prose && (ch === '"' || ch === "'" || ch === "`")) {
       let j = i + 1;
       while (j < line.length && line[j] !== ch) j += line[j] === "\\" ? 2 : 1;
       const text = line.slice(i, Math.min(j + 1, line.length));
@@ -146,7 +275,7 @@ function tokenizeLine(line: string, lang: Language, inBlock: boolean): { tokens:
       if (literals.has(w)) push("literal", w);
       else if (kw.has(w)) push("keyword", w);
       // Capitalised names (types, classes) in typed languages.
-      else if (/^[A-Z][a-z]/.test(w) && lang !== "bash" && lang !== "sql") push("type", w);
+      else if (/^[A-Z][a-z]/.test(w) && !untyped.has(lang)) push("type", w);
       else push("plain", w);
       i += w.length;
       continue;

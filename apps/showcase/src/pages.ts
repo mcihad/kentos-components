@@ -340,9 +340,14 @@ const sections: Section[] = [
             ChoicesPage,
             ["Combobox"],
           ),
-          part("multi-select", "Çoklu seçim", "Listeden birden çok değer.", "MultiSelect", ChoicesPage, [
+          part(
+            "multi-select",
             "Çoklu seçim",
-          ]),
+            "Listeden birden çok değer.",
+            "MultiSelect, MultiSelectButton, süzgeç",
+            ChoicesPage,
+            ["Çoklu seçim", "Araç çubuğunda çoklu seçim"],
+          ),
           whole(
             "color-picker",
             "Renk seçici",
@@ -757,11 +762,20 @@ const sections: Section[] = [
             [
               "Tarayıcıda sıralama ve sayfalama",
               "Sunucu tarafında sıralama ve sayfalama",
+              "Kart içinde, imleçli liste",
               "Geniş tablo",
               "Durumlar",
               "Telefon görünümü",
               "Telefon satırı",
             ],
+          ),
+          part(
+            "record-list",
+            "Kayıt satırları",
+            "Birkaç kaydı, adı, açıklaması ve işlemleriyle satır satır gösterir.",
+            "RecordList, RecordRow, liste, satır, üye, anahtar, oturum",
+            DataPage,
+            ["Kayıt satırları"],
           ),
           part(
             "pagination",
@@ -1297,7 +1311,7 @@ const sections: Section[] = [
             "Düğmeden açılan işlemler; telefonda alttan sayfa olur.",
             "DropdownMenu, ActionMenu",
             MenusPage,
-            ["Açılır menü"],
+            ["Açılır menü", "Geçiş ve kişi menüsü"],
           ),
           part(
             "dropdown-menu-base",

@@ -1,4 +1,5 @@
 import { ActionContextMenu, ActionMenu, type MenuEntry } from "@kentos/components/common/action-menu";
+import { UserAvatar } from "@kentos/components/common/user-avatar";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import {
@@ -87,10 +88,18 @@ function useEntries(subject: string): MenuEntry[] {
   ];
 }
 
+const orgs = [
+  { name: "Sivas Belediyesi", role: "Yönetici" },
+  { name: "Tokat Belediyesi", role: "Üye" },
+  { name: "KentOS", role: "İzleyici" },
+];
+const people = ["Ayşe Yılmaz", "Mehmet Demir", "Zeynep Kaya"];
+
 /** Dropdown, context and phone menus from one description. */
 export function MenusPage() {
   const entries = useEntries("e-Belediye");
   const areaEntries = useEntries("Seçili alan");
+  const [assignee, setAssignee] = useState("Zeynep Kaya");
   const rowEntries = [
     { label: "Aç", icon: ExternalLinkIcon, onSelect: () => toast("Açıldı") },
     { label: "Kopyala", icon: CopyIcon, shortcut: "⌘C", onSelect: () => toast("Kopyalandı") },
@@ -127,6 +136,56 @@ export function MenusPage() {
         </ActionMenu>
         <ActionMenu entries={entries} title="e-Belediye" description="Proje işlemleri" mobile>
           <Button variant="outline">Telefon görünümünde aç</Button>
+        </ActionMenu>
+      </Demo>
+
+      <Demo
+        title="Geçiş ve kişi menüsü"
+        description="Sayfa açan öğeler gerçek bağlantıdır; orta tıkla yeni sekmede açılır. Şu anki öğe onay işareti taşır, kişiler simge yerine avatarla görünür. Açıklamalar masaüstünde yalnız istenirse gösterilir."
+        code={`<ActionMenu
+  title="Organizasyonlar"
+  showDescriptions
+  entries={orgs.map((o) => ({
+    label: o.name,
+    description: o.role,
+    checked: o.id === current,
+    renderLink: (props) => <Link to="/o/$org" params={{ org: o.id }} {...props} />,
+  }))}
+>
+  <Button variant="outline">Sivas Belediyesi</Button>
+</ActionMenu>
+
+{ label: "Zeynep Kaya", media: <UserAvatar name="Zeynep Kaya" size="xs" />, checked: true, onSelect }`}
+      >
+        {[false, true].map((mobile) => (
+          <ActionMenu
+            key={String(mobile)}
+            title="Organizasyonlar"
+            showDescriptions
+            mobile={mobile || undefined}
+            entries={orgs.map((o) => ({
+              label: o.name,
+              description: o.role,
+              checked: o.name === "Sivas Belediyesi",
+              renderLink: (props) => <a href="#/menus" {...props} />,
+            }))}
+          >
+            <Button variant="outline">{mobile ? "Telefonda organizasyonlar" : "Organizasyonlar"}</Button>
+          </ActionMenu>
+        ))}
+        <ActionMenu
+          title="Ata"
+          entries={people.map((name) => ({
+            label: name,
+            media: <UserAvatar name={name} size="xs" />,
+            checked: name === assignee,
+            onSelect: () => setAssignee(name),
+          }))}
+        >
+          <Button variant="outline">
+            <UserAvatar name={assignee} size="xs" />
+            {assignee}
+          </Button>
         </ActionMenu>
       </Demo>
 

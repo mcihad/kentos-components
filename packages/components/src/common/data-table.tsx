@@ -8,7 +8,16 @@ import {
   InboxIcon,
   RotateCcwIcon,
 } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { formatNumber } from "../lib/format";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
@@ -69,6 +78,14 @@ export type DataColumn<T> = {
    */
   mobile?: MobileRole;
   className?: string;
+};
+
+/** What `renderLink` receives: spread it on the link element (a router link). */
+export type RowLinkProps = {
+  className: string;
+  children: ReactNode;
+  /** Tells the table which link opens the row. */
+  "data-row-open": "";
 };
 
 export type MobileRole = "title" | "subtitle" | "trailing" | "leading" | "detail" | "actions" | "hidden";
@@ -147,7 +164,14 @@ export type DataTableProps<T> = {
   pageSizes?: readonly number[];
   /** Server paging: props for the Pagination under the table. */
   pagination?: PaginationProps;
-  /** Noun for the pagination summary ("proje"). */
+  /**
+   * Server lists read by cursor, which know whether more follows but not how
+   * much: a button under the rows calls this. Leave it out on the last page.
+   */
+  onLoadMore?: () => void;
+  /** The rows asked for with onLoadMore are on their way. */
+  loadingMore?: boolean;
+  /** Noun for the pagination summary and the "more" button ("proje"). */
   itemLabel?: string;
   /** First load: skeleton rows instead of the table body. */
   loading?: boolean;
@@ -162,6 +186,12 @@ export type DataTableProps<T> = {
   /** Controls at the start of the toolbar (search, filters). */
   toolbar?: ReactNode;
   onRowClick?: (row: T) => void;
+  /**
+   * Rows that open a page: draws the row's title as a real link (the router's),
+   * so it opens in a new tab and shows its address. The whole row follows it;
+   * use it instead of onRowClick.
+   */
+  renderLink?: (row: T, props: RowLinkProps) => ReactNode;
   rowClassName?: (row: T) => string | undefined;
   /**
    * CSS max height (e.g. "32rem", "60svh"): the rows scroll inside the table
@@ -175,6 +205,8 @@ export type DataTableProps<T> = {
    * under a fixed header row. Phones ignore it: the list scrolls in its parent.
    */
   fill?: boolean;
+  /** Without its own card frame, for a table that fills a titled card edge to edge. */
+  flush?: boolean;
   /** Keeps the first column in place while a wide table scrolls sideways (default true). */
   freezeFirstColumn?: boolean;
   /**
@@ -184,6 +216,8 @@ export type DataTableProps<T> = {
   mobileChevron?: boolean;
   /** Fields a phone row shows before "N alan daha" (default 6). */
   mobileDetails?: number;
+  /** Phones: leave a field without a value out of its row instead of showing a dash (default false). */
+  mobileSkipEmpty?: boolean;
   /** Forces the phone (true) or desktop (false) layout. */
   mobile?: boolean;
   className?: string;
@@ -201,6 +235,8 @@ export function DataTable<T>({
   pageSize,
   pageSizes,
   pagination,
+  onLoadMore,
+  loadingMore = false,
   itemLabel,
   loading = false,
   refreshing = false,
@@ -209,12 +245,15 @@ export function DataTable<T>({
   columnsStorageKey,
   toolbar,
   onRowClick,
+  renderLink,
   rowClassName,
   maxHeight,
   fill = false,
+  flush = false,
   freezeFirstColumn = true,
   mobileChevron = true,
   mobileDetails = 6,
+  mobileSkipEmpty = false,
   mobile,
   className,
 }: DataTableProps<T>) {
@@ -316,6 +355,19 @@ export function DataTable<T>({
         {...(isMobile ? { pageSizes: undefined, compact: true } : {})}
       />
     );
+  } else if (onLoadMore && shown.length > 0) {
+    footer = (
+      <Button
+        variant="ghost"
+        className="w-full"
+        loading={loadingMore}
+        loadingText="Yükleniyor…"
+        onClick={onLoadMore}
+      >
+        <ChevronDownIcon />
+        Daha fazla {noun} göster
+      </Button>
+    );
   }
 
   // A dropdown on desktop, a bottom sheet on phones (ActionMenu).
@@ -380,6 +432,7 @@ export function DataTable<T>({
         refreshing={refreshing}
         empty={emptyNode}
         onRowClick={onRowClick}
+        renderLink={renderLink}
         rowClassName={rowClassName}
         sort={sort}
         sortable={phoneSortable}
@@ -391,6 +444,7 @@ export function DataTable<T>({
             : `${formatNumber(total)} ${noun}`
         }
         detailLimit={mobileDetails}
+        skipEmpty={mobileSkipEmpty}
         chevron={mobileChevron}
       />
     );
@@ -406,6 +460,7 @@ export function DataTable<T>({
         refreshing={refreshing}
         empty={emptyNode}
         onRowClick={onRowClick}
+        renderLink={renderLink}
         rowClassName={rowClassName}
         sort={sort}
         onCycle={cycle}
@@ -420,7 +475,8 @@ export function DataTable<T>({
     <div
       data-slot="data-table"
       className={cn(
-        "card min-w-0 overflow-hidden",
+        "min-w-0 overflow-hidden",
+        flush ? "[--cell-edge:var(--card-p)]" : "card [--cell-edge:--spacing(4)]",
         fill && !isMobile && "flex h-full min-h-0 flex-col",
         className,
       )}
@@ -430,7 +486,7 @@ export function DataTable<T>({
         // squeezed beside it, a search field and its filter chips were left half a screen wide.
         // The chooser sits at the end, level with the first row of controls (the search field),
         // however many rows of filters wrap beneath.
-        <div className="flex shrink-0 flex-wrap items-start gap-2 border-b px-4 py-2.5">
+        <div className="flex shrink-0 flex-wrap items-start gap-2 border-b px-(--cell-edge) py-2.5">
           {toolbar ? <div className="min-w-0 flex-[1_1_18rem]">{toolbar}</div> : null}
           {chooser ? (
             <div className="ml-auto flex min-h-[max(var(--control-h-md),2.5rem)] shrink-0 items-center md:min-h-(--control-h-md)">
@@ -441,7 +497,14 @@ export function DataTable<T>({
       ) : null}
       {body}
       {footer && !error ? (
-        <div className={cn("shrink-0 border-t", phoneGrows ? "p-2" : "px-4 py-2.5")}>{footer}</div>
+        <div
+          className={cn(
+            "shrink-0 border-t",
+            phoneGrows || (onLoadMore && !pagination) ? "p-2" : "px-(--cell-edge) py-2.5",
+          )}
+        >
+          {footer}
+        </div>
       ) : null}
     </div>
   );
@@ -449,8 +512,36 @@ export function DataTable<T>({
 
 // The table body cells carry the row rules (not the rows): with separate borders the header and a
 // frozen first column can stay in place while the rest scrolls under them.
-const bodyCell = "border-(--border-subtle) border-b px-4 py-2 [tr:last-child>&]:border-b-0";
+// --cell-edge is the space at the table's sides: the card's own padding when the table fills one
+// (flush), so the first column lines up with the card's title.
+const edgeCell = "first:pl-(--cell-edge) last:pr-(--cell-edge)";
+const bodyCell = cn("border-(--border-subtle) border-b px-4 py-2 [tr:last-child>&]:border-b-0", edgeCell);
 const headCell = cn(thClass, "border-(--border-default) border-b bg-(--table-header-bg)");
+
+function content<T>(c: DataColumn<T>, row: T): ReactNode {
+  return c.cell ? c.cell(row) : display(c.value?.(row));
+}
+
+/** A click anywhere on the row follows its link, with the same keys held (a new tab). */
+function followRowLink(e: MouseEvent<HTMLElement>) {
+  const link = e.currentTarget.querySelector<HTMLElement>("a[data-row-open]");
+  const { ctrlKey, metaKey, shiftKey } = e;
+  link?.dispatchEvent(
+    new window.MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }),
+  );
+}
+
+/**
+ * Whether a click inside a row was for something else: a link or button in a
+ * cell acts on its own (as on phones), and so does a menu or dialog opened
+ * from one, whose clicks reach the row only through React.
+ */
+function fromControl(e: MouseEvent<HTMLElement>): boolean {
+  const target = e.target as Element;
+  if (!e.currentTarget.contains(target)) return true;
+  const control = target.closest("a, button, input, select, textarea, label, summary, [role='button']");
+  return control !== null && e.currentTarget.contains(control);
+}
 
 // Desktop: the table. The first column names the row (a little stronger than the rest); when the
 // table is wider than its box that column stays in place and a hairline shadow marks the edge the
@@ -465,6 +556,7 @@ function WideTable<T>({
   refreshing,
   empty,
   onRowClick,
+  renderLink,
   rowClassName,
   sort,
   onCycle,
@@ -481,6 +573,7 @@ function WideTable<T>({
   refreshing: boolean;
   empty: ReactNode;
   onRowClick?: (row: T) => void;
+  renderLink?: (row: T, props: RowLinkProps) => ReactNode;
   rowClassName?: (row: T) => string | undefined;
   sort: SortState;
   onCycle: (id: string) => void;
@@ -553,7 +646,7 @@ function WideTable<T>({
                   className={cn(
                     headCell,
                     alignClass[c.align ?? "start"],
-                    c.sortable && "p-0",
+                    c.sortable ? "p-0" : edgeCell,
                     scrollsY && "sticky top-0 z-[2]",
                     sticky(index === 0),
                     scrollsY && index === 0 && frozen && "z-[3]",
@@ -565,7 +658,7 @@ function WideTable<T>({
                       onClick={() => onCycle(c.id)}
                       disabled={refreshing}
                       className={cn(
-                        "group/sort inline-flex h-9 w-full items-center gap-1.5 px-4 outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
+                        "group/sort inline-flex h-9 w-full items-center gap-1.5 px-4 outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow) [th:first-child>&]:pl-(--cell-edge) [th:last-child>&]:pr-(--cell-edge)",
                         c.align === "end" && "flex-row-reverse",
                         c.align === "center" && "justify-center",
                         active && "text-strong",
@@ -610,8 +703,17 @@ function WideTable<T>({
             : rows.map((row) => (
                 <tr
                   key={getRowId(row)}
-                  tabIndex={onRowClick ? 0 : undefined}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  // A row link takes the focus itself.
+                  tabIndex={onRowClick && !renderLink ? 0 : undefined}
+                  onClick={
+                    renderLink || onRowClick
+                      ? (e) => {
+                          if (fromControl(e)) return;
+                          if (renderLink) followRowLink(e);
+                          else onRowClick?.(row);
+                        }
+                      : undefined
+                  }
                   onKeyDown={
                     onRowClick
                       ? (e) => {
@@ -622,7 +724,8 @@ function WideTable<T>({
                   className={cn(
                     "group/row",
                     trClass,
-                    onRowClick && "cursor-pointer outline-none focus-visible:bg-(--table-row-hover)",
+                    (onRowClick || renderLink) &&
+                      "cursor-pointer outline-none focus-visible:bg-(--table-row-hover)",
                     rowClassName?.(row),
                   )}
                 >
@@ -646,7 +749,14 @@ function WideTable<T>({
                         c.className,
                       )}
                     >
-                      {c.cell ? c.cell(row) : display(c.value?.(row))}
+                      {renderLink && index === 0
+                        ? renderLink(row, {
+                            className:
+                              "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:shadow-(--focus-shadow)",
+                            children: content(c, row),
+                            "data-row-open": "",
+                          })
+                        : content(c, row)}
                     </td>
                   ))}
                 </tr>
@@ -657,6 +767,10 @@ function WideTable<T>({
     </div>
   );
 }
+
+// A phone row's title, stretched over the row: tapping anywhere opens it.
+const rowOpener =
+  "block w-full break-words text-left font-medium text-md text-strong leading-snug outline-none after:absolute after:inset-0";
 
 // Phones: a list in the platform's own manner. Each row leads with its title (a status or code
 // beside it, a chevron when it opens something), muted lines under it, then its fields as
@@ -673,12 +787,14 @@ function MobileList<T>({
   refreshing,
   empty,
   onRowClick,
+  renderLink,
   rowClassName,
   sort,
   sortable,
   onSort,
   count,
   detailLimit,
+  skipEmpty,
   chevron,
 }: {
   columns: DataColumn<T>[];
@@ -689,17 +805,19 @@ function MobileList<T>({
   refreshing: boolean;
   empty: ReactNode;
   onRowClick?: (row: T) => void;
+  renderLink?: (row: T, props: RowLinkProps) => ReactNode;
   rowClassName?: (row: T) => string | undefined;
   sort: SortState;
   sortable: DataColumn<T>[];
   onSort: (sort: SortState) => void;
   count: string | null;
   detailLimit: number;
+  skipEmpty: boolean;
   chevron: boolean;
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const { title, subtitles, trailing, leading, details, actions } = mobileLayout(columns);
-  const cell = (c: DataColumn<T>, row: T) => (c.cell ? c.cell(row) : display(c.value?.(row)));
+  const cell = content<T>;
   // A subtitle or trailing column whose value is empty is left out instead
   // of showing a lone dash.
   const filled = (row: T) => (c: DataColumn<T>) => !c.value || !isEmpty(c.value(row));
@@ -742,7 +860,7 @@ function MobileList<T>({
   return (
     <div>
       {count || sortable.length ? (
-        <div className="flex min-h-11 items-center justify-between gap-3 border-b py-1 pr-2 pl-4 text-sm">
+        <div className="flex min-h-11 items-center justify-between gap-3 border-b py-1 pr-2 pl-(--cell-edge) text-sm">
           <span className="text-muted-foreground tabular" aria-live="polite">
             {count}
           </span>
@@ -766,7 +884,7 @@ function MobileList<T>({
       {loading ? (
         <ul className="divide-y divide-(--border-subtle)">
           {skeletonRows.map((i) => (
-            <li key={i} className="grid gap-3 px-4 py-3.5">
+            <li key={i} className="grid gap-3 px-(--cell-edge) py-3.5">
               <Skeleton className="h-4 w-3/5" />
               <Skeleton className="h-3.5 w-4/5" />
             </li>
@@ -786,18 +904,19 @@ function MobileList<T>({
             const rowTrailing = trailing.filter(filled(row));
             const rowSubtitles = subtitles.filter(filled(row));
             const expanded = open.has(id);
-            const folded = details.length - detailLimit;
-            const rowDetails = expanded || folded <= 1 ? details : details.slice(0, detailLimit);
+            const fields = skipEmpty ? details.filter(filled(row)) : details;
+            const folded = fields.length - detailLimit;
+            const rowDetails = expanded || folded <= 1 ? fields : fields.slice(0, detailLimit);
             const heading = title ? cell(title, row) : null;
             return (
               <li
                 key={id}
                 className={cn(
-                  "relative px-4 py-3.5",
+                  "relative px-(--cell-edge) py-3.5",
                   // A leading column (a check box, an avatar) runs down the row's start; the rest stacks beside it.
                   leading.length ? "flex items-start gap-3" : "grid gap-3",
                   // Links and buttons in any cell rise above the row's stretched button.
-                  "[&_a]:relative [&_a]:z-[1] [&_button:not([data-row-open])]:relative [&_button:not([data-row-open])]:z-[1]",
+                  "[&_a:not([data-row-open])]:relative [&_a:not([data-row-open])]:z-[1] [&_button:not([data-row-open])]:relative [&_button:not([data-row-open])]:z-[1]",
                   onRowClick &&
                     "transition-colors duration-(--duration-fast) has-[[data-row-open]:active]:bg-(--table-row-hover) has-[[data-row-open]:focus-visible]:bg-(--table-row-hover)",
                   rowClassName?.(row),
@@ -813,12 +932,14 @@ function MobileList<T>({
                 <RowBody stacked={leading.length > 0}>
                   <div className="flex min-w-0 items-start gap-3">
                     <div className="min-w-0 flex-1">
-                      {onRowClick ? (
+                      {renderLink ? (
+                        renderLink(row, { className: rowOpener, children: heading, "data-row-open": "" })
+                      ) : onRowClick ? (
                         <button
                           type="button"
                           data-row-open=""
                           onClick={() => onRowClick(row)}
-                          className="block w-full break-words text-left font-medium text-md text-strong leading-snug outline-none after:absolute after:inset-0"
+                          className={rowOpener}
                         >
                           {heading}
                         </button>
@@ -844,7 +965,7 @@ function MobileList<T>({
                         ))}
                       </div>
                     ) : null}
-                    {onRowClick && chevron ? (
+                    {(onRowClick || renderLink) && chevron ? (
                       <ChevronRightIcon aria-hidden className="mt-0.5 -mr-1 size-4 shrink-0 text-subtle" />
                     ) : null}
                   </div>

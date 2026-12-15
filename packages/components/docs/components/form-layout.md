@@ -52,13 +52,13 @@ a `FormSection` or `FormGroup` is a cell of its grid: a `Field` or
 
 It is `noValidate`: the application validates and gives each `Field` its `error`.
 
-| `FormSection`                                        | Notes                                                                                             |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `title`, `description`, `actions`                    | `title` required; `id` is the anchor (give stable ones)                                           |
-| `heading`                                            | `"start"`: heading beside the fields (not with `ruled`)                                           |
-| `collapsible`, `open`, `defaultOpen`, `onOpenChange` | folded fields stay mounted and counted; the browser's find, the field search and errors open them |
-| `columns`, `labels`                                  | override the form's                                                                               |
-| `showState`                                          | error count, or filled required fields, at the end of the heading (on)                            |
+| `FormSection`                                        | Notes                                                                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `title`, `description`, `actions`                    | `title` required; `id` is the anchor (give stable ones)                                                           |
+| `heading`                                            | `"start"`: heading beside the fields, a rule between sections, `actions` under the description (not with `ruled`) |
+| `collapsible`, `open`, `defaultOpen`, `onOpenChange` | folded fields stay mounted and counted; the browser's find, the field search and errors open them                 |
+| `columns`, `labels`                                  | override the form's                                                                                               |
+| `showState`                                          | error count, or filled required fields, at the end of the heading (on)                                            |
 
 `FormGroup`: a small heading with its own `columns`, `labels`, `density`,
 `variant`; without a `title`, a bare grid. `FormSection` and `FormGroup` also
@@ -67,7 +67,9 @@ work without a `FormLayout` (in a dialog).
 `FormActions`: the bar at the bottom (`sticky`, above `--shell-bottom`;
 `--form-bottom` overrides). Its start shows "3 hatalı alan" (goes to the next
 error), else `status`, else the progress. `FormErrorSummary`: the errors as
-links, `max` 5 before "… alan daha göster"; nothing while there is none.
+links, `max` 5 before "… alan daha göster"; nothing while there is none. On a card set `--form-surface` (the
+bar's colour, `var(--card)`) and `--form-bleed` (the card's padding) so the
+bar covers the card from edge to edge on phones.
 
 Progress counts `required` fields that say whether they are `filled`.
 

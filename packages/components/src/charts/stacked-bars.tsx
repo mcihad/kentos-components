@@ -64,16 +64,19 @@ export function StackedBars({
   );
   const max = Math.max(1, ...totals);
   const top = niceCeil(max);
-  // Room for the top gridline label and the time axis.
-  const padTop = 14;
+  // Room for half of the top gridline label and the time axis.
+  const padTop = 10;
   const plotH = height - 22 - padTop;
-  const band = buckets > 0 ? width / buckets : 0;
+  // The value axis has its own column: written over the plot, the bars hid it.
+  const axis = formatCompact(top).length * 7 + 10;
+  const plotW = Math.max(0, width - axis);
+  const band = buckets > 0 ? plotW / buckets : 0;
   const gap = band > 8 ? 2 : band > 4 ? 1 : 0.5;
   const span = buckets * step;
-  const tickEvery = Math.max(1, Math.ceil(buckets / Math.max(2, Math.floor(width / 90))));
+  const tickEvery = Math.max(1, Math.ceil(buckets / Math.max(2, Math.floor(plotW / 90))));
 
   const pick = (e: ReactPointerEvent<SVGSVGElement>) => {
-    const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    const x = e.clientX - e.currentTarget.getBoundingClientRect().left - axis;
     setHover(Math.min(buckets - 1, Math.max(0, Math.floor(x / band))));
   };
 
@@ -100,22 +103,28 @@ export function StackedBars({
             {[0.5, 1].map((f) => (
               <g key={f}>
                 <line
-                  x1={0}
+                  x1={axis}
                   x2={width}
                   y1={plotH - plotH * f}
                   y2={plotH - plotH * f}
                   className="stroke-border"
                   strokeDasharray="2 4"
                 />
-                <text x={0} y={plotH - plotH * f - 4} className="fill-muted-foreground text-2xs tabular">
+                <text
+                  x={axis - 8}
+                  y={plotH - plotH * f}
+                  textAnchor="end"
+                  dominantBaseline="central"
+                  className="fill-muted-foreground text-2xs tabular"
+                >
                   {formatCompact(top * f)}
                 </text>
               </g>
             ))}
-            <line x1={0} x2={width} y1={plotH + 0.5} y2={plotH + 0.5} className="stroke-border" />
+            <line x1={axis} x2={width} y1={plotH + 0.5} y2={plotH + 0.5} className="stroke-border" />
             {hover !== null ? (
               <rect
-                x={hover * band}
+                x={axis + hover * band}
                 y={-padTop}
                 width={band}
                 height={plotH + padTop}
@@ -134,7 +143,7 @@ export function StackedBars({
                     return (
                       <rect
                         key={l.key}
-                        x={i * band + gap / 2}
+                        x={axis + i * band + gap / 2}
                         y={y}
                         width={Math.max(0.5, band - gap)}
                         height={h}
@@ -145,9 +154,9 @@ export function StackedBars({
                   })}
                   {i % tickEvery === 0 ? (
                     <text
-                      x={i * band + band / 2}
+                      x={axis + i * band + band / 2}
                       y={height - padTop - 4}
-                      textAnchor={i === 0 ? "start" : "middle"}
+                      textAnchor="middle"
                       className="fill-muted-foreground text-2xs tabular"
                     >
                       {tickLabel(t, step, span)}
@@ -163,9 +172,9 @@ export function StackedBars({
         <div
           className="pointer-events-none absolute top-1 z-10 min-w-40 rounded-md border bg-popover px-2.5 py-2 text-xs shadow-md"
           style={
-            hover * band + band / 2 > width / 2
-              ? { right: width - hover * band + 8 }
-              : { left: hover * band + band + 8 }
+            hover * band + band / 2 > plotW / 2
+              ? { right: plotW - hover * band + 8 }
+              : { left: axis + hover * band + band + 8 }
           }
         >
           <div className="mb-1.5 font-medium">{bucketLabel(times[hover], step)}</div>
