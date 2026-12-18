@@ -96,10 +96,12 @@ function PdfPageView({
   useEffect(() => {
     const el = own.current;
     if (!el || !scroller || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), {
-      root: scroller,
-      rootMargin: "100% 0px 100% 0px",
-    });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry) setNear(entry.isIntersecting);
+      },
+      { root: scroller, rootMargin: "100% 0px 100% 0px" },
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, [scroller]);
@@ -348,7 +350,9 @@ export function PdfViewer({
     if (!el) return;
     setBoxWidth(Math.floor(el.getBoundingClientRect().width));
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setBoxWidth(Math.floor(entry.contentRect.width)));
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setBoxWidth(Math.floor(entry.contentRect.width));
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -495,23 +499,32 @@ export function PdfViewer({
     if (!frame || !pages) return;
     type Pinch = { distance: number; zoom: number; next: number; focal: { x: number; y: number } };
     let pinch: Pinch | null = null;
-    const touchDistance = (e: TouchEvent) =>
-      Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    const focalOf = (e: TouchEvent) => ({
-      x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
-      y: (e.touches[0].clientY + e.touches[1].clientY) / 2,
+    // The two fingers of a pinch: how far apart they are, and the point between them.
+    const touchDistance = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const focalOf = (a: Touch, b: Touch) => ({
+      x: (a.clientX + b.clientX) / 2,
+      y: (a.clientY + b.clientY) / 2,
     });
     const onStart = (e: TouchEvent) => {
-      if (e.touches.length !== 2) return;
+      const a = e.touches[0];
+      const b = e.touches[1];
+      if (e.touches.length !== 2 || !a || !b) return;
       e.preventDefault();
-      pinch = { distance: touchDistance(e), zoom: zoomRef.current, next: zoomRef.current, focal: focalOf(e) };
+      pinch = {
+        distance: touchDistance(a, b),
+        zoom: zoomRef.current,
+        next: zoomRef.current,
+        focal: focalOf(a, b),
+      };
       pages.style.willChange = "transform";
     };
     const onMove = (e: TouchEvent) => {
-      if (!pinch || e.touches.length !== 2) return;
+      const a = e.touches[0];
+      const b = e.touches[1];
+      if (!pinch || e.touches.length !== 2 || !a || !b) return;
       e.preventDefault();
-      pinch.next = pinchZoom(pinch.zoom, pinch.distance, touchDistance(e), minZoom, maxZoom);
-      pinch.focal = focalOf(e);
+      pinch.next = pinchZoom(pinch.zoom, pinch.distance, touchDistance(a, b), minZoom, maxZoom);
+      pinch.focal = focalOf(a, b);
       const rect = frame.getBoundingClientRect();
       // The pages scale around the fingers while they move, and redraw sharp once the fingers lift.
       const originX = frame.scrollLeft + pinch.focal.x - rect.left - pages.offsetLeft;
@@ -698,7 +711,7 @@ export function PdfViewer({
               ) : null}
             </div>
           ) : ready && measured ? (
-            Array.from({ length: ready.pages }, (_, i) => (
+            boxes.map((box, i) => (
               <PdfPageView
                 // biome-ignore lint/suspicious/noArrayIndexKey: pages are positional; a page has no id
                 key={i}
@@ -707,7 +720,7 @@ export function PdfViewer({
                 }}
                 pdf={ready.pdf}
                 number={i + 1}
-                box={boxes[i]}
+                box={box}
                 scroller={frame}
                 label={pageLabel(i + 1)}
                 failedText={pageFailedText}

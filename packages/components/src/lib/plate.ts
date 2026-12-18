@@ -129,8 +129,10 @@ export function parsePlate(text: string): string {
       if (chars) digits = c;
     } else if (!digits && letters.has(c)) {
       if (chars.length < 3) chars += c;
-    } else if (digits && digit && digits.length < digitRange[chars.length][1]) {
-      digits += c;
+    } else if (digits && digit) {
+      // Digits follow one to three letters, so the range is there.
+      const max = digitRange[chars.length]?.[1];
+      if (max !== undefined && digits.length < max) digits += c;
     }
   }
   return province + chars + digits;
@@ -152,8 +154,10 @@ export function plateProvince(value: string): string | undefined {
 export function plateProblem(text: string): PlateProblem | null {
   const { province, letters, digits } = plateParts(text);
   if (province.length === 2 && !plateProvince(province)) return "province";
-  if (!letters) return "incomplete";
-  const [min, max] = digitRange[letters.length];
+  // Without letters there is no digit range yet: unfinished.
+  const range = digitRange[letters.length];
+  if (!range) return "incomplete";
+  const [min, max] = range;
   return digits.length >= min && digits.length <= max ? null : "incomplete";
 }
 

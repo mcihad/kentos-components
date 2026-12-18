@@ -61,6 +61,6 @@ describe("ApprovalFlow", () => {
 
   it("finds the current step", () => {
     expect(currentApprovalStep(steps)?.id).toBe("2");
-    expect(currentApprovalStep([steps[0]])).toBeUndefined();
+    expect(currentApprovalStep(steps.slice(0, 1))).toBeUndefined();
   });
 });

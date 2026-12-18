@@ -200,20 +200,23 @@ export function LogViewer({
   };
 
   const goTo = (n: number) => {
-    if (hits.length === 0) return;
     const next = (n + hits.length) % hits.length;
+    const line = hits[next];
+    // No matches.
+    if (line === undefined) return;
     setHit(next);
     setFollowing(false);
-    v.scrollToIndex(hits[next], "center");
+    v.scrollToIndex(line, "center");
   };
 
   // A new query starts at its first match.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the query changes.
   useEffect(() => {
     setHit(0);
-    if (hits.length) {
+    const first = hits[0];
+    if (first !== undefined) {
       setFollowing(false);
-      v.scrollToIndex(hits[0], "center");
+      v.scrollToIndex(first, "center");
     }
   }, [folded]);
 
@@ -337,6 +340,7 @@ export function LogViewer({
           <div className={cn("relative", !wrap && "min-w-max")} style={{ height: v.totalSize }}>
             {v.items.map((item) => {
               const line = shown[item.index];
+              if (!line) return null;
               const t = toDate(line.time);
               const isHit = item.index === currentLine;
               return (

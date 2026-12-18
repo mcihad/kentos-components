@@ -110,7 +110,7 @@ describe("pageBox and canvasScale", () => {
 
 describe("currentPage", () => {
   // Three pages of 500 px, 8 px apart, 8 px before the first.
-  const tops = [8, 516, 1024];
+  const tops = [8, 516, 1024] as const;
 
   it("is the first page at the top and the last at the bottom", () => {
     expect(currentPage(tops, 0, 600, 1540)).toBe(1);

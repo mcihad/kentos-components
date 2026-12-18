@@ -151,11 +151,13 @@ export function ResizablePanelGroup({
     (base: number[], i: number, delta: number): number[] => {
       const a = panels[i]?.props;
       const b = panels[i + 1]?.props;
-      if (!a || !b) return base;
-      const total = base[i] + base[i + 1];
+      const aSize = base[i];
+      const bSize = base[i + 1];
+      if (!a || !b || aSize === undefined || bSize === undefined) return base;
+      const total = aSize + bSize;
       const aMin = a.minSize ?? 0;
       const bMin = b.minSize ?? 0;
-      let first = base[i] + delta;
+      let first = aSize + delta;
       // A collapsible panel dragged well below its minimum snaps shut.
       if (a.collapsible && first < aMin / 2) first = a.collapsedSize ?? 0;
       else first = Math.max(aMin, first);
@@ -222,16 +224,17 @@ export function ResizablePanelGroup({
     (i: number) => {
       // The collapsible neighbour: the panel before the handle, else the one after.
       const target = panels[i]?.props.collapsible ? i : panels[i + 1]?.props.collapsible ? i + 1 : -1;
-      if (target < 0) return;
-      const p = panels[target].props;
-      const collapsed = sizes[target] <= (p.collapsedSize ?? 0) + 0.01;
+      const p = panels[target]?.props;
+      const size = sizes[target];
+      if (target < 0 || !p || size === undefined) return;
+      const collapsed = size <= (p.collapsedSize ?? 0) + 0.01;
       if (collapsed) {
         const saved = beforeCollapse.current.get(target);
         commit(saved ?? defaults);
         beforeCollapse.current.delete(target);
       } else {
         beforeCollapse.current.set(target, sizes);
-        const delta = (p.collapsedSize ?? 0) - sizes[target];
+        const delta = (p.collapsedSize ?? 0) - size;
         commit(resize(sizes, i, target === i ? delta : -delta));
       }
     },

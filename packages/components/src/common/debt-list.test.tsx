@@ -58,7 +58,7 @@ describe("DebtList", () => {
 
   it("has no check box for a paid item", () => {
     const html = renderToStaticMarkup(
-      <DebtList items={[items[3]]} value={[]} onValueChange={nothing} now={now} />,
+      <DebtList items={items.slice(3, 4)} value={[]} onValueChange={nothing} now={now} />,
     );
     expect(html.match(/role="checkbox"/g)).toHaveLength(1); // only "Tümünü seç", disabled
     expect(html).toContain("disabled");

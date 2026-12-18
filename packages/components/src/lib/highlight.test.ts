@@ -3,7 +3,7 @@ import { highlightLines, languageOf } from "./highlight";
 
 const kinds = (line: string, lang: Parameters<typeof highlightLines>[1]) =>
   highlightLines(line, lang)[0]
-    .filter((t) => t.kind !== "plain")
+    ?.filter((t) => t.kind !== "plain")
     .map((t) => `${t.kind}:${t.text}`);
 
 describe("languageOf", () => {
@@ -56,7 +56,7 @@ describe("highlightLines", () => {
   it("carries block comments across lines", () => {
     const lines = highlightLines("a /* start\nstill\nend */ b", "js");
     expect(lines[1]).toEqual([{ kind: "comment", text: "still" }]);
-    expect(lines[2][0]).toEqual({ kind: "comment", text: "end */" });
+    expect(lines[2]?.[0]).toEqual({ kind: "comment", text: "end */" });
   });
 
   it("does not read digits inside names as numbers", () => {

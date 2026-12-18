@@ -51,7 +51,11 @@ export function useVirtualizer({
   // biome-ignore lint/correctness/useExhaustiveDependencies: version changes when a measurement (kept in a ref) does.
   const offsets = useMemo(() => {
     const out = new Float64Array(count + 1);
-    for (let i = 0; i < count; i++) out[i + 1] = out[i] + (sizes.current[i] ?? estimate);
+    let sum = 0;
+    for (let i = 0; i < count; i++) {
+      sum += sizes.current[i] ?? estimate;
+      out[i + 1] = sum;
+    }
     return out;
   }, [count, estimate, version]);
 
@@ -76,7 +80,8 @@ export function useVirtualizer({
       let hi = count - 1;
       while (lo < hi) {
         const mid = (lo + hi) >> 1;
-        if (offsets[mid + 1] <= y) lo = mid + 1;
+        const bottom = offsets[mid + 1];
+        if (bottom !== undefined && bottom <= y) lo = mid + 1;
         else hi = mid;
       }
       return Math.max(0, lo);
@@ -88,8 +93,12 @@ export function useVirtualizer({
   if (count > 0) {
     const first = Math.max(0, rowAt(view.top) - overscan);
     const last = Math.min(count - 1, rowAt(view.top + Math.max(view.height, estimate)) + overscan);
-    for (let i = first; i <= last; i++)
-      items.push({ index: i, start: offsets[i], size: offsets[i + 1] - offsets[i] });
+    for (let i = first; i <= last; i++) {
+      const start = offsets[i];
+      const end = offsets[i + 1];
+      if (start === undefined || end === undefined) continue;
+      items.push({ index: i, start, size: end - start });
+    }
   }
 
   // One observer for all rendered rows; heights are batched per frame.
@@ -154,6 +163,8 @@ export function useVirtualizer({
       const i = Math.min(Math.max(0, index), count - 1);
       const top = offsets[i];
       const bottom = offsets[i + 1];
+      // Missing only for an index that is not a whole number: no row to scroll to.
+      if (top === undefined || bottom === undefined) return;
       const h = el.clientHeight;
       let target = el.scrollTop;
       if (align === "start") target = top;

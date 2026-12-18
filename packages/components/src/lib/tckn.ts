@@ -22,13 +22,14 @@ export function tcknProblem(text: string): TcknProblem | null {
   const compact = text.replace(/\s/g, "");
   if (!/^\d{11}$/.test(compact)) return "length";
   if (compact.startsWith("0")) return "leadingZero";
-  const d = [...compact].map(Number);
-  const odd = d[0] + d[2] + d[4] + d[6] + d[8];
-  const even = d[1] + d[3] + d[5] + d[7];
+  // The digit at position i (0-based); all 11 were checked above.
+  const digit = (i: number) => Number(compact.charAt(i));
+  const odd = digit(0) + digit(2) + digit(4) + digit(6) + digit(8);
+  const even = digit(1) + digit(3) + digit(5) + digit(7);
   // The modulo is made non-negative: odd · 7 can be smaller than even.
   const tenth = (((odd * 7 - even) % 10) + 10) % 10;
-  const eleventh = (odd + even + d[9]) % 10;
-  return d[9] === tenth && d[10] === eleventh ? null : "checksum";
+  const eleventh = (odd + even + digit(9)) % 10;
+  return digit(9) === tenth && digit(10) === eleventh ? null : "checksum";
 }
 
 /** Whether the text is a valid TC kimlik no. */

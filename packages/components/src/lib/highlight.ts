@@ -163,7 +163,7 @@ const keyOf: Partial<Record<Language, RegExp>> = {
 
 /** Where a "#" starts a comment rather than sitting inside a value (a colour, an address). */
 function startsComment(line: string, i: number, mark: string): boolean {
-  return line.startsWith(mark, i) && (mark !== "#" || i === 0 || /\s/.test(line[i - 1]));
+  return line.startsWith(mark, i) && (mark !== "#" || i === 0 || /\s/.test(line.charAt(i - 1)));
 }
 
 // Where a capital letter is a word like any other, not the name of a type.
@@ -192,15 +192,16 @@ function tokenizeLine(line: string, lang: Language, inBlock: boolean): { tokens:
   }
   const key = keyOf[lang]?.exec(line);
   if (key) {
-    push("plain", key[1]);
-    push("type", key[2]);
+    // Both groups always take part in a match; push skips empty text.
+    push("plain", key[1] ?? "");
+    push("type", key[2] ?? "");
     i = key[0].length;
   }
   // XML: quotes and names only mean something between "<" and ">".
   let inTag = lang !== "xml";
   while (i < line.length) {
     const rest = line.slice(i);
-    const ch = line[i];
+    const ch = line.charAt(i);
     if (comment && startsComment(line, i, comment)) {
       push("comment", rest);
       break;
@@ -252,7 +253,7 @@ function tokenizeLine(line: string, lang: Language, inBlock: boolean): { tokens:
       continue;
     }
     // An apostrophe inside a plain YAML or INI value ("Kaydet'e bas") opens no string.
-    const prose = (lang === "yaml" || lang === "ini") && i > 0 && /[\p{L}\p{N}]/u.test(line[i - 1]);
+    const prose = (lang === "yaml" || lang === "ini") && i > 0 && /[\p{L}\p{N}]/u.test(line.charAt(i - 1));
     if (!prose && (ch === '"' || ch === "'" || ch === "`")) {
       let j = i + 1;
       while (j < line.length && line[j] !== ch) j += line[j] === "\\" ? 2 : 1;
@@ -264,7 +265,7 @@ function tokenizeLine(line: string, lang: Language, inBlock: boolean): { tokens:
       continue;
     }
     const num = /^-?(?:0x[\da-f]+|\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?)[a-z]*/i.exec(rest);
-    if (num && (i === 0 || !/[\w$]/.test(line[i - 1]))) {
+    if (num && (i === 0 || !/[\w$]/.test(line.charAt(i - 1)))) {
       push("number", num[0]);
       i += num[0].length;
       continue;

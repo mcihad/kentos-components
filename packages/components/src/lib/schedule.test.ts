@@ -165,10 +165,10 @@ describe("layoutDay", () => {
 
 describe("daySlots", () => {
   it("cuts the day into slots from the top of the grid", () => {
-    const slots = daySlots(day, hours, 30);
+    const slots = daySlots(day, hours, 30).map(formatTimeSpan);
     expect(slots).toHaveLength(20);
-    expect(formatTimeSpan(slots[0])).toBe("08:00–08:30");
-    expect(formatTimeSpan(slots[19])).toBe("17:30–18:00");
+    expect(slots[0]).toBe("08:00–08:30");
+    expect(slots[19]).toBe("17:30–18:00");
   });
 
   it("shortens the last slot of a grid that is not a whole number of slots", () => {
@@ -178,7 +178,7 @@ describe("daySlots", () => {
 
   it("reaches the end of the day with a 24:00 grid", () => {
     const slots = daySlots(day, gridHours(22, 24), 60);
-    expect(slots[1].end).toEqual(new Date(2026, 11, 10, 0, 0));
+    expect(slots[1]?.end).toEqual(new Date(2026, 11, 10, 0, 0));
   });
 });
 
@@ -210,7 +210,7 @@ describe("weeks and titles", () => {
     const days = weekDays(day);
     expect(days.map((d) => d.getDate())).toEqual([7, 8, 9, 10, 11, 12, 13]);
     expect(weekDays(new Date(2026, 11, 13)).map((d) => d.getDate())).toEqual([7, 8, 9, 10, 11, 12, 13]);
-    expect(weekDays(new Date(2026, 11, 14))[0].getDate()).toBe(14);
+    expect(weekDays(new Date(2026, 11, 14))[0]?.getDate()).toBe(14);
   });
 
   it("moves a day or a week", () => {

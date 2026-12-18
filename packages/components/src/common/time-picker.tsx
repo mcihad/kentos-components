@@ -83,8 +83,9 @@ function TimeList({
   const move = (e: KeyboardEvent<HTMLDivElement>) => {
     const rows = Array.from(list.current?.children ?? []) as HTMLElement[];
     const steps: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 };
+    const step = steps[e.key];
     let next: number;
-    if (e.key in steps) next = active + steps[e.key];
+    if (step !== undefined) next = active + step;
     else if (e.key === "Home") next = 0;
     else if (e.key === "End") next = rows.length - 1;
     else return;
@@ -162,7 +163,9 @@ function TimeColumn({
     else return;
     e.preventDefault();
     const index = Math.min(items.length - 1, Math.max(0, next));
-    onPick(items[index]);
+    const item = items[index];
+    if (item === undefined) return;
+    onPick(item);
     (list.current?.children[index] as HTMLElement | undefined)?.focus();
   };
 

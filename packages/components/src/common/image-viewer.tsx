@@ -197,6 +197,7 @@ const midpoint = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y +
 function ViewerBody({
   images,
   index,
+  image,
   loop,
   maxZoom,
   onIndexChange,
@@ -205,13 +206,14 @@ function ViewerBody({
 }: {
   images: readonly ImageViewerImage[];
   index: number;
+  /** `images[index]`. */
+  image: ImageViewerImage;
   loop: boolean;
   maxZoom: number;
   onIndexChange: (index: number) => void;
   heading: string;
 } & Omit<ViewerTexts, "title">) {
   const count = images.length;
-  const image = images[index];
   const stage = useRef<HTMLDivElement>(null);
   const picture = useRef<HTMLImageElement | null>(null);
   const view = useRef<ViewTransform>(identity);
@@ -356,8 +358,9 @@ function ViewerBody({
       // A pointer that is already gone (or synthetic) still tracks.
     }
     pointers.current.set(e.pointerId, point);
-    if (pointers.current.size === 2) {
-      const [a, b] = [...pointers.current.values()];
+    // A second pointer (at most two are tracked): a pinch starts.
+    const [a, b] = pointers.current.values();
+    if (a && b) {
       gesture.current = {
         kind: "pinch",
         start: { view: view.current, distance: distance(a, b), midpoint: toStage(midpoint(a, b)) },
@@ -380,8 +383,8 @@ function ViewerBody({
     if (press.current && distance(point, press.current) > 10) press.current.moved = true;
     const limits = bounds();
     if (current.kind === "pinch") {
-      if (!limits || pointers.current.size < 2) return;
-      const [a, b] = [...pointers.current.values()];
+      const [a, b] = pointers.current.values();
+      if (!limits || !a || !b) return;
       write(
         pinchView(current.start, { distance: distance(a, b), midpoint: toStage(midpoint(a, b)) }, limits),
       );
@@ -630,8 +633,10 @@ export function ImageViewer({
   const content = useRef<HTMLDivElement | null>(null);
   const container = usePortalContainer();
   const opener = useRef<HTMLElement | null>(null);
-  if (images.length === 0) return null;
   const current = Math.min(Math.max(index, 0), images.length - 1);
+  const image = images[current];
+  // Undefined without pictures (the index is clamped to the list).
+  if (!image) return null;
   const position = current + 1;
   const heading =
     typeof title === "function"
@@ -671,6 +676,7 @@ export function ImageViewer({
           <ViewerBody
             images={images}
             index={current}
+            image={image}
             loop={loop}
             maxZoom={maxZoom}
             onIndexChange={onIndexChange}

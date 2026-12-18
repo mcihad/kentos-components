@@ -86,7 +86,7 @@ export function pickBackCamera(cameras: readonly CameraInfo[]): string | undefin
 export function nextCamera(cameras: readonly CameraInfo[], currentId?: string): string | undefined {
   if (cameras.length < 2) return undefined;
   const at = cameras.findIndex((c) => c.deviceId === currentId);
-  return cameras[(at + 1) % cameras.length].deviceId;
+  return cameras[(at + 1) % cameras.length]?.deviceId;
 }
 
 /** Why the camera or the reader could not be used. */

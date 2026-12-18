@@ -155,8 +155,8 @@ export function shiftDate(date: Date, view: "day" | "week", direction: 1 | -1): 
 /** The header text: "Çarşamba, 9 Aralık 2026" for a day, "7 – 13 Ara 2026" for a week. */
 export function scheduleTitle(date: Date, view: "day" | "week"): string {
   if (view === "day") return formatDayLong(date);
-  const days = weekDays(date);
-  return formatRange(days[0], days[6]);
+  const monday = startOfWeek(date);
+  return formatRange(monday, addDays(monday, 6));
 }
 
 /** "09:30–10:00": the time span of an event or slot (clock times only; the day is named elsewhere). */

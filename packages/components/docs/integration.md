@@ -7,7 +7,9 @@ classes the kit uses.
 ## Requirements
 
 - React 19, Vite 6+ (izci uses Vite 8), TypeScript with
-  `"moduleResolution": "bundler"` (needed for the `exports` map).
+  `"moduleResolution": "bundler"` (needed for the `exports` map). The kit's
+  source type-checks under `strict` and `noUncheckedIndexedAccess`, so an
+  application may turn both on.
 - Tailwind CSS v4 through `@tailwindcss/vite`.
 - Peer dependencies installed by the app: `react`, `react-dom`, `radix-ui`,
   `lucide-react`, `sonner`, `cmdk`, `tailwindcss`. The kit brings its own

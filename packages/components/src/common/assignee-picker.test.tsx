@@ -22,9 +22,9 @@ describe("assigneeOptions", () => {
       ["unit:yol", "Fen İşleri › Yol Bakım"],
       ["person:2", "Fen İşleri › Yol Bakım"],
     ]);
-    expect(options[0].description).toBe("Birimin tamamı · 2 kişi");
-    expect(options[1].keywords).toEqual(["Müdür", "Fen İşleri"]);
-    expect(options[3].disabled).toBe(true);
+    expect(options[0]?.description).toBe("Birimin tamamı · 2 kişi");
+    expect(options[1]?.keywords).toEqual(["Müdür", "Fen İşleri"]);
+    expect(options[3]?.disabled).toBe(true);
   });
 });
 

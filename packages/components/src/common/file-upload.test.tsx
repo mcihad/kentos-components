@@ -101,14 +101,14 @@ describe("validateFiles", () => {
     const { accepted, rejected } = validateFiles([file("rapor.exe")], { accept: ".pdf,.jpg" });
     expect(accepted).toEqual([]);
     expect(rejected).toHaveLength(1);
-    expect(rejected[0].reason).toBe("type");
-    expect(rejected[0].message).toBe("«rapor.exe» kabul edilmiyor. İzin verilenler: PDF, JPG.");
+    expect(rejected[0]?.reason).toBe("type");
+    expect(rejected[0]?.message).toBe("«rapor.exe» kabul edilmiyor. İzin verilenler: PDF, JPG.");
   });
 
   it("rejects a file over the size limit", () => {
     const { rejected } = validateFiles([file("plan.pdf", 11 * MB)], { maxSize: 10 * MB });
-    expect(rejected[0].reason).toBe("size");
-    expect(rejected[0].message).toBe("«plan.pdf» 10 MB sınırını aşıyor.");
+    expect(rejected[0]?.reason).toBe("size");
+    expect(rejected[0]?.message).toBe("«plan.pdf» 10 MB sınırını aşıyor.");
   });
 
   it("allows a file exactly at the limit", () => {
@@ -120,7 +120,7 @@ describe("validateFiles", () => {
     const { accepted, rejected } = validateFiles(files, { maxFiles: 5, existing: 3 });
     expect(accepted.map((f) => f.name)).toEqual(["1.pdf", "2.pdf"]);
     expect(rejected.map((r) => r.reason)).toEqual(["count", "count"]);
-    expect(rejected[0].message).toBe("En fazla 5 dosya ekleyebilirsiniz.");
+    expect(rejected[0]?.message).toBe("En fazla 5 dosya ekleyebilirsiniz.");
   });
 
   it("does not spend room on a file that fails another check", () => {
@@ -132,7 +132,7 @@ describe("validateFiles", () => {
 
   it("says 'one file' when the limit is one", () => {
     const { rejected } = validateFiles([file("a.pdf"), file("b.pdf")], { maxFiles: 1 });
-    expect(rejected[0].message).toBe("Yalnızca bir dosya ekleyebilirsiniz.");
+    expect(rejected[0]?.message).toBe("Yalnızca bir dosya ekleyebilirsiniz.");
   });
 
   it("uses the messages it is given", () => {
@@ -140,7 +140,7 @@ describe("validateFiles", () => {
       accept: ".pdf",
       messages: { rejectType: (name) => `${name} is not allowed` },
     });
-    expect(rejected[0].message).toBe("a.exe is not allowed");
+    expect(rejected[0]?.message).toBe("a.exe is not allowed");
   });
 });
 
@@ -308,7 +308,7 @@ describe("FileUpload", () => {
 
   it("single-file mode invites a replacement and takes one file", () => {
     const html = renderToStaticMarkup(
-      <FileUpload value={[items[0]]} onValueChange={() => {}} multiple={false} />,
+      <FileUpload value={items.slice(0, 1)} onValueChange={() => {}} multiple={false} />,
     );
     expect(html).toContain("Dosyayı değiştirin");
     expect(html).not.toMatch(/<input[^>]*multiple/);

@@ -59,6 +59,6 @@ describe("references", () => {
   it("finds an entry and everyone under a unit", () => {
     const entry = findOrgEntry(org, { kind: "person", id: "3" });
     expect(entry?.kind === "person" && entry.unit.id).toBe("yol");
-    expect(orgPeople(org[0]).map((p) => p.id)).toEqual(["1", "2", "3"]);
+    expect(orgPeople(org[0] as OrgUnit).map((p) => p.id)).toEqual(["1", "2", "3"]);
   });
 });

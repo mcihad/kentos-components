@@ -208,7 +208,8 @@ export function currentPage(
   const probe = scrollTop + viewportHeight / 3;
   let page = 1;
   for (let i = 0; i < tops.length; i += 1) {
-    if (tops[i] <= probe) page = i + 1;
+    const top = tops[i];
+    if (top !== undefined && top <= probe) page = i + 1;
     else break;
   }
   return page;

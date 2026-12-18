@@ -95,7 +95,7 @@ function rowsOf(frames: StackFrame[], newestFirst: boolean, all: boolean, unfold
   let run: typeof ordered = [];
   const flush = () => {
     if (run.length === 0) return;
-    const key = `${run[0].index}-${run.at(-1)?.index}`;
+    const key = `${run[0]?.index}-${run.at(-1)?.index}`;
     if (run.length === 1 || unfolded.has(key))
       rows.push(...run.map((o) => ({ kind: "frame" as const, ...o })));
     else rows.push({ kind: "folded", frames: run.map((o) => o.frame), key });

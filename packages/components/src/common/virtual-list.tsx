@@ -111,10 +111,11 @@ export function VirtualList<T>({
           style={{ height: v.totalSize }}
         >
           {v.items.map((row) => {
+            // Below items.length a row is an item. Cast, not guarded: T itself may include undefined.
             const isLoader = row.index >= items.length;
             return (
               <li
-                key={isLoader ? "__loading" : (getKey?.(items[row.index], row.index) ?? row.index)}
+                key={isLoader ? "__loading" : (getKey?.(items[row.index] as T, row.index) ?? row.index)}
                 ref={v.measure(row.index)}
                 aria-setsize={loading ? -1 : items.length}
                 aria-posinset={isLoader ? undefined : row.index + 1}
@@ -130,7 +131,7 @@ export function VirtualList<T>({
                     {loadingText}
                   </div>
                 ) : (
-                  renderItem(items[row.index], row.index)
+                  renderItem(items[row.index] as T, row.index)
                 )}
               </li>
             );

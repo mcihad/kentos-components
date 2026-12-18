@@ -283,6 +283,8 @@ function LiveCamera({
         await el.play();
         if (stopped) return;
         const [videoTrack] = media.getVideoTracks();
+        // getUserMedia resolves only with the video it was asked for; it rejects like this otherwise.
+        if (!videoTrack) throw new DOMException("No video track", "NotFoundError");
         track.current = videoTrack;
         const list = (await navigator.mediaDevices.enumerateDevices())
           .filter((device) => device.kind === "videoinput")

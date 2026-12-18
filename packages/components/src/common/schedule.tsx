@@ -284,7 +284,8 @@ export function ScheduleView({
       })),
     [days, events, unavailable, hours, step],
   );
-  const slotCount = columns[0].slots.length;
+  // Every column has the same slots, and there is always at least one column.
+  const slotCount = columns[0]?.slots.length ?? 0;
   const rover: SlotPosition = {
     day: Math.min(focusAt.day, columns.length - 1),
     slot: Math.min(focusAt.slot, slotCount - 1),

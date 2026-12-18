@@ -46,8 +46,10 @@ export function parseParcel(text: string): ParcelValue | null {
   if (ada !== undefined && parsel !== undefined) {
     return { ada: normalizeParcelNumber(ada), parsel: normalizeParcelNumber(parsel) };
   }
-  const pair = lower.match(/^\D*(\d+)\s*[/\-\s]\s*(\d+)\D*$/);
-  return pair ? { ada: normalizeParcelNumber(pair[1]), parsel: normalizeParcelNumber(pair[2]) } : null;
+  const [, first, second] = lower.match(/^\D*(\d+)\s*[/\-\s]\s*(\d+)\D*$/) ?? [];
+  return first !== undefined && second !== undefined
+    ? { ada: normalizeParcelNumber(first), parsel: normalizeParcelNumber(second) }
+    : null;
 }
 
 /** What is wrong with a parcel, or null when both numbers are there. */

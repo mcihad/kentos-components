@@ -605,9 +605,10 @@ export function multiSelectText(
   allLabel: string,
   countLabel: (count: number) => string,
 ): string {
-  if (value.length === 0) return allLabel;
   if (value.length > 1) return countLabel(value.length);
-  return options.find((o) => o.value === value[0])?.label ?? value[0];
+  const [only] = value;
+  if (only === undefined) return allLabel;
+  return options.find((o) => o.value === only)?.label ?? only;
 }
 
 /**

@@ -11,7 +11,7 @@ import {
 } from "./business-days";
 
 const day = (text: string) => {
-  const [y, m, d] = text.split("-").map(Number);
+  const [y, m, d] = text.split("-").map(Number) as [number, number, number];
   return new Date(y, m - 1, d);
 };
 const iso = (d: Date) =>
