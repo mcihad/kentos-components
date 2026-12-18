@@ -801,9 +801,14 @@ const sections: Section[] = [
             BasicsPage,
             ["Süzgeç çipleri", "Süzgeç çubuğu"],
           ),
-          part("tree-view", "Ağaç görünümü", "İç içe birim ve klasörler.", "TreeView, ağaç", BasicsPage, [
+          part(
+            "tree-view",
             "Ağaç görünümü",
-          ]),
+            "İç içe birim, klasör ve izinler; işaret kutuları ve arama.",
+            "TreeView, filterTree, ağaç, işaret kutusu, çoklu seçim, izin, arama",
+            BasicsPage,
+            ["Ağaç görünümü", "Ağaç görünümü: işaret kutuları", "Ağaç görünümü: arama"],
+          ),
           part(
             "virtual-list",
             "Sanal liste",

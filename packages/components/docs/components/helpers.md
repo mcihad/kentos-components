@@ -32,7 +32,9 @@ Type: `DateFormatOptions` (`{ timeZone?: string }`).
 
 `foldText(text)` (Turkish lowercase without diacritics, index-preserving),
 `matchesQuery(query, label, keywords?)`, `matchRange(text, query)` — for
-client-side filters such as the sidebar search.
+client-side filters such as the sidebar search. `matchRanges(text, query)`
+gives every occurrence of every query word, merged, as `[start, end)` pairs
+to mark (TreeView's search).
 
 ## `lib/theme`
 

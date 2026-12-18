@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foldText, matchesQuery, matchRange } from "./search";
+import { foldText, matchesQuery, matchRange, matchRanges } from "./search";
 
 describe("foldText", () => {
   it("folds Turkish letters and dotted capitals", () => {
@@ -26,5 +26,21 @@ describe("matchRange", () => {
     expect(range).toEqual([12, 17]);
     expect(range && text.slice(...range)).toBe("görev");
     expect(matchRange(text, "yok")).toBeNull();
+  });
+});
+
+describe("matchRanges", () => {
+  it("marks every word, merged, in the original text", () => {
+    const text = "Başvuruları listele, başvuru sil";
+    const ranges = matchRanges(text, "BASVURU  sil");
+    expect(ranges).toEqual([
+      [0, 7],
+      [21, 28],
+      [29, 32],
+    ]);
+    expect(ranges.map((r) => text.slice(...r))).toEqual(["Başvuru", "başvuru", "sil"]);
+    expect(matchRanges("abcd", "abc bcd")).toEqual([[0, 4]]);
+    expect(matchRanges(text, " ")).toEqual([]);
+    expect(matchRanges(text, "yok")).toEqual([]);
   });
 });

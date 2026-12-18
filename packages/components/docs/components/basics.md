@@ -155,12 +155,50 @@ count)` (back only); `clampStep`; `settleCheck(result)` turns a
 `WizardCheck` into a `WizardOutcome`; `runCheck(check, failedMessage)` runs a
 `WizardCheckFn` (sync results stay sync).
 
-## `common/tree-view` — `TreeView`, `TreeNode`
+## `common/tree-view` — `TreeView`, `TreeNode`, `TreeCheckState`, `filterTree`
 
-WAI-ARIA tree from `nodes` (`id`, `label`, `text` for type-ahead, `icon`,
-`aside`, `children`, `hasChildren` for branches loaded on demand,
-`disabled`). Expanded and selected are controlled (`expanded` +
-`onExpandedChange`, `selected` + `onSelect`) or not (`defaultExpanded`,
-`defaultSelected`). One tab stop; Up/Down, Right (open, then enter), Left
-(close, then parent), Home/End, `*` (open all siblings), type-ahead,
-Enter/Space to select. Clicking a branch row selects it and toggles it.
+WAI-ARIA tree from `nodes` (`id`, `label`, `text` for type-ahead and search
+when `label` is not a string, `code` an identifier shown in mono beside the
+label, `keywords`, `icon`, `aside`, `children`, `hasChildren` for branches
+loaded on demand, `disabled`). Expanded and selected are controlled
+(`expanded` + `onExpandedChange`, `selected` + `onSelect`) or not
+(`defaultExpanded`, `defaultSelected`). One tab stop; Up/Down, Right (open,
+then enter), Left (close, then parent), Home/End, `*` (open all siblings),
+type-ahead, Enter/Space to select. Clicking a branch row selects it and
+toggles it.
+
+| Prop                                             | Notes                                                                                                                                                                          |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `checkable`                                      | A check box on every item instead of selection (`aria-multiselectable`, `aria-checked`). Space toggles; Enter opens a branch or toggles a leaf; a leaf row click toggles.      |
+| `checked` / `defaultChecked` / `onCheckedChange` | Ids of the checked **leaves** (`string[]`). A branch is `true` when all its enabled leaves are checked, `"mixed"` (`TreeCheckState`) when some are; toggling it sets them all. |
+| `query`                                          | Filters with `filterTree`, opens the branches leading to matches (search-only; clearing restores `expanded`) and marks the words in string labels and `code`.                  |
+| `empty`                                          | Rendered instead of the tree when `query` matches nothing or `nodes` is empty.                                                                                                 |
+
+`filterTree(nodes, query)` returns the nodes a search shows: every word
+(Turkish-insensitive, `lib/search`) must occur in the item's text, `code` or
+`keywords` or in an ancestor's; ancestors of matches stay, a matching branch
+keeps its whole subtree. `[]` means no match (count or draw your own empty
+state); an empty query returns `nodes`.
+
+```tsx
+<SearchInput value={query} onValueChange={setQuery} aria-label="İzin ara" />
+<TreeView
+  label="Rolün izinleri"
+  nodes={tree} // module → record type → { id, label, code, aside, disabled }
+  checkable
+  checked={checked}
+  onCheckedChange={setChecked}
+  query={query}
+  empty={<EmptyState title="Eşleşen izin yok" />}
+/>
+```
+
+Rules: `checked` holds leaf ids only, branches are derived. A disabled item
+keeps its state and its aside stays readable: say there why it is locked; a
+disabled branch locks the boxes below it. While a query is active a branch
+counts and toggles only the leaves shown. With `checkable`, `selected` and
+`onSelect` are unused. Lazy branches (`hasChildren` without `children`)
+cannot be checked until loaded. Rows with `code` take two lines on phones;
+an aside too wide to sit beside the label drops under it (wrap long badge
+text in `<span className="truncate">`). Put the tree in a column that can
+shrink (`min-w-0`, `grid-cols-1`) so long labels truncate.

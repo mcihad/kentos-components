@@ -1759,3 +1759,45 @@ test.describe("A drawer form with unsaved changes", () => {
     await expect(drawer).toBeHidden();
   });
 });
+
+test.describe("TreeView with check boxes", () => {
+  test("Space, a leaf row and a branch box check; a search counts only what it shows", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "tree-view");
+    const card = demo(page, "Ağaç görünümü: işaret kutuları");
+    const tree = card.getByRole("tree", { name: "Rolün izinleri" });
+    await expect(tree).toHaveAttribute("aria-multiselectable", "true");
+    const item = (text: string) => tree.locator('[role="treeitem"][aria-level="3"]', { hasText: text });
+    const applications = tree.locator('[role="treeitem"][aria-level="2"]').first();
+    await expect(applications).toHaveAttribute("aria-checked", "mixed");
+    await expect(card.getByText("2 izin seçili")).toBeVisible();
+
+    // A leaf row checks; the locked one does not change.
+    await press(item("Başvuruyu onayla"), isMobile);
+    await expect(item("Başvuruyu onayla")).toHaveAttribute("aria-checked", "true");
+    await expect(applications).toHaveAttribute("aria-checked", "true");
+    await expect(item("Başvuruyu sil")).toHaveAttribute("aria-disabled", "true");
+    await expect(item("Başvuruyu sil")).toHaveAttribute("aria-checked", "false");
+
+    // Space on the focused branch unchecks its enabled leaves.
+    if (!isMobile) {
+      await applications.focus();
+      await page.keyboard.press("Space");
+      await expect(applications).toHaveAttribute("aria-checked", "false");
+      await expect(card.getByText("0 izin seçili")).toBeVisible();
+    }
+
+    // While searching, a branch box sets only the leaves shown.
+    await card.getByRole("searchbox").fill("listele");
+    const zabita = tree.locator('[role="treeitem"][aria-level="1"]', { hasText: "Zabıta" }).first();
+    await press(zabita.locator('[data-slot="tree-view-check"]').first(), isMobile);
+    await expect(zabita).toHaveAttribute("aria-checked", "true");
+    await card.getByRole("searchbox").fill("");
+    await expect(zabita).toHaveAttribute("aria-checked", "mixed");
+
+    await card.getByRole("searchbox").fill("yok böyle");
+    await expect(card.getByText("Eşleşen izin yok")).toBeVisible();
+  });
+});

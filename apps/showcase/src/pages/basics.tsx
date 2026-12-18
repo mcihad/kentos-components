@@ -2,11 +2,12 @@ import { DescriptionItem, DescriptionList } from "@kentos/components/common/desc
 import { Field } from "@kentos/components/common/field";
 import { FilterBar, type FilterFacet, type FilterValues } from "@kentos/components/common/filter-bar";
 import { FilterChip, FilterChipGroup, FilterChipItem } from "@kentos/components/common/filter-chip";
+import { SearchInput } from "@kentos/components/common/input-group";
 import { RelativeTime } from "@kentos/components/common/relative-time";
-import { SuccessState } from "@kentos/components/common/states";
+import { EmptyState, SuccessState } from "@kentos/components/common/states";
 import { Step, Stepper } from "@kentos/components/common/stepper";
 import { TagInput } from "@kentos/components/common/tag-input";
-import { type TreeNode, TreeView } from "@kentos/components/common/tree-view";
+import { filterTree, type TreeNode, TreeView } from "@kentos/components/common/tree-view";
 import { Wizard, WizardStep } from "@kentos/components/common/wizard";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
@@ -21,6 +22,7 @@ import {
   FileJsonIcon,
   FolderIcon,
   LockIcon,
+  SearchXIcon,
   SmartphoneIcon,
   UserIcon,
   UsersIcon,
@@ -60,6 +62,177 @@ const files: TreeNode[] = [
   { id: "package.json", label: "package.json", icon: FileJsonIcon },
   { id: "dist", label: "dist (yüklenmedi)", text: "dist", icon: FolderIcon, disabled: true },
 ];
+
+/** Permissions by module and record type: [code, label] per action. */
+const permissionModules: {
+  id: string;
+  label: string;
+  types: { id: string; label: string; actions: [string, string][] }[];
+}[] = [
+  {
+    id: "ruhsat",
+    label: "Ruhsat",
+    types: [
+      {
+        id: "basvuru",
+        label: "Başvurular",
+        actions: [
+          ["listele", "Başvuruları listele"],
+          ["goruntule", "Başvuruyu görüntüle"],
+          ["onayla", "Başvuruyu onayla"],
+          ["sil", "Başvuruyu sil"],
+        ],
+      },
+      {
+        id: "belge",
+        label: "Ruhsat belgeleri",
+        actions: [
+          ["listele", "Belgeleri listele"],
+          ["yazdir", "Belgeyi yazdır"],
+        ],
+      },
+    ],
+  },
+  {
+    id: "zabita",
+    label: "Zabıta",
+    types: [
+      {
+        id: "tutanak",
+        label: "Tutanaklar",
+        actions: [
+          ["listele", "Tutanakları listele"],
+          ["ekle", "Tutanak ekle"],
+          ["iptal", "Tutanağı iptal et"],
+        ],
+      },
+      {
+        id: "denetim",
+        label: "Denetimler",
+        actions: [
+          ["listele", "Denetimleri listele"],
+          ["planla", "Denetim planla"],
+        ],
+      },
+    ],
+  },
+  {
+    id: "imar",
+    label: "İmar",
+    types: [
+      {
+        id: "parsel",
+        label: "Parseller",
+        actions: [
+          ["listele", "Parselleri listele"],
+          ["guncelle", "Parseli güncelle"],
+        ],
+      },
+    ],
+  },
+];
+
+/** The permission tree (module → record type → action) of the actions `keep` lets through; `leaf` adds what a leaf shows. */
+function permissionTree(
+  leaf: (code: string) => Partial<TreeNode>,
+  keep: (code: string) => boolean = () => true,
+) {
+  const tree: TreeNode[] = [];
+  for (const m of permissionModules) {
+    const types: TreeNode[] = [];
+    for (const t of m.types) {
+      const actions = t.actions
+        .map(([action, label]) => ({ code: `${m.id}.${t.id}.${action}`, label }))
+        .filter((a) => keep(a.code))
+        .map(({ code, label }) => ({ id: code, label, code, ...leaf(code) }));
+      if (actions.length) types.push({ id: `${m.id}.${t.id}`, label: t.label, children: actions });
+    }
+    if (types.length) tree.push({ id: m.id, label: m.label, children: types });
+  }
+  return tree;
+}
+
+// Actions only a system administrator holds: shown, never given by a role.
+const adminOnly = new Set(["ruhsat.basvuru.sil", "zabita.tutanak.iptal"]);
+const editorTree = permissionTree((code) =>
+  adminOnly.has(code)
+    ? {
+        disabled: true,
+        aside: (
+          <Badge variant="neutral" shape="square" icon={LockIcon}>
+            Yalnız yönetici
+          </Badge>
+        ),
+      }
+    : {},
+);
+
+// Where a user holds each permission: everywhere or in some departments.
+const scopes: Record<string, string> = {
+  "ruhsat.basvuru.listele": "Her yerde",
+  "ruhsat.basvuru.goruntule": "Her yerde",
+  "ruhsat.basvuru.onayla": "Ruhsat ve Denetim Müdürlüğü",
+  "ruhsat.belge.listele": "Her yerde",
+  "zabita.tutanak.listele": "Zabıta Müdürlüğü",
+  "zabita.denetim.listele": "Zabıta Müdürlüğü, Ruhsat ve Denetim Müdürlüğü",
+  "imar.parsel.listele": "Her yerde",
+};
+const heldTree = permissionTree(
+  (code) => ({
+    aside: (
+      <Badge variant={scopes[code] === "Her yerde" ? "brand" : "outline"} shape="square">
+        <span className="truncate">{scopes[code]}</span>
+      </Badge>
+    ),
+  }),
+  (code) => code in scopes,
+);
+
+function PermissionEditor() {
+  const [query, setQuery] = useState("");
+  const [checked, setChecked] = useState(["ruhsat.basvuru.listele", "ruhsat.basvuru.goruntule"]);
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      <SearchInput value={query} onValueChange={setQuery} placeholder="İzin ara" aria-label="İzin ara" />
+      <div className="card p-1.5">
+        <TreeView
+          label="Rolün izinleri"
+          nodes={editorTree}
+          checkable
+          checked={checked}
+          onCheckedChange={setChecked}
+          defaultExpanded={["ruhsat", "ruhsat.basvuru"]}
+          query={query}
+          empty={
+            <EmptyState icon={SearchXIcon} title="Eşleşen izin yok">
+              Başka bir sözcükle arayın.
+            </EmptyState>
+          }
+        />
+      </div>
+      <p className="text-muted-foreground text-sm">{checked.length} izin seçili</p>
+    </div>
+  );
+}
+
+function HeldPermissions() {
+  const [query, setQuery] = useState("ruhsat onay");
+  const count = filterTree(heldTree, query).length;
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      <SearchInput value={query} onValueChange={setQuery} placeholder="İzin ara" aria-label="İzin ara" />
+      <div className="card p-1.5">
+        {count === 0 ? (
+          <EmptyState icon={SearchXIcon} title="Eşleşen izin yok">
+            “{query.trim()}” hiçbir izinle eşleşmedi. Başka bir sözcükle arayın.
+          </EmptyState>
+        ) : (
+          <TreeView label="İzinlerim" nodes={heldTree} query={query} />
+        )}
+      </div>
+    </div>
+  );
+}
 
 const isEmail = (t: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
 
@@ -592,6 +765,44 @@ export function BasicsPage() {
             "—"
           )}
         </div>
+      </Demo>
+
+      <Demo
+        title="Ağaç görünümü: işaret kutuları"
+        description="checkable her öğeye bir işaret kutusu koyar; değer işaretli yaprakların kimlikleridir. Dal kutusu, kullanılabilir yapraklarının hepsi işaretliyse işaretli, bir kısmıysa yarım görünür; ona basmak hepsini işaretler ya da kaldırır. Kullanılamayan yapraklar (disabled) durumlarını korur, nedenleri aside'da yazar. Boşluk tuşu kutuyu değiştirir, Enter dalı açar ya da yaprağı işaretler; yaprak satırına basmak da işaretler. Arama sürerken dal kutusu yalnız görünen yaprakları sayar ve değiştirir. Telefonda izin adı ile kodu iki satıra iner."
+        className="grid w-full max-w-2xl grid-cols-1"
+        code={`<SearchInput value={query} onValueChange={setQuery} placeholder="İzin ara" aria-label="İzin ara" />
+<TreeView
+  label="Rolün izinleri"
+  nodes={[{ id: "ruhsat", label: "Ruhsat", children: [{ id: "ruhsat.basvuru", label: "Başvurular", children: [
+    { id: "ruhsat.basvuru.listele", label: "Başvuruları listele", code: "ruhsat.basvuru.listele" },
+    { id: "ruhsat.basvuru.sil", label: "Başvuruyu sil", code: "ruhsat.basvuru.sil", disabled: true,
+      aside: <Badge variant="neutral" shape="square" icon={LockIcon}>Yalnız yönetici</Badge> },
+  ] }] }]}
+  checkable
+  checked={checked}
+  onCheckedChange={setChecked}
+  query={query}
+  empty={<EmptyState icon={SearchXIcon} title="Eşleşen izin yok">Başka bir sözcükle arayın.</EmptyState>}
+/>`}
+      >
+        <PermissionEditor />
+      </Demo>
+
+      <Demo
+        title="Ağaç görünümü: arama"
+        description="query ağacı süzer: her sözcük öğenin metninde, kodunda, keywords'ünde ya da bir üst öğesinde geçmelidir; Türkçe harf ve büyük-küçük farkı gözetilmez. Eşleşenlerin üst öğeleri kalır, eşleşen bir dalın bütün alt ağacı görünür, eşleşmeye giden dallar açılır ve sözcükler işaretlenir. Aramayı temizlemek ağacı önceki açık hâline döndürür. Hiçbir şey eşleşmezse empty gösterilir; ya da filterTree ile sonucu önceden bilip kendi boş durumunuzu çizersiniz (bu örnekte olduğu gibi)."
+        className="grid w-full max-w-2xl grid-cols-1"
+        code={`const shown = filterTree(nodes, query);
+
+<SearchInput value={query} onValueChange={setQuery} placeholder="İzin ara" aria-label="İzin ara" />
+{shown.length === 0 ? (
+  <EmptyState icon={SearchXIcon} title="Eşleşen izin yok">…</EmptyState>
+) : (
+  <TreeView label="İzinlerim" nodes={nodes} query={query} />
+)}`}
+      >
+        <HeldPermissions />
       </Demo>
     </Page>
   );

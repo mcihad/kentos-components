@@ -8,19 +8,24 @@ import {
   useRef,
   useState,
 } from "react";
+import { foldText, matchRanges } from "../lib/search";
 import { cn } from "../lib/utils";
 
 /*
  * A tree of expandable items: source files, an organisation's teams,
- * nested categories. Follows the WAI-ARIA tree pattern: one tab stop,
- * Up/Down move through the visible items, Right opens a branch or enters
- * it, Left closes it or goes to the parent, Home/End jump to the ends, "*"
- * opens every sibling, typing a letter jumps to the next item starting with
- * it, Enter or Space selects.
+ * nested categories, permissions by module. Follows the WAI-ARIA tree
+ * pattern: one tab stop, Up/Down move through the visible items, Right opens
+ * a branch or enters it, Left closes it or goes to the parent, Home/End jump
+ * to the ends, "*" opens every sibling, typing a letter jumps to the next item
+ * starting with it, Enter or Space selects.
  *
  * Expanded and selected items can be controlled or left to the tree. A
  * branch whose children are not loaded yet sets `hasChildren`; load them in
  * onExpandedChange.
+ *
+ * `checkable` puts a check box on every item instead of selecting one: the
+ * checked leaves are the value, a branch shows whether all, some or none of
+ * its leaves are checked. `query` filters the tree (see filterTree).
  *
  *   <TreeView
  *     label="Kaynak dosyalar"
@@ -35,18 +40,28 @@ type Icon = ComponentType<{ className?: string }>;
 export type TreeNode = {
   id: string;
   label: ReactNode;
-  /** Plain text of the label for type-ahead when `label` is not a string. */
+  /** Plain text of the label for type-ahead and search when `label` is not a string. */
   text?: string;
+  /** An identifier shown in mono beside the label (a permission name, a path); searched too. */
+  code?: string;
+  /** Extra words the search matches. */
+  keywords?: readonly string[];
   icon?: Icon;
   /** Shown at the end of the row (a count, a badge). */
   aside?: ReactNode;
   children?: TreeNode[];
   /** A branch whose children are loaded on demand. */
   hasChildren?: boolean;
+  /** Cannot be selected or checked; a disabled branch also locks the check boxes below it. */
   disabled?: boolean;
 };
 
+/** The check box of an item: checked, not, or "mixed" for a branch with some leaves checked. */
+export type TreeCheckState = boolean | "mixed";
+
 type Visible = { node: TreeNode; level: number; parent: string | null; branch: boolean };
+
+const isBranch = (node: TreeNode) => !!node.children?.length || !!node.hasChildren;
 
 function flatten(
   nodes: TreeNode[],
@@ -56,7 +71,7 @@ function flatten(
 ): Visible[] {
   const out: Visible[] = [];
   for (const node of nodes) {
-    const branch = !!node.children?.length || !!node.hasChildren;
+    const branch = isBranch(node);
     out.push({ node, level, parent, branch });
     if (branch && expanded.has(node.id) && node.children)
       out.push(...flatten(node.children, expanded, level + 1, node.id));
@@ -64,10 +79,178 @@ function flatten(
   return out;
 }
 
-function textOf(node: TreeNode): string {
-  return (node.text ?? (typeof node.label === "string" ? node.label : "")).toLocaleLowerCase("tr");
+function labelText(node: TreeNode): string {
+  return node.text ?? (typeof node.label === "string" ? node.label : "");
 }
 
+function textOf(node: TreeNode): string {
+  return labelText(node).toLocaleLowerCase("tr");
+}
+
+const wordsOf = (query: string) => foldText(query.trim()).split(/\s+/).filter(Boolean);
+
+/** Filters `nodes` by folded words; `open` lists the branches to expand to show the matches. */
+function searchTree(nodes: TreeNode[], words: string[]): { nodes: TreeNode[]; open: string[] } {
+  const open: string[] = [];
+  const walk = (list: TreeNode[], missing: string[]): TreeNode[] => {
+    const out: TreeNode[] = [];
+    for (const node of list) {
+      const own = foldText([labelText(node), node.code ?? "", ...(node.keywords ?? [])].join("\n"));
+      const left = missing.filter((w) => !own.includes(w));
+      if (left.length === 0) {
+        // Every word is on this item or above it: keep its whole subtree, one level open.
+        out.push(node);
+        if (node.children?.length) open.push(node.id);
+      } else if (node.children?.length) {
+        const kept = walk(node.children, left);
+        if (kept.length) {
+          out.push({ ...node, children: kept });
+          open.push(node.id);
+        }
+      }
+    }
+    return out;
+  };
+  return { nodes: walk(nodes, words), open };
+}
+
+/**
+ * The nodes a search shows: items whose text, `code` or `keywords`, together
+ * with those of their ancestors, contain every word of `query` (Turkish
+ * letters and case ignored), with their ancestors; a matching branch keeps its
+ * whole subtree. An empty result means nothing matched; an empty query returns
+ * `nodes`.
+ */
+export function filterTree(nodes: TreeNode[], query: string): TreeNode[] {
+  const words = wordsOf(query);
+  return words.length ? searchTree(nodes, words).nodes : nodes;
+}
+
+/** `locked`: the box cannot change; `disabled`: the item or an ancestor is `disabled`. */
+type CheckInfo = { state: TreeCheckState; locked: boolean; disabled: boolean };
+
+/** The check state of every item below `nodes`, and whether it is locked by `disabled`. */
+function checkInfo(nodes: TreeNode[], checked: Set<string>): Map<string, CheckInfo> {
+  const map = new Map<string, CheckInfo>();
+  const walk = (list: TreeNode[], lockedAbove: boolean) => {
+    let all = 0;
+    let allOn = 0;
+    let free = 0;
+    let freeOn = 0;
+    for (const node of list) {
+      const locked = lockedAbove || !!node.disabled;
+      if (!isBranch(node)) {
+        const on = checked.has(node.id);
+        map.set(node.id, { state: on, locked, disabled: locked });
+        all += 1;
+        allOn += on ? 1 : 0;
+        free += locked ? 0 : 1;
+        freeOn += !locked && on ? 1 : 0;
+        continue;
+      }
+      const c = walk(node.children ?? [], locked);
+      // A branch follows the leaves that can change; with none, all of them.
+      const [n, on] = c.free ? [c.free, c.freeOn] : [c.all, c.allOn];
+      const state: TreeCheckState = n > 0 && on === n ? true : c.allOn > 0 ? "mixed" : false;
+      // A branch without free leaves (all locked, or not loaded) has a locked box but still opens.
+      map.set(node.id, { state, locked: locked || c.free === 0, disabled: locked });
+      all += c.all;
+      allOn += c.allOn;
+      free += c.free;
+      freeOn += c.freeOn;
+    }
+    return { all, allOn, free, freeOn };
+  };
+  walk(nodes, false);
+  return map;
+}
+
+/** The leaves below `node` (or `node` itself) whose check box can change. */
+function freeLeaves(node: TreeNode, info: Map<string, CheckInfo>): string[] {
+  if (!isBranch(node)) return info.get(node.id)?.locked ? [] : [node.id];
+  return (node.children ?? []).flatMap((child) => freeLeaves(child, info));
+}
+
+function Marked({ text, query }: { text: string; query: string }) {
+  const ranges = matchRanges(text, query);
+  if (ranges.length === 0) return text;
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const [start, end] of ranges) {
+    if (start > at) parts.push(text.slice(at, start));
+    parts.push(
+      <mark key={start} className="rounded-xs bg-(--status-warning-bg) text-(--status-warning-fg)">
+        {text.slice(start, end)}
+      </mark>,
+    );
+    at = end;
+  }
+  if (at < text.length) parts.push(text.slice(at));
+  return parts;
+}
+
+// The look of ui/checkbox, drawn without a control of its own: the treeitem
+// carries aria-checked and the keyboard.
+const stroke =
+  "opacity-0 transition-[stroke-dashoffset,opacity] duration-(--duration-base) ease-(--ease-out) [stroke-dasharray:1] [stroke-dashoffset:1]";
+
+function CheckMark({
+  state,
+  disabled,
+  onClick,
+}: {
+  state: TreeCheckState;
+  disabled?: boolean;
+  onClick?: () => void;
+}) {
+  const on = state === true;
+  const mixed = state === "mixed";
+  return (
+    <span
+      aria-hidden
+      data-slot="tree-view-check"
+      data-state={on ? "checked" : mixed ? "indeterminate" : "unchecked"}
+      onClick={
+        onClick &&
+        ((e) => {
+          e.stopPropagation();
+          onClick();
+        })
+      }
+      className={cn(
+        "relative grid size-(--check) shrink-0 place-content-center rounded-sm border-(--choice-off) border-[1.5px] bg-(--input-bg) text-primary-foreground transition-colors duration-(--duration-fast)",
+        "[--check:1.375rem] group-hover/item:border-(--choice-off-hover) md:pointer-fine:[--check:1.125rem]",
+        "after:absolute after:-inset-x-2 after:-inset-y-2.5 after:content-[''] md:pointer-fine:after:-inset-1",
+        (on || mixed) && "border-primary bg-primary group-hover/item:border-primary",
+        disabled && "opacity-50",
+      )}
+    >
+      <svg
+        aria-hidden
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="size-[calc(var(--check)*0.78)]"
+      >
+        <path
+          d="M3 8.6 6.4 12 13 4.6"
+          pathLength={1}
+          className={cn(stroke, on && "opacity-100 [stroke-dashoffset:0]")}
+        />
+        <path
+          d="M3.5 8h9"
+          pathLength={1}
+          className={cn(stroke, mixed && "opacity-100 [stroke-dashoffset:0]")}
+        />
+      </svg>
+    </span>
+  );
+}
+
+/** An ARIA tree: expandable items, single selection or check boxes, and a search filter. */
 export function TreeView({
   nodes,
   label,
@@ -77,6 +260,12 @@ export function TreeView({
   selected: selectedProp,
   defaultSelected = null,
   onSelect,
+  checkable = false,
+  checked: checkedProp,
+  defaultChecked = [],
+  onCheckedChange,
+  query = "",
+  empty,
   className,
 }: {
   nodes: TreeNode[];
@@ -88,14 +277,44 @@ export function TreeView({
   selected?: string | null;
   defaultSelected?: string | null;
   onSelect?: (node: TreeNode) => void;
+  /** A check box on every item; checking replaces selecting. */
+  checkable?: boolean;
+  /** Ids of the checked leaves (with `checkable`). */
+  checked?: string[];
+  defaultChecked?: string[];
+  onCheckedChange?: (checked: string[]) => void;
+  /** Shows only what matches (filterTree), opens the way to it and marks the words. */
+  query?: string;
+  /** Shown instead of the tree when nothing matches the query, or there are no nodes. */
+  empty?: ReactNode;
   className?: string;
 }) {
   const [expandedState, setExpandedState] = useState(defaultExpanded);
   const [selectedState, setSelectedState] = useState(defaultSelected);
-  const expandedList = expandedProp ?? expandedState;
-  const selected = selectedProp !== undefined ? selectedProp : selectedState;
+  const [checkedState, setCheckedState] = useState(defaultChecked);
+  // Branches opened or closed during a search, for that query only: the
+  // tree's own expanded state is back when the search is cleared.
+  const [searchExpanded, setSearchExpanded] = useState<{ query: string; ids: string[] } | null>(null);
+  const searchKey = wordsOf(query).join(" ");
+  const search = useMemo(
+    () => (searchKey ? searchTree(nodes, searchKey.split(" ")) : null),
+    [nodes, searchKey],
+  );
+  const shown = search?.nodes ?? nodes;
+  const expandedList = search
+    ? searchExpanded?.query === searchKey
+      ? searchExpanded.ids
+      : search.open
+    : (expandedProp ?? expandedState);
+  const selected = checkable ? null : selectedProp !== undefined ? selectedProp : selectedState;
+  const checkedList = checkedProp ?? checkedState;
   const expanded = useMemo(() => new Set(expandedList), [expandedList]);
-  const visible = useMemo(() => flatten(nodes, expanded), [nodes, expanded]);
+  const visible = useMemo(() => flatten(shown, expanded), [shown, expanded]);
+  // While searching, a branch counts and toggles only the leaves shown.
+  const checks = useMemo(
+    () => (checkable ? checkInfo(shown, new Set(checkedList)) : null),
+    [checkable, shown, checkedList],
+  );
   const [focused, setFocused] = useState<string | null>(null);
   const rows = useRef(new Map<string, HTMLElement>());
   const typed = useRef({ text: "", at: 0 });
@@ -108,10 +327,14 @@ export function TreeView({
 
   const setExpanded = useCallback(
     (next: string[]) => {
+      if (searchKey) {
+        setSearchExpanded({ query: searchKey, ids: next });
+        return;
+      }
       if (expandedProp === undefined) setExpandedState(next);
       onExpandedChange?.(next);
     },
-    [expandedProp, onExpandedChange],
+    [searchKey, expandedProp, onExpandedChange],
   );
 
   const toggle = (id: string, open = !expanded.has(id)) => {
@@ -123,6 +346,20 @@ export function TreeView({
     if (node.disabled) return;
     if (selectedProp === undefined) setSelectedState(node.id);
     onSelect?.(node);
+  };
+
+  const toggleCheck = (node: TreeNode) => {
+    const info = checks?.get(node.id);
+    if (!checks || !info || info.locked) return;
+    const leaves = freeLeaves(node, checks);
+    if (leaves.length === 0) return;
+    const have = new Set(checkedList);
+    const next =
+      info.state === true
+        ? checkedList.filter((id) => !leaves.includes(id))
+        : [...checkedList, ...leaves.filter((id) => !have.has(id))];
+    if (checkedProp === undefined) setCheckedState(next);
+    onCheckedChange?.(next);
   };
 
   const focusItem = (id: string | undefined) => {
@@ -163,8 +400,14 @@ export function TreeView({
         focusItem(visible.at(-1)?.node.id);
         break;
       case "Enter":
+        // With check boxes Enter opens a branch and checks a leaf.
+        if (!checkable) select(node);
+        else if (branch) toggle(node.id);
+        else toggleCheck(node);
+        break;
       case " ":
-        select(node);
+        if (checkable) toggleCheck(node);
+        else select(node);
         break;
       case "*": {
         const siblings = visible.filter((v) => v.parent === parent && v.branch).map((v) => v.node.id);
@@ -191,12 +434,21 @@ export function TreeView({
     if (handled) e.preventDefault();
   };
 
+  const marked = (text: string) => (search ? <Marked text={text} query={query} /> : text);
+
   const renderNodes = (list: TreeNode[], level: number): ReactNode =>
     list.map((node, i) => {
-      const branch = !!node.children?.length || !!node.hasChildren;
+      const branch = isBranch(node);
       const open = expanded.has(node.id);
       const isSelected = selected === node.id;
+      const check = checks?.get(node.id);
+      const disabled = check ? check.disabled : node.disabled;
+      // A locked branch with check boxes still opens: only its box is out of use.
+      const inert = disabled && !(check && branch);
+      // Faded parts of a disabled row; the aside stays readable, it often says why.
+      const dim = inert && "opacity-50";
       const NodeIcon = node.icon;
+      const nodeLabel = typeof node.label === "string" ? marked(node.label) : node.label;
       return (
         <div
           key={node.id}
@@ -209,8 +461,9 @@ export function TreeView({
           aria-setsize={list.length}
           aria-posinset={i + 1}
           aria-expanded={branch ? open : undefined}
-          aria-selected={isSelected}
-          aria-disabled={node.disabled || undefined}
+          aria-selected={checkable ? undefined : isSelected}
+          aria-checked={check ? check.state : undefined}
+          aria-disabled={disabled || undefined}
           tabIndex={node.id === tabStop ? 0 : -1}
           onFocus={(e) => {
             if (e.target === e.currentTarget) setFocused(node.id);
@@ -221,18 +474,25 @@ export function TreeView({
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the tree. */}
           <div
             onClick={() => {
-              // A click on a branch row also opens or closes it.
               focusItem(node.id);
+              // A branch row opens or closes; a leaf row with a check box checks it.
+              if (checkable) {
+                if (branch) toggle(node.id);
+                else toggleCheck(node);
+                return;
+              }
               select(node);
               if (branch) toggle(node.id);
             }}
             style={{ paddingLeft: `calc(${level - 1} * 1.25rem + 0.25rem)` }}
             className={cn(
-              "flex h-10 cursor-pointer select-none items-center gap-1.5 rounded-md pr-2 text-sm md:h-8 transition-colors duration-(--duration-fast)",
+              "flex min-h-10 cursor-pointer select-none items-center gap-1.5 rounded-md pr-2 text-sm md:min-h-[max(var(--control-h-sm),2rem)] transition-colors duration-(--duration-fast)",
+              // Room for the check box's touch area beside the chevron (8px).
+              checkable && "max-md:gap-2 md:pointer-coarse:gap-2",
               "hover:bg-(--surface-hover) group-focus-visible/item:shadow-(--focus-shadow)",
               isSelected &&
                 "bg-(--surface-brand-subtle) font-medium text-(--text-brand) hover:bg-(--surface-brand-subtle)",
-              node.disabled && "pointer-events-none opacity-50",
+              inert && "pointer-events-none",
             )}
           >
             {branch ? (
@@ -245,7 +505,10 @@ export function TreeView({
                   focusItem(node.id);
                   toggle(node.id);
                 }}
-                className="grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-(--surface-active) hover:text-foreground"
+                className={cn(
+                  "grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-(--surface-active) hover:text-foreground",
+                  dim,
+                )}
               >
                 <ChevronRightIcon
                   className={cn(
@@ -257,13 +520,56 @@ export function TreeView({
             ) : (
               <span aria-hidden className="size-6 shrink-0" />
             )}
-            {NodeIcon ? (
-              <NodeIcon
-                className={cn("size-4 shrink-0 text-muted-foreground", isSelected && "text-(--text-brand)")}
+            {check ? (
+              <CheckMark
+                state={check.state}
+                disabled={check.locked}
+                onClick={
+                  branch && !check.locked
+                    ? () => {
+                        focusItem(node.id);
+                        toggleCheck(node);
+                      }
+                    : undefined
+                }
               />
             ) : null}
-            <span className="min-w-0 flex-1 truncate">{node.label}</span>
-            {node.aside ? <span className="shrink-0 text-muted-foreground text-xs">{node.aside}</span> : null}
+            {NodeIcon ? (
+              <NodeIcon
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground",
+                  isSelected && "text-(--text-brand)",
+                  dim,
+                )}
+              />
+            ) : null}
+            {/* The aside drops under the label when both do not fit (a long badge on a phone). */}
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-1">
+              {node.code ? (
+                // Label and code: two lines on a phone, one from md.
+                <span
+                  className={cn(
+                    "flex min-w-0 grow basis-32 flex-col md:flex-row md:items-baseline md:gap-2",
+                    dim,
+                  )}
+                >
+                  <span className="truncate">{nodeLabel}</span>
+                  <span className="truncate font-mono text-muted-foreground text-xs">
+                    {marked(node.code)}
+                  </span>
+                </span>
+              ) : (
+                <span className={cn("min-w-0 grow basis-32 truncate", dim)}>{nodeLabel}</span>
+              )}
+              {node.aside ? (
+                <span
+                  data-slot="tree-view-aside"
+                  className="max-w-full truncate text-muted-foreground text-xs"
+                >
+                  {node.aside}
+                </span>
+              ) : null}
+            </span>
           </div>
           {branch && open && node.children?.length ? (
             // biome-ignore lint/a11y/useSemanticElements: role="group" is the tree pattern's subtree.
@@ -273,15 +579,18 @@ export function TreeView({
       );
     });
 
+  if (shown.length === 0 && empty !== undefined) return empty;
+
   return (
     <div
       role="tree"
       aria-label={label}
+      aria-multiselectable={checkable || undefined}
       data-slot="tree-view"
       onKeyDown={onKeyDown}
-      className={cn("grid gap-px", className)}
+      className={cn("grid grid-cols-1 gap-px", className)}
     >
-      {renderNodes(nodes, 1)}
+      {renderNodes(shown, 1)}
     </div>
   );
 }

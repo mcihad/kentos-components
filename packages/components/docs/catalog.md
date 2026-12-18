@@ -50,6 +50,7 @@ Shared conventions:
 | Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)                       |
 | Pick a record from a table         | `EntitySelect` (table dialog; phone list in a bottom sheet)                                   |
 | Pick several records from a table  | `EntityMultiSelect` (check boxes, "Seç (n)")                                                  |
+| Tick items of a hierarchy          | `TreeView` `checkable` (tri-state branches) + `query` (search)                                |
 | Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                                           |
 | Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`                                   |
 | Show a new user around             | `Tour` + `useTour`                                                                            |
@@ -256,7 +257,7 @@ Shared conventions:
 - `common/tag-input` TagInput — free-text tags.
 - `common/stepper` Stepper, Step — multi-step progress.
 - `common/wizard` Wizard, WizardStep, wizardNav… — multi-step form: stepper (compact header on phones), per-step validation, sticky Geri / İleri.
-- `common/tree-view` TreeView — ARIA tree.
+- `common/tree-view` TreeView, filterTree — ARIA tree: single selection or check boxes (tri-state branches), search filter with marked words.
 
 ## Files and images — [components/files.md](components/files.md)
 
@@ -379,7 +380,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 
 - `lib/utils` cn — class merging.
 - `lib/format` formatNumber, formatDate, formatRelative… — tr-TR formatting.
-- `lib/search` foldText, matchesQuery — Turkish-aware filtering.
+- `lib/search` foldText, matchesQuery, matchRanges — Turkish-aware filtering and match marking.
 - `lib/theme` useAppearance, configureAppearance… — appearance store ([theming.md](theming.md)).
 - `lib/use-mobile` useIsMobile — the phone/desktop switch (768px).
 - `lib/shortcut` useShortcuts, useShortcutFocus, formatShortcut… — keyboard shortcuts and their keycap texts.
