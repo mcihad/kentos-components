@@ -1801,3 +1801,101 @@ test.describe("TreeView with check boxes", () => {
     await expect(card.getByText("Eşleşen izin yok")).toBeVisible();
   });
 });
+
+test.describe("FilterBar joined", () => {
+  test("a space typed before a pause stays when the app keeps the search trimmed", async ({ page }) => {
+    await openPage(page, "filter-bar");
+    const card = demo(page, "Süzgeç çubuğu: bitişik");
+    const field = card.getByRole("searchbox", { name: "Ad ara" });
+
+    // The demo stores the text trimmed; the count shows that "Ayşe " reached it.
+    await field.fill("Ayşe ");
+    await expect(card.getByText("1 kullanıcı")).toBeVisible();
+    await expect(field).toHaveValue("Ayşe ");
+    await field.pressSequentially("Yılmaz");
+    await expect(field).toHaveValue("Ayşe Yılmaz");
+    await expect(card.getByText("1 kullanıcı")).toBeVisible();
+  });
+
+  test("the chips sit beside the field on desktop and under it on a phone", async ({ page, isMobile }) => {
+    await openPage(page, "filter-bar");
+    const card = demo(page, "Süzgeç çubuğu: bitişik");
+    const field = await boxOf(card.locator('[data-slot="input-group"]').first());
+    const chip = await boxOf(card.locator('[data-slot="filter-facet"]').first());
+
+    if (isMobile) {
+      expect(chip.y).toBeGreaterThanOrEqual(field.y + field.height - 1);
+      expect(Math.abs(chip.x - field.x)).toBeLessThanOrEqual(1);
+    } else {
+      expect(Math.abs(chip.y - field.y)).toBeLessThanOrEqual(1);
+      // No gap: the chip starts where the field and its 1px divider end.
+      expect(Math.abs(chip.x - (field.x + field.width))).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+test.describe("FilterBar joined row", () => {
+  test("fades at its end only while chips are hidden there", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "On desktop the chips of the demo fit beside the field.");
+    await openPage(page, "filter-bar");
+    const row = demo(page, "Süzgeç çubuğu: bitişik").getByRole("group", { name: "Filtreler" }).first();
+    await row.scrollIntoViewIfNeeded();
+
+    await expect(row).toHaveClass(/fade-end/);
+    await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+    await expect(row).not.toHaveClass(/fade-end/);
+    await row.evaluate((el) => el.scrollTo({ left: 0 }));
+    await expect(row).toHaveClass(/fade-end/);
+  });
+
+  test("a tap opens a partly hidden chip where it is, and Tab brings it into view", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "On desktop the chips of the demo fit beside the field.");
+    await openPage(page, "filter-bar");
+    const card = demo(page, "Süzgeç çubuğu: bitişik");
+    // Found by its slot: an open sheet hides the page from role queries.
+    const row = card.locator('[data-slot="filter-bar-group"] > [role="group"]').first();
+    await row.scrollIntoViewIfNeeded();
+    const chip = row.locator('[data-slot="filter-facet"]', { hasText: "Grup" });
+    // Measured where they are: boxOf would scroll the chip into view.
+    const boxNow = async (target: Locator) => {
+      const box = await target.boundingBox();
+      if (!box) throw new Error("element has no box");
+      return box;
+    };
+    // Only the first 40px of the chip show, under the fade at the row's end.
+    const left = await chip.evaluate((el) => {
+      const strip = el.closest('[role="group"]');
+      if (!(strip instanceof HTMLElement)) throw new Error("chip outside its row");
+      strip.scrollLeft += el.getBoundingClientRect().left - strip.getBoundingClientRect().right + 40;
+      return strip.scrollLeft;
+    });
+    const edge = await boxNow(row);
+    const start = await boxNow(chip);
+    expect(start.x).toBeLessThan(edge.x + edge.width - 8);
+    expect(start.x + start.width).toBeGreaterThan(edge.x + edge.width);
+
+    // A tap in the fade opens the chip at once: the row does not scroll it away.
+    await page.touchscreen.tap(edge.x + edge.width - 8, start.y + start.height / 2);
+    const sheet = page.getByRole("dialog", { name: "Grup" });
+    await expect(sheet).toBeVisible();
+    expect(await row.evaluate((el) => el.scrollLeft)).toBe(left);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+
+    await card.getByRole("searchbox", { name: "Ad ara" }).focus();
+    for (let i = 0; i < 8 && !(await chip.evaluate((el) => el === document.activeElement)); i++) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(chip).toBeFocused();
+    // Fully in view and clear of the fade, which stays on: chips follow it.
+    await expect
+      .poll(async () => {
+        const box = await boxNow(chip);
+        return box.x + box.width <= edge.x + edge.width - 30;
+      })
+      .toBe(true);
+  });
+});

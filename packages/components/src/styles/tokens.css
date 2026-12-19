@@ -306,6 +306,9 @@
   --input-border: var(--border-default);
   --input-border-hover: var(--border-strong);
   --input-border-focus: var(--focus-ring);
+  /* A hovered control drawn on a field's own surface, e.g. a chip of a joined
+     filter bar: --surface-hover matches --input-bg in dark mode. */
+  --input-hover: var(--neutral-100);
   --input-placeholder: var(--text-subtle);
   /* An unticked box and a switch that is off: 3:1 on every surface, so the
      control shows without its tick (WCAG 1.4.11). */
@@ -429,6 +432,7 @@
 
   --card-shadow: none;
   --input-bg: var(--chrome-700);
+  --input-hover: color-mix(in oklab, var(--chrome-700) 50%, var(--chrome-600));
   --choice-off: rgb(255 255 255 / 0.38);
   --choice-off-hover: rgb(255 255 255 / 0.5);
   --table-header-bg: var(--chrome-700);

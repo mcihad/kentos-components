@@ -799,7 +799,7 @@ const sections: Section[] = [
             "Listeyi daraltan çipler.",
             "FilterBar, FilterFacetChip, FilterChip, çip, filtre",
             BasicsPage,
-            ["Süzgeç çipleri", "Süzgeç çubuğu"],
+            ["Süzgeç çipleri", "Süzgeç çubuğu", "Süzgeç çubuğu: bitişik"],
           ),
           part(
             "tree-view",

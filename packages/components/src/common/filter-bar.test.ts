@@ -1,5 +1,13 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { activeFilterCount, type FilterFacet, filterValueLabel, isFilterActive } from "./filter-bar";
+import {
+  activeFilterCount,
+  FilterBar,
+  type FilterFacet,
+  filterValueLabel,
+  isFilterActive,
+} from "./filter-bar";
 
 const status: FilterFacet = {
   id: "status",
@@ -46,5 +54,51 @@ describe("filterValueLabel", () => {
   it("has no text for an idle facet or a toggle", () => {
     expect(filterValueLabel(status, null)).toBeNull();
     expect(filterValueLabel(locked, true)).toBeNull();
+  });
+});
+
+describe("FilterBar", () => {
+  const render = (joined: boolean) =>
+    renderToStaticMarkup(
+      createElement(FilterBar, {
+        joined,
+        mobile: false,
+        search: "",
+        onSearchChange: () => {},
+        searchMaxLength: 100,
+        facets: [status, locked],
+        values: { status: "active" },
+        onValuesChange: () => {},
+      }),
+    );
+  // The joined frame's own markup: from its opening tag to the </div> that closes it.
+  function frame(html: string) {
+    const start = html.indexOf('<div data-slot="filter-bar-group"');
+    const tags = /<div[\s>]|<\/div>/g;
+    tags.lastIndex = start;
+    let depth = 0;
+    for (let tag = tags.exec(html); tag; tag = tags.exec(html)) {
+      depth += tag[0] === "</div>" ? -1 : 1;
+      if (depth === 0) return html.slice(start, tags.lastIndex);
+    }
+    throw new Error("the frame is not closed");
+  }
+
+  it("draws the field and the chips in one frame when joined", () => {
+    const html = render(true);
+    const inside = frame(html);
+    expect(inside).toContain("<input");
+    expect(inside).toContain("Durum");
+    expect(inside).toContain("Kilitli");
+    expect(inside).toContain('maxLength="100"');
+    // The clear button follows the frame instead of sitting in it.
+    expect(inside).not.toContain("Filtreleri temizle");
+    expect(html.indexOf("Filtreleri temizle")).toBeGreaterThan(html.indexOf(inside) + inside.length);
+  });
+
+  it("keeps them apart by default", () => {
+    const html = render(false);
+    expect(html).not.toContain('data-slot="filter-bar-group"');
+    expect(html).toContain('maxLength="100"');
   });
 });

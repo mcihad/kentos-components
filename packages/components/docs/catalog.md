@@ -252,7 +252,7 @@ Shared conventions:
 ## Basics — [components/basics.md](components/basics.md)
 
 - `common/relative-time` RelativeTime, useNow — "5 dk önce", live.
-- `common/filter-bar` FilterBar, FilterFacetChip, isFilterActive… — search + one chip per facet above a list; dropdowns on desktop, sheets on phones.
+- `common/filter-bar` FilterBar, FilterFacetChip, isFilterActive… — search + one chip per facet above a list, apart or `joined` as one control; dropdowns on desktop, sheets on phones.
 - `common/filter-chip` FilterChip, FilterChipGroup — toggle chips above a list.
 - `common/tag-input` TagInput — free-text tags.
 - `common/stepper` Stepper, Step — multi-step progress.

@@ -428,6 +428,19 @@ function PermitWizard({ startAt = 0, initial }: { startAt?: number; initial?: Pa
   );
 }
 
+/** The demo accounts that the search and the filters let through. */
+function matchAccounts(query: string, f: FilterValues) {
+  const apps = (f.app as string[] | undefined) ?? [];
+  return accounts.filter(
+    (a) =>
+      a.name.toLocaleLowerCase("tr-TR").includes(query.trim().toLocaleLowerCase("tr-TR")) &&
+      (!f.status || a.status === f.status) &&
+      (apps.length === 0 || apps.includes(a.app)) &&
+      (!f.group || a.group === f.group) &&
+      (!f.locked || a.locked),
+  );
+}
+
 /** RelativeTime, FilterBar, FilterChip, TagInput, Stepper, Wizard and TreeView. */
 export function BasicsPage() {
   const [filters, setFilters] = useState<string[]>(["open"]);
@@ -435,18 +448,10 @@ export function BasicsPage() {
   const [mine, setMine] = useState(false);
   const [query, setQuery] = useState("");
   const [accountFilters, setAccountFilters] = useState<FilterValues>({ status: "active" });
-  const shownAccounts = useMemo(() => {
-    const f = accountFilters;
-    const apps = (f.app as string[] | undefined) ?? [];
-    return accounts.filter(
-      (a) =>
-        a.name.toLocaleLowerCase("tr-TR").includes(query.toLocaleLowerCase("tr-TR")) &&
-        (!f.status || a.status === f.status) &&
-        (apps.length === 0 || apps.includes(a.app)) &&
-        (!f.group || a.group === f.group) &&
-        (!f.locked || a.locked),
-    );
-  }, [accountFilters, query]);
+  const shownAccounts = useMemo(() => matchAccounts(query, accountFilters), [accountFilters, query]);
+  const [joinedQuery, setJoinedQuery] = useState("");
+  const [joinedFilters, setJoinedFilters] = useState<FilterValues>({ app: ["e-Belediye"] });
+  const joinedCount = matchAccounts(joinedQuery, joinedFilters).length;
   const [tags, setTags] = useState(["ödeme", "mobil"]);
   const [emails, setEmails] = useState(["ayse.yilmaz@kentos.gov.tr"]);
   const [step, setStep] = useState(1);
@@ -573,6 +578,43 @@ export function BasicsPage() {
             </li>
           )}
         </ul>
+      </Demo>
+
+      <Demo
+        title="Süzgeç çubuğu: bitişik"
+        description="joined, arama alanını ve çipleri aradaki boşluk olmadan tek bir denetim olarak çizer: tek çerçeve, ince çizgilerle ayrılmış köşesiz çipler. Masaüstünde çipler alanın yanında, telefonda altında yana kayan bir satırdadır. Arama alanı olmayan çubukta çipler yine tek çerçevededir. “Filtreleri temizle” ve sonuç sayısı çerçevenin dışında kalır. searchMaxLength alanın alacağı en çok karakteri sınırlar. Uygulama aramayı kırpılmış saklasa da alan yazılan boşluğu korur."
+        className="grid gap-3"
+        code={`<FilterBar
+  joined
+  search={query}
+  onSearchChange={(text) => setQuery(text.trim())}
+  searchMaxLength={100}
+  searchPlaceholder="Ad ara"
+  facets={facets}
+  values={filters}
+  onValuesChange={setFilters}
+  summary={\`\${formatNumber(total)} kullanıcı\`}
+/>
+
+<FilterBar joined facets={facets.slice(0, 2)} values={filters} onValuesChange={setFilters} />`}
+      >
+        <FilterBar
+          joined
+          search={joinedQuery}
+          onSearchChange={(text) => setJoinedQuery(text.trim())}
+          searchMaxLength={100}
+          searchPlaceholder="Ad ara"
+          facets={accountFacets}
+          values={joinedFilters}
+          onValuesChange={setJoinedFilters}
+          summary={`${joinedCount} kullanıcı`}
+        />
+        <FilterBar
+          joined
+          facets={accountFacets.slice(0, 2)}
+          values={joinedFilters}
+          onValuesChange={setJoinedFilters}
+        />
       </Demo>
 
       <Demo

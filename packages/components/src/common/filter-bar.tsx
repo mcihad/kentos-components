@@ -17,6 +17,9 @@ import { SearchInput } from "./input-group";
  * Facet chips open a picker: a dropdown on desktop, a bottom sheet on phones.
  * Long option lists get a search box. On phones the chips scroll sideways in
  * one row under the search field instead of wrapping into a wall of controls.
+ * `joined` draws the search field and the chips as one control: one frame,
+ * square chips divided by hairlines, the chips beside the field on desktop
+ * and under it on phones.
  *
  *   <FilterBar
  *     search={query} onSearchChange={setQuery} searchDelay={300} searchPlaceholder="Ad veya e-posta ara"
@@ -88,6 +91,7 @@ export function FilterFacetChip({
   removeLabel = (label: string) => `${label} filtresini kaldır`,
   clearLabel = "Filtreyi kaldır",
   mobile,
+  joined = false,
   className,
 }: {
   facet: FilterFacet;
@@ -98,6 +102,8 @@ export function FilterFacetChip({
   clearLabel?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
+  /** A square segment of a joined `FilterBar` instead of a rounded chip. */
+  joined?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -113,6 +119,7 @@ export function FilterFacetChip({
       <FilterChip
         data-slot="filter-facet"
         selected={active}
+        joined={joined}
         icon={facet.icon}
         onClick={() => onValueChange(active ? null : true)}
         className={className}
@@ -176,6 +183,7 @@ export function FilterFacetChip({
       data-slot="filter-facet"
       menu
       selected={active}
+      joined={joined}
       icon={facet.icon}
       aria-haspopup="listbox"
       aria-expanded={open}
@@ -249,6 +257,33 @@ export function FilterFacetChip({
   );
 }
 
+/** Whether a sideways row has content past its visible end, kept current as it scrolls, resizes or changes. */
+function useHiddenEnd() {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    if (!el) return;
+    const check = () => setHidden(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
+    const watch = () => {
+      resize?.disconnect();
+      resize?.observe(el);
+      for (const child of Array.from(el.children)) resize?.observe(child);
+      check();
+    };
+    const mutation = typeof MutationObserver === "undefined" ? null : new MutationObserver(watch);
+    mutation?.observe(el, { childList: true });
+    el.addEventListener("scroll", check, { passive: true });
+    watch();
+    return () => {
+      resize?.disconnect();
+      mutation?.disconnect();
+      el.removeEventListener("scroll", check);
+    };
+  }, [el]);
+  return { ref: setEl, hidden };
+}
+
 /**
  * The filter row above a list: an optional search field, a chip per facet,
  * a "clear" action once anything applies and a live result summary.
@@ -262,10 +297,12 @@ export function FilterBar({
   searchDelay = 0,
   searchPlaceholder = "Ara",
   searchLabel,
+  searchMaxLength,
   summary,
   label = "Filtreler",
   clearLabel = "Filtreleri temizle",
   mobile,
+  joined = false,
   children,
   className,
   ...props
@@ -281,6 +318,8 @@ export function FilterBar({
   searchPlaceholder?: string;
   /** The field's accessible name; defaults to the placeholder. */
   searchLabel?: string;
+  /** The most characters the field takes, e.g. the server's limit. */
+  searchMaxLength?: number;
   /** Result text read out as it changes, e.g. "248 kullanıcı". */
   summary?: ReactNode;
   /** Accessible name of the chip group. */
@@ -288,18 +327,24 @@ export function FilterBar({
   clearLabel?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
+  /** Draws the search field and the chips as one control instead of apart. */
+  joined?: boolean;
   /** Extra controls after the chips (a date range, a view switch). */
   children?: ReactNode;
 }) {
   const [text, setText] = useState(search ?? "");
   const emitted = useRef(search ?? "");
+  // Whether the joined chip row hides chips past its end: only then does it fade.
+  const strip = useHiddenEnd();
 
   // The search is the app's state: follow it when it changes from outside
-  // (cleared by "Filtreleri temizle", restored from the address bar).
+  // (cleared by "Filtreleri temizle", restored from the address bar). An app
+  // that keeps the text trimmed has not changed it: the space just typed stays.
   useEffect(() => {
-    if ((search ?? "") !== emitted.current) {
-      emitted.current = search ?? "";
-      setText(search ?? "");
+    const next = search ?? "";
+    if (next !== emitted.current && next !== emitted.current.trim()) {
+      emitted.current = next;
+      setText(next);
     }
   }, [search]);
 
@@ -331,51 +376,121 @@ export function FilterBar({
     }
   };
 
+  const field = onSearchChange ? (
+    <SearchInput
+      value={text}
+      onValueChange={setText}
+      placeholder={searchPlaceholder}
+      aria-label={searchLabel ?? searchPlaceholder}
+      maxLength={searchMaxLength}
+      className={cn(
+        "w-full md:w-72 lg:w-80",
+        // Joined: the frame around it draws the border and the focus ring;
+        // a hairline divides the field from the chips under or beside it.
+        joined &&
+          "rounded-none border-0 bg-transparent has-[input:focus-visible]:shadow-none md:h-auto md:min-w-40",
+        joined &&
+          visible.length > 0 &&
+          "border-b hover:border-(--input-border) has-[input:focus-visible]:border-(--input-border) md:border-r md:border-b-0",
+      )}
+    />
+  ) : null;
+
+  const chips = visible.map((f) => (
+    <FilterFacetChip
+      key={f.id}
+      facet={f}
+      value={values[f.id]}
+      mobile={mobile}
+      joined={joined}
+      onValueChange={(v) => onValuesChange({ ...values, [f.id]: v })}
+    />
+  ));
+
+  const clear = anyActive ? (
+    <button
+      type="button"
+      onClick={clearAll}
+      className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-muted-foreground text-sm outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:h-8 [&_svg]:size-3.5"
+    >
+      <XIcon aria-hidden />
+      {clearLabel}
+    </button>
+  ) : null;
+
   return (
     <div
       data-slot="filter-bar"
+      data-joined={joined ? "" : undefined}
       className={cn(
         "grid min-w-0 gap-2 md:flex md:flex-wrap md:items-center md:gap-x-2 md:gap-y-2",
         className,
       )}
       {...props}
     >
-      {onSearchChange ? (
-        <SearchInput
-          value={text}
-          onValueChange={setText}
-          placeholder={searchPlaceholder}
-          aria-label={searchLabel ?? searchPlaceholder}
-          className="w-full md:w-72 lg:w-80"
-        />
-      ) : null}
-      {visible.length > 0 || children || anyActive ? (
+      {!joined ? field : null}
+      {!joined && (visible.length > 0 || children || anyActive) ? (
         <fieldset
           // Phones: one row that scrolls sideways; the padding keeps focus rings unclipped.
           className="-m-0.5 flex min-w-0 items-center gap-2 overflow-x-auto p-0.5 scrollbar-none fade-end md:m-0 md:flex-wrap md:overflow-visible md:p-0 md:[mask-image:none]!"
         >
           <legend className="sr-only">{label}</legend>
-          {visible.map((f) => (
-            <FilterFacetChip
-              key={f.id}
-              facet={f}
-              value={values[f.id]}
-              mobile={mobile}
-              onValueChange={(v) => onValuesChange({ ...values, [f.id]: v })}
-            />
-          ))}
+          {chips}
           {children}
-          {anyActive ? (
-            <button
-              type="button"
-              onClick={clearAll}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-muted-foreground text-sm outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:h-8 [&_svg]:size-3.5"
-            >
-              <XIcon aria-hidden />
-              {clearLabel}
-            </button>
-          ) : null}
+          {clear}
         </fieldset>
+      ) : null}
+      {joined && (field || visible.length > 0) ? (
+        <div
+          data-slot="filter-bar-group"
+          // One frame like a field's: the chips under the field on phones, beside it from md.
+          className={cn(
+            "flex min-w-0 flex-col rounded-md border border-(--input-border) bg-(--input-bg) transition-[box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md) md:max-w-full md:flex-row",
+            "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
+          )}
+        >
+          {field}
+          {visible.length > 0 ? (
+            // biome-ignore lint/a11y/useSemanticElements: a scrolling fieldset ignores scroll padding, and a fieldset around the row does not stretch its chips.
+            <div
+              ref={strip.ref}
+              role="group"
+              aria-label={label}
+              // Chrome leaves a partly hidden chip where it is when it takes
+              // focus from the keyboard; this brings it, and the × inside it,
+              // fully into view, clear of the edge and of the fade by the
+              // scroll padding. A press focuses on pointer down, and a scroll
+              // then would move the chip from under the pointer before the
+              // click. Focus in a chip's picker bubbles here through its
+              // portal: not that.
+              onFocus={(e) => {
+                if (e.currentTarget.contains(e.target) && e.target.matches(":focus-visible"))
+                  e.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+              }}
+              // Phones: a full-width row under the field. From md the chips
+              // keep their width while the field narrows to 10rem; only then
+              // does the row scroll. It fades at its end while chips are hidden
+              // there, so the last one is clear once scrolled to. The outer
+              // corners follow the frame's, inside its 1px border, and clip a
+              // tinted chip there.
+              className={cn(
+                "flex h-[max(var(--control-h-md),2.5rem)] min-w-0 scroll-ps-1 scroll-pe-8 items-stretch divide-x divide-(--input-border) overflow-x-auto scrollbar-none md:h-auto",
+                strip.hidden && "fade-end",
+                field
+                  ? "rounded-b-[calc(var(--radius-md)-1px)] md:max-w-[calc(100%-var(--spacing)*40)] md:shrink-0 md:rounded-l-none md:rounded-r-[calc(var(--radius-md)-1px)]"
+                  : "rounded-[calc(var(--radius-md)-1px)]",
+              )}
+            >
+              {chips}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {joined && (children || clear) ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {children}
+          {clear}
+        </div>
       ) : null}
       {summary !== undefined && summary !== null ? (
         <p aria-live="polite" className="tabular text-muted-foreground text-sm md:ml-auto">

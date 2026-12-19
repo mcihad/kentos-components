@@ -11,7 +11,9 @@ import { cn } from "../lib/utils";
  * FilterChipGroup is a Radix ToggleGroup (one tab stop, arrow keys between
  * chips): type="multiple" for independent filters, type="single" for one of
  * several. A lone FilterChip is a toggle button (aria-pressed); with
- * `menu` it shows a caret and is meant as the trigger of a dropdown.
+ * `menu` it shows a caret and is meant as the trigger of a dropdown. With
+ * `joined` it is a square segment of a joined FilterBar, which draws the
+ * frame and the lines between segments.
  *
  *   <FilterChipGroup type="multiple" value={filters} onValueChange={setFilters} aria-label="Süzgeçler">
  *     <FilterChipItem value="open" count={42}>Açık</FilterChipItem>
@@ -31,6 +33,21 @@ const chipClass = cn(
   // A menu chip marks its selection with its own attribute: as a Radix trigger
   // (Popover, DropdownMenu with asChild) it receives data-state="open|closed".
   "data-selected:border-(--border-brand) data-selected:bg-(--surface-brand-subtle) data-selected:text-(--text-brand)",
+  "[&_svg]:size-3.5 [&_svg]:shrink-0",
+);
+
+// A segment of a joined filter bar: no border, corners or height of its own.
+// It stretches to the bar's row, the bar draws the frame and the lines
+// between segments, and the focus ring is drawn inside, where a scrolling
+// row cannot cut it off.
+const segmentClass = cn(
+  "group/chip inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap px-3 font-medium text-sm outline-none",
+  "text-foreground transition-[color,background-color] duration-(--duration-fast)",
+  "hover:bg-(--input-hover) focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid focus-visible:-outline-offset-2 active:bg-(--surface-active)",
+  "disabled:pointer-events-none disabled:opacity-50",
+  "data-[state=on]:bg-(--surface-brand-subtle) data-[state=on]:text-(--text-brand)",
+  "aria-pressed:bg-(--surface-brand-subtle) aria-pressed:text-(--text-brand)",
+  "data-selected:bg-(--surface-brand-subtle) data-selected:text-(--text-brand)",
   "[&_svg]:size-3.5 [&_svg]:shrink-0",
 );
 
@@ -75,6 +92,7 @@ export function FilterChip({
   icon,
   count,
   menu = false,
+  joined = false,
   className,
   children,
   ...props
@@ -84,6 +102,8 @@ export function FilterChip({
   count?: ReactNode;
   /** Shows a caret: the chip opens a menu of options. */
   menu?: boolean;
+  /** A square segment of a joined `FilterBar`, which draws the frame and the lines between segments. */
+  joined?: boolean;
 }) {
   return (
     <button
@@ -92,7 +112,7 @@ export function FilterChip({
       aria-pressed={menu ? undefined : selected}
       data-state={menu && selected ? "on" : undefined}
       data-selected={menu && selected ? "" : undefined}
-      className={cn(chipClass, className)}
+      className={cn(joined ? segmentClass : chipClass, className)}
       {...props}
     >
       <ChipBody icon={icon} count={count} menu={menu}>
