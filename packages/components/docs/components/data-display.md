@@ -283,6 +283,7 @@ out (they would be covered).
 
 ## `common/copy-button` — `CopyButton`, `SecretValue`, `copyText`
 
-`CopyButton value label?` copies and toasts "Kopyalandı"; `SecretValue value`
-shows a key/DSN in a code box with a copy button; `copyText(text, done?)` for
-custom triggers.
+`CopyButton value label?` copies and toasts "Kopyalandı"; `SecretValue value
+wrap?` shows a key/DSN in a code box with a copy button and cuts a long value
+with an ellipsis, or with `wrap` breaks it over lines, for a key that is shown
+once and must be read whole; `copyText(text, done?)` for custom triggers.

@@ -360,7 +360,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.
 - `ui/avatar` Avatar… — picture/initials, status, groups.
 - `common/user-avatar` UserAvatar, UserAvatarGroup — avatar from a person.
-- `common/copy-button` CopyButton, SecretValue, copyText — copy with toast; masked secret.
+- `common/copy-button` CopyButton, SecretValue, copyText — copy with toast; a secret in a code box (`wrap` shows a long one whole).
 
 ## Reports — [components/reports.md](components/reports.md)
 

@@ -52,10 +52,29 @@ export function CopyButton({
 }
 
 /** A secret or snippet shown once, with a copy button. */
-export function SecretValue({ value, className }: { value: string; className?: string }) {
+export function SecretValue({
+  value,
+  wrap = false,
+  className,
+}: {
+  value: string;
+  /** Breaks a long value over lines instead of cutting it, so that all of it can be read and checked. */
+  wrap?: boolean;
+  className?: string;
+}) {
   return (
-    <div className={cn("flex items-center gap-1 rounded-md border bg-sunken py-1 pr-1 pl-3", className)}>
-      <code className="min-w-0 flex-1 truncate text-sm">{value}</code>
+    <div
+      data-slot="secret-value"
+      // min-w-0: in a grid or flex parent it narrows to the space it has, so a long value is cut or wrapped
+      // inside the box instead of widening the parent.
+      className={cn("flex min-w-0 items-center gap-1 rounded-md border bg-sunken py-1 pr-1 pl-3", className)}
+    >
+      <code
+        data-slot="secret-value-text"
+        className={cn("min-w-0 flex-1 text-sm", wrap ? "whitespace-pre-wrap break-all py-1" : "truncate")}
+      >
+        {value}
+      </code>
       <CopyButton value={value} />
     </div>
   );
