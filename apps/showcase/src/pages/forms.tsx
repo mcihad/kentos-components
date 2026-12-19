@@ -76,7 +76,7 @@ export function FormsPage() {
     >
       <Demo
         title="Metin alanları ve Field"
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<Field label="Proje adı" htmlFor="name" hint="Hata kısa kimlikleri bu adla başlar.">
   <Input id="name" placeholder="Kalem" />
 </Field>
@@ -103,7 +103,7 @@ export function FormsPage() {
       <Demo
         title="Seçim kutusu"
         description="Kısa seçenek listeleri için. Telefonda liste alttan açılan bir sayfa olur; uzun ya da aranabilir listeler için Combobox kullanın."
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<Field label="Ortam" htmlFor="ortam">
 <Select defaultValue="production">
   <SelectTrigger id="ortam" className="w-full"><SelectValue /></SelectTrigger>
@@ -130,7 +130,7 @@ export function FormsPage() {
       <Demo
         title="Onay kutusu"
         description="Formla birlikte kaydedilen seçimler için; hemen etkili olan ayarlarda anahtar (Switch) kullanın. Bir kısmı seçiliyken çizgi gösterir."
-        className="grid gap-5"
+        className="grid gap-(--form-gap)"
         code={`<div className="flex items-center gap-2.5">
   <Checkbox id="mail" defaultChecked />
   <Label htmlFor="mail">Bağlantıyı e-postayla da gönder</Label>
@@ -153,7 +153,7 @@ export function FormsPage() {
       <Demo
         title="Anahtar"
         description="Hemen etkili olan ayarlar için; formla kaydedilenlerde onay kutusu kullanın. pending, değişiklik kaydedilirken bekletir."
-        className="grid gap-5"
+        className="grid gap-(--form-gap)"
         code={`<div className="flex items-center gap-2.5">
   <Switch id="notify" checked={notify} onCheckedChange={setNotify} />
   <Label htmlFor="notify">Bildirimleri aç</Label>
@@ -183,7 +183,7 @@ export function FormsPage() {
       <Demo
         title="Radyo grubu"
         description="Alt alta okunan seçeneklerden biri. İki ile beş kısa seçenekte segment seçici, uzun listelerde seçim kutusu daha az yer kaplar."
-        className="grid gap-5"
+        className="grid gap-(--form-gap)"
         code={`<RadioGroup defaultValue="full">
   <div className="flex items-center gap-2.5">
     <RadioGroupItem value="full" id="ip-full" />
@@ -239,7 +239,7 @@ export function FormsPage() {
       <Demo
         title="İmza alanı"
         description="Teslim ve tebligat tutanakları için: parmak, kalem ya da fareyle imzalanır. Telefonda yalnızca imza yüzeyi kaydırmayı durdurur, sayfanın geri kalanı normal kayar; Geri al ve Temizle düğmeleri 40 piksel yüksekliktedir. Değer düz çizgi verisidir (boşken null) ve signatureToSvg ile kaydedilecek ya da gösterilecek bir SVG'ye çevrilir."
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`const [signature, setSignature] = useState<SignatureData | null>(…);
 
 <p id="receiver-label" className="font-medium text-sm">Teslim alan imzası</p>
@@ -275,7 +275,7 @@ export function FormsPage() {
       <Demo
         title="İmza alanı: boş ve zorunlu"
         description="Boşken yüzeyde çizgi ve “Buraya imzalayın” yazar; ilk çizgiyle yazı kaybolur. Zorunlu bir alan aria-invalid ile kırmızı çerçeve alır, hata metni Field gibi altında durur."
-        className="grid w-full max-w-xl gap-5"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<SignaturePad aria-label="Tebliğ alan imzası" height={9} />
 
 <SignaturePad aria-label="Zorunlu imza" height={9} aria-invalid aria-describedby="sig-error" />
@@ -292,7 +292,7 @@ export function FormsPage() {
       <Demo
         title="İmza alanı: devre dışı ve salt okunur"
         description="disabled soluk görünür ve çizdirmez; düğmeler kapalı kalır. readOnly kayıtlı imzayı düğmesiz gösterir, kayıt ekranları için."
-        className="grid w-full gap-5 md:grid-cols-2"
+        className="grid w-full gap-(--form-gap) md:grid-cols-2"
         code={`<SignaturePad aria-label="Devre dışı imza" height={9} disabled />
 <SignaturePad aria-label="Kayıtlı imza" height={9} readOnly value={saved} />`}
       >
@@ -314,7 +314,7 @@ function SegmentedDemo() {
     <Demo
       title="Segment seçici"
       description="Hepsi gözün önünde duran iki ile beş seçenekten biri. Seçili olan sürüklenebilir; klavyede ok tuşlarıyla gezilir. Etiketler kesilmez: yan yana sığmayınca eşit satırlara bölünür."
-      className="grid w-full max-w-xl gap-6"
+      className="grid w-full max-w-xl gap-(--section-gap)"
       code={`<Segmented
   label="Görünüm"
   value={view}
@@ -400,7 +400,7 @@ function SegmentedSizes() {
     <Demo
       title="Segment seçici: boyutlar ve görünümler"
       description="Yüksekliği aynı boydaki düğme ve girdilerle birdir. Araç çubuklarında sessiz görünümü (quiet) ve yalnız simgeleri (iconsOnly) kullanın."
-      className="grid w-full gap-5"
+      className="grid w-full gap-(--section-gap)"
       code={`<Segmented size="sm" … />
 <Segmented size="lg" … />
 <Segmented variant="quiet" className="w-fit" … />

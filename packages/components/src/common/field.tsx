@@ -131,7 +131,7 @@ function useFieldReport({
 
 // The label's size follows the form: smaller where it is packed.
 function labelClass(view: { density: string; variant: string } | null): string {
-  if (!view) return "font-medium text-sm";
+  if (!view) return "font-medium text-sm leading-snug";
   if (view.variant === "ruled") return "font-normal text-muted-foreground text-xs leading-snug";
   return cn("font-medium leading-snug", view.density === "compact" ? "text-xs" : "text-sm");
 }
@@ -174,7 +174,7 @@ function FieldMessage({ id, error, hint }: { id: string; error?: string; hint?: 
   }
   if (!hint) return null;
   return (
-    <p id={id} data-slot="field-message" className="text-muted-foreground text-xs leading-relaxed">
+    <p id={id} data-slot="field-message" className="text-muted-foreground text-xs">
       {hint}
     </p>
   );

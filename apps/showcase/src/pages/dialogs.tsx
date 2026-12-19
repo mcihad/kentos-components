@@ -101,7 +101,7 @@ function UnsavedChangesDemo() {
     <Demo
       title="Kaydedilmemiş değişiklikler"
       description="Değişmiş bir formun yanlışlıkla terk edilmesini önler. useUnsavedChanges(dirty) form değişikliği varken tarayıcının kendi uyarısını açar (sekmeyi kapatma, yenileme) ve uygulamanın kendi gezinmesinden önce çağrılacak confirmLeave() verir: çekirdekte yönlendirici olmadığı için bağlantıyı uygulama bağlar (react-router'da useBlocker ile). isDirty(kayıtlı, güncel) iki değeri derinlemesine karşılaştırır; ignoreBlank ile yalnız boşluk bırakılan alan boş sayılır, değişiklik sayılmaz. UnsavedChangesDialog “Sayfada kal” odaklı açılır, Esc de sayfada bırakır; onSave verilince “Kaydet ve çık” da çıkar: onSave hata fırlatırsa ya da false dönerse kullanıcı sayfada kalır, mesaj dialogda görünür. Örnek form değişmiş açılır: “Sayfadan çık” Genel bakış sayfasına gider ama önce sorar; form kirliyken bu sayfada sekmeyi kapatmak ya da yenilemek de tarayıcının uyarısını açar. Tarayıcı uyarısı masaüstü içindir: mobil tarayıcılar onu çoğu zaman göstermez ve Android'in geri hareketini de yakalamaz; telefonda koruma confirmLeave() ile yönlendirici engelleyicisidir. Telefonda düğmeler alt alta dizilir, “Sayfada kal” en altta, başparmağın altında durur."
-      className="grid w-full max-w-xl gap-4"
+      className="grid w-full max-w-xl gap-(--form-gap)"
       code={`const dirty = isDirty(saved, form, { ignoreBlank: true });
 const { confirmLeave, dialogProps } = useUnsavedChanges(dirty, { onSave: save });
 
@@ -182,7 +182,7 @@ function UnsavedDrawerDemo() {
     <Demo
       title="Çekmecede form"
       description="Çekmecedeki bir form kirliyken kapatılmak istendiğinde sorar. Çekmece denetimli açılır; onOpenChange(false) doğrudan kapatmaz, confirmLeave() yanıtını bekler: Esc, arka plana tıklama, kapatma düğmesi, Vazgeç ve telefonda tutamaçtan aşağı çekme aynı yoldan geçer. Uygulama kapatmayı reddederse (Sayfada kal) çekilen sayfa ya da kaydırılan panel parmağın bıraktığı yerde kalmaz, yerine geri döner. Kayıt başarıyla bitince çekmece sormadan kapanır."
-      className="grid w-full max-w-xl gap-4"
+      className="grid w-full max-w-xl gap-(--form-gap)"
       code={`const dirty = open && isDirty(saved, form, { ignoreBlank: true });
 const { confirmLeave, dialogProps } = useUnsavedChanges(dirty);
 const close = async () => { if (await confirmLeave()) setOpen(false); };
@@ -211,7 +211,7 @@ const close = async () => { if (await confirmLeave()) setOpen(false); };
             <DrawerTitle>Başvuruyu düzenle</DrawerTitle>
             <DrawerDescription>Değişiklik yapıp çekmeceyi kapatmayı deneyin.</DrawerDescription>
           </DrawerHeader>
-          <DrawerBody className="grid content-start gap-5">
+          <DrawerBody className="grid content-start gap-(--form-gap)">
             <Field label="Konu" htmlFor="unsaved-drawer-konu">
               <Input
                 id="unsaved-drawer-konu"

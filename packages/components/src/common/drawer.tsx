@@ -524,7 +524,7 @@ export function DrawerHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="drawer-header"
-      className={cn("grid shrink-0 grid-cols-1 gap-1 border-b px-5 pt-4 pb-3.5 pr-14", className)}
+      className={cn("grid shrink-0 grid-cols-1 gap-1 border-b px-(--panel-p) pt-4 pb-3.5 pr-14", className)}
       {...props}
     />
   );
@@ -558,7 +558,7 @@ export function DrawerBody({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="drawer-body"
-      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4", className)}
+      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--panel-p)", className)}
       {...props}
     />
   );
@@ -570,7 +570,7 @@ export function DrawerFooter({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="drawer-footer"
       className={cn(
-        "flex shrink-0 flex-col-reverse gap-2 border-t px-5 py-3 sm:flex-row sm:justify-end",
+        "flex shrink-0 flex-col-reverse gap-2 border-t px-(--panel-p) py-3 sm:flex-row sm:justify-end",
         className,
       )}
       {...props}

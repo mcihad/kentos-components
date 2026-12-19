@@ -95,7 +95,7 @@ function SheetContent({
           // Opens with the long decelerating glide of native sheets (fast
           // start, soft landing) and closes quicker. Only transform animates,
           // on its own compositor layer, so heavy content does not stutter.
-          "fixed z-50 flex flex-col gap-4 bg-card shadow-(--shadow-xl) will-change-transform [backface-visibility:hidden] data-[state=closed]:animate-out data-[state=open]:animate-in",
+          "fixed z-50 flex flex-col gap-(--section-gap) bg-card shadow-(--shadow-xl) will-change-transform [backface-visibility:hidden] data-[state=closed]:animate-out data-[state=open]:animate-in",
           "data-[state=open]:duration-(--duration-sheet) data-[state=open]:ease-(--ease-sheet) data-[state=closed]:duration-[calc(var(--duration-sheet)*0.65)] data-[state=closed]:ease-(--ease-out)",
           side === "right" &&
             "inset-y-0 right-0 h-full w-3/4 touch-pan-y border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
@@ -128,7 +128,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5 p-4", className)}
+      className={cn("flex flex-col gap-1.5 p-(--panel-p)", className)}
       {...props}
     />
   )
@@ -138,7 +138,7 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 p-4", className)}
+      className={cn("mt-auto flex flex-col gap-2 p-(--panel-p)", className)}
       {...props}
     />
   )

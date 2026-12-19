@@ -1,6 +1,8 @@
 # Appearance and theming
 
-Users personalise the interface per browser with eight choices. Each choice is
+Users personalise the interface with eight choices, kept in the browser
+and, if the application wants, in the user's settings on its server
+([keeping it elsewhere](#keeping-it-elsewhere)). Each choice is
 a scope class on `<html>` that redefines tokens; components need no props.
 The accent recolours the whole interface (brand, headings, shadows,
 overlays, tooltips, sidebar and the dark-mode surfaces); see "Accent tint"
@@ -24,9 +26,14 @@ would drop below 16px, which iOS zooms into. It is optional in the
 `Appearance` type so that appearances written before it still type-check;
 the store always fills it.
 
-`density` sets the base control heights; it never goes below the touch floor
-(`--touch-min`, `docs/tokens.md`): on a coarse pointer (touch, at any width)
-`compact` controls are as tall as `standard` ones (36/40/44px).
+`density` sets the control heights, table rows, the app bar, page gutters,
+the insets of cards and panels, and the space in forms and pages
+(`--field-gap`, `--form-gap`, `--section-gap`, `docs/tokens.md`).
+`standard` is compact, for software used all day: 32px controls, 40px rows,
+12px between fields. `compact` packs data entry tighter (28px controls),
+`roomy` is the airy look (36px controls, 20px between fields). Controls never
+go below the touch floor (`--touch-min`): on a coarse pointer (touch, at any
+width) they are 36/40/44px at every density, and only the space shrinks.
 
 `elevation` also sets the shadow under the app bar and over the phone tab
 bar (`--topbar-shadow`, `--bottom-nav-shadow`): light with `bordered`,
@@ -41,6 +48,8 @@ configureAppearance({ storageKey, legacyKey? }) // once, before rendering
 useAppearance()   // { appearance, resolved: "light" | "dark", setAppearance, resetAppearance }
 setAppearance(patch)  // applies and persists
 resetAppearance()     // back to defaults
+onAppearanceChange(listener) // each change of the user; returns the function that stops it
+restoreAppearance(value)     // applies a value kept elsewhere, quietly
 setTheme(mode)        // shorthand for { mode }
 classesOf(appearance) // the scope classes, e.g. ["font-inter", "accent-teal"]
 defaultAppearance
@@ -56,6 +65,23 @@ Under server rendering (Next.js), `useAppearance()` returns
 browser's values. `theme-init.js` has already set the classes on `<html>`,
 so the page does not change; only components that print the appearance
 re-render.
+
+## Keeping it elsewhere
+
+An application that keeps the choice in the user's settings on its server,
+so that it follows the user to every computer, does two things once the user
+has signed in:
+
+```ts
+const saved = await loadSetting("appearance"); // the app's own call
+if (saved !== undefined) restoreAppearance(saved);
+const stop = onAppearanceChange((appearance) => saveSoon("appearance", appearance));
+```
+
+`restoreAppearance` checks the value like the browser's copy (unknown values
+fall back to the defaults), applies it, and stores the copy, so the next page
+opens with it through `theme-init.js`. It does not call the listeners. Save
+shortly after the last change, not on every click.
 
 ## No flash of the wrong theme
 

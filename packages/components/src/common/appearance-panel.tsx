@@ -45,7 +45,9 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 /**
  * The theme editor's controls: every choice switches one scope class of the
  * KentOS design system on <html> (mode, typeface, code typeface, text size,
- * density, corners, accent, cards) and is kept in this browser. Put it in a sheet, a dialog or a page.
+ * density, corners, accent, cards). The choice is kept in this browser and,
+ * through `onAppearanceChange` (lib/theme), wherever the application keeps
+ * it. Put it in a sheet, a dialog or a page.
  */
 export function AppearancePanel({ className }: { className?: string }) {
   const { appearance: a, setAppearance } = useAppearance();

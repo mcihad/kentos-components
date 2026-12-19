@@ -325,7 +325,7 @@ export function DatesPage() {
       <Demo
         title="Tarih seçici"
         description='Alan seçili günü "26 Kas 2026" biçiminde yazar. Altta "Bugün" kısayolu vardır; clearable seçimi silen × ekler.'
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<DatePicker value={due} onValueChange={setDue} clearable />
 <DatePicker
   value={meeting}
@@ -359,7 +359,7 @@ export function DatesPage() {
       <Demo
         title="Yazılabilir tarih"
         description='editable alanı metin kutusu yapar: rakamlar yazıldıkça noktalar eklenir ("15031987" → "15.03.1987"), tam ve izin verilen bir gün hemen uygulanır; geçersiz ya da seçilemeyen bir gün alanı kırmızı yapar, altına nedenini yazar ve değeri değiştirmez. Ortadaki düzeltmeler Enter ya da alandan çıkınca okunur; "2026-11-26" yapıştırılabilir. Takvim simgeden (ya da Alt+↓) açılır. Doğum tarihi gibi uzak günler için yıl listesiyle birlikte kullanın. "87" gibi iki haneli yıl 1987 okunur.'
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<DatePicker value={birth} onValueChange={setBirth} editable max={today()} clearable />
 <DatePicker value={start} onValueChange={setStart} editable />`}
       >
@@ -378,7 +378,7 @@ export function DatesPage() {
       <Demo
         title="Tarih aralığı seçici"
         description="Solda hazır aralıklar (telefonda kaydırılabilir çipler), yanında iki ay. Hazır aralık ya da bitiş günü seçilince aralık uygulanır. maxDays aralığın uzunluğunu sınırlar."
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<DateRangePicker value={period} onValueChange={setPeriod} />
 <DateRangePicker
   value={report}
@@ -415,7 +415,7 @@ export function DatesPage() {
       <Demo
         title="Saat seçici"
         description='Alan seçili saati "09:30" biçiminde yazar ve adım aralığında (varsayılan 15 dk) kaydırılabilir bir liste açar; liste seçili saatte açılır, ok tuşlarıyla gezilir, Enter seçer. Telefonda alttan açılan sayfada saat ve dakika sütunları ile "Vazgeç" / "Tamam" düğmeleri çıkar; "Tamam"a basılana kadar değer değişmez. clearable seçimi silen × ekler.'
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<TimePicker value={opens} onValueChange={setOpens} />
 <TimePicker value={closes} onValueChange={setCloses} clearable />
 <TimePicker value="09:30" onValueChange={() => {}} disabled />`}
@@ -434,7 +434,7 @@ export function DatesPage() {
       <Demo
         title="Mesai saatleri"
         description="min ve max listeyi sınırlar, step adımı belirler: burada 08:00–17:30 arası 30 dakikalık adımlar. Telefonda son saatin dakika sütunu yalnızca izin verilenleri gösterir (17. saatte 00 ve 30); saat değişince dakika, o saatte varsa korunur, yoksa en yakınına gider."
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<TimePicker value={shift} onValueChange={setShift} min="08:00" max="17:30" step={30} />`}
       >
         <Field label="Vardiya başlangıcı" htmlFor="tp-shift" hint="08:00–17:30, 30 dakikalık adımlar.">
@@ -452,7 +452,7 @@ export function DatesPage() {
       <Demo
         title="Yazılabilir saat"
         description='editable alanı metin kutusu yapar: "930" yazınca "09:30" olur, iki nokta kendiliğinden eklenir; tam ve izin verilen saat hemen uygulanır, eksik olan ("9.5" → 09:05) Enter ya da alandan çıkınca okunur. Listede olmayan dakikalar da yazılabilir (09:07). Geçersiz ya da min/max dışındaki saat alanı kırmızı yapar ve nedenini altına yazar. Liste simgeden (ya da Alt+↓) açılır; telefonda sayısal klavye gelir.'
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<TimePicker value={typed} onValueChange={setTyped} editable clearable />
 <TimePicker value={lunch} onValueChange={setLunch} editable min="12:00" max="13:30" step={5} />`}
       >
@@ -479,7 +479,7 @@ export function DatesPage() {
       <Demo
         title="Tarih ve saat seçici"
         description="Bir Date değerini tarih ve saat alanı olarak tek satırda düzenler; 360 piksel genişlikte de sığar. Gün değişince saat, saat değişince gün korunur; min ve max yalnızca kendi günlerinin saatlerini sınırlar (bugünden önceki günler seçilemez, bugün için geçmiş saatler listelenmez). Alanlar boşken ilk seçilen gün 09:00 alır. × düğmesi değeri tümden temizler; saat alanı boşaltılırsa gün korunur ve saat 09:00'a döner."
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<DateTimePicker value={appointment} onValueChange={setAppointment} />
 <DateTimePicker
   value={deadline}
@@ -521,7 +521,7 @@ export function DatesPage() {
       <Demo
         title="Kendi seçicin: PickerField"
         description="Tarih ve saat seçicilerin ortak kabuğu: değeri gösteren düğme (ya da yazılabilir alan), × düğmesi ve masaüstünde açılır panel, telefonda alttan açılan sayfa. İçeriği (liste, takvim) siz verirsiniz; değeri seçici tutar. Açılan panel odağı kendisi almaz: klavye için seçili satıra odağı siz verirsiniz. Telefonda ve dokunmatik ekranlarda × düğmesinin vuruş alanı 40 pikseldir."
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<PickerField
   slot="quarter-field"
   icon={CalendarRangeIcon}
@@ -601,13 +601,13 @@ function BusinessDaysDemo() {
     <Demo
       title="İş günü ve son gün hesabı"
       description="legalDeadline, başlangıç gününü saymadan süreyi ekler. İş günü süresinde yalnızca çalışma günleri sayılır; gün ve ay sürelerinde son gün tatile ya da hafta sonuna denk gelirse süre ilk iş gününe uzar (HMK 93). Resmî tatiller (bayram arifeleri ve 28 Ekim öğleden sonra dahil) kütüphanede hazırdır; idari izin gibi sonradan ilan edilen günler workCalendar({ extra }) ile eklenir. Diyanet'in henüz ilan etmediği yılların bayramları tahminidir."
-      className="grid w-full max-w-xl gap-4"
+      className="grid w-full max-w-xl gap-(--form-gap)"
       code={`const due = legalDeadline(start, amount, unit);   // unit: "businessDays" | "days" | "weeks" | "months"
 turkishHolidays(2027);                               // [{ date, name, half?, estimated? }, …]
 const calendar = workCalendar({ extra: [{ date: new Date(2026, 11, 31), name: "İdari izin" }] });
 legalDeadline(start, 15, "businessDays", calendar);`}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-(--form-gap) sm:grid-cols-2">
         <Field label="Başvuru tarihi" htmlFor="bd-start">
           <DatePicker id="bd-start" value={start} onValueChange={setStart} />
         </Field>

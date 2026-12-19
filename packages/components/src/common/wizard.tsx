@@ -134,7 +134,7 @@ export function WizardStep({
 }: WizardStepProps) {
   // The Wizard reads title, description and validate from this element.
   return (
-    <div data-slot="wizard-step" className={cn("grid gap-5", className)} {...props}>
+    <div data-slot="wizard-step" className={cn("grid gap-(--form-gap)", className)} {...props}>
       {children}
     </div>
   );
@@ -261,10 +261,10 @@ export function Wizard({
         if (problem) setProblem(null);
         onChange?.(event);
       }}
-      className={cn("flex min-w-0 flex-col gap-5", className)}
+      className={cn("flex min-w-0 flex-col gap-(--section-gap)", className)}
       {...props}
     >
-      <div data-slot="wizard-header" className="grid gap-2 md:gap-5">
+      <div data-slot="wizard-header" className="grid gap-2 md:gap-(--section-gap)">
         {/* Desktop: the full stepper; passed steps go back on click. */}
         <Stepper current={current} label={label} className="max-md:hidden">
           {steps.map((s, i) => (
@@ -291,7 +291,7 @@ export function Wizard({
         </h2>
         <Progress aria-hidden value={nav.progress} data-slot="wizard-progress" className="h-1 md:hidden" />
       </div>
-      <div data-slot="wizard-body" className="grid gap-5">
+      <div data-slot="wizard-body" className="grid gap-(--section-gap)">
         {step?.description ? <p className="-mt-2 text-muted-foreground text-sm">{step.description}</p> : null}
         <Fragment key={current}>{steps[current]}</Fragment>
       </div>

@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from "react";
 
 /*
- * Appearance: the KentOS design system's theme scopes, chosen per browser.
- * Each choice is one class on <html> (see styles/tokens.css); theme-init.js
- * applies the same classes before first paint and must stay in step with
- * `classesOf` below.
+ * Appearance: the KentOS design system's theme scopes. Each choice is one
+ * class on <html> (see styles/tokens.css); theme-init.js applies the same
+ * classes before first paint and must stay in step with `classesOf` below.
+ * The browser keeps the choice in localStorage. An application that keeps it
+ * elsewhere too (the user's settings on its server) saves it from
+ * `onAppearanceChange` and brings it back with `restoreAppearance`.
  */
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -47,6 +49,7 @@ let legacyKey: string | null = null;
 const scopePattern = /^(font|mono|textsize|density|radius|accent|elevation)-/;
 const media = typeof window !== "undefined" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 const listeners = new Set<() => void>();
+const changeListeners = new Set<(appearance: Appearance) => void>();
 
 const allowed: { [K in keyof Appearance]: readonly Appearance[K][] } = {
   mode: ["light", "dark", "system"],
@@ -127,16 +130,34 @@ media?.addEventListener("change", () => {
   if (current.mode === "system") apply();
 });
 
-/** Changes part of the appearance and persists it for this browser. */
-export function setAppearance(patch: Partial<Appearance>) {
-  current = { ...current, ...patch };
+function store() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(current));
     if (legacyKey) localStorage.removeItem(legacyKey);
   } catch {
     // Not persisted; still applied for this page.
   }
+}
+
+function changed() {
+  for (const l of changeListeners) {
+    // One failing listener must not stop the others or the click that changed the appearance.
+    try {
+      l(current);
+    } catch (error) {
+      queueMicrotask(() => {
+        throw error;
+      });
+    }
+  }
+}
+
+/** Changes part of the appearance and persists it for this browser. */
+export function setAppearance(patch: Partial<Appearance>) {
+  current = { ...current, ...patch };
+  store();
   apply();
+  changed();
 }
 
 /** Back to the design system's defaults. */
@@ -149,6 +170,31 @@ export function resetAppearance() {
     // Nothing stored.
   }
   apply();
+  changed();
+}
+
+/**
+ * Applies an appearance kept elsewhere, such as the user's settings on the
+ * server after signing in, and keeps a copy for this browser so the next page
+ * opens with it. Unknown or invalid values fall back to the defaults. It does
+ * not call the `onAppearanceChange` listeners: nothing changed for the user.
+ */
+export function restoreAppearance(value: unknown) {
+  current = sanitize(value);
+  store();
+  apply();
+}
+
+/**
+ * Calls the listener after the user changes the appearance (`setAppearance`,
+ * `setTheme`, `resetAppearance`), with the whole new appearance; not for
+ * `restoreAppearance`. Returns the function that stops it.
+ */
+export function onAppearanceChange(listener: (appearance: Appearance) => void): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
 }
 
 /** Shorthand for the light/dark choice. */

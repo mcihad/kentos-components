@@ -146,6 +146,11 @@ izci keeps its historical keys: `configureAppearance({ storageKey:
 `public/theme-init.js` reading the same keys. Both files must stay in step
 with `classesOf` in `lib/theme.ts`.
 
+To let the choice follow a user to every computer, save it from
+`onAppearanceChange` in the user's settings on the server, and after signing
+in apply the saved value with `restoreAppearance` (see
+[theming.md](theming.md#keeping-it-elsewhere)).
+
 ## 4. Providers
 
 Mount once near the root:

@@ -64,14 +64,15 @@ Rules:
 
 | Token                                                                                     | Meaning                                                                                                                                                                                                                                                                      |
 | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--control-h-sm`, `--control-h-md`, `--control-h-lg`                                      | control heights: density sets the base (standard 30/36/42px, compact 26/32/38, roomy 34/40/48), `--touch-min` is the floor (36/40/44px on a coarse pointer)                                                                                                                  |
+| `--control-h-sm`, `--control-h-md`, `--control-h-lg`                                      | control heights: density sets the base (standard 28/32/38px, compact 24/28/34, roomy 30/36/42), `--touch-min` is the floor (36/40/44px on a coarse pointer)                                                                                                                  |
 | `--touch-min`                                                                             | the touch floor: `0px` on a fine pointer, `2.5rem` under `@media (pointer: coarse)`, at any width; do not override it per density; use it for a hit area or minimum size of your own: `min-h-(--touch-min)`                                                                  |
 | `--control-px-sm`, `--control-px-md`, `--control-px-lg`                                   | control horizontal padding                                                                                                                                                                                                                                                   |
 | `--row-h`                                                                                 | table row height                                                                                                                                                                                                                                                             |
-| `--topbar-h`, `--sidebar-w`, `--sidebar-w-collapsed`                                      | application shell (app bar 60px at standard density)                                                                                                                                                                                                                         |
+| `--topbar-h`, `--sidebar-w`, `--sidebar-w-collapsed`                                      | application shell (app bar 52px at standard density)                                                                                                                                                                                                                         |
 | `--topbar-shadow`, `--bottom-nav-shadow`                                                  | the light shadow under the app bar and over the phone tab bar: accent-tinted, stronger with `elevation-raised`, none with `elevation-flat`, black in dark mode                                                                                                               |
 | `--footer-h`                                                                              | footer height shared by the sidebar footer and page footers                                                                                                                                                                                                                  |
-| `--gutter`, `--card-p`, `--content-max-wide`                                              | page gutters, card padding, max content width                                                                                                                                                                                                                                |
+| `--gutter`, `--card-p`, `--panel-p`, `--content-max-wide`                                 | page gutters, card inset, the inset of dialogs, drawers and sheets (a little more than `--card-p`), max content width                                                                                                                                                        |
+| `--field-gap`, `--form-gap`, `--section-gap`                                              | space by density, in rem: inside a field, between fields (`grid gap-(--form-gap)`), between the sections and cards of a page (`gap-(--section-gap)`); standard 4/12/16px, compact 2/8/12, roomy 6/20/24                                                                      |
 | `--card-bg`, `--card-border-color`, `--card-radius`, `--card-shadow`                      | the `card` utility (elevation-dependent)                                                                                                                                                                                                                                     |
 | `--border-w`, `--border-w-focus`, `--ring-w`, `--ring-offset`                             | strokes                                                                                                                                                                                                                                                                      |
 | `--duration-sheet`, `--ease-sheet`                                                        | bottom sheet and FAB motion (1ms under `prefers-reduced-motion`)                                                                                                                                                                                                             |
@@ -108,7 +109,19 @@ Use them through Tailwind's arbitrary-value syntax: `h-(--control-h-md)`,
 
 `--radius-xs` 3px … `--radius-2xl` 20px (`rounded-*`), redefined by the
 `.radius-*` scopes; `--radius` (controls) is `--radius-md`. Shadows
-`--shadow-xs` … `--shadow-xl` are navy-tinted.
+`--shadow-xs` … `--shadow-xl` are tinted with the accent (`--tint-900`) and
+defined once, in `@theme static`, which emits them for `var()` readers too;
+the `.elevation-*` scopes redefine them. The focus halo (`--focus-shadow`,
+`--shadow-focus-danger`) mixes `--focus-ring` (`--danger-ink`), so it follows
+the accent.
+
+## Dark surfaces
+
+Dark mode layers `--chrome-*`: 900 the page, 800 cards and bars, 700 quiet
+fills and fields, 600 selection. The steps have fixed OKLCH lightness
+(0.165, 0.218, 0.258, 0.298, 0.345, 0.39), so a card stands clear of the
+page; each accent repeats them in its own hue (`.dark.accent-*`). Text
+tokens keep 4.5:1 up to `--chrome-600`.
 
 ## Utilities
 
@@ -126,7 +139,7 @@ Use them through Tailwind's arbitrary-value syntax: `h-(--control-h-md)`,
 | `font-inter`, `font-plex`                                                        | interface typeface (default Jakarta)            |
 | `mono-fira`, `mono-plex`, `mono-system`                                          | code typeface (default JetBrains Mono)          |
 | `textsize-small`, `textsize-large`, `textsize-larger`                            | root font size: 87.5% (md and up), 112.5%, 125% |
-| `density-compact`, `density-roomy`                                               | control heights, row heights, gutters           |
+| `density-compact`, `density-roomy`                                               | control heights, rows, gutters, insets, space   |
 | `radius-square`, `radius-tight`, `radius-soft`                                   | corner radii (default moderate)                 |
 | `accent-teal`, `accent-violet`, `accent-green`, `accent-amber`, `accent-neutral` | brand colour (default navy)                     |
 | `elevation-flat`, `elevation-raised`                                             | card borders/shadows (default bordered)         |

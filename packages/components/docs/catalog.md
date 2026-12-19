@@ -381,7 +381,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `lib/utils` cn — class merging.
 - `lib/format` formatNumber, formatDate, formatRelative… — tr-TR formatting.
 - `lib/search` foldText, matchesQuery, matchRanges — Turkish-aware filtering and match marking.
-- `lib/theme` useAppearance, configureAppearance… — appearance store ([theming.md](theming.md)).
+- `lib/theme` useAppearance, configureAppearance, onAppearanceChange, restoreAppearance… — appearance store ([theming.md](theming.md)).
 - `lib/use-mobile` useIsMobile — the phone/desktop switch (768px).
 - `lib/shortcut` useShortcuts, useShortcutFocus, formatShortcut… — keyboard shortcuts and their keycap texts.
 - `lib/sheet-viewport` followVisualViewport, focusSheetOnTouch — sheets above the keyboard.

@@ -32,7 +32,7 @@ the first field, so the keyboard opens when the user taps a field (an
   <DialogHeader>
     <DialogTitle>Yeni kullanıcı</DialogTitle>
   </DialogHeader>
-  <DialogBody className="grid gap-4">…fields…</DialogBody>
+  <DialogBody className="grid gap-(--form-gap)">…fields…</DialogBody>
   <DialogFooter>
     <Button variant="ghost">Vazgeç</Button>
     <Button>Kullanıcıyı ekle</Button>

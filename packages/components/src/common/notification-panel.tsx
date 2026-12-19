@@ -425,7 +425,7 @@ export function NotificationPanel({
           </DrawerHeader>
           <div
             data-slot="notification-panel-actions"
-            className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b px-5 py-1.5"
+            className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b px-(--panel-p) py-1.5"
           >
             <span className="text-muted-foreground text-sm">{unreadSummary(unread)}</span>
             {markAll}

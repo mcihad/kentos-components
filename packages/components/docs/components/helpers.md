@@ -41,7 +41,9 @@ to mark (TreeView's search).
 `useAppearance()`, `setAppearance`, `resetAppearance`, `setTheme`,
 `configureAppearance`, `classesOf`, `defaultAppearance` and the types
 `Appearance`, `ThemeMode`, `FontChoice`, `Density`, `Radius`, `Accent`,
-`Elevation`. See [theming.md](../theming.md).
+`Elevation`. `onAppearanceChange(listener)` tells an application each change
+the user makes, and `restoreAppearance(value)` applies one kept elsewhere
+(the user's settings on its server). See [theming.md](../theming.md).
 
 Also `MonoChoice` and `TextSize`.
 

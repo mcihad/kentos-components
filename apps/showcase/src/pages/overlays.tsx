@@ -97,7 +97,7 @@ export function OverlaysPage() {
     <DialogTitle>Yeni kullanıcı</DialogTitle>
     <DialogDescription>Hesap kurum adına açılır.</DialogDescription>
   </DialogHeader>
-  <DialogBody className="grid gap-4">
+  <DialogBody className="grid gap-(--form-gap)">
     <Field label="Ad soyad" htmlFor="ad"><Input id="ad" /></Field>
     …
   </DialogBody>
@@ -118,7 +118,7 @@ export function OverlaysPage() {
                 Hesap kurum adına açılır; bilgileri kişi sonradan güncelleyemez.
               </DialogDescription>
             </DialogHeader>
-            <DialogBody className="grid gap-4">
+            <DialogBody className="grid gap-(--form-gap)">
               {[
                 ["ad", "Ad soyad"],
                 ["eposta", "E-posta"],
@@ -163,7 +163,7 @@ export function OverlaysPage() {
               <SheetTitle>KALEM-1A</SheetTitle>
               <SheetDescription>NullReferenceException · OrderService.CreateOrder</SheetDescription>
             </SheetHeader>
-            <p className="px-4 text-muted-foreground text-sm">Panel içeriği burada kayar.</p>
+            <p className="px-(--panel-p) text-muted-foreground text-sm">Panel içeriği burada kayar.</p>
           </SheetContent>
         </Sheet>
       </Demo>

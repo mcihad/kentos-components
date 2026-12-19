@@ -407,7 +407,7 @@ export function ReportParameterForm({
           ) : null}
         </div>
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-(--section-gap) overflow-y-auto overscroll-contain p-4">
         {!form ? (
           state.error ? (
             <ErrorState
@@ -439,7 +439,7 @@ export function ReportParameterForm({
             ) : null}
             {fieldCount === 0 ? <p className="text-muted-foreground text-sm">{labels.noParameters}</p> : null}
             {sections.map((section) => (
-              <fieldset key={section.key} className="flex min-w-0 flex-col gap-4">
+              <fieldset key={section.key} className="flex min-w-0 flex-col gap-(--form-gap)">
                 {section.caption ? (
                   <legend className="mb-1 font-semibold text-muted-foreground text-xs uppercase tracking-wide">
                     {section.caption}
@@ -1528,8 +1528,8 @@ function SaveSetDialog({
           <DialogTitle>{labels.saveSet}</DialogTitle>
           {mayShare ? <DialogDescription>{labels.shareSetHint}</DialogDescription> : null}
         </DialogHeader>
-        <div className="grid gap-4">
-          <div className="grid gap-1.5">
+        <div className="grid gap-(--form-gap)">
+          <div className="grid gap-(--field-gap)">
             <Label htmlFor="report-set-name">{labels.setName}</Label>
             <Input
               id="report-set-name"

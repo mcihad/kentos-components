@@ -2080,7 +2080,7 @@ function ExportOptionsDialog({
         </DialogHeader>
         <form
           id="report-export-options"
-          className="grid gap-4"
+          className="grid gap-(--form-gap)"
           onSubmit={(event) => {
             event.preventDefault();
             if (normalized === null) return;

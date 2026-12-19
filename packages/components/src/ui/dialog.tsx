@@ -93,7 +93,7 @@ function DialogContent({
           focusSheetOnTouch(e, panel.current)
         }}
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-4 overflow-y-auto overscroll-contain rounded-xl border bg-card p-6 shadow-(--shadow-xl) transition-[top,max-height] duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          "fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-(--section-gap) overflow-y-auto overscroll-contain rounded-xl border bg-card p-(--panel-p) shadow-(--shadow-xl) transition-[top,max-height] duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
           // Centred in, and no taller than, what the keyboard leaves visible.
           "data-[keyboard]:top-[calc(var(--vv-top,0px)_+_var(--vv-h)/2)] data-[keyboard]:max-h-[calc(var(--vv-h)_-_1rem)]",
           className
@@ -135,7 +135,7 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="dialog-body"
       // The negative margins move the scrollbar to the dialog's edge and
       // leave room for the fields' focus rings.
-      className={cn("-mx-6 -my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1", className)}
+      className={cn("-mx-(--panel-p) -my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--panel-p) py-1", className)}
       {...props}
     />
   )

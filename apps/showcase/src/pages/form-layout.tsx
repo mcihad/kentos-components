@@ -266,7 +266,7 @@ export function FormLayoutPage() {
       <Demo
         title="Yerleşimi seçmek"
         description="Aynı form, istenen görünümde. FormViewMenu seçimi formu dolduran kişiye bırakır: her gün aynı formu giren memur sıkı ve çok kolonlu, yılda bir dolduran vatandaş rahat ve tek kolonlu ister."
-        className="grid gap-5"
+        className="grid gap-(--section-gap)"
         code={`const [view, setView] = useState<FormView>({ columns: 3, labels: "top", density: "standard", variant: "card" });
 
 <FormViewMenu value={view} onValueChange={setView} />
@@ -340,7 +340,7 @@ export function FormLayoutPage() {
       <Demo
         title="Etiketin yeri"
         description="Üstte: kısa ve çok kolonlu formlar, telefon. Solda: alt alta okunan ayar ve kayıt formları. Sağa yaslı: etiket kontrole değsin istenen dar formlar. Telefonda etiket her zaman üsttedir; geniş bir alan labels=&quot;top&quot; ile etiketini üstte tutar."
-        className="grid gap-5"
+        className="grid gap-(--section-gap)"
         code={`<FormLayout labels="start" labelWidth="9rem" columns={2}>
   <FormSection title="Taşınmaz">
     <Field label="Ada" required><Input /></Field>
@@ -388,7 +388,7 @@ export function FormLayoutPage() {
       <Demo
         title="Aralık"
         description="Sıkı: çok alan, az kaydırma. Standart: çoğu form. Rahat: az alanlı, herkese açık formlar. Kontrol yükseklikleri kullanıcının yoğunluk seçiminin üstüne uygulanır; dokunmatik ekranda hiçbiri parmak boyunun altına inmez."
-        className="grid gap-5"
+        className="grid gap-(--section-gap)"
         code={`<FormLayout density="compact" columns={3}>…</FormLayout>
 <FormLayout density="standard" columns={3}>…</FormLayout>
 <FormLayout density="roomy" columns={3}>…</FormLayout>`}
@@ -414,7 +414,7 @@ export function FormLayoutPage() {
       <Demo
         title="Çizgili form"
         description="Basılı formun kutuları: alanlar çizgilerle ayrılır, kontroller kutuyu doldurur. Kâğıttan ekrana geçen beyannameler ve bir bakışta taranacak sıkı formlar için. Etiket üstteyse kutunun içinde, soldaysa gölgeli sütunda durur."
-        className="grid gap-5"
+        className="grid gap-(--section-gap)"
         code={`<FormLayout variant="ruled" columns={4} density="compact">
   <FormSection title="1. Taşınmaz">…</FormSection>
 </FormLayout>

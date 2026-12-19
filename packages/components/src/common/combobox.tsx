@@ -75,7 +75,7 @@ type PickerBase = PickerText & {
 };
 
 const triggerClass = cn(
-  "flex w-full min-w-0 items-center gap-2 rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 text-left text-foreground text-sm outline-none transition-[color,box-shadow,border-color] duration-(--duration-fast)",
+  "flex w-full min-w-0 items-center gap-2 rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 text-left text-base text-foreground outline-none md:text-sm transition-[color,box-shadow,border-color] duration-(--duration-fast)",
   "hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow)",
   "data-[state=open]:border-(--input-border-focus)",
   "disabled:cursor-not-allowed disabled:bg-(--surface-muted) disabled:opacity-70",

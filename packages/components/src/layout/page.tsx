@@ -259,7 +259,7 @@ export function PageWrapper({
         <PageBody
           padded={padded}
           className={cn(
-            loose && padded && (strip ? (isMobile ? "pt-3" : "pt-5") : "pt-4 md:pt-(--gutter)"),
+            loose && padded && (strip ? (isMobile ? "pt-3" : "pt-(--section-gap)") : "pt-4 md:pt-(--gutter)"),
             // Room for the floating button under the last row (56px, 16px off
             // the edge, 24px clear of the row), plus the safe area its strip
             // rises above: without it an iPhone's button covered 10px of the
@@ -444,7 +444,7 @@ function PageStrip({
     );
   }
   return (
-    <div data-slot="page-strip" className="px-4 pt-5 md:px-(--gutter) print:hidden">
+    <div data-slot="page-strip" className="px-4 pt-(--section-gap) md:px-(--gutter) print:hidden">
       <div className="flex min-w-0 flex-wrap-reverse items-stretch gap-x-4 border-(--border-default) border-b">
         {title !== null ? (
           <div

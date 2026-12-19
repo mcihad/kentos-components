@@ -60,14 +60,14 @@ export function PatternsPage() {
         title="Ayar formu"
         description="Alanlar tek sütunda, en fazla max-w-2xl genişlikte; kaydet düğmesi formun sonunda; tehlikeli işlemler ayrı, kırmızı kenarlıklı bir bölümde."
         className="block"
-        code={`<form className="grid max-w-2xl gap-5">
+        code={`<form className="grid max-w-2xl gap-(--form-gap)">
   <Field label="Organizasyon adı" htmlFor="name"><Input id="name" /></Field>
   …
   <div><Button type="submit">Kaydet</Button></div>
 </form>
 <section className="rounded-lg border border-destructive/35 px-5 py-4">…</section>`}
       >
-        <form className="grid max-w-2xl gap-5" onSubmit={(e) => e.preventDefault()}>
+        <form className="grid max-w-2xl gap-(--form-gap)" onSubmit={(e) => e.preventDefault()}>
           <Field label="Organizasyon adı" htmlFor="p-name">
             <Input id="p-name" defaultValue="KentOS" />
           </Field>

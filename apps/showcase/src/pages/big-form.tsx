@@ -69,7 +69,7 @@ export function BigFormPage() {
       title="Büyük form"
       description={`${fieldCount} alanlı bir yapı ruhsatı başvurusu. Alanı adıyla arayın, bölüme tek dokunuşla gidin, kalan zorunlu alanları izleyin; görünümü dilediğiniz gibi değiştirin.`}
     >
-      <div className="grid gap-4">
+      <div className="grid gap-(--section-gap)">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <Segmented
             label="Bölümler"

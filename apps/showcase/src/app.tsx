@@ -187,7 +187,7 @@ export function App() {
               Seçimler bütün bileşenlere anında uygulanır ve bu tarayıcıda saklanır.
             </SheetDescription>
           </SheetHeader>
-          <AppearancePanel className="px-4 pb-6" />
+          <AppearancePanel className="px-(--panel-p) pb-6" />
         </SheetContent>
       </Sheet>
       <Toaster position="bottom-right" tone={toastTone} />

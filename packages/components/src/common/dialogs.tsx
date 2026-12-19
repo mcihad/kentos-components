@@ -437,7 +437,7 @@ export function InputDialog({
     <Dialog open={open} onOpenChange={(next) => (pending ? undefined : onOpenChange(next))}>
       <DialogContent showCloseButton={false} className="sm:max-w-md">
         <HoldWhileClosing open={open}>
-          <form onSubmit={(e) => void submit(e)} className="grid gap-4" noValidate>
+          <form onSubmit={(e) => void submit(e)} className="grid gap-(--section-gap)" noValidate>
             <div className="grid gap-1.5">
               <DialogTitle>{title}</DialogTitle>
               {description ? <DialogDescription>{description}</DialogDescription> : null}

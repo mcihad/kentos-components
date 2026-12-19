@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { contrastRatio } from "../lib/color";
 
 // The touch floor lives in CSS, which no unit test renders. These tests read
 // tokens.css and compute the control heights each density scope gives, with
@@ -59,14 +60,72 @@ describe("the touch floor", () => {
   });
 
   it("keeps each density's heights without a touch screen", () => {
-    expect(heights(":root", 0)).toEqual([30, 36, 42]);
-    expect(heights(".density-compact", 0)).toEqual([26, 32, 38]);
-    expect(heights(".density-roomy", 0)).toEqual([34, 40, 48]);
+    // Standard is the compact look of software used all day.
+    expect(heights(":root", 0)).toEqual([28, 32, 38]);
+    expect(heights(".density-compact", 0)).toEqual([24, 28, 34]);
+    expect(heights(".density-roomy", 0)).toEqual([30, 36, 42]);
   });
 
   it("lifts every density to 36 / 40 / 44px on a touch screen, and no further than its own height", () => {
     expect(heights(":root", coarse)).toEqual([36, 40, 44]);
     expect(heights(".density-compact", coarse)).toEqual([36, 40, 44]);
-    expect(heights(".density-roomy", coarse)).toEqual([36, 40, 48]);
+    expect(heights(".density-roomy", coarse)).toEqual([36, 40, 44]);
+  });
+});
+
+describe("the space of forms and pages", () => {
+  const space = (selector: string, token: string) => {
+    const declared = rule(selector).match(new RegExp(`--${token}:\\s*([^;]+);`))?.[1];
+    if (!declared) throw new Error(`${selector} has no --${token}`);
+    return px(declared, 0);
+  };
+
+  it("follows the density: inside a field, between fields, between sections", () => {
+    const scale = (selector: string) =>
+      ["field-gap", "form-gap", "section-gap"].map((t) => space(selector, t));
+    expect(scale(":root")).toEqual([4, 12, 16]);
+    expect(scale(".density-compact")).toEqual([2, 8, 12]);
+    expect(scale(".density-roomy")).toEqual([6, 20, 24]);
+  });
+});
+
+describe("the dark surfaces", () => {
+  const steps = [900, 800, 700, 600, 500, 400] as const;
+  /** The chrome ramp of a scope, darkest first. */
+  function ramp(selector: string) {
+    const body = rule(selector);
+    return steps.map((step) => {
+      const value = body.match(new RegExp(`--chrome-${step}:\\s*(#[0-9a-f]{6});`))?.[1];
+      if (!value) throw new Error(`${selector} has no --chrome-${step}`);
+      return value;
+    });
+  }
+  const ramps = {
+    navy: ramp(":root"),
+    ...Object.fromEntries(
+      ["teal", "violet", "green", "amber", "neutral"].map((accent) => [
+        accent,
+        ramp(`.dark.accent-${accent}`),
+      ]),
+    ),
+  };
+  const subtle = rule(".dark").match(/--text-subtle:\s*(#[0-9a-f]{6});/)?.[1] ?? "";
+
+  it("give every accent its own ramp, each step clearly lighter than the one below", () => {
+    for (const [accent, colours] of Object.entries(ramps)) {
+      for (let i = 1; i < colours.length; i++) {
+        const step = contrastRatio(colours[i] ?? "", colours[i - 1] ?? "");
+        expect(step, `${accent} ${steps[i]}`).toBeGreaterThan(1.08);
+      }
+    }
+  });
+
+  it("keep subtle text readable (4.5:1) up to the hover step", () => {
+    expect(subtle).not.toBe("");
+    for (const [accent, colours] of Object.entries(ramps)) {
+      for (const colour of colours.slice(0, 4)) {
+        expect(contrastRatio(subtle, colour), `${accent} ${colour}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

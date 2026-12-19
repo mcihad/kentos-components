@@ -1,6 +1,12 @@
 import { AppearancePanel } from "@kentos/components/common/appearance-panel";
-import { useAppearance } from "@kentos/components/lib/theme";
+import {
+  type Appearance,
+  onAppearanceChange,
+  restoreAppearance,
+  useAppearance,
+} from "@kentos/components/lib/theme";
 import { Button } from "@kentos/components/ui/button";
+import { useEffect, useState } from "react";
 import { Demo, Page } from "../demo";
 
 /** The appearance choices and how applications wire them. */
@@ -29,7 +35,7 @@ export function ThemingPage() {
 <Sheet open={open} onOpenChange={setOpen}>
   <SheetContent side="right">
     <SheetTitle>Görünüm</SheetTitle>
-    <AppearancePanel className="px-4 pb-6" />
+    <AppearancePanel className="px-(--panel-p) pb-6" />
   </SheetContent>
 </Sheet>`}
       >
@@ -65,6 +71,49 @@ setAppearance({ mode: "dark", accent: "teal" });`}
           <code className="font-mono">public/</code> klasörüne kopyalanır.
         </p>
       </Demo>
+      <KeptElsewhere />
     </Page>
+  );
+}
+
+/** The two calls of an application that keeps the appearance in its own user settings. */
+function KeptElsewhere() {
+  const { appearance } = useAppearance();
+  const [saved, setSaved] = useState<Appearance[]>([]);
+  useEffect(() => onAppearanceChange((next) => setSaved((list) => [next, ...list].slice(0, 3))), []);
+  return (
+    <Demo
+      title="Sunucuda saklama"
+      description="Seçim kullanıcıyla her bilgisayara gelsin diye uygulama onu kendi kullanıcı ayarlarında tutabilir: onAppearanceChange her değişikliği bildirir, restoreAppearance oturum açılınca kayıtlı değeri uygular. Geri yükleme dinleyicileri çağırmaz, tarayıcıdaki kopyayı da günceller."
+      className="grid content-start gap-3 text-sm"
+      code={`import { onAppearanceChange, restoreAppearance } from "@kentos/components/lib/theme";
+
+// Oturum açılınca
+const saved = await loadSetting("appearance"); // uygulamanın kendi çağrısı
+if (saved !== undefined) restoreAppearance(saved);
+
+// Her değişiklikte, son tıklamadan kısa süre sonra
+const stop = onAppearanceChange((appearance) => saveSoon("appearance", appearance));`}
+    >
+      <p className="font-semibold">Kaydedilecek değerler</p>
+      {saved.length ? (
+        <pre className="min-w-0 whitespace-pre-wrap rounded-md bg-sunken p-3 font-mono text-xs [overflow-wrap:anywhere]">
+          {saved.map((value) => JSON.stringify(value)).join("\n")}
+        </pre>
+      ) : (
+        <p className="text-muted-foreground">
+          Yukarıdaki panelde bir seçimi değiştirin; sunucuya gidecek değer burada görünür.
+        </p>
+      )}
+      <div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => restoreAppearance({ ...appearance, density: "compact", accent: "teal" })}
+        >
+          Kayıtlı değeri uygula (sıkı, petrol)
+        </Button>
+      </div>
+    </Demo>
   );
 }

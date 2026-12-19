@@ -91,13 +91,16 @@
   --red-900: #6f1d1d;
   --red-950: #4a1212;
 
-  /* Dark chrome: navy-tinted surfaces, 900 furthest back, 400 highest. */
-  --chrome-900: #030c1b;
-  --chrome-800: #061428;
-  --chrome-700: #0a1d35;
-  --chrome-600: #102843;
-  --chrome-500: #193352;
-  --chrome-400: #234062;
+  /* Dark chrome: navy-tinted surfaces, 900 furthest back (the page), 800 the
+     cards and bars, 400 highest. Fixed OKLCH lightness steps (0.165, 0.218,
+     0.258, 0.298, 0.345, 0.39) with the hue and part of the chroma of the
+     accent's 950 step; the other accents repeat them in their .dark blocks. */
+  --chrome-900: #060e1b;
+  --chrome-800: #0f1a2b;
+  --chrome-700: #172438;
+  --chrome-600: #1e2e45;
+  --chrome-500: #293a54;
+  --chrome-400: #334662;
 
   /* The accent's darkest steps. Shadows, overlays, tooltips, headings and the
      dark-mode chrome derive from them, so an accent recolours the whole
@@ -145,52 +148,50 @@
   --tracking-tight: -0.015em;
   --tracking-caps: 0.08em;
 
-  /* Controls: 36px baseline (standard density). A coarse pointer (touch, at
-     any width: phone or tablet) lifts them to the touch floor, whatever the
-     density: --touch-min is 0 here and 2.5rem under "pointer: coarse" below,
-     so md is 40px, sm 36px and lg 44px (DESIGN.md M2). The density scopes
-     repeat the same max(). */
+  /* Controls: 32px baseline (standard density: compact, for work all day).
+     A coarse pointer (touch, at any width: phone or tablet) lifts them to the
+     touch floor, whatever the density: --touch-min is 0 here and 2.5rem under
+     "pointer: coarse" below, so md is 40px, sm 36px and lg 44px (DESIGN.md
+     M2). The density scopes repeat the same max(). */
   --touch-min: 0px;
-  --control-h-sm: max(30px, calc(var(--touch-min) - 0.25rem));
-  --control-h-md: max(36px, var(--touch-min));
-  --control-h-lg: max(42px, calc(var(--touch-min) + 0.25rem));
-  --control-px-sm: 10px;
-  --control-px-md: 14px;
-  --control-px-lg: 18px;
+  --control-h-sm: max(28px, calc(var(--touch-min) - 0.25rem));
+  --control-h-md: max(32px, var(--touch-min));
+  --control-h-lg: max(38px, calc(var(--touch-min) + 0.25rem));
+  --control-px-sm: 8px;
+  --control-px-md: 12px;
+  --control-px-lg: 16px;
 
   /* Layout frame. */
-  --topbar-h: 60px;
-  --sidebar-w: 264px;
+  --topbar-h: 52px;
+  --sidebar-w: 248px;
   --sidebar-w-collapsed: 56px;
   --content-max-wide: 1680px;
-  --gutter: 24px;
-  --card-p: 20px;
-  --row-h: 44px;
+  --gutter: 20px;
+  /* The inset of cards; dialogs, drawers and sheets take a little more. */
+  --card-p: 16px;
+  --panel-p: calc(var(--card-p) + 4px);
+  --row-h: 40px;
   /* Shared by the sidebar footer and page footers so their tops line up. */
-  --footer-h: 64px;
+  --footer-h: 56px;
+
+  /* Space between the parts of a form and a page; the density scopes change
+     it. In rem, so it grows with the text size. Inside a field (label,
+     control, message), between fields, between the sections and cards of a
+     page. Touch keeps the control heights above, not these. */
+  --field-gap: 0.25rem;
+  --form-gap: 0.75rem;
+  --section-gap: 1rem;
 
   --border-w: 1px;
   --border-w-focus: 2px;
   --ring-w: 3px;
   --ring-offset: 1px;
 
-  /* Shadows are navy-tinted: grey shadows over the cool greys read dirty.
-     Flat, bordered cards are the default; shadow is for what floats. */
-  --shadow-xs: 0 1px 2px color-mix(in oklab, var(--tint-900) 6%, transparent);
-  --shadow-sm:
-    0 1px 2px color-mix(in oklab, var(--tint-900) 6%, transparent),
-    0 1px 3px color-mix(in oklab, var(--tint-900) 7%, transparent);
-  --shadow-md:
-    0 2px 4px color-mix(in oklab, var(--tint-900) 5%, transparent),
-    0 6px 14px color-mix(in oklab, var(--tint-900) 8%, transparent);
-  --shadow-lg:
-    0 2px 6px color-mix(in oklab, var(--tint-900) 5%, transparent),
-    0 10px 28px color-mix(in oklab, var(--tint-900) 12%, transparent);
-  --shadow-xl:
-    0 4px 10px color-mix(in oklab, var(--tint-900) 6%, transparent),
-    0 20px 52px color-mix(in oklab, var(--tint-900) 16%, transparent);
-  --shadow-focus: 0 0 0 var(--ring-w) rgb(46 99 176 / 0.32);
-  --shadow-focus-danger: 0 0 0 var(--ring-w) rgb(179 54 54 / 0.28);
+  /* Shadows (--shadow-xs … --shadow-xl) live in the @theme static block
+     below: Tailwind needs them there for shadow-* and always emits them. */
+  /* The halo takes the ring's colour, so every accent recolours it. */
+  --shadow-focus: 0 0 0 var(--ring-w) color-mix(in oklab, var(--focus-ring) 32%, transparent);
+  --shadow-focus-danger: 0 0 0 var(--ring-w) color-mix(in oklab, var(--danger-ink) 28%, transparent);
 
   /* Motion: short and flat; it explains where things came from. */
   --duration-fast: 120ms;
@@ -326,7 +327,8 @@
 
   --sidebar-bg: var(--navy-900);
   --sidebar-fg: var(--navy-100);
-  --sidebar-fg-muted: rgb(224 236 254 / 0.62);
+  /* Follows --sidebar-fg, which every accent sets. */
+  --sidebar-fg-muted: color-mix(in oklab, var(--sidebar-fg) 62%, transparent);
   --sidebar-item-hover: rgb(255 255 255 / 0.08);
   --sidebar-item-active-bg: rgb(255 255 255 / 0.12);
   --sidebar-item-active-fg: #ffffff;
@@ -369,7 +371,7 @@
   /* Code (lib/highlight, CodeBlock, StackTrace, LogViewer). */
   --code-bg: var(--neutral-50);
   --code-gutter: var(--neutral-650);
-  --code-line-hl: rgb(197 140 30 / 0.14);
+  --code-line-hl: color-mix(in oklab, var(--amber-500) 14%, transparent);
   --code-line-hl-border: var(--amber-500);
   --code-comment: var(--neutral-650);
   --code-string: var(--green-800); /* green-700 drops under 4.5:1 on a highlighted line */
@@ -392,7 +394,7 @@
   --text-strong: #ffffff;
   --text-body: #e5eaf2;
   --text-muted: #a6b3c7;
-  --text-subtle: #7f8fa8;
+  --text-subtle: #8a99b1; /* 4.5:1 up to --chrome-600 */
   --text-link: var(--navy-300);
   --text-link-hover: var(--navy-200);
   --text-brand: var(--navy-200);
@@ -402,7 +404,6 @@
   --border-strong: rgb(255 255 255 / 0.28);
   --border-brand: var(--navy-500);
   --focus-ring: var(--navy-400);
-  --focus-shadow: 0 0 0 var(--ring-w) rgb(118 160 222 / 0.34);
   --scrollbar-thumb: rgb(255 255 255 / 0.16);
   --scrollbar-thumb-hover: rgb(255 255 255 / 0.28);
 
@@ -410,22 +411,22 @@
   --brand-bg-hover: var(--navy-500);
   --brand-bg-active: var(--navy-700);
   --accent-base: var(--teal-500);
-  --accent-subtle: rgb(6 146 154 / 0.14);
+  --accent-subtle: color-mix(in oklab, var(--teal-500) 14%, transparent);
   --neutral-bg: var(--chrome-700);
   --danger-ink: var(--red-300);
 
   --status-success-fg: var(--green-300);
-  --status-success-bg: rgb(53 150 88 / 0.16);
-  --status-success-border: rgb(53 150 88 / 0.38);
+  --status-success-bg: color-mix(in oklab, var(--green-600) 16%, transparent);
+  --status-success-border: color-mix(in oklab, var(--green-600) 38%, transparent);
   --status-warning-fg: var(--amber-300);
-  --status-warning-bg: rgb(197 140 30 / 0.16);
-  --status-warning-border: rgb(197 140 30 / 0.4);
+  --status-warning-bg: color-mix(in oklab, var(--amber-500) 16%, transparent);
+  --status-warning-border: color-mix(in oklab, var(--amber-500) 40%, transparent);
   --status-danger-fg: var(--red-300);
-  --status-danger-bg: rgb(210 76 73 / 0.16);
-  --status-danger-border: rgb(210 76 73 / 0.4);
+  --status-danger-bg: color-mix(in oklab, var(--red-600) 16%, transparent);
+  --status-danger-border: color-mix(in oklab, var(--red-600) 40%, transparent);
   --status-info-fg: var(--navy-200);
-  --status-info-bg: rgb(46 99 176 / 0.18);
-  --status-info-border: rgb(46 99 176 / 0.42);
+  --status-info-bg: color-mix(in oklab, var(--navy-600) 18%, transparent);
+  --status-info-border: color-mix(in oklab, var(--navy-600) 42%, transparent);
   --status-neutral-fg: var(--neutral-300);
   --status-neutral-bg: rgb(255 255 255 / 0.07);
   --status-neutral-border: rgb(255 255 255 / 0.16);
@@ -456,7 +457,7 @@
 
   --code-bg: var(--chrome-900);
   --code-gutter: var(--neutral-500);
-  --code-line-hl: rgb(197 140 30 / 0.16);
+  --code-line-hl: color-mix(in oklab, var(--amber-500) 16%, transparent);
   --code-line-hl-border: var(--amber-400);
   --code-comment: var(--neutral-400);
   --code-string: var(--green-300);
@@ -503,34 +504,43 @@
   font-size: 125%;
 }
 
-/* DENSITY: control heights, row height, gutters. Standard needs no class. */
+/* DENSITY: control heights, row height, gutters, card insets and the space
+   in forms and pages. Standard (compact, for work all day) needs no class;
+   compact packs data entry tighter, roomy is the airy look. On a coarse
+   pointer the controls keep their touch size at every density (--touch-min). */
 .density-compact {
-  --control-h-sm: max(26px, calc(var(--touch-min) - 0.25rem));
-  --control-h-md: max(32px, var(--touch-min));
-  --control-h-lg: max(38px, calc(var(--touch-min) + 0.25rem));
-  --control-px-sm: 8px;
+  --control-h-sm: max(24px, calc(var(--touch-min) - 0.25rem));
+  --control-h-md: max(28px, var(--touch-min));
+  --control-h-lg: max(34px, calc(var(--touch-min) + 0.25rem));
+  --control-px-sm: 6px;
   --control-px-md: 10px;
-  --control-px-lg: 14px;
-  --topbar-h: 52px;
-  --sidebar-w: 240px;
-  --row-h: 38px;
+  --control-px-lg: 12px;
+  --topbar-h: 48px;
+  --sidebar-w: 232px;
+  --row-h: 34px;
   --gutter: 16px;
-  --card-p: 16px;
-  --footer-h: 56px;
+  --card-p: 12px;
+  --footer-h: 48px;
+  --field-gap: 0.125rem;
+  --form-gap: 0.5rem;
+  --section-gap: 0.75rem;
 }
 .density-roomy {
-  --control-h-sm: max(34px, calc(var(--touch-min) - 0.25rem));
-  --control-h-md: max(40px, var(--touch-min));
-  --control-h-lg: max(48px, calc(var(--touch-min) + 0.25rem));
-  --control-px-sm: 12px;
-  --control-px-md: 18px;
-  --control-px-lg: 24px;
-  --topbar-h: 68px;
-  --sidebar-w: 288px;
-  --row-h: 52px;
-  --gutter: 32px;
-  --card-p: 28px;
-  --footer-h: 72px;
+  --control-h-sm: max(30px, calc(var(--touch-min) - 0.25rem));
+  --control-h-md: max(36px, var(--touch-min));
+  --control-h-lg: max(42px, calc(var(--touch-min) + 0.25rem));
+  --control-px-sm: 10px;
+  --control-px-md: 14px;
+  --control-px-lg: 18px;
+  --topbar-h: 60px;
+  --sidebar-w: 264px;
+  --row-h: 44px;
+  --gutter: 24px;
+  --card-p: 20px;
+  --footer-h: 64px;
+  --field-gap: 0.375rem;
+  --form-gap: 1.25rem;
+  --section-gap: 1.5rem;
 }
 
 /* RADIUS: moderate (6px controls, 10px cards) needs no class. */
@@ -607,7 +617,6 @@
   --tabs-indicator: var(--teal-600);
   --sidebar-bg: var(--teal-900);
   --sidebar-fg: var(--teal-100);
-  --sidebar-fg-muted: rgb(219 240 241 / 0.62);
   --sidebar-item-active-bg: rgb(255 255 255 / 0.14);
   --sidebar-menu-bg: var(--teal-700);
   --sidebar-accent-fg: var(--teal-300);
@@ -630,7 +639,6 @@
   --tabs-indicator: var(--violet-700);
   --sidebar-bg: var(--violet-900);
   --sidebar-fg: var(--violet-100);
-  --sidebar-fg-muted: rgb(236 232 253 / 0.62);
   --sidebar-item-active-bg: rgb(255 255 255 / 0.14);
   --sidebar-menu-bg: var(--violet-700);
   --sidebar-accent-fg: var(--violet-300);
@@ -653,7 +661,6 @@
   --tabs-indicator: var(--green-700);
   --sidebar-bg: var(--green-900);
   --sidebar-fg: var(--green-100);
-  --sidebar-fg-muted: rgb(226 244 230 / 0.62);
   --sidebar-item-active-bg: rgb(255 255 255 / 0.14);
   --sidebar-menu-bg: var(--green-700);
   --sidebar-accent-fg: var(--green-300);
@@ -676,7 +683,6 @@
   --tabs-indicator: var(--amber-700);
   --sidebar-bg: var(--amber-950);
   --sidebar-fg: var(--amber-100);
-  --sidebar-fg-muted: rgb(250 237 217 / 0.62);
   --sidebar-item-active-bg: rgb(255 255 255 / 0.14);
   --sidebar-menu-bg: var(--amber-800);
   --sidebar-accent-fg: var(--amber-300);
@@ -699,28 +705,26 @@
   --tabs-indicator: var(--neutral-800);
   --sidebar-bg: var(--neutral-900);
   --sidebar-fg: var(--neutral-100);
-  --sidebar-fg-muted: rgb(244 246 248 / 0.62);
   --sidebar-menu-bg: var(--neutral-700);
   --sidebar-accent-fg: var(--neutral-300);
 }
 
-/* Dark surfaces of the other accents: the navy chrome ramp rebuilt from the
-   accent's darkest steps (same lightness steps), so dark mode takes the
-   accent's hue too. */
+/* Dark surfaces of the other accents: the chrome ramp with the navy one's
+   lightness steps, in the accent's hue (see --chrome-* above). The light
+   accent blocks tint headings; dark mode keeps them white. */
 .dark:is(.accent-teal, .accent-violet, .accent-green, .accent-amber, .accent-neutral) {
-  --chrome-900: color-mix(in oklab, var(--tint-950) 50%, #000);
-  --chrome-800: color-mix(in oklab, var(--tint-950) 76%, #000);
-  --chrome-700: color-mix(in oklab, var(--tint-950), #fff 4%);
-  --chrome-600: color-mix(in oklab, var(--tint-900), #fff 5%);
-  --chrome-500: color-mix(in oklab, var(--tint-900), #fff 13%);
-  --chrome-400: color-mix(in oklab, var(--tint-900), #fff 21%);
-  /* The light accent blocks tint headings; dark mode keeps them white. */
   --text-strong: #ffffff;
 }
 
 /* Dark + accent: two classes beat either one, so the rail sinks into the dark
    chrome and text colours stay readable on dark surfaces. */
 .dark.accent-teal {
+  --chrome-900: #061012;
+  --chrome-800: #0e1d1f;
+  --chrome-700: #152729;
+  --chrome-600: #1d3134;
+  --chrome-500: #273e41;
+  --chrome-400: #314a4d;
   --brand-bg: var(--teal-600);
   --brand-bg-hover: var(--teal-500);
   --text-brand: var(--teal-200);
@@ -735,6 +739,12 @@
   --sidebar-menu-bg: var(--teal-800);
 }
 .dark.accent-violet {
+  --chrome-900: #100b1b;
+  --chrome-800: #1c162a;
+  --chrome-700: #251f36;
+  --chrome-600: #2f2843;
+  --chrome-500: #3b3352;
+  --chrome-400: #473f60;
   --brand-bg: var(--violet-600);
   --brand-bg-hover: var(--violet-500);
   --text-brand: var(--violet-200);
@@ -749,6 +759,12 @@
   --sidebar-menu-bg: var(--violet-800);
 }
 .dark.accent-green {
+  --chrome-900: #051208;
+  --chrome-800: #0c1f12;
+  --chrome-700: #13291a;
+  --chrome-600: #1a3422;
+  --chrome-500: #25412c;
+  --chrome-400: #2f4d37;
   --brand-bg: var(--green-700);
   --brand-bg-hover: var(--green-600);
   --text-brand: var(--green-200);
@@ -763,6 +779,12 @@
   --sidebar-menu-bg: var(--green-800);
 }
 .dark.accent-amber {
+  --chrome-900: #160c03;
+  --chrome-800: #241708;
+  --chrome-700: #2f200e;
+  --chrome-600: #3b2914;
+  --chrome-500: #48351e;
+  --chrome-400: #564027;
   --brand-bg: var(--amber-700);
   --brand-bg-hover: var(--amber-600);
   --text-brand: var(--amber-200);
@@ -777,6 +799,12 @@
   --sidebar-menu-bg: var(--amber-800);
 }
 .dark.accent-neutral {
+  --chrome-900: #0d0e10;
+  --chrome-800: #191a1c;
+  --chrome-700: #222426;
+  --chrome-600: #2b2d30;
+  --chrome-500: #37393d;
+  --chrome-400: #424549;
   --brand-bg: var(--neutral-700);
   --brand-bg-hover: var(--neutral-600);
   --text-brand: var(--neutral-200);
@@ -832,7 +860,10 @@
  * below 12px; running text is 15px (text-md). text-base stays 16px because
  * iOS zooms into smaller form fields.
  */
-@theme {
+/* Static: Tailwind emits every variable here even when no utility uses it,
+   because components read them as var(--shadow-lg) and the scopes above
+   redefine them. */
+@theme static {
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
   --text-xs: 0.8125rem;
@@ -865,6 +896,9 @@
   --radius-xl: 14px;
   --radius-2xl: 20px;
 
+  /* Shadows are tinted with the accent: grey shadows over the cool greys read
+     dirty. Flat, bordered cards are the default; shadow is for what floats.
+     The elevation scopes redefine them. */
   --shadow-xs: 0 1px 2px color-mix(in oklab, var(--tint-900) 6%, transparent);
   --shadow-sm:
     0 1px 2px color-mix(in oklab, var(--tint-900) 6%, transparent),

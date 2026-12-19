@@ -124,7 +124,7 @@ export function DrawerPage() {
               <DrawerTitle>Süzgeçler</DrawerTitle>
               <DrawerDescription>Hata listesini daraltın.</DrawerDescription>
             </DrawerHeader>
-            <DrawerBody className="grid content-start gap-4">
+            <DrawerBody className="grid content-start gap-(--form-gap)">
               {["Çözülmedi", "Gerileme", "Bana atananlar", "Son 24 saat"].map((f, i) => (
                 <div key={f} className="flex items-center gap-2.5">
                   <Checkbox id={`f-${i}`} defaultChecked={i < 2} />
@@ -209,7 +209,7 @@ export function DrawerPage() {
               <DrawerTitle>Olay #8f2a1c</DrawerTitle>
               <DrawerDescription>Sayfa kullanılabilir durumda.</DrawerDescription>
             </DrawerHeader>
-            <DrawerBody className="grid content-start gap-4">
+            <DrawerBody className="grid content-start gap-(--form-gap)">
               <Field label="Not" htmlFor="ins-note">
                 <Textarea id="ins-note" rows={4} placeholder="Bu olay için not" />
               </Field>

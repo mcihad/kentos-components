@@ -30,7 +30,7 @@ describe("AddressPicker", () => {
     }
     expect(html).toContain("İl seçin");
     // Unprefixed is the phone: one column; the container variants only widen it.
-    expect(html).toMatch(/class="grid gap-4 @xl:/);
+    expect(html).toMatch(/class="grid gap-\(--form-gap\) @xl:/);
   });
 
   it("keeps ilçe and mahalle disabled until their parent is chosen", () => {

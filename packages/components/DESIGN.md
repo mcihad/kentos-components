@@ -87,18 +87,18 @@ and `compact` density.
 
 ## 3. Visual language
 
-| Aspect    | Rule                                                                                                                                           |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Colour    | By role, never by value: `--surface-*`, `--text-*`, `--border-*`, `--status-*`, brand. Coloured text uses `*-fg`/`*-ink` tokens (4.5:1).       |
-| Status    | success/warning/danger/info/neutral as `bg`/`fg`/`border` triples; always with text or an icon, never colour alone.                            |
-| Type      | Sans (Jakarta default) for UI, mono for code and identifiers only. Scale `text-2xs` 12 → `text-3xl` 30; body `text-md` 15; nothing below 12px. |
-| Headings  | `text-strong`, semibold, `tracking-tight`; sentence case. No all-caps except tiny `tracking-caps` labels.                                      |
-| Numbers   | `tabular` in tables and stats, aligned to the end; formatted by `lib/format` (Turkish separators).                                             |
-| Space     | `--gutter`, `--card-p`, control heights from density; Tailwind spacing (`gap-*`, `p-*`) on the 4px grid in between.                            |
-| Radius    | `rounded-md` controls, `rounded-lg` cards and menus, `rounded-xl`/`2xl` sheets and FAB; scopes reshape them.                                   |
-| Elevation | `card` utility (border/shadow by `elevation-*`); overlays `shadow-lg`. Shadows are accent-tinted, black in dark mode.                          |
-| Motion    | `--duration-fast` hover, `--duration-base` state, `--duration-panel`/`--ease-sheet` sheets. Purposeful, short, reduced-motion aware.           |
-| Icons     | `lucide-react`, 16px (`size-4`) in controls, 20–24px in empty states and FAB; decorative icons `aria-hidden`; icon props take components.      |
+| Aspect    | Rule                                                                                                                                                                                                                                                  |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Colour    | By role, never by value: `--surface-*`, `--text-*`, `--border-*`, `--status-*`, brand. Coloured text uses `*-fg`/`*-ink` tokens (4.5:1).                                                                                                              |
+| Status    | success/warning/danger/info/neutral as `bg`/`fg`/`border` triples; always with text or an icon, never colour alone.                                                                                                                                   |
+| Type      | Sans (Jakarta default) for UI, mono for code and identifiers only. Scale `text-2xs` 12 → `text-3xl` 30; body `text-md` 15; nothing below 12px.                                                                                                        |
+| Headings  | `text-strong`, semibold, `tracking-tight`; sentence case. No all-caps except tiny `tracking-caps` labels.                                                                                                                                             |
+| Numbers   | `tabular` in tables and stats, aligned to the end; formatted by `lib/format` (Turkish separators).                                                                                                                                                    |
+| Space     | Density sets it: control heights, `--gutter`, `--card-p`/`--panel-p` insets, `--field-gap` in a field, `--form-gap` between fields, `--section-gap` between sections; never a fixed gap between them. Tailwind spacing (4px grid) only inside a part. |
+| Radius    | `rounded-md` controls, `rounded-lg` cards and menus, `rounded-xl`/`2xl` sheets and FAB; scopes reshape them.                                                                                                                                          |
+| Elevation | `card` utility (border/shadow by `elevation-*`); overlays `shadow-lg`. Shadows are accent-tinted, black in dark mode.                                                                                                                                 |
+| Motion    | `--duration-fast` hover, `--duration-base` state, `--duration-panel`/`--ease-sheet` sheets. Purposeful, short, reduced-motion aware.                                                                                                                  |
+| Icons     | `lucide-react`, 16px (`size-4`) in controls, 20–24px in empty states and FAB; decorative icons `aria-hidden`; icon props take components.                                                                                                             |
 
 ## 4. Layout and pages
 
@@ -123,7 +123,10 @@ and `compact` density.
   first column. On phones a list: title, "label value" pairs, a sort sheet.
 - **Lists.** A `card` with `divide-y` rows.
 - **Forms.** Short forms (up to about ten fields): one column, `max-w-2xl`,
-  `grid gap-5`, a `Field` for every control, submit at the end. Longer ones:
+  `grid gap-(--form-gap)` (two short fields side by side:
+  `grid gap-(--form-gap) sm:grid-cols-2`), a `Field` for every control,
+  submit at the end; the sections and cards of a page stack with
+  `grid gap-(--section-gap)`. Longer ones:
   `FormLayout` with `FormSection`s; as many columns as the fields are short,
   one on phones; `FormActions` in sight at the bottom; from about forty
   fields `nav` (section menu, field search) and `FormErrorSummary`. Field

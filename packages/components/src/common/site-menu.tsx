@@ -289,7 +289,7 @@ function PhoneMenu({
           </Accordion>
         </nav>
         {footer ? (
-          <div className="border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
+          <div className="border-t p-(--panel-p) pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
         ) : null}
       </SheetContent>
     </Sheet>

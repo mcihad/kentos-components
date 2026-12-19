@@ -9,12 +9,16 @@
  * Grid attributes: data-columns, data-labels, data-density, data-variant.
  * A field's width in each number of columns comes as --form-span-2 … -6
  * (spanVariables in lib/form-layout).
+ *
+ * Space comes from the density tokens (tokens.css): --field-gap inside a
+ * field, --form-gap between fields. A form's own density (data-density)
+ * scales them, on top of the user's.
  */
 @layer components {
   /* A field on its own: label, control and message under one another. */
   [data-slot="field"] {
     display: grid;
-    gap: 0.375rem;
+    gap: var(--field-gap);
   }
   [data-slot="field-label"] {
     display: flex;
@@ -41,9 +45,9 @@
 
   .form-grid {
     --form-tracks: 2;
-    --form-gap-x: 1.25rem;
-    --form-gap-y: 1.25rem;
-    --form-gap-label: 0.375rem;
+    --form-gap-x: calc(var(--form-gap) + 0.25rem);
+    --form-gap-y: var(--form-gap);
+    --form-gap-label: var(--field-gap);
     display: grid;
     grid-template-columns: repeat(var(--form-tracks), minmax(0, 1fr));
     column-gap: var(--form-gap-x);
@@ -53,15 +57,15 @@
     margin-block-end: calc(var(--form-gap-y) * -1);
   }
   .form-grid[data-density="compact"] {
-    --form-gap-x: 0.75rem;
-    --form-gap-y: 0.625rem;
-    --form-gap-label: 0.25rem;
+    --form-gap-x: var(--form-gap);
+    --form-gap-y: calc(var(--form-gap) * 0.75);
+    --form-gap-label: calc(var(--field-gap) * 0.5);
     --control-h-md: var(--control-h-sm);
   }
   .form-grid[data-density="roomy"] {
-    --form-gap-x: 2rem;
-    --form-gap-y: 1.75rem;
-    --form-gap-label: 0.5rem;
+    --form-gap-x: calc(var(--form-gap) * 2);
+    --form-gap-y: calc(var(--form-gap) * 1.5);
+    --form-gap-label: calc(var(--field-gap) * 1.5);
     --control-h-md: var(--control-h-lg);
   }
   .form-grid > * {
@@ -70,7 +74,7 @@
     margin-block-end: var(--form-gap-y);
   }
   .form-grid > [data-slot="form-group"]:not(:first-child) {
-    margin-block-start: 0.625rem;
+    margin-block-start: calc(var(--form-gap) * 0.75);
   }
   .form-grid > [data-slot="field"] {
     gap: 0;
@@ -81,7 +85,7 @@
   .form-grid > [data-slot="field"]:not([data-check]) > [data-slot="field-control"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.375rem;
+    gap: var(--field-gap);
   }
   .form-grid > [data-slot="field"][data-check] > [data-slot="field-control"] {
     min-height: max(var(--control-h-md), 2.5rem);
@@ -145,13 +149,13 @@
     /* Labels before the control. */
     .form-grid:not([data-labels="top"]) {
       --form-tracks: 1;
-      --form-gap-y: 0.875rem;
+      --form-gap-y: calc(var(--form-gap) * 0.75);
     }
     .form-grid:not([data-labels="top"])[data-density="compact"] {
-      --form-gap-y: 0.375rem;
+      --form-gap-y: calc(var(--form-gap) * 0.5);
     }
     .form-grid:not([data-labels="top"])[data-density="roomy"] {
-      --form-gap-y: 1.25rem;
+      --form-gap-y: var(--form-gap);
     }
     .form-grid:not([data-labels="top"]) > [data-slot="field"]:not([data-labels="top"]) {
       grid-template-columns: var(--form-label-w, 10rem) minmax(0, 1fr);
@@ -362,8 +366,8 @@
   .form-rows-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 0.75rem;
-    row-gap: 0.75rem;
+    column-gap: var(--form-gap);
+    row-gap: var(--form-gap);
   }
   .form-rows-row > * {
     grid-column: 1 / -1;

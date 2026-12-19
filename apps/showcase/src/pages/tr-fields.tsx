@@ -96,7 +96,7 @@ export function TrFieldsPage() {
       <Demo
         title="Telefon numarası"
         description="Değer 10 hanelidir (başında 0 yok); ekranda “0532 123 45 67” görünür. “+90 532 123 45 67” ya da “(0532) 123-45-67” yapıştırılabilir; “+90” harf harf de yazılabilir (ilk rakamda metin “05…” biçimine geçer). Telefonda telefon tuş takımı açılır ve tarayıcı numarayı doldurabilir. Hata alandan çıkınca görünür, yazmaya başlayınca kalkar."
-        className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
+        className="grid w-full max-w-xl gap-(--form-gap) sm:grid-cols-2"
         code={`<Field label="Cep telefonu" htmlFor="tr-phone" hint="Değer: …" error={phoneIssue ? phoneMessages[phoneIssue] : undefined}>
   <PhoneInput id="tr-phone" value={phone} onValueChange={setPhone} onValidityChange={setPhoneIssue} />
 </Field>
@@ -153,7 +153,7 @@ export function TrFieldsPage() {
       <Demo
         title="TC kimlik numarası"
         description="Yalnızca rakam alınır, en çok 11 hane. “100 000 001 46” gibi gruplu yapıştırma okunur. Kontrol hanesi alandan çıkınca doğrulanır; hata nedeni (hane sayısı, baştaki 0, kontrol hanesi) uygulamaya bildirilir."
-        className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
+        className="grid w-full max-w-xl gap-(--form-gap) sm:grid-cols-2"
         code={`<Field label="TC kimlik no" htmlFor="tr-tckn" hint="Değer: …" error={tcknIssue ? tcknMessages[tcknIssue] : undefined}>
   <TcknInput id="tr-tckn" value={tckn} onValueChange={setTckn} onValidityChange={setTcknIssue} />
 </Field>
@@ -210,7 +210,7 @@ export function TrFieldsPage() {
       <Demo
         title="IBAN"
         description="“TR” alanın başında sabittir; 24 hane dörderli gruplanır. “TR33 0006 …” biçiminde, boşluklu ya da küçük harfli yapıştırılan IBAN okunur, başka ülkenin IBAN'ı alınmaz. Kontrol hanesi (mod 97) alandan çıkınca doğrulanır. 360px genişlikte 24 hane alana sığar."
-        className="grid w-full max-w-xl gap-4"
+        className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<Field label="IBAN" htmlFor="tr-iban" hint="Değer: …" error={ibanIssue ? ibanMessages[ibanIssue] : undefined}>
   <IbanInput id="tr-iban" value={iban} onValueChange={setIban} onValidityChange={setIbanIssue} />
 </Field>
@@ -274,7 +274,7 @@ export function TrFieldsPage() {
       <Demo
         title="Yardımcı işlevler"
         description="Alanların arkasındaki kurallar düz işlevlerdir: okuma, biçimlendirme, doğrulama ve KVKK için maskeleme. Aşağıdaki değerler işlevlerin gerçek çıktısıdır; telefonda etiket ile değer alt alta durur."
-        className="grid w-full max-w-xl gap-8"
+        className="grid w-full max-w-xl gap-(--section-gap)"
         code={`parsePhone("+90 (532) 123-45-67")   // "5321234567"
 formatPhone("+90 (532) 123-45-67")  // "0532 123 45 67"
 phoneE164("+90 (532) 123-45-67")    // "+905321234567"
@@ -379,7 +379,7 @@ function AddressDemo() {
     <Demo
       title="Adres"
       description="İl, ilçe ve mahalle art arda seçilir: üstteki boş olan liste kapalıdır, üstteki değişince altındakiler temizlenir (yazılan sokak ve bina bilgisi kalır). Her seçici aranabilir; ilçe listesinde “nilufer” yazınca “Nilüfer” bulunur. Telefonda tek sütundur ve seçiciler alttan açılan arama sayfası olur. Yerleşim ekranın değil alanın kendi genişliğine bakar: 36rem'den itibaren il, ilçe ve mahalle yan yana gelir (sokak tam satırdır, bina no, daire ve posta kodu altında üç sütundur); 42rem'den itibaren sokak ile üç küçük alan tek satırda toplanır. Dar bir iletişim kutusu geniş ekranda bile tek sütun kalır. Değer yalnızca kimlikleri ve yazılan metni taşır; onValueChange adları da verir, formatAddress onlarla tek satır adres yazar. Örnekte listeler dizi olarak verilir (uygulama seçilen il için ilçeleri süzer)."
-      className="grid w-full max-w-3xl gap-4"
+      className="grid w-full max-w-3xl gap-(--form-gap)"
       code={`const [address, setAddress] = useState(emptyAddress);
 const [names, setNames] = useState({});
 
@@ -434,7 +434,7 @@ function AddressLoaderDemo() {
     <Demo
       title="Adres: listeler sunucudan"
       description="ilceOptions ve mahalleOptions bir üst kimliği alan async işlev de olabilir: seçim yapılınca işlev çağrılır, gelene kadar alan “yükleniyor” der, yüklenen liste aynı üst için tekrar istenmez. İşlev hata verirse alanın altında hata ve “Yeniden dene” düğmesi çıkar. Örnekte bir düzenleme formu gibi il Ankara ve ilçe Çankaya seçili açılır: liste gelene kadar ilçe alanı “İlçe listesi yükleniyor…” der, 0,9 sn sonra ilk istek hata verir (seçili ilçe adı yerine hata görünür), “Yeniden dene” ile liste gelir, odak ilçe alanına döner ve “Çankaya” görünür. Başka bir il seçerek gecikmeyi görün; mahalle listesi 0,7 sn sürer. Telefonda hata satırı alanın altında tam genişlikte, düğmesi 36px yüksekliktedir."
-      className="grid w-full max-w-3xl gap-4"
+      className="grid w-full max-w-3xl gap-(--form-gap)"
       code={`<AddressPicker
   value={address}
   onValueChange={(next, nextNames) => { setAddress(next); setNames(nextNames); }}
@@ -486,7 +486,7 @@ function AddressRequiredDemo() {
     <Demo
       title="Adres: zorunlu alanlar ve hata mesajları"
       description="required yıldızla işaretler (ekran okuyucu “zorunlu” der): true; il, ilçe, mahalle, sokak ve bina no'yu, bir dizi ise yalnız sayılan parçaları. errors her parça için Field hata mesajını verir ve alanı kırmızı çerçeveler; mesajlar uygulamanın doğrulamasından gelir, bu yüzden düzelince kendiliğinden kalkar. Örnekte kaydet denenmiş gibi açılır; İstanbul seçili, kalan zorunlu alanlar boş. Telefonda mesajlar alanların hemen altındadır; “Adresi kaydet” altta tam genişliktedir."
-      className="grid w-full max-w-3xl gap-4"
+      className="grid w-full max-w-3xl gap-(--form-gap)"
       code={`<AddressPicker
   value={address}
   onValueChange={setAddress}
@@ -528,7 +528,7 @@ function ParcelDemo() {
     <Demo
       title="Ada ve parsel"
       description="Tapu kaydındaki ada ve parsel tek alanda yazılır. Yalnızca rakam alınır; ada alanında “/”, boşluk ya da “-” parsele geçer, boş parselde geri silme adaya döner. “1234/5” ya da “1234 ada 5 parsel” yapıştırılınca iki alan birlikte dolar. Odak alandan çıkınca baştaki sıfırlar atılır ve eksik numara yalnızca kendi kutusunu kırmızı yapar. Ada 0 olabilir (adası olmayan köy parselleri); parsel 0 olamaz. Yer bilgisi (il, ilçe, mahalle) için yanına AddressPicker konur."
-      className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
+      className="grid w-full max-w-xl gap-(--form-gap) sm:grid-cols-2"
       code={`<Field label="Ada / parsel" htmlFor="tr-parcel" hint={formatParcel(parcel)} error={issue ? parcelMessages[issue] : undefined}>
   <ParcelInput id="tr-parcel" value={parcel} onValueChange={setParcel} onValidityChange={setIssue} />
 </Field>
@@ -572,7 +572,7 @@ function PlateDemo() {
     <Demo
       title="Araç plakası"
       description="Değer boşluksuz yazılır (“34ABC123”), ekranda gruplu görünür (“34 ABC 123”). Küçük harf ve i/ı plaka harfine çevrilir; plakada olmayan harfler (Ç, Ğ, Ö, Ş, Ü, Q, W, X) ve kalıba uymayan karakterler alınmaz. Bir harften sonra 4–5, iki harften sonra 3–4, üç harften sonra 2–3 rakam gelir. İl kodu doğruysa ilin adı sağda görünür. Telefonda klavye büyük harfle açılır."
-      className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
+      className="grid w-full max-w-xl gap-(--form-gap) sm:grid-cols-2"
       code={`<Field label="Plaka" htmlFor="tr-plate" hint="Değer: …" error={issue ? plateMessages[issue] : undefined}>
   <PlateInput id="tr-plate" value={plate} onValueChange={setPlate} onValidityChange={setIssue} />
 </Field>
@@ -645,7 +645,7 @@ function VknDemo() {
     <Demo
       title="Vergi kimlik numarası"
       description="VKN 10 hanedir; son hane kontrol hanesidir ve alandan çıkınca doğrulanır. Şahıs şirketleri TC kimlik numarasıyla vergilendirildiği için allowTckn ile alan 11 haneli TCKN de alır ve girilen numaranın hangisi olduğunu sağda yazar. Hane sayısı hatasında allowTckn varken taxIdLengthMessage gösterilir."
-      className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
+      className="grid w-full max-w-xl gap-(--form-gap) sm:grid-cols-2"
       code={`<Field label="Vergi kimlik no" htmlFor="tr-vkn" hint="Değer: …" error={issue ? vknMessages[issue] : undefined}>
   <VknInput id="tr-vkn" value={vkn} onValueChange={setVkn} onValidityChange={setIssue} />
 </Field>

@@ -187,10 +187,23 @@ function useView(over: Partial<FormView>): FormView {
   return useMemo(() => ({ columns, labels, density, variant }), [columns, labels, density, variant]);
 }
 
+// Space between sections: the user's density (--section-gap), scaled by the form's own.
 const sectionGap: Record<FormVariant, Record<FormDensity, string>> = {
-  plain: { compact: "gap-6", standard: "gap-8", roomy: "gap-12" },
-  card: { compact: "gap-3", standard: "gap-5", roomy: "gap-7" },
-  ruled: { compact: "gap-3", standard: "gap-4", roomy: "gap-6" },
+  plain: {
+    compact: "gap-[calc(var(--section-gap)*1.5)]",
+    standard: "gap-[calc(var(--section-gap)*2)]",
+    roomy: "gap-[calc(var(--section-gap)*3)]",
+  },
+  card: {
+    compact: "gap-[calc(var(--section-gap)*0.75)]",
+    standard: "gap-(--section-gap)",
+    roomy: "gap-[calc(var(--section-gap)*1.5)]",
+  },
+  ruled: {
+    compact: "gap-[calc(var(--section-gap)*0.75)]",
+    standard: "gap-(--section-gap)",
+    roomy: "gap-[calc(var(--section-gap)*1.5)]",
+  },
 };
 
 /** A form: its columns, labels, spacing and surface, chosen once for every section inside. */
@@ -579,12 +592,17 @@ export function FormSection({
             // Settings: a rule between one subject and the next.
             side &&
               variant === "plain" &&
-              "[[data-slot=form-section]+&]:border-t [[data-slot=form-section]+&]:pt-8",
+              "[[data-slot=form-section]+&]:border-t [[data-slot=form-section]+&]:pt-[calc(var(--section-gap)*2)]",
             className,
           )}
           {...props}
         >
-          <div className={cn(side && "grid gap-x-8 gap-y-4 @3xl/section:grid-cols-[15rem_minmax(0,1fr)]")}>
+          <div
+            className={cn(
+              side &&
+                "grid gap-x-[calc(var(--section-gap)*2)] gap-y-(--form-gap) @3xl/section:grid-cols-[15rem_minmax(0,1fr)]",
+            )}
+          >
             <header
               data-slot="form-section-header"
               className={cn(
