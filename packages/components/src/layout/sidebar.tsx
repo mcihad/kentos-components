@@ -295,13 +295,21 @@ export function SidebarInset({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** Top of the sidebar: brand, organization or module switch. On phones it adds the drawer's close button. */
+/**
+ * Top of the sidebar: brand, organization or module switch. On desktop it is
+ * as high as the app bar (--topbar-h), so both form one line across the top.
+ * On phones it adds the drawer's close button.
+ */
 export function SidebarHeader({ className, children, ...props }: ComponentProps<"div">) {
   const { isMobile, setOpenMobile, iconOnly } = useSidebar();
   return (
     <div
       data-slot="sidebar-header"
-      className={cn("flex shrink-0 items-center gap-1.5 pt-2.5", iconOnly ? "px-2" : "px-2.5", className)}
+      className={cn(
+        "flex shrink-0 items-center gap-1.5 pt-2.5 md:h-(--topbar-h) md:pt-0",
+        iconOnly ? "px-2" : "px-2.5",
+        className,
+      )}
       {...props}
     >
       <div className="min-w-0 flex-1">{children}</div>
@@ -346,7 +354,10 @@ export function SidebarBrand({
       title={iconOnly ? title : undefined}
       aria-label={iconOnly ? title : undefined}
       className={cn(
-        "flex h-12 w-full items-center gap-2.5 rounded-md border border-(--sidebar-border) bg-(--sidebar-item-hover) text-left text-(--sidebar-item-active-fg) outline-none transition-colors duration-(--duration-fast) hover:bg-(--sidebar-item-active-bg) focus-visible:shadow-(--focus-shadow) data-[state=open]:border-(--sidebar-accent-fg)/50 data-[state=open]:bg-(--sidebar-item-active-bg) md:h-11",
+        // On desktop it fills the header (as high as the app bar) less a small margin above and below. It
+        // has no frame of its own, only a tint on hover and while open: in a low header a frame would touch
+        // its two lines.
+        "flex h-12 w-full items-center gap-2.5 rounded-md text-left text-(--sidebar-item-active-fg) outline-none transition-colors duration-(--duration-fast) hover:bg-(--sidebar-item-hover) focus-visible:shadow-(--focus-shadow) data-[state=open]:bg-(--sidebar-item-active-bg) md:h-[max(calc(var(--topbar-h)-0.5rem),var(--touch-min))]",
         iconOnly ? "justify-center px-0" : "px-2",
         className,
       )}
@@ -357,10 +368,10 @@ export function SidebarBrand({
       </span>
       {iconOnly ? null : (
         <>
-          <span className="grid min-w-0 flex-1 gap-0.5">
-            <span className="truncate font-semibold text-sm leading-tight">{title}</span>
+          <span className="grid min-w-0 flex-1">
+            <span className="truncate font-semibold text-sm leading-4">{title}</span>
             {subtitle ? (
-              <span className="truncate text-(--sidebar-fg-muted) text-2xs leading-tight">{subtitle}</span>
+              <span className="truncate text-(--sidebar-fg-muted) text-2xs leading-3.5">{subtitle}</span>
             ) : null}
           </span>
           {chevron ? <ChevronsUpDownIcon className="size-3.5 shrink-0 text-(--sidebar-fg-muted)" /> : null}

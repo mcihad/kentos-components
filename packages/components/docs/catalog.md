@@ -226,6 +226,7 @@ Shared conventions:
 ## Application shell — [components/app-shell.md](components/app-shell.md)
 
 - `layout/app-shell` AppShell, AppShellSidebar, AppShellHeader, AppShellMain, AppShellBottomNav, useAppShell… — the app frame by regions.
+- `layout/page-tabs` PageTabs, tabAfterClose — the open pages as tabs in the app bar (`pageHeader="tabs"`); a bottom sheet on phones.
 - `layout/nav-rail` NavRail — narrow rail of a few main sections, panels for their pages; the tab bar on phones.
 
 ## Application sidebar — [components/sidebar.md](components/sidebar.md)
@@ -258,6 +259,7 @@ Shared conventions:
 - `common/stepper` Stepper, Step — multi-step progress.
 - `common/wizard` Wizard, WizardStep, wizardNav… — multi-step form: stepper (compact header on phones), per-step validation, sticky Geri / İleri.
 - `common/tree-view` TreeView, filterTree — ARIA tree: single selection or check boxes (tri-state branches), search filter with marked words.
+- `common/marked-text` MarkedText — a text with the words of a search marked, for cells and rows that a search narrowed.
 
 ## Files and images — [components/files.md](components/files.md)
 
@@ -350,9 +352,9 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 
 ## Data display — [components/data-display.md](components/data-display.md)
 
-- `common/stat-strip` StatStrip, Stat — KPI cards grid.
+- `common/stat-strip` StatStrip, Stat, StatTrend — KPI cards grid, with the change since the period before and a small chart.
 - `common/permission-matrix` PermissionMatrix — role × permission table for hundreds of both: windowed, sticky names, groups, search, unsaved changes; one role at a time on phones.
-- `common/data-table` DataTable, DataColumn — sortable records table: frozen first column and fixed header for wide tables; a native-style list with a sort sheet on phones.
+- `common/data-table` DataTable, DataColumn, treeRows — sortable records table: frozen first column and fixed header for wide tables, tree rows (`getSubRows`), a current row; a native-style list with a sort sheet on phones.
 - `common/record-list` RecordList, RecordRow — a few records as rows: leading picture, title, badge, a line, actions at the end.
 - `common/pagination` Pagination, pageWindow — pages and page size.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.

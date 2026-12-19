@@ -11,8 +11,10 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
+  useEffect,
   useRef,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   ActionSheet,
   ActionSheetContent,
@@ -57,6 +59,13 @@ import { useAppShell } from "./app-shell";
  * and the actions as a toolbar on the right. On phones the app bar names the
  * page. The description is read by screen readers only. showHeader brings
  * the big header back for one page.
+ *
+ * With pageHeader="tabs" the page's tab names it, so it shows no title (its
+ * h1 is for screen readers). On desktop its actions stand at the end of the
+ * tabs (AppShellPageActions), and the slim row keeps the meta and the
+ * filters; it is left out when both are empty, and without that slot it
+ * keeps the actions too. On phones the actions are the floating button. Its title reaches AppShell's onPageTitle, so the
+ * application can name the tab after a record.
  *
  * Actions are described once with PageAction, PageActionMenu,
  * PageActionToolbar and PageActionSeparator; each renders itself for where it
@@ -194,7 +203,13 @@ export function PageWrapper({
 }) {
   const shell = useAppShell();
   const isMobile = useIsMobile(mobile ?? shell?.mobile);
-  const inBar = shell?.pageHeader === "bar";
+  const mode = shell?.pageHeader ?? "page";
+  // The shell learns the page's title, so that a tab can carry a record's name.
+  const onPageTitle = shell?.onPageTitle;
+  useEffect(() => {
+    if (title) onPageTitle?.(title);
+  }, [title, onPageTitle]);
+  const inBar = mode !== "page";
   const header = !!title && (showHeader ?? !inBar);
   // Without the big header the page opens with a slim row (PageStrip): on
   // desktop the title, meta, filters and actions; on phones, where the app
@@ -203,10 +218,13 @@ export function PageWrapper({
   // PageHeader, so nothing moves.
   const loose = !header && (inBar || !!title);
   const hasActions = flattenActions(actions).some((item) => present(item) && isShown(item));
-  const stripTitle = loose && !isMobile && title ? title : null;
+  // With tabs the tab names the page, and on desktop the actions go to the end of the tabs
+  // (AppShellPageActions): the slim row keeps only the meta and the filters.
+  const slot = loose && mode === "tabs" && !isMobile ? (shell?.pageSlot ?? null) : null;
+  const stripTitle = loose && !isMobile && title && mode !== "tabs" ? title : null;
   const stripMeta = loose && present(meta) ? meta : null;
   const stripFilters = loose && present(filters) ? filters : null;
-  const stripActions = loose && !isMobile && hasActions ? actions : null;
+  const stripActions = loose && !isMobile && hasActions && !slot ? actions : null;
   const strip = stripTitle !== null || stripMeta !== null || stripFilters !== null || stripActions !== null;
   const hasFooter = showFooter && present(footer);
   const fab = isMobile && hasActions;
@@ -244,6 +262,14 @@ export function PageWrapper({
             {description ? <p>{description}</p> : null}
           </div>
         ) : null}
+        {slot && hasActions
+          ? createPortal(
+              <PageToolbar label={actionsLabel} size="sm">
+                {actions}
+              </PageToolbar>,
+              slot,
+            )
+          : null}
         {strip ? (
           <PageStrip
             icon={icon}
@@ -315,7 +341,7 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   const isMobile = usePageMobile();
-  const inBar = useAppShell()?.pageHeader === "bar";
+  const inBar = (useAppShell()?.pageHeader ?? "page") !== "page";
   return (
     <header
       data-slot="page-header"
@@ -359,7 +385,7 @@ export function PageHeader({
       {isMobile && filters ? (
         <div
           data-slot="page-filters"
-          className="scrollbar-none -mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 *:shrink-0 print:hidden"
+          className="scrollbar-none -mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full print:hidden"
         >
           {filters}
         </div>
@@ -435,7 +461,7 @@ function PageStrip({
         {filters !== null ? (
           <div
             data-slot="page-filters"
-            className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 *:shrink-0"
+            className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full"
           >
             {filters}
           </div>
@@ -443,9 +469,20 @@ function PageStrip({
       </div>
     );
   }
+  // Without a title (with tabs, or a page that leaves it out) the row has no rule: it is only the meta,
+  // the filters and the actions.
+  const ruled = title !== null;
+  const pad = ruled ? "pb-3" : undefined;
   return (
     <div data-slot="page-strip" className="px-4 pt-(--section-gap) md:px-(--gutter) print:hidden">
-      <div className="flex min-w-0 flex-wrap-reverse items-stretch gap-x-4 border-(--border-default) border-b">
+      <div
+        className={cn(
+          "flex min-w-0 items-stretch gap-x-4",
+          // A title keeps the actions on its line, wrapping the rest above it; a toolbar row keeps its order:
+          // the filters first, the actions after them.
+          ruled ? "flex-wrap-reverse border-(--border-default) border-b" : "flex-wrap gap-y-2",
+        )}
+      >
         {title !== null ? (
           <div
             data-slot="page-title"
@@ -462,9 +499,29 @@ function PageStrip({
             {description ? <p className="sr-only">{description}</p> : null}
           </div>
         ) : null}
-        {meta !== null ? <div className="flex min-w-0 flex-wrap items-center gap-2 pb-3">{meta}</div> : null}
-        {filters !== null || actions !== null ? (
-          <div className="ml-auto flex shrink-0 items-center gap-2 pb-3">
+        {meta !== null ? (
+          <div className={cn("flex min-w-0 flex-wrap items-center gap-2", pad)}>{meta}</div>
+        ) : null}
+        {title === null ? (
+          // Without a title the row is the page's own toolbar: what narrows the content (the search and
+          // the filters of a list) at the start, taking the room, and the actions at the end.
+          <>
+            {filters !== null ? (
+              <div
+                data-slot="page-filters"
+                className="flex min-w-0 flex-[1_1_20rem] flex-wrap items-center gap-2"
+              >
+                {filters}
+              </div>
+            ) : null}
+            {actions !== null ? (
+              <div className="ml-auto flex shrink-0 items-start">
+                <PageToolbar label={actionsLabel}>{actions}</PageToolbar>
+              </div>
+            ) : null}
+          </>
+        ) : filters !== null || actions !== null ? (
+          <div className={cn("ml-auto flex shrink-0 items-center gap-2", pad)}>
             {filters !== null ? (
               <div data-slot="page-filters" className="flex flex-wrap items-center gap-2">
                 {filters}
@@ -483,10 +540,13 @@ function PageStrip({
 // button. A single tab stop; arrow keys move between the actions.
 function PageToolbar({
   label,
+  size = "md",
   className,
   children,
 }: {
   label: string;
+  /** sm at the end of the tabs, whose height it shares. */
+  size?: "sm" | "md";
   className?: string;
   children: ReactNode;
 }) {
@@ -496,7 +556,7 @@ function PageToolbar({
   return (
     <Toolbar
       aria-label={label}
-      size="md"
+      size={size}
       framed={false}
       data-slot="page-toolbar"
       className={cn("print:hidden", className)}

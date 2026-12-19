@@ -46,6 +46,14 @@ import { Sidebar, SidebarProvider, SidebarTrigger, useSidebar } from "./sidebar"
  * With pageHeader="bar" pages have no big header: the app bar shows where
  * the page is (AppShellBreadcrumb) and the page opens with a slim row, its
  * icon and title on the left and its actions as a toolbar on the right.
+ *
+ * With pageHeader="tabs" the app bar holds the open pages as tabs
+ * (PageTabs), which name the page, so pages show no title at all. On desktop
+ * the tabs stand on the sidebar's colour, which frames the page, and the
+ * current tab has the page's colour and runs into it. The page's search,
+ * filters and actions make one toolbar row at its top; an application may
+ * place the actions at the end of the tabs instead (AppShellPageActions). On
+ * phones the bar is the page's colour and the tabs open from a sheet.
  */
 
 type Part = "sidebar" | "header" | "nav" | "bottomNav" | "banner" | "footer" | "breadcrumb";
@@ -58,8 +66,16 @@ type ShellState = {
   /** The phone (true) or desktop (false) layout forced on the shell; undefined follows the viewport. */
   mobile?: boolean;
   /** Where pages show their heading (see AppShell). */
-  pageHeader: "page" | "bar";
+  pageHeader: PageHeaderMode;
+  /** Called by PageWrapper with its title (see AppShell's onPageTitle). */
+  onPageTitle?: (title: string) => void;
+  /** The element of AppShellPageActions, where a page puts its actions in "tabs" mode on desktop. */
+  pageSlot: HTMLElement | null;
+  setPageSlot: (el: HTMLElement | null) => void;
 };
+
+/** Where pages show their heading: see the pageHeader prop of AppShell. */
+export type PageHeaderMode = "page" | "bar" | "tabs";
 
 const ShellContext = createContext<ShellState | null>(null);
 
@@ -95,6 +111,7 @@ export function AppShell({
   sidebarShortcut,
   mobile,
   pageHeader = "page",
+  onPageTitle,
   height,
   skipLinkLabel = "İçeriğe geç",
   className,
@@ -114,9 +131,18 @@ export function AppShell({
    * slim row: icon, title and meta on the left, filters and the actions as a
    * toolbar on the right (on phones the app bar names the page and the
    * actions are the floating button). PageWrapper's big header appears only
-   * with showHeader.
+   * with showHeader. "tabs": the app bar holds the open pages (PageTabs) on
+   * the sidebar's colour, and pages show no title: their slim row is their
+   * toolbar, with the meta and the filters first and the actions at the end
+   * (or at the end of the tabs, where AppShellPageActions stands).
    */
-  pageHeader?: "page" | "bar";
+  pageHeader?: PageHeaderMode;
+  /**
+   * Called with the title of the PageWrapper that shows, and again when it
+   * changes, such as when a record has loaded: to name the page's tab or the
+   * browser's tab. Pass a stable function.
+   */
+  onPageTitle?: (title: string) => void;
   /** A fixed height (e.g. "560px"); the shell then scrolls inside itself. */
   height?: string;
   skipLinkLabel?: string;
@@ -126,6 +152,7 @@ export function AppShell({
 }) {
   const [counts, setCounts] = useState<Partial<Record<Part, number>>>({});
   const [navOpen, setNavOpen] = useState(false);
+  const [pageSlot, setPageSlot] = useState<HTMLElement | null>(null);
   const register = useCallback((part: Part) => {
     setCounts((c) => ({ ...c, [part]: (c[part] ?? 0) + 1 }));
     return () => setCounts((c) => ({ ...c, [part]: Math.max(0, (c[part] ?? 1) - 1) }));
@@ -138,8 +165,11 @@ export function AppShell({
       setNavOpen,
       mobile,
       pageHeader,
+      onPageTitle,
+      pageSlot,
+      setPageSlot,
     }),
-    [counts, register, navOpen, mobile, pageHeader],
+    [counts, register, navOpen, mobile, pageHeader, onPageTitle, pageSlot],
   );
   const bottomNav = (counts.bottomNav ?? 0) > 0;
 
@@ -194,12 +224,18 @@ export function AppShellSidebar({
 }: ComponentProps<typeof Sidebar> & { hidden?: boolean }) {
   useRegion("sidebar", !hidden);
   const { isMobile } = useSidebar();
+  const tabs = useAppShell()?.pageHeader === "tabs";
   if (hidden) return null;
   // The grid placement and shell height are for the desktop rail only: the
   // phone drawer is portalled out of the shell and sizes to the viewport.
+  // With tabs the rail and the tabs are one frame, with no line between them.
   return (
     <Sidebar
-      className={cn(!isMobile && "[grid-area:sidebar] h-(--shell-h) self-start", className)}
+      className={cn(
+        !isMobile && "[grid-area:sidebar] h-(--shell-h) self-start",
+        !isMobile && tabs && "border-r-0",
+        className,
+      )}
       {...props}
     />
   );
@@ -242,12 +278,25 @@ export function AppShellHeader({
   ...props
 }: ComponentProps<"header"> & { hidden?: boolean }) {
   useRegion("header", !hidden);
+  const shell = useAppShell();
+  // Measured here, not read from the sidebar, so the header also works without a SidebarProvider.
+  const isMobile = useIsMobile(shell?.mobile);
+  const mode = shell?.pageHeader;
+  // With tabs on desktop it is no bar of its own: the tabs stand on the sidebar's colour, which frames the
+  // page, and the frame rounds into the page at its top left. On phones it is the page's colour.
+  const frame = mode === "tabs" && !isMobile;
   if (hidden) return null;
   return (
     <header
       data-slot="app-shell-header"
+      data-frame={frame || undefined}
       className={cn(
-        "sticky top-0 z-30 flex h-[calc(var(--topbar-h)+env(safe-area-inset-top))] min-w-0 shrink-0 items-center gap-2 border-(--topbar-border) border-b bg-(--topbar-bg) px-2 pt-[env(safe-area-inset-top)] shadow-(--topbar-shadow) [grid-area:header] md:gap-3 md:px-4 print:hidden",
+        "sticky top-0 z-30 flex h-[calc(var(--topbar-h)+env(safe-area-inset-top))] min-w-0 shrink-0 items-center gap-2 px-2 pt-[env(safe-area-inset-top)] [grid-area:header] md:gap-3 md:px-4 print:hidden",
+        mode !== "tabs" && "border-(--topbar-border) border-b bg-(--topbar-bg) shadow-(--topbar-shadow)",
+        mode === "tabs" && !frame && "bg-background",
+        frame && "on-dark gap-1 bg-(--sidebar-bg) pl-1.5 text-(--sidebar-fg) md:gap-1 md:pr-2 md:pl-1.5",
+        frame &&
+          "before:pointer-events-none before:absolute before:top-full before:left-0 before:size-(--radius-lg) before:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--radius-lg)-0.5px),var(--sidebar-bg)_var(--radius-lg))]",
         className,
       )}
       {...props}
@@ -264,7 +313,13 @@ export function AppShellHeader({
  */
 export function AppShellMenuButton({ className }: { className?: string }) {
   const shell = useAppShell();
-  if (shell?.has("sidebar")) return <SidebarTrigger className={className} />;
+  const isMobile = useIsMobile(shell?.mobile);
+  // On the frame of the tabs it takes the sidebar's colours.
+  const onFrame =
+    shell?.pageHeader === "tabs" &&
+    !isMobile &&
+    "text-(--sidebar-fg-muted) hover:bg-(--sidebar-item-hover) hover:text-(--sidebar-fg) active:bg-(--sidebar-item-active-bg)";
+  if (shell?.has("sidebar")) return <SidebarTrigger className={cn(onFrame, className)} />;
   if (shell?.has("nav"))
     return (
       <Button
@@ -396,6 +451,40 @@ export function AppShellBreadcrumb({
           {children}
         </BreadcrumbList>
       </Breadcrumb>
+    </div>
+  );
+}
+
+/**
+ * Where the current page puts its actions with pageHeader="tabs": place it
+ * last in AppShellHeader. On desktop it is the page's corner of the frame: in
+ * the page's colour and curving into the page like the current tab, so the
+ * actions read as the page's own, and it is there only while the page has
+ * actions. On phones it is left out: the actions are the floating button.
+ */
+export function AppShellPageActions({ className, children, ...props }: ComponentProps<"div">) {
+  const shell = useAppShell();
+  const isMobile = useIsMobile(shell?.mobile);
+  const setPageSlot = shell?.setPageSlot;
+  const ref = useCallback((el: HTMLDivElement | null) => setPageSlot?.(el), [setPageSlot]);
+  if (isMobile) return null;
+  return (
+    <div
+      data-slot="app-shell-page-actions"
+      className={cn(
+        "relative -mr-2 flex h-[calc(var(--topbar-h)-0.375rem)] min-w-0 max-w-[50%] shrink-0 self-end rounded-tl-lg bg-background [&:has(>[data-page-slot]:empty)]:hidden",
+        "before:pointer-events-none before:absolute before:bottom-0 before:-left-(--radius-lg) before:size-(--radius-lg) before:bg-[radial-gradient(circle_at_0_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))]",
+        className,
+      )}
+      {...props}
+    >
+      <div
+        ref={ref}
+        data-page-slot=""
+        className="scrollbar-none flex min-w-0 items-center overflow-x-auto px-2"
+      >
+        {children}
+      </div>
     </div>
   );
 }

@@ -1,10 +1,12 @@
 import { type DataColumn, DataTable, type SortState } from "@kentos/components/common/data-table";
 import { SearchInput } from "@kentos/components/common/input-group";
+import { MarkedText } from "@kentos/components/common/marked-text";
 import { Pagination } from "@kentos/components/common/pagination";
 import { PermissionMatrix } from "@kentos/components/common/permission-matrix";
 import { EmptyState } from "@kentos/components/common/states";
 import { formatNumber, formatRelative } from "@kentos/components/lib/format";
 import type { Permission, PermissionRole } from "@kentos/components/lib/permissions";
+import { foldText } from "@kentos/components/lib/search";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@kentos/components/ui/card";
@@ -514,6 +516,29 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
       </Demo>
 
       <Demo
+        title="Ağaç satırları"
+        description="getSubRows ile bir satırın alt satırları, açıkken altında girintili durur; ilk sütunda her üst düzey için bir kılavuz çizgisi ve açıp kapatan düğme vardır, odaktaki satırda sağ ve sol ok tuşları da açar ve kapatır. Arama, eşleşen satırları üst satırlarıyla birlikte açık gösterir ve MarkedText bulunan sözcükleri işaretler. Seçili satır (selectedRowId) yanındaki panelin gösterdiğidir; count bütün satırları sayar."
+        className="block p-0 md:p-0"
+        code={`<DataTable
+  caption="Birimler"
+  columns={[{ id: "name", header: "Birim", value: (u) => u.name,
+    cell: (u) => <MarkedText text={u.name} query={query} /> }, …]}
+  rows={shown}
+  getRowId={(u) => u.id}
+  getSubRows={(u) => u.children}
+  expanded={query ? allIds : expanded}
+  onExpandedChange={setExpanded}
+  subRowsLabel="Alt birimler"
+  selectedRowId={selected}
+  onRowClick={(u) => setSelected(u.id)}
+  count
+  itemLabel="birim"
+/>`}
+      >
+        <UnitTree />
+      </Demo>
+
+      <Demo
         title="Durumlar"
         description="loading ilk yüklemede iskelet satırlar gösterir; empty satır yokken, error yükleme başarısız olunca tablonun yerine geçer."
         className="grid w-full gap-4"
@@ -726,5 +751,133 @@ function PermissionMatrixDemo() {
         </div>
       </div>
     </Demo>
+  );
+}
+
+type Unit = { id: string; name: string; people: number; open: boolean; children?: Unit[] };
+
+const units: Unit[] = [
+  {
+    id: "baskanlik",
+    name: "Başkanlık Makamı",
+    people: 6,
+    open: true,
+    children: [{ id: "ozel-kalem", name: "Özel Kalem Müdürlüğü", people: 9, open: true }],
+  },
+  {
+    id: "fen",
+    name: "Fen İşleri Müdürlüğü",
+    people: 48,
+    open: true,
+    children: [
+      { id: "yapi", name: "Yapı Kontrol Şefliği", people: 12, open: true },
+      {
+        id: "yol",
+        name: "Yol Bakım ve Onarım Şefliği",
+        people: 21,
+        open: true,
+        children: [{ id: "asfalt", name: "Asfalt Şantiyesi", people: 15, open: true }],
+      },
+      { id: "atolye", name: "Eski Atölye", people: 0, open: false },
+    ],
+  },
+  {
+    id: "bilgi",
+    name: "Bilgi İşlem Müdürlüğü",
+    people: 14,
+    open: true,
+    children: [
+      { id: "yazilim", name: "Yazılım Şefliği", people: 8, open: true },
+      { id: "akilli", name: "Akıllı Şehir Şefliği", people: 4, open: true },
+    ],
+  },
+  { id: "zabita", name: "Zabıta Müdürlüğü", people: 64, open: true },
+];
+
+/** The units whose name has every word of the query, with the units above them. */
+function findUnits(list: readonly Unit[], query: string): Unit[] {
+  const words = foldText(query.trim()).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...list];
+  return list.flatMap((unit) => {
+    const children = findUnits(unit.children ?? [], query);
+    const name = foldText(unit.name);
+    return words.every((word) => name.includes(word)) || children.length > 0 ? [{ ...unit, children }] : [];
+  });
+}
+
+function unitIds(list: readonly Unit[]): string[] {
+  return list.flatMap((unit) => [unit.id, ...unitIds(unit.children ?? [])]);
+}
+
+function UnitTree() {
+  const [query, setQuery] = useState("");
+  // A tree starts closed; a search opens the way to what it found.
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string | null>("yol");
+  const shown = useMemo(() => findUnits(units, query), [query]);
+  const columns: DataColumn<Unit>[] = [
+    {
+      id: "name",
+      header: "Birim",
+      value: (u) => u.name,
+      hideable: false,
+      mobile: "title",
+      cell: (u) => (
+        <MarkedText text={u.name} query={query} className={u.open ? undefined : "text-muted-foreground"} />
+      ),
+    },
+    {
+      id: "people",
+      header: "Kişi",
+      value: (u) => u.people,
+      align: "end",
+      cell: (u) => formatNumber(u.people),
+    },
+    {
+      id: "state",
+      header: "Durum",
+      value: (u) => u.open,
+      mobile: "trailing",
+      cell: (u) =>
+        u.open ? (
+          <Badge variant="success" size="sm" dot>
+            Açık
+          </Badge>
+        ) : (
+          <Badge variant="neutral" size="sm">
+            Kapalı
+          </Badge>
+        ),
+    },
+  ];
+  return (
+    <DataTable
+      caption="Birimler"
+      columns={columns}
+      rows={shown}
+      getRowId={(u) => u.id}
+      getSubRows={(u) => u.children}
+      expanded={query.trim() ? unitIds(shown) : expanded}
+      onExpandedChange={setExpanded}
+      subRowsLabel="Alt birimler"
+      selectedRowId={selected}
+      onRowClick={(u) => setSelected(u.id)}
+      count
+      itemLabel="birim"
+      toolbar={
+        <SearchInput
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Birim ara"
+          aria-label="Birimlerde ara"
+          className="sm:max-w-xs"
+        />
+      }
+      empty={
+        <EmptyState icon={SearchXIcon} title="Eşleşen birim yok" className="py-10">
+          Başka bir sözcük deneyin.
+        </EmptyState>
+      }
+    />
   );
 }

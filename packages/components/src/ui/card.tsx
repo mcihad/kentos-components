@@ -103,7 +103,8 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * The body. `flush` drops the side padding for edge-to-edge content
- * (tables, lists with their own rows).
+ * (tables, lists with their own rows); around a `RecordList` or a `DataTable`
+ * it drops the padding above and below too, because their rows pad themselves.
  */
 function CardContent({ className, flush = false, ...props }: React.ComponentProps<"div"> & { flush?: boolean }) {
   return (
@@ -112,6 +113,10 @@ function CardContent({ className, flush = false, ...props }: React.ComponentProp
       className={cn(
         "flex-1 py-(--card-p) [[data-slot=card-header]:not(.border-b)+&]:pt-3",
         !flush && "px-(--card-p)",
+        // A list or a table of rows that pad themselves needs no room of the card above or below it.
+        flush && "has-[>[data-slot=record-list]]:py-0 has-[>[data-slot=data-table]]:py-0",
+        // The tint of a table's last row keeps inside the card's rounded corners.
+        flush && "has-[>[data-slot=data-table]]:overflow-clip has-[>[data-slot=data-table]]:rounded-b-[inherit]",
         className,
       )}
       {...props}

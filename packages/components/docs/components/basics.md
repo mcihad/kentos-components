@@ -212,3 +212,14 @@ cannot be checked until loaded. Rows with `code` take two lines on phones;
 an aside too wide to sit beside the label drops under it (wrap long badge
 text in `<span className="truncate">`). Put the tree in a column that can
 shrink (`min-w-0`, `grid-cols-1`) so long labels truncate.
+
+## `common/marked-text` — `MarkedText`
+
+A text with the words of a search marked, Turkish-insensitive like the
+kit's search (`matchRanges` of `lib/search`): `text` and `query`, the rest
+of a `span`'s props. Use it in a table cell or a list row that a search
+narrowed, such as the names in a tree table; `TreeView` marks its own.
+
+```tsx
+cell: (unit) => <MarkedText text={unit.name} query={query} />;
+```

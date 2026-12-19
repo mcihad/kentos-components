@@ -278,6 +278,8 @@ export function EntityPicker<T>({
         isChosen(r) ? "bg-(--surface-selected) hover:bg-(--surface-selected)" : undefined
       }
       freezeFirstColumn={!multiple}
+      // Picking many rows has a check box column of its own at the start.
+      indicator={!multiple}
       loading={loading && rows.length === 0}
       refreshing={loading && rows.length > 0}
       error={error}

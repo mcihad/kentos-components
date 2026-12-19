@@ -40,4 +40,12 @@ export const knownIssues: KnownIssue[] = [
     reason:
       "accepted: the close buttons of closable tabs (ui/tabs.tsx) sit in the tablist; hiding them would leave touch screen readers, which have no Delete key, without a way to close a tab",
   },
+  {
+    rule: "aria-required-children",
+    page: "app-shell",
+    // Both tab demos: "Açık sayfalar" and "Açık sayfalar, işlemler köşede".
+    selector: `div[aria-label="Açık sayfalar`,
+    reason:
+      "accepted: the close buttons of the open pages (layout/page-tabs.tsx) sit in the tablist, as in ui/tabs; hiding them would leave touch screen readers, which have no Delete key, without a way to close a tab",
+  },
 ];

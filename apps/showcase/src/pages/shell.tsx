@@ -1,3 +1,5 @@
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
+import { FilterBar, type FilterValues } from "@kentos/components/common/filter-bar";
 import {
   AppShell,
   AppShellActions,
@@ -12,10 +14,12 @@ import {
   AppShellMenuButton,
   AppShellNav,
   AppShellNavItem,
+  AppShellPageActions,
   AppShellSearch,
   AppShellSidebar,
 } from "@kentos/components/layout/app-shell";
 import { PageAction, PageActionMenu, PageActionSeparator, PageWrapper } from "@kentos/components/layout/page";
+import { type PageTab, PageTabs, tabAfterClose } from "@kentos/components/layout/page-tabs";
 import {
   SidebarBrand,
   SidebarContent,
@@ -26,6 +30,7 @@ import {
   SidebarSearch,
   SidebarUser,
 } from "@kentos/components/layout/sidebar";
+import { foldText } from "@kentos/components/lib/search";
 import { Badge, BadgeAnchor } from "@kentos/components/ui/badge";
 import {
   BreadcrumbItem,
@@ -271,6 +276,80 @@ function BarPage({ section }: { section: string }) {
   );
 }
 
+type Issue = { id: string; title: string; project: string; count: number };
+
+const issues: Issue[] = [
+  { id: "1", title: "Ödeme sayfası zaman aşımı", project: "Su faturası", count: 128 },
+  { id: "2", title: "Harita katmanı yüklenmiyor", project: "İmar durumu", count: 42 },
+  { id: "3", title: "Randevu saati kayıyor", project: "Nikâh randevu", count: 17 },
+  { id: "4", title: "Bildirim iki kez gidiyor", project: "Zabıta mobil", count: 9 },
+  { id: "5", title: "Dosya yüklemesi yarıda kalıyor", project: "Ruhsat başvuru", count: 6 },
+];
+
+const issueColumns: DataColumn<Issue>[] = [
+  { id: "title", header: "Hata", value: (i) => i.title, hideable: false, mobile: "title" },
+  { id: "project", header: "Proje", value: (i) => i.project, mobile: "subtitle" },
+  { id: "count", header: "Olay", value: (i) => i.count, align: "end", sortable: true },
+];
+
+/**
+ * A page in tabs mode: no title (the tab names it); its toolbar row holds the search and the filters at
+ * the start and the actions at the end, and the table under it only shows the rows.
+ */
+function TabsPage({ section }: { section: string }) {
+  const s = sections.find((x) => x.id === section) ?? sections[0];
+  const [search, setSearch] = useState("");
+  const [values, setValues] = useState<FilterValues>({});
+  const words = foldText(search.trim());
+  const rows = issues.filter(
+    (i) =>
+      (!words || foldText(`${i.title} ${i.project}`).includes(words)) &&
+      (!values.project || i.project === values.project),
+  );
+  return (
+    <PageWrapper
+      icon={s?.icon}
+      title={s?.label ?? ""}
+      description="Başlık ve açıklama ekran okuyucular için kalır."
+      filters={
+        <FilterBar
+          joined
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Hata ya da proje ara"
+          searchLabel="Hatalarda ara"
+          facets={[
+            {
+              id: "project",
+              label: "Proje",
+              icon: BoxesIcon,
+              options: issues.map((i) => ({ value: i.project, label: i.project })),
+            },
+          ]}
+          values={values}
+          onValuesChange={setValues}
+        />
+      }
+      actions={
+        <>
+          <PageAction icon={RefreshCwIcon} label="Yenile" hideLabel onClick={() => toast("Yenilendi")} />
+          <PageAction icon={PlusIcon} label="Ekle" variant="default" onClick={() => toast("Ekleme açıldı")} />
+        </>
+      }
+    >
+      <DataTable
+        caption="Hatalar"
+        columns={issueColumns}
+        rows={rows}
+        getRowId={(i) => i.id}
+        onRowClick={(i) => toast(i.title)}
+        count
+        itemLabel="hata"
+      />
+    </PageWrapper>
+  );
+}
+
 /** pageHeader="bar" with a sidebar: the breadcrumb in the app bar, a slim title row on the page. */
 function BarExample() {
   const [section, setSection] = useState("issues");
@@ -365,6 +444,97 @@ function BarPhoneExample() {
   );
 }
 
+/** The open pages of the tab demos: the overview stays, a page opens a tab or selects its open one. */
+function useOpenTabs() {
+  const [open, setOpen] = useState(["overview", "issues", "dashboards"]);
+  const [current, setCurrent] = useState("issues");
+  const tabs: PageTab[] = open.flatMap((id) => {
+    const s = sections.find((x) => x.id === id);
+    const home = s?.id === "overview";
+    return s ? [{ id: s.id, label: s.label, icon: s.icon, closable: !home, pinned: home }] : [];
+  });
+  const show = (id: string) => {
+    setOpen((ids) => (ids.includes(id) ? ids : [...ids, id]));
+    setCurrent(id);
+  };
+  const close = (id: string) => {
+    setCurrent(tabAfterClose(tabs, id, current) ?? "overview");
+    setOpen((ids) => ids.filter((x) => x !== id));
+  };
+  const closeOthers = (id: string) => setOpen((ids) => ids.filter((x) => x === id || x === "overview"));
+  return { tabs, current, show, close, closeOthers };
+}
+
+/** pageHeader="tabs": the open pages in the app bar, the page's actions at its end, no title row. */
+function TabsExample({ corner = false }: { corner?: boolean }) {
+  const { tabs, current, show, close, closeOthers } = useOpenTabs();
+  return (
+    <AppShell height="440px" pageHeader="tabs" sidebarShortcut={null}>
+      <AppShellSidebar label="Örnek menü">
+        <SidebarHeader>
+          <SidebarBrand
+            logo={<span className="font-bold text-sm">K</span>}
+            title="e-Belediye"
+            subtitle="İzci"
+          />
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            {sections.map((s) => (
+              <SidebarItem
+                key={s.id}
+                icon={s.icon}
+                label={s.label}
+                active={current === s.id}
+                onClick={() => show(s.id)}
+              />
+            ))}
+          </SidebarGroup>
+        </SidebarContent>
+      </AppShellSidebar>
+      <AppShellHeader>
+        <AppShellMenuButton />
+        <PageTabs
+          label={corner ? "Açık sayfalar, işlemler köşede" : undefined}
+          tabs={tabs}
+          value={current}
+          onValueChange={show}
+          onClose={close}
+          onCloseOthers={closeOthers}
+        />
+        {corner ? <AppShellPageActions /> : null}
+      </AppShellHeader>
+      <AppShellMain>
+        <TabsPage section={current} />
+      </AppShellMain>
+    </AppShell>
+  );
+}
+
+/** pageHeader="tabs" on a phone: one button names the page and opens the sheet of open pages. */
+function TabsPhoneExample() {
+  const { tabs, current, show, close, closeOthers } = useOpenTabs();
+  return (
+    <AppShell height="100%" mobile pageHeader="tabs" sidebarShortcut={null}>
+      <AppShellHeader>
+        <PageTabs
+          tabs={tabs}
+          value={current}
+          onValueChange={show}
+          onClose={close}
+          onCloseOthers={closeOthers}
+        />
+        <AppShellActions>
+          <Bell />
+        </AppShellActions>
+      </AppShellHeader>
+      <AppShellMain>
+        <BarPage section={current} />
+      </AppShellMain>
+    </AppShell>
+  );
+}
+
 const parts: [string, string][] = [
   [
     "AppShell",
@@ -393,7 +563,15 @@ const parts: [string, string][] = [
     "Sidebar'sız uygulamalar için app bar'da yatay menü; telefonda çekmeceye taşınır.",
   ],
   ["AppShellSearch", "Masaüstünde geniş arama kutusu görünümlü düğme, telefonda simge; komut paletini açar."],
+  [
+    "AppShellPageActions",
+    'pageHeader="tabs" ile geçerli sayfanın işlemleri masaüstünde sekmelerin sağ ucunda, sayfanın renginde ve sayfaya kavisle bağlanan bir köşede durur. Sayfanın işlemi yoksa görünmez; telefonda işlemler yüzen düğmededir.',
+  ],
   ["AppShellActions", "App bar'ın sonundaki düğmeler (bildirimler, görünüm, hesap)."],
+  [
+    "PageTabs",
+    "Açık sayfalar app bar'da sekme olarak: masaüstünde şerit, telefonda sayfanın adını gösteren bir düğme ve alttan açılan liste.",
+  ],
   [
     "AppShellMain",
     "İçerik sütunu; contained ile --content-max-wide genişliğinde kalır. Başında “İçeriğe geç” bağlantısının hedefidir.",
@@ -511,6 +689,61 @@ export function ShellPage() {
       >
         <div className="isolate">
           <BarExample />
+        </div>
+      </Demo>
+
+      <Demo
+        title="Sekmeli sayfalar"
+        description={`pageHeader="tabs" ile app bar açık sayfaları sekme olarak tutar; sayfa başlığı yoktur, sekme sayfanın adıdır. Menüden açılan sayfa yeni sekmede açılır, açıksa sekmesi seçilir. Masaüstünde sekmeler menünün renginde, sayfayı çerçeveleyen şeritte durur; seçili sekme sayfanın rengini alır ve kavislerle sayfaya akar, böylece sekme ile sayfası tek parça görünür. Sayfanın meta bilgisi, süzgeçleri ve işlemleri sayfanın üstünde tek bir araç satırıdır: arama ve süzgeçler solda, işlemler sağda; tablo yalnızca satırları gösterir. İsteyen uygulama işlemleri AppShellPageActions ile sekmelerin sağ ucuna, sayfanın renginde bir köşeye alabilir. Sekmeler sığmazsa şerit kayar, taşan uç solar ve seçili sekme görünür kalır. Ok tuşları sekmeler arasında gezer, Delete ve orta tık sekmeyi kapatır.`}
+        className="block p-0 md:p-0"
+        code={`<AppShell pageHeader="tabs">
+  <AppShellSidebar>…</AppShellSidebar>
+  <AppShellHeader>
+    <AppShellMenuButton />
+    <PageTabs
+      tabs={tabs}
+      value={current}
+      onValueChange={(id) => navigate({ to: id })}
+      onClose={close}
+      onCloseOthers={closeOthers}
+    />
+  </AppShellHeader>
+  <AppShellMain>
+    <Outlet />
+  </AppShellMain>
+</AppShell>`}
+      >
+        <div className="isolate">
+          <TabsExample />
+        </div>
+      </Demo>
+
+      <Demo
+        title="Sekmeli sayfalar: işlemler sekmelerin ucunda"
+        description="AppShellPageActions, app bar'ın sonuna konunca masaüstünde sayfanın işlemleri araç satırından çıkar ve sekmelerin sağ ucunda, sayfanın renginde, sayfaya kavisle akan bir köşede durur. Sayfanın işlemi yokken köşe de yoktur. Telefonda işlemler yine yüzen düğmededir."
+        className="block p-0 md:p-0"
+        code={`<AppShellHeader>
+  <AppShellMenuButton />
+  <PageTabs tabs={tabs} value={current} onValueChange={open} onClose={close} onCloseOthers={closeOthers} />
+  <AppShellPageActions />
+</AppShellHeader>`}
+      >
+        <div className="isolate">
+          <TabsExample corner />
+        </div>
+      </Demo>
+
+      <Demo
+        title="Telefon: sekmeli sayfalar"
+        description="Telefonda app bar'da geçerli sayfanın adı ve açık sayfaların sayısı görünür. Dokununca alttan açılan listeden sayfa değiştirilir, kapatılır ya da diğerleri kapatılır."
+        className="justify-center bg-sunken p-4 md:p-8"
+        code={`<AppShellHeader>
+  <PageTabs tabs={tabs} value={current} onValueChange={open} onClose={close} onCloseOthers={closeOthers} />
+  <AppShellActions>…</AppShellActions>
+</AppShellHeader>`}
+      >
+        <div className="isolate h-[min(620px,calc(100svh-11rem))] w-full max-w-[390px] overflow-hidden rounded-[2rem] border-8 border-(--border-strong) bg-background shadow-(--shadow-lg)">
+          <TabsPhoneExample />
         </div>
       </Demo>
 

@@ -8,8 +8,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { foldText, matchRanges } from "../lib/search";
+import { foldText } from "../lib/search";
 import { cn } from "../lib/utils";
+import { MarkedText } from "./marked-text";
 
 /*
  * A tree of expandable items: source files, an organisation's teams,
@@ -169,24 +170,6 @@ function checkInfo(nodes: TreeNode[], checked: Set<string>): Map<string, CheckIn
 function freeLeaves(node: TreeNode, info: Map<string, CheckInfo>): string[] {
   if (!isBranch(node)) return info.get(node.id)?.locked ? [] : [node.id];
   return (node.children ?? []).flatMap((child) => freeLeaves(child, info));
-}
-
-function Marked({ text, query }: { text: string; query: string }) {
-  const ranges = matchRanges(text, query);
-  if (ranges.length === 0) return text;
-  const parts: ReactNode[] = [];
-  let at = 0;
-  for (const [start, end] of ranges) {
-    if (start > at) parts.push(text.slice(at, start));
-    parts.push(
-      <mark key={start} className="rounded-xs bg-(--status-warning-bg) text-(--status-warning-fg)">
-        {text.slice(start, end)}
-      </mark>,
-    );
-    at = end;
-  }
-  if (at < text.length) parts.push(text.slice(at));
-  return parts;
 }
 
 // The look of ui/checkbox, drawn without a control of its own: the treeitem
@@ -434,7 +417,7 @@ export function TreeView({
     if (handled) e.preventDefault();
   };
 
-  const marked = (text: string) => (search ? <Marked text={text} query={query} /> : text);
+  const marked = (text: string) => (search ? <MarkedText text={text} query={query} /> : text);
 
   const renderNodes = (list: TreeNode[], level: number): ReactNode =>
     list.map((node, i) => {

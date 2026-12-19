@@ -13,6 +13,7 @@ import {
   type MouseEvent,
   type ReactNode,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -105,6 +106,46 @@ export function mobileLayout<T>(columns: readonly DataColumn<T>[]) {
   };
 }
 
+/** Where a row of a tree table stands: how deep, whether rows hang below it, and whether they show. */
+export type TreeRowInfo = { depth: number; branch: boolean; open: boolean };
+
+/**
+ * The rows of a tree in the order a tree table draws them: each row, then the rows below it while it is
+ * expanded. `order` arranges the rows of each level (the table's sort).
+ */
+export function treeRows<T>(
+  rows: readonly T[],
+  getSubRows: (row: T) => readonly T[] | undefined,
+  getRowId: (row: T) => string,
+  expanded: ReadonlySet<string>,
+  order: (rows: readonly T[]) => readonly T[] = (level) => level,
+  depth = 0,
+): { row: T; id: string; info: TreeRowInfo }[] {
+  return order(rows).flatMap((row) => {
+    const id = getRowId(row);
+    const below = getSubRows(row) ?? [];
+    const branch = below.length > 0;
+    const open = branch && expanded.has(id);
+    const self = { row, id, info: { depth, branch, open } };
+    return open ? [self, ...treeRows(below, getSubRows, getRowId, expanded, order, depth + 1)] : [self];
+  });
+}
+
+/** How many rows a tree has on all its levels. */
+export function countTreeRows<T>(
+  rows: readonly T[],
+  getSubRows: (row: T) => readonly T[] | undefined,
+): number {
+  return rows.reduce((sum, row) => sum + 1 + countTreeRows(getSubRows(row) ?? [], getSubRows), 0);
+}
+
+/** What the rows of a tree table need to draw their place in it. */
+type TreeDraw = {
+  info: ReadonlyMap<string, TreeRowInfo>;
+  toggle: (id: string, open: boolean) => void;
+  label: string;
+};
+
 function compare(a: SortValue, b: SortValue): number {
   if (a === b) return 0;
   if (a === null || a === undefined) return 1;
@@ -183,8 +224,36 @@ export type DataTableProps<T> = {
   error?: ReactNode;
   /** localStorage key remembering which columns the user hid. */
   columnsStorageKey?: string;
-  /** Controls at the start of the toolbar (search, filters). */
+  /**
+   * Controls in a row above the table (search, filters). A page usually puts them in the `filters` of
+   * its `PageWrapper` instead, so the table only shows the rows.
+   */
   toolbar?: ReactNode;
+  /**
+   * A narrow first column (desktop only; default on, off with `flush`, so the first column there lines
+   * up with the card's title): its header holds the column chooser, and a mark in it shows the row
+   * under the pointer or the focus when rows open something, and the current row. It is left out when
+   * it would hold nothing. Turned off, the chooser goes back to the toolbar row.
+   */
+  indicator?: boolean;
+  /**
+   * The number of rows under a table without pages ("14 departman"), where it is the whole list. Leave
+   * it off under a part of a list, such as the first ten. A pager counts by itself.
+   */
+  count?: boolean;
+  /**
+   * Tree rows: the rows under a row, drawn indented below it while it is expanded, with a toggle in the
+   * first column. Sorting orders each level, browser paging counts the top rows, and the count all rows.
+   */
+  getSubRows?: (row: T) => readonly T[] | undefined;
+  /** Controlled: the ids of the expanded rows; pair with onExpandedChange. */
+  expanded?: readonly string[];
+  defaultExpanded?: readonly string[];
+  onExpandedChange?: (expanded: string[]) => void;
+  /** The name of the toggle that shows the rows under a row, for screen readers ("Alt departmanlar"). */
+  subRowsLabel?: string;
+  /** The row that a panel beside the table shows: marked, and announced as the current one. */
+  selectedRowId?: string | null;
   onRowClick?: (row: T) => void;
   /**
    * Rows that open a page: draws the row's title as a real link (the router's),
@@ -244,6 +313,14 @@ export function DataTable<T>({
   error,
   columnsStorageKey,
   toolbar,
+  indicator,
+  count = false,
+  getSubRows,
+  expanded: expandedProp,
+  defaultExpanded = [],
+  onExpandedChange,
+  subRowsLabel = "Alt satırlar",
+  selectedRowId = null,
   onRowClick,
   renderLink,
   rowClassName,
@@ -290,14 +367,23 @@ export function DataTable<T>({
     else setSort(null);
   };
 
-  const sorted = useMemo(() => {
-    if (manual || !sort) return rows;
-    const col = columns.find((c) => c.id === sort.id);
-    if (!col?.value) return rows;
-    const get = col.value;
-    const out = [...rows].sort((a, b) => compare(get(a), get(b)));
-    return sort.desc ? out.reverse() : out;
-  }, [rows, sort, manual, columns]);
+  const order = useMemo(() => {
+    const get = manual || !sort ? undefined : columns.find((c) => c.id === sort.id)?.value;
+    if (!get) return (level: readonly T[]) => level;
+    return (level: readonly T[]) => {
+      const out = [...level].sort((a, b) => compare(get(a), get(b)));
+      return sort?.desc ? out.reverse() : out;
+    };
+  }, [sort, manual, columns]);
+  const sorted = useMemo(() => order(rows), [rows, order]);
+
+  const [innerExpanded, setInnerExpanded] = useState<readonly string[]>(defaultExpanded);
+  const expandedIds = expandedProp ?? innerExpanded;
+  const toggleRow = (id: string, open: boolean) => {
+    const next = open ? [...expandedIds.filter((e) => e !== id), id] : expandedIds.filter((e) => e !== id);
+    if (expandedProp === undefined) setInnerExpanded(next);
+    onExpandedChange?.(next);
+  };
 
   const clientPaging = !manual && pageSize !== undefined;
   const pageCount = clientPaging ? Math.max(1, Math.ceil(sorted.length / size)) : 1;
@@ -316,8 +402,17 @@ export function DataTable<T>({
     : clientPaging
       ? sorted.slice((page - 1) * size, page * size)
       : sorted;
+  // A tree draws the rows under each expanded row after it; the sort orders every level, the paging the top.
+  const flat = useMemo(
+    () => (getSubRows ? treeRows(shown, getSubRows, getRowId, new Set(expandedIds), order) : undefined),
+    [shown, getSubRows, getRowId, expandedIds, order],
+  );
+  const drawn = flat ? flat.map((entry) => entry.row) : shown;
+  const tree: TreeDraw | undefined = flat
+    ? { info: new Map(flat.map((entry) => [entry.id, entry.info])), toggle: toggleRow, label: subRowsLabel }
+    : undefined;
   const noun = itemLabel ?? "kayıt";
-  const total = manual ? pagination?.total : sorted.length;
+  const total = manual ? pagination?.total : getSubRows ? countTreeRows(sorted, getSubRows) : sorted.length;
 
   let footer: ReactNode = null;
   if (phoneGrows) {
@@ -368,6 +463,13 @@ export function DataTable<T>({
         Daha fazla {noun} göster
       </Button>
     );
+  } else if (count && !isMobile && !loading && total !== undefined && total > 0) {
+    // The count stands under the rows, where a pager would give it; a phone's list counts above.
+    footer = (
+      <p data-slot="data-table-count" className="text-muted-foreground text-sm tabular">
+        {formatNumber(total)} {noun}
+      </p>
+    );
   }
 
   // A dropdown on desktop, a bottom sheet on phones (ActionMenu).
@@ -390,25 +492,47 @@ export function DataTable<T>({
   // Phones show each row as a card whose fields the columns' `mobile` roles already choose, so the
   // chooser would spend a whole toolbar row on a setting the card barely shows. A choice made on a
   // wider screen still applies here.
-  const chooser =
-    hideable.length > 1 && !isMobile ? (
-      <ActionMenu
-        entries={columnEntries}
-        title="Gösterilen sütunlar"
-        mobile={mobile}
-        contentClassName="min-w-52"
-      >
+  // Columns that the user hid; a stored id of a column that no longer exists does not count.
+  const hiddenCount = columns.length - visible.length;
+  const hasChooser = hideable.length > 1 && !isMobile;
+  const opens = !!onRowClick || !!renderLink;
+  // The indicator column is drawn only when it holds something: the chooser, or the mark of a row.
+  const inColumn = (indicator ?? !flush) && !isMobile && (hasChooser || opens || selectedRowId !== null);
+  const chooser = hasChooser ? (
+    <ActionMenu
+      entries={columnEntries}
+      title="Gösterilen sütunlar"
+      mobile={mobile}
+      contentClassName="min-w-52"
+    >
+      {inColumn ? (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={hiddenCount ? `Sütunlar, ${formatNumber(hiddenCount)} gizli` : "Sütunlar"}
+          title="Sütunlar"
+          className="relative text-muted-foreground"
+        >
+          <Columns3Icon />
+          {/* A dot says that some columns are hidden. */}
+          {hiddenCount ? (
+            <span aria-hidden className="absolute top-1 right-1 size-1.5 rounded-full bg-primary" />
+          ) : null}
+        </Button>
+      ) : (
         <Button variant="ghost" size="sm" className="ml-auto">
           <Columns3Icon />
           Sütunlar
-          {hidden.length ? (
+          {hiddenCount ? (
             <span className="rounded-full bg-(--surface-active) px-1.5 text-2xs tabular">
-              {columns.length - hidden.length}/{columns.length}
+              {`${formatNumber(visible.length)}/${formatNumber(columns.length)}`}
             </span>
           ) : null}
         </Button>
-      </ActionMenu>
-    ) : null;
+      )}
+    </ActionMenu>
+  ) : null;
+  const toolbarChooser = inColumn ? null : chooser;
 
   const emptyNode = empty ?? <EmptyState icon={InboxIcon} title="Kayıt yok" className="py-12" />;
   const skeletonRows = Array.from(
@@ -425,7 +549,9 @@ export function DataTable<T>({
     body = (
       <MobileList
         columns={visible}
-        rows={shown}
+        rows={drawn}
+        tree={tree}
+        selectedRowId={selectedRowId}
         getRowId={getRowId}
         loading={loading}
         skeletonRows={skeletonRows}
@@ -439,7 +565,7 @@ export function DataTable<T>({
         onSort={setSort}
         // The count earns its bar when there is a sort beside it or rows beyond the ones shown.
         count={
-          loading || total === undefined || (phoneSortable.length === 0 && total <= shown.length)
+          loading || total === undefined || (phoneSortable.length === 0 && total <= drawn.length)
             ? null
             : `${formatNumber(total)} ${noun}`
         }
@@ -452,7 +578,9 @@ export function DataTable<T>({
     body = (
       <WideTable
         columns={visible}
-        rows={shown}
+        rows={drawn}
+        tree={tree}
+        selectedRowId={selectedRowId}
         getRowId={getRowId}
         caption={caption}
         loading={loading}
@@ -467,6 +595,8 @@ export function DataTable<T>({
         maxHeight={maxHeight}
         fill={fill}
         freezeFirstColumn={freezeFirstColumn}
+        indicator={inColumn}
+        indicatorHead={inColumn ? chooser : null}
       />
     );
   }
@@ -481,16 +611,16 @@ export function DataTable<T>({
         className,
       )}
     >
-      {toolbar || chooser ? (
+      {toolbar || toolbarChooser ? (
         // The toolbar gets a slot that grows but never shares a phone's width with the chooser:
         // squeezed beside it, a search field and its filter chips were left half a screen wide.
         // The chooser sits at the end, level with the first row of controls (the search field),
         // however many rows of filters wrap beneath.
         <div className="flex shrink-0 flex-wrap items-start gap-2 border-b px-(--cell-edge) py-2.5">
           {toolbar ? <div className="min-w-0 flex-[1_1_18rem]">{toolbar}</div> : null}
-          {chooser ? (
+          {toolbarChooser ? (
             <div className="ml-auto flex min-h-[max(var(--control-h-md),2.5rem)] shrink-0 items-center md:min-h-(--control-h-md)">
-              {chooser}
+              {toolbarChooser}
             </div>
           ) : null}
         </div>
@@ -515,7 +645,8 @@ export function DataTable<T>({
 // --cell-edge is the space at the table's sides: the card's own padding when the table fills one
 // (flush), so the first column lines up with the card's title.
 const edgeCell = "first:pl-(--cell-edge) last:pr-(--cell-edge)";
-const bodyCell = cn("border-(--border-subtle) border-b px-4 py-2 [tr:last-child>&]:border-b-0", edgeCell);
+const rowRule = "border-(--border-subtle) border-b [tr:last-child>&]:border-b-0";
+const bodyCell = cn(rowRule, "px-4 py-2", edgeCell);
 const headCell = cn(thClass, "border-(--border-default) border-b bg-(--table-header-bg)");
 
 function content<T>(c: DataColumn<T>, row: T): ReactNode {
@@ -563,10 +694,16 @@ function WideTable<T>({
   maxHeight,
   fill,
   freezeFirstColumn,
+  indicator,
+  indicatorHead,
+  tree,
+  selectedRowId,
 }: {
   columns: DataColumn<T>[];
   rows: readonly T[];
   getRowId: (row: T) => string;
+  tree?: TreeDraw;
+  selectedRowId: string | null;
   caption?: string;
   loading: boolean;
   skeletonRows: number[];
@@ -580,6 +717,8 @@ function WideTable<T>({
   maxHeight?: string;
   fill: boolean;
   freezeFirstColumn: boolean;
+  indicator: boolean;
+  indicatorHead: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   // The rows scroll inside the table: the header row stays at the top.
@@ -598,13 +737,18 @@ function WideTable<T>({
     return () => observer.disconnect();
   }, [freezeFirstColumn]);
   const frozen = freezeFirstColumn && wide;
+  // The first column stays in place after the indicator column, which stays too; the edge's shadow is its.
   const sticky = (first: boolean) =>
     first && frozen
       ? cn(
-          "sticky left-0 z-[1] transition-shadow duration-(--duration-fast)",
+          "sticky z-[1] transition-shadow duration-(--duration-fast)",
+          indicator ? "left-10" : "left-0",
           slid && "shadow-[inset_-1px_0_0_var(--border-default),6px_0_8px_-6px_rgb(0_0_0/0.18)]",
         )
       : undefined;
+  const opens = !!onRowClick || !!renderLink;
+  // The indicator column: no text of its own, the card's edge before it, its own width.
+  const indicatorCell = cn("w-10 min-w-10 p-0 text-center", frozen && "sticky left-0 z-[1]");
 
   return (
     <div
@@ -627,6 +771,20 @@ function WideTable<T>({
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead className="text-left">
           <tr>
+            {indicator ? (
+              <th
+                scope="col"
+                data-slot="data-table-indicator"
+                className={cn(
+                  headCell,
+                  indicatorCell,
+                  scrollsY && "sticky top-0 z-[2]",
+                  scrollsY && frozen && "z-[3]",
+                )}
+              >
+                {indicatorHead ?? <span className="sr-only">Satır</span>}
+              </th>
+            ) : null}
             {columns.map((c, index) => {
               const active = sort?.id === c.id;
               const ariaSort = active
@@ -691,6 +849,7 @@ function WideTable<T>({
           {loading
             ? skeletonRows.map((i) => (
                 <tr key={i} className="h-(--row-h)">
+                  {indicator ? <td className={cn(rowRule, indicatorCell, frozen && "bg-card")} /> : null}
                   {columns.map((c, index) => (
                     <td key={c.id} className={cn(bodyCell, sticky(index === 0), frozen && "bg-card")}>
                       <Skeleton
@@ -700,70 +859,193 @@ function WideTable<T>({
                   ))}
                 </tr>
               ))
-            : rows.map((row) => (
-                <tr
-                  key={getRowId(row)}
-                  // A row link takes the focus itself.
-                  tabIndex={onRowClick && !renderLink ? 0 : undefined}
-                  onClick={
-                    renderLink || onRowClick
-                      ? (e) => {
-                          if (fromControl(e)) return;
-                          if (renderLink) followRowLink(e);
-                          else onRowClick?.(row);
-                        }
-                      : undefined
-                  }
-                  onKeyDown={
-                    onRowClick
-                      ? (e) => {
-                          if (e.key === "Enter" && e.target === e.currentTarget) onRowClick(row);
-                        }
-                      : undefined
-                  }
-                  className={cn(
-                    "group/row",
-                    trClass,
-                    (onRowClick || renderLink) &&
-                      "cursor-pointer outline-none focus-visible:bg-(--table-row-hover)",
-                    rowClassName?.(row),
-                  )}
-                >
-                  {columns.map((c, index) => (
-                    <td
-                      key={c.id}
-                      className={cn(
-                        bodyCell,
-                        alignClass[c.align ?? "start"],
-                        // The first column names the row.
-                        index === 0 && "font-medium text-strong",
-                        // Numbers and dates neither wrap nor shift; in a table wider than its box nothing
-                        // wraps (it scrolls anyway, and rows of one line read across).
-                        (c.align === "end" || frozen) && "whitespace-nowrap",
-                        c.align === "end" && "tabular",
-                        // A frozen cell is opaque, so it follows the row's hover and focus itself.
-                        index === 0 &&
+            : rows.map((row) => {
+                const id = getRowId(row);
+                const place = tree?.info.get(id);
+                const current = selectedRowId === id;
+                return (
+                  <tr
+                    key={id}
+                    aria-current={current || undefined}
+                    data-current={current || undefined}
+                    // A row link takes the focus itself.
+                    tabIndex={onRowClick && !renderLink ? 0 : undefined}
+                    onClick={
+                      renderLink || onRowClick
+                        ? (e) => {
+                            if (fromControl(e)) return;
+                            if (renderLink) followRowLink(e);
+                            else onRowClick?.(row);
+                          }
+                        : undefined
+                    }
+                    onKeyDown={
+                      onRowClick || place?.branch
+                        ? (e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === "Enter") onRowClick?.(row);
+                            // The arrows open and close the rows below, as in a tree.
+                            if (place?.branch && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+                              e.preventDefault();
+                              tree?.toggle(id, e.key === "ArrowRight");
+                            }
+                          }
+                        : undefined
+                    }
+                    className={cn(
+                      "group/row",
+                      trClass,
+                      (onRowClick || renderLink) &&
+                        "cursor-pointer outline-none focus-visible:bg-(--table-row-hover)",
+                      current && "bg-(--surface-selected) hover:bg-(--surface-selected)",
+                      rowClassName?.(row),
+                    )}
+                  >
+                    {indicator ? (
+                      <td
+                        className={cn(
+                          rowRule,
+                          indicatorCell,
                           frozen &&
-                          "bg-card group-hover/row:bg-(--table-row-hover) group-focus-visible/row:bg-(--table-row-hover)",
-                        sticky(index === 0),
-                        c.className,
-                      )}
-                    >
-                      {renderLink && index === 0
-                        ? renderLink(row, {
+                            "bg-card group-hover/row:bg-(--table-row-hover) group-focus-visible/row:bg-(--table-row-hover) group-data-current/row:bg-(--surface-selected)!",
+                        )}
+                      >
+                        {opens || current ? (
+                          // The row the pointer or the focus is on, where a click goes; it stays on the current row.
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "mx-auto block h-4 w-1 rounded-full bg-primary transition-[opacity,scale] duration-(--duration-fast) motion-reduce:transition-none",
+                              current
+                                ? "scale-y-100 opacity-100"
+                                : "scale-y-50 opacity-0 group-focus-within/row:scale-y-100 group-focus-within/row:opacity-100 group-hover/row:scale-y-100 group-hover/row:opacity-100 group-focus-visible/row:scale-y-100 group-focus-visible/row:opacity-100",
+                            )}
+                          />
+                        ) : null}
+                      </td>
+                    ) : null}
+                    {columns.map((c, index) => (
+                      <td
+                        key={c.id}
+                        className={cn(
+                          bodyCell,
+                          alignClass[c.align ?? "start"],
+                          // The first column names the row.
+                          index === 0 && "font-medium text-strong",
+                          // Numbers and dates neither wrap nor shift; in a table wider than its box nothing
+                          // wraps (it scrolls anyway, and rows of one line read across).
+                          (c.align === "end" || frozen) && "whitespace-nowrap",
+                          c.align === "end" && "tabular",
+                          // A frozen cell is opaque, so it follows the row's hover and focus itself.
+                          index === 0 &&
+                            frozen &&
+                            "bg-card group-hover/row:bg-(--table-row-hover) group-focus-visible/row:bg-(--table-row-hover) group-data-current/row:bg-(--surface-selected)!",
+                          sticky(index === 0),
+                          c.className,
+                        )}
+                      >
+                        {index === 0 && place && tree ? (
+                          <TreePlace
+                            place={place}
+                            label={tree.label}
+                            onToggle={(open) => tree.toggle(id, open)}
+                          >
+                            {renderLink
+                              ? renderLink(row, {
+                                  className:
+                                    "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:shadow-(--focus-shadow)",
+                                  children: content(c, row),
+                                  "data-row-open": "",
+                                })
+                              : content(c, row)}
+                          </TreePlace>
+                        ) : renderLink && index === 0 ? (
+                          renderLink(row, {
                             className:
                               "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:shadow-(--focus-shadow)",
                             children: content(c, row),
                             "data-row-open": "",
                           })
-                        : content(c, row)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+                        ) : (
+                          content(c, row)
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
         </tbody>
       </table>
       {!loading && rows.length === 0 ? empty : null}
+    </div>
+  );
+}
+
+// The start of a tree row's first cell: a guide for each level above it, then the toggle of the rows below
+// it (or its room on a row without any), then the cell's content.
+function TreePlace({
+  place,
+  label,
+  onToggle,
+  phone = false,
+  children,
+}: {
+  place: TreeRowInfo;
+  label: string;
+  onToggle: (open: boolean) => void;
+  phone?: boolean;
+  children?: ReactNode;
+}) {
+  const room = phone ? "w-[max(var(--touch-min),1.5rem)]" : "w-6";
+  const nameId = useId();
+  return (
+    <div data-slot="data-table-tree" className="flex min-w-0 items-center">
+      {Array.from({ length: place.depth }, (_, level) => (
+        <span
+          // biome-ignore lint/suspicious/noArrayIndexKey: the levels above a row never move.
+          key={level}
+          aria-hidden
+          className={cn(
+            "relative shrink-0 self-stretch",
+            // A phone indents less, so that deep rows keep their width.
+            phone
+              ? "w-4"
+              : "-my-2 w-6 before:absolute before:inset-y-0 before:left-1/2 before:w-px before:bg-(--border-subtle)",
+          )}
+        />
+      ))}
+      {place.branch ? (
+        <button
+          type="button"
+          aria-expanded={place.open}
+          // The name of the row and its level, so that the toggles are not a list of equal buttons.
+          aria-label={`${label}, düzey ${place.depth + 1}`}
+          aria-describedby={nameId}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle(!place.open);
+          }}
+          className={cn(
+            room,
+            "relative z-[1] inline-flex shrink-0 items-center justify-center self-stretch rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
+            // A coarse pointer on a wide screen gets the touch size around the small toggle.
+            phone ? "min-h-(--touch-min)" : "h-6 self-center after:absolute after:-inset-2.5",
+          )}
+        >
+          <ChevronRightIcon
+            aria-hidden
+            className={cn(
+              "size-4 transition-transform duration-(--duration-fast) motion-reduce:transition-none",
+              place.open && "rotate-90",
+            )}
+          />
+        </button>
+      ) : (
+        <span aria-hidden className={cn(room, "shrink-0")} />
+      )}
+      <div id={nameId} className="min-w-0 flex-1 pl-1">
+        {children}
+      </div>
     </div>
   );
 }
@@ -796,10 +1078,14 @@ function MobileList<T>({
   detailLimit,
   skipEmpty,
   chevron,
+  tree,
+  selectedRowId,
 }: {
   columns: DataColumn<T>[];
   rows: readonly T[];
   getRowId: (row: T) => string;
+  tree?: TreeDraw;
+  selectedRowId: string | null;
   loading: boolean;
   skeletonRows: number[];
   refreshing: boolean;
@@ -901,6 +1187,9 @@ function MobileList<T>({
         >
           {rows.map((row) => {
             const id = getRowId(row);
+            const place = tree?.info.get(id);
+            const current = selectedRowId === id;
+            const lead = leading.length > 0 || !!place;
             const rowTrailing = trailing.filter(filled(row));
             const rowSubtitles = subtitles.filter(filled(row));
             const expanded = open.has(id);
@@ -911,10 +1200,13 @@ function MobileList<T>({
             return (
               <li
                 key={id}
+                aria-current={current || undefined}
                 className={cn(
                   "relative px-(--cell-edge) py-3.5",
-                  // A leading column (a check box, an avatar) runs down the row's start; the rest stacks beside it.
-                  leading.length ? "flex items-start gap-3" : "grid gap-3",
+                  // A leading column (a check box, an avatar, a tree's toggle) runs down the row's start; the
+                  // rest stacks beside it.
+                  lead ? "flex items-start gap-3" : "grid gap-3",
+                  current && "bg-(--surface-selected)",
                   // Links and buttons in any cell rise above the row's stretched button.
                   "[&_a:not([data-row-open])]:relative [&_a:not([data-row-open])]:z-[1] [&_button:not([data-row-open])]:relative [&_button:not([data-row-open])]:z-[1]",
                   onRowClick &&
@@ -922,6 +1214,11 @@ function MobileList<T>({
                   rowClassName?.(row),
                 )}
               >
+                {place && tree ? (
+                  <div className="relative z-[1] -my-2.5 -ml-2.5 flex shrink-0 self-stretch">
+                    <TreePlace place={place} label={tree.label} onToggle={(o) => tree.toggle(id, o)} phone />
+                  </div>
+                ) : null}
                 {leading.length ? (
                   <div className="relative z-[1] flex shrink-0 items-center gap-2 pt-0.5">
                     {leading.map((c) => (
@@ -929,7 +1226,7 @@ function MobileList<T>({
                     ))}
                   </div>
                 ) : null}
-                <RowBody stacked={leading.length > 0}>
+                <RowBody stacked={lead}>
                   <div className="flex min-w-0 items-start gap-3">
                     <div className="min-w-0 flex-1">
                       {renderLink ? (

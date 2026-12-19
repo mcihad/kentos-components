@@ -25,4 +25,30 @@ describe("StatStrip", () => {
     expect(grid(2)).toContain("grid-cols-2");
     expect(grid(2)).not.toMatch(/(sm|lg|xl):grid-cols/);
   });
+
+  it("colours a change by its tone, not its direction, and names what it is compared with", () => {
+    const html = renderToStaticMarkup(
+      <StatStrip
+        stats={[
+          {
+            label: "Geciken",
+            value: 4,
+            trend: { direction: "down", text: "2", tone: "good", label: "geçen haftaya göre" },
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain("text-status-success-fg");
+    expect(html).toContain("lucide-arrow-down-right");
+    expect(html).toContain("geçen haftaya göre");
+    // The arrow is hidden from screen readers, so the direction is said in words.
+    expect(html).toContain('<span class="sr-only">Azalış: </span>');
+  });
+
+  it("puts a chart at the foot of its card", () => {
+    const html = renderToStaticMarkup(
+      <StatStrip stats={[{ label: "İş", value: 4, chart: <svg aria-label="Eğilim" /> }]} />,
+    );
+    expect(html).toContain('data-slot="stat-chart"');
+  });
 });

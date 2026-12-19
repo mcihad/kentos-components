@@ -26,13 +26,13 @@ padding.
 </Card>;
 ```
 
-| Part          | Props                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------- |
-| `Card`        | `tone` (`default`, `muted`, `brand`), `interactive` (hover/focus for links), `asChild` |
-| `CardHeader`  | `divider` (rule below; use before lists and tables); grid with `CardAction` top right  |
-| `CardTitle`   | `h3`; `asChild` for another heading level                                              |
-| `CardContent` | `flush` (no side padding: tables, row lists that pad themselves with `px-(--card-p)`)  |
-| `CardFooter`  | `divider` (rule above)                                                                 |
+| Part          | Props                                                                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Card`        | `tone` (`default`, `muted`, `brand`), `interactive` (hover/focus for links), `asChild`                                                                    |
+| `CardHeader`  | `divider` (rule below; use before lists and tables); grid with `CardAction` top right                                                                     |
+| `CardTitle`   | `h3`; `asChild` for another heading level                                                                                                                 |
+| `CardContent` | `flush` (no side padding: tables, row lists that pad themselves with `px-(--card-p)`; around a `RecordList` or a `DataTable` none above and below either) |
+| `CardFooter`  | `divider` (rule above)                                                                                                                                    |
 
 A whole-card link: `<Card asChild interactive><Link …>…</Link></Card>`.
 

@@ -1,6 +1,6 @@
 # Data display
 
-## `common/stat-strip` — `StatStrip`, `Stat`
+## `common/stat-strip` — `StatStrip`, `Stat`, `StatTrend`
 
 ```tsx
 <StatStrip stats={[{ label: "Olay", value: formatCompact(48210), note: "kotanın %48'i" }]} />;
@@ -13,6 +13,26 @@ stats go 2 → 3, four stay two by two until four fit (`lg`), five go
 may leave a short last row. Pass `className` only to add to the grid, not to
 set its columns.
 
+A stat may carry a `trend` (`StatTrend`): the change since the period before
+under the value, an arrow for its `direction` (`up`, `down`, `flat`) and
+the change in the colour of its `tone` (`good`, `bad`, `neutral`), then what
+it is compared with (`label`). The tone is the news, not the direction: fewer
+late tasks is `down` and `good`. A `chart`, such as a `Sparkline` of the
+figure, sits at the foot of the card.
+
+```tsx
+<StatStrip
+  stats={[
+    {
+      label: "Geciken işler",
+      value: "4",
+      trend: { direction: "down", text: "2", tone: "good", label: "geçen haftaya göre" },
+      chart: <Sparkline points={late} className="h-8 w-full text-primary" />,
+    },
+  ]}
+/>;
+```
+
 ## `common/data-table` — `DataTable`, types `DataColumn`, `SortState`, `SortValue`
 
 A plain table for showing records (not a spreadsheet): sortable columns, a
@@ -23,11 +43,31 @@ sentence-case `text-xs` labels in the muted colour, shorter than the rows, a
 rule under it firmer than the hairlines between rows; the sorted column
 turns `text-strong` with its arrow in the accent. The first column names the
 row and is set a little stronger (`font-medium text-strong`). Toolbar, header, cells and
-footer share one 16px inset, so the search field, labels and values line up.
-End-aligned columns (numbers, dates) use tabular figures and never wrap. The
-column chooser is an `ActionMenu` (ghost button) at the end of the toolbar,
-level with its first row of controls; the toolbar grows to the full width
-before the chooser takes room from it.
+footer share one 16px inset, so the search field, labels and values line up; with the
+indicator column the first column starts after it.
+End-aligned columns (numbers, dates) use tabular figures and never wrap.
+
+With `pageHeader="tabs"` the table only shows the rows: the page puts the
+search and the filters of a list in the `filters` of its `PageWrapper`, its
+toolbar row above the table. On desktop a narrow indicator column leads the
+table. Its header holds the column chooser, an `ActionMenu` behind a columns
+icon with a dot while columns are hidden; in its cells a short accent mark
+shows the row under the pointer or the focus when rows open something, and
+stays on the current row (`selectedRowId`). It stays in place with a frozen
+first column, is left out when it would hold nothing, and is off by default
+with `flush`, so the first column lines up with the card's title. With
+`indicator={false}` the chooser is a labelled button at the end of the
+toolbar row instead. The count of the rows stands under them, in the pager's
+summary or, with `count` on a table without pages, as "N kayıt" in the
+footer.
+
+Tree rows: with `getSubRows` a row's children hang indented below it while
+it is expanded (`expanded`, `defaultExpanded`, `onExpandedChange`). The first
+column draws a guide for each level above and a toggle (`subRowsLabel`);
+the arrow keys on a focused row open and close it. Sorting orders every
+level, browser paging counts the top rows, and `count` counts all of them.
+To search a tree, give it the matching rows with their ancestors and expand
+them; `MarkedText` marks the words found.
 
 A table wider than its box scrolls sideways with its first column frozen
 (a hairline shadow marks the edge once it scrolls) and its cells kept on one
@@ -68,29 +108,35 @@ const columns: DataColumn<Project>[] = [
            pagination={{ page, onPageChange: setPage, pageSize: 20, total: q.data?.total ?? 0 }} />
 ```
 
-| Prop                                  | Meaning                                                                                                                                                                                                                                                                                     |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`                             | `id`, `header` (also the chooser and phone-card label), `value` (sorting and default cell), `cell`, `sortable`, `align` (`end` for numbers and dates, which also get tabular figures), `width`, `hideable` (default true), `hidden` (hidden by default), `mobile` (see below), `className`. |
-| `rows`, `getRowId`, `caption`         | Data, a stable key, the screen-reader caption.                                                                                                                                                                                                                                              |
-| `sort`, `defaultSort`, `onSortChange` | Controlled or uncontrolled sort. A header click cycles ascending → descending → the data's order; headers carry `aria-sort`. Browser sorting compares numbers, bigints, dates and Turkish text (numeric-aware).                                                                             |
-| `manual`                              | Server mode: the table neither sorts nor pages; it reports choices.                                                                                                                                                                                                                         |
-| `pageSize`, `pageSizes`               | Browser paging (resets to page 1 on sort and when the data shrinks).                                                                                                                                                                                                                        |
-| `pagination`                          | Server paging: `Pagination` props rendered under the table.                                                                                                                                                                                                                                 |
-| `onLoadMore`, `loadingMore`           | Cursor lists (more follows, the total is unknown): a "Daha fazla proje göster" button under the rows. Leave `onLoadMore` out on the last page; the noun is `itemLabel`.                                                                                                                     |
-| `loading`, `refreshing`               | Skeleton rows on first load; dimmed rows and waiting controls while a new page or sort loads.                                                                                                                                                                                               |
-| `empty`, `error`                      | Replace the rows / the table.                                                                                                                                                                                                                                                               |
-| `columnsStorageKey`                   | Remembers hidden columns in the browser. The chooser keeps at least one column and offers "Varsayılana dön".                                                                                                                                                                                |
-| `toolbar`                             | Controls before the column chooser (search, a `FilterBar`); they get the full width on phones.                                                                                                                                                                                              |
-| `onRowClick`, `rowClassName`          | Clickable rows (Enter works too). Links, buttons and fields in a cell act on their own, without opening the row.                                                                                                                                                                            |
-| `renderLink`                          | Rows that open a page: `(p, props) => <Link to={…} {...props} />` draws the first column (the title on phones) as a real link, and the whole row follows it, also into a new tab. Instead of `onRowClick`.                                                                                  |
-| `maxHeight`                           | CSS max height ("28rem", "60svh"): rows scroll inside, the header row stays. Phones ignore it (the list scrolls with the page).                                                                                                                                                             |
-| `fill`                                | The table fills its parent's height (the parent needs one); rows scroll between toolbar and footer under a fixed header row. Phones ignore it.                                                                                                                                              |
-| `flush`                               | No card frame of its own, for a table that fills a titled card edge to edge; its first column lines up with the card's title.                                                                                                                                                               |
-| `mobileChevron`                       | Default `true`: a chevron ends a clickable phone row. `false` where a tap picks the row (a picker) instead of opening it.                                                                                                                                                                   |
-| `freezeFirstColumn`                   | Default `true`: the first column stays while a table wider than its box scrolls sideways.                                                                                                                                                                                                   |
-| `mobileDetails`                       | Fields a phone row shows before "N alan daha" (default 6).                                                                                                                                                                                                                                  |
-| `mobileSkipEmpty`                     | Phones: a field whose `value` is empty is left out of its row instead of showing a dash (default `false`).                                                                                                                                                                                  |
-| `mobile`                              | Forces the phone list (`true`) or the table (`false`); by default below md the rows become a list and sorting moves into a sheet.                                                                                                                                                           |
+| Prop                                              | Meaning                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`                                         | `id`, `header` (also the chooser and phone-card label), `value` (sorting and default cell), `cell`, `sortable`, `align` (`end` for numbers and dates, which also get tabular figures), `width`, `hideable` (default true), `hidden` (hidden by default), `mobile` (see below), `className`. |
+| `rows`, `getRowId`, `caption`                     | Data, a stable key, the screen-reader caption.                                                                                                                                                                                                                                              |
+| `sort`, `defaultSort`, `onSortChange`             | Controlled or uncontrolled sort. A header click cycles ascending → descending → the data's order; headers carry `aria-sort`. Browser sorting compares numbers, bigints, dates and Turkish text (numeric-aware).                                                                             |
+| `manual`                                          | Server mode: the table neither sorts nor pages; it reports choices.                                                                                                                                                                                                                         |
+| `pageSize`, `pageSizes`                           | Browser paging (resets to page 1 on sort and when the data shrinks).                                                                                                                                                                                                                        |
+| `pagination`                                      | Server paging: `Pagination` props rendered under the table.                                                                                                                                                                                                                                 |
+| `onLoadMore`, `loadingMore`                       | Cursor lists (more follows, the total is unknown): a "Daha fazla proje göster" button under the rows. Leave `onLoadMore` out on the last page; the noun is `itemLabel`.                                                                                                                     |
+| `loading`, `refreshing`                           | Skeleton rows on first load; dimmed rows and waiting controls while a new page or sort loads.                                                                                                                                                                                               |
+| `empty`, `error`                                  | Replace the rows / the table.                                                                                                                                                                                                                                                               |
+| `columnsStorageKey`                               | Remembers hidden columns in the browser. The chooser keeps at least one column and offers "Varsayılana dön".                                                                                                                                                                                |
+| `toolbar`                                         | Controls in a row above the table (search, a `FilterBar`), for a table without a page around it, such as one in a dialog; a page in `pageHeader="tabs"` gives them to `PageWrapper` `filters`. They get the full width on phones.                                                           |
+| `indicator`                                       | The indicator column with the column chooser and the mark of the row under the pointer and of the current row (desktop only; default on, off with `flush`, left out when it would hold nothing); `false` puts the chooser in the toolbar row.                                               |
+| `count`                                           | "N kayıt" under a table without pages, where the rows are the whole list (default off).                                                                                                                                                                                                     |
+| `getSubRows`                                      | Tree rows: the rows under a row, indented below it while it is expanded, with a toggle in the first column. A tree starts closed; a search opens the way to what it found.                                                                                                                  |
+| `expanded`, `defaultExpanded`, `onExpandedChange` | The ids of the expanded tree rows, controlled or not.                                                                                                                                                                                                                                       |
+| `subRowsLabel`                                    | The toggle's name for screen readers (default "Alt satırlar"), such as "Alt departmanlar".                                                                                                                                                                                                  |
+| `selectedRowId`                                   | The row that a panel beside the table shows: tinted, marked in the indicator column, and `aria-current`.                                                                                                                                                                                    |
+| `onRowClick`, `rowClassName`                      | Clickable rows (Enter works too). Links, buttons and fields in a cell act on their own, without opening the row.                                                                                                                                                                            |
+| `renderLink`                                      | Rows that open a page: `(p, props) => <Link to={…} {...props} />` draws the first column (the title on phones) as a real link, and the whole row follows it, also into a new tab. Instead of `onRowClick`.                                                                                  |
+| `maxHeight`                                       | CSS max height ("28rem", "60svh"): rows scroll inside, the header row stays. Phones ignore it (the list scrolls with the page).                                                                                                                                                             |
+| `fill`                                            | The table fills its parent's height (the parent needs one); rows scroll between toolbar and footer under a fixed header row. Phones ignore it.                                                                                                                                              |
+| `flush`                                           | No card frame of its own, for a table that fills a titled card edge to edge; its first column lines up with the card's title.                                                                                                                                                               |
+| `mobileChevron`                                   | Default `true`: a chevron ends a clickable phone row. `false` where a tap picks the row (a picker) instead of opening it.                                                                                                                                                                   |
+| `freezeFirstColumn`                               | Default `true`: the first column stays while a table wider than its box scrolls sideways.                                                                                                                                                                                                   |
+| `mobileDetails`                                   | Fields a phone row shows before "N alan daha" (default 6).                                                                                                                                                                                                                                  |
+| `mobileSkipEmpty`                                 | Phones: a field whose `value` is empty is left out of its row instead of showing a dash (default `false`).                                                                                                                                                                                  |
+| `mobile`                                          | Forces the phone list (`true`) or the table (`false`); by default below md the rows become a list and sorting moves into a sheet.                                                                                                                                                           |
 
 Phone rows place each column by its `mobile` role: `title` (the row's
 heading; default the first column), `subtitle` (a muted line under it),
@@ -103,7 +149,7 @@ or trailing column with a `value` that is empty for a row is left out of that
 card instead of showing a dash. `mobileLayout(columns)` returns the
 placement. Without roles a row is a title and "label value" pairs.
 
-Types: `DataTableProps<T>`; `RowLinkProps` (what `renderLink` spreads on its link); `MobileRole` (`title | subtitle | trailing | leading | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers).
+Types: `DataTableProps<T>`; `RowLinkProps` (what `renderLink` spreads on its link); `MobileRole` (`title | subtitle | trailing | leading | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers). `treeRows(rows, getSubRows, getRowId, expanded, order?)` lists the rows of a tree as they are drawn, each with its `TreeRowInfo` (`depth`, `branch`, `open`); `countTreeRows(rows, getSubRows)` counts the rows on all levels.
 
 ## `common/record-list` — `RecordList`, `RecordRow`
 

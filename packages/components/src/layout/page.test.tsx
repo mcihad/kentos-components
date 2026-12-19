@@ -94,6 +94,17 @@ describe("PageWrapper header", () => {
     expect(row).toContain('<p class="sr-only">Kurum hesapları</p>');
   });
 
+  it("in tabs mode shows no title: the tab names the page, the h1 is for screen readers", () => {
+    const html = render(usersPage(), { pageHeader: "tabs" });
+    expect(html).not.toContain('data-slot="page-header"');
+    expect(html).not.toContain('data-slot="page-title"');
+    expect(html).toContain('<div class="sr-only"><h1>Kullanıcılar</h1><p>Kurum hesapları</p></div>');
+    // Without an AppShellPageActions to take them, the meta and the actions keep the slim row.
+    const strip = html.slice(html.indexOf('data-slot="page-strip"'), html.indexOf('data-slot="page-body"'));
+    expect(strip).toContain("KVKK m.5/2");
+    expect(strip).toContain("Kullanıcı ekle");
+  });
+
   it("on phones the app bar names the page; the title stays for screen readers", () => {
     const html = render(usersPage(), { pageHeader: "bar", mobile: true });
     expect(html).not.toContain('data-slot="page-title"');

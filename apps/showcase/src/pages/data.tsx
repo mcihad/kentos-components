@@ -62,14 +62,33 @@ export function DataPage() {
         className="block"
         code={`<StatStrip stats={[
   { label: "Kabul edilen olay", value: formatCompact(48210), note: "kotanın %48'i" },
-  { label: "Açık hata", value: "128" },
+  { label: "Sınıra takılan", value: formatCompact(1204),
+    chart: <Sparkline points={points} className="h-8 w-full text-primary" /> },
+  { label: "Açık hata", value: "128",
+    trend: { direction: "down", text: "12", tone: "good", label: "geçen haftaya göre" } },
 ]} />`}
       >
         <StatStrip
           stats={[
             { label: "Kabul edilen olay", value: formatCompact(48_210), note: "Kasım 2026, kotanın %48'i" },
-            { label: "Sınıra takılan", value: formatCompact(1_204) },
-            { label: "Açık hata", value: "128", note: "son 14 gün" },
+            {
+              label: "Sınıra takılan",
+              value: formatCompact(1_204),
+              trend: { direction: "up", text: "%8", tone: "bad", label: "dünden" },
+              chart: (
+                <Sparkline
+                  points={series(4, 6)}
+                  label="Son 24 saatte sınıra takılanlar"
+                  className="h-8 w-full text-primary"
+                />
+              ),
+            },
+            {
+              label: "Açık hata",
+              value: "128",
+              trend: { direction: "down", text: "12", tone: "good", label: "geçen haftaya göre" },
+              note: "son 14 gün",
+            },
             { label: "Etkilenen kullanıcı", value: formatCompact(12_580) },
           ]}
         />
