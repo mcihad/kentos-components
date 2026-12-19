@@ -283,9 +283,12 @@ submitted. Lists of them: `CheckboxGroup`, `SwitchList` ([choices](choices.md)).
 
 ## `common/segmented` — `Segmented`, `SegmentedOption`
 
-One of two to five choices, all in sight; as high as an input. Native radio
+One of two to five choices, all in sight; 4px taller than an input of its
+size, at every density and on touch screens. Native radio
 buttons (arrow keys); the chosen one can also be dragged along the track.
 Labels are never cut: what does not fit side by side breaks into even rows.
+The track and the chosen segment have the same corners, `--radius-md`,
+like an input, at every radius scope.
 
 ```tsx
 <Segmented

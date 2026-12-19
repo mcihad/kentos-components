@@ -399,7 +399,7 @@ function SegmentedSizes() {
   return (
     <Demo
       title="Segment seçici: boyutlar ve görünümler"
-      description="Yüksekliği aynı boydaki düğme ve girdilerle birdir. Araç çubuklarında sessiz görünümü (quiet) ve yalnız simgeleri (iconsOnly) kullanın."
+      description="Aynı boydaki düğme ve girdilerden biraz yüksektir; seçili parça rahat okunur. Araç çubuklarında sessiz görünümü (quiet) ve yalnız simgeleri (iconsOnly) kullanın."
       className="grid w-full gap-(--section-gap)"
       code={`<Segmented size="sm" … />
 <Segmented size="lg" … />

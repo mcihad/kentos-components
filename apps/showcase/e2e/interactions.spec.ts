@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { APPEARANCE_KEY } from "./env";
 import { demo, line, mousePath, openPage, touchPath, within } from "./support";
 
 // Real-browser behaviour that unit tests cannot see: touch and pointer input,
@@ -1357,6 +1358,48 @@ test.describe("choices and ranges", () => {
     await press(days.getByText("Pzt"), isMobile);
     await expect(days.getByRole("checkbox", { name: "Per" })).toBeEnabled();
   });
+
+  for (const look of [
+    { radius: "soft", textSize: "larger" },
+    { radius: "square", textSize: "small" },
+  ] as const) {
+    test(`Segmented: the track and the thumb take the ${look.radius} corners, 4px over an input at ${look.textSize} text`, async ({
+      page,
+    }) => {
+      await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+        APPEARANCE_KEY,
+        JSON.stringify(look),
+      ] as const);
+      await openPage(page, "segmented");
+      const view = demo(page, "Segment seçici").getByRole("radiogroup", { name: "Görünüm" });
+      const thumb = view.locator('[data-slot="segmented-thumb"]');
+      await expect(thumb).toHaveCSS("opacity", "1");
+      const sizes = await view.evaluate((track) => {
+        const corner = getComputedStyle(document.documentElement).getPropertyValue("--radius-md").trim();
+        // An input of the same size: the touch floor under md, the density's height from md.
+        const probe = document.createElement("div");
+        probe.style.height = matchMedia("(min-width: 48rem)").matches
+          ? "var(--control-h-md)"
+          : "max(var(--control-h-md), 2.5rem)";
+        track.append(probe);
+        const control = probe.getBoundingClientRect().height;
+        probe.remove();
+        const shown = track.querySelector('[data-slot="segmented-thumb"]') as HTMLElement;
+        return {
+          corner,
+          thumb: getComputedStyle(shown).borderTopLeftRadius,
+          wrapper: getComputedStyle(track).borderTopLeftRadius,
+          control,
+          track: track.getBoundingClientRect().height,
+        };
+      });
+      // The chosen segment has the corners of the track around it.
+      expect(sizes.thumb).toBe(sizes.corner);
+      expect(sizes.wrapper).toBe(sizes.corner);
+      // 4px over the input, so the chosen segment reads well.
+      expect(Math.abs(sizes.track - (sizes.control + 4))).toBeLessThan(0.5);
+    });
+  }
 
   test("Segmented: pressed, stepped with the keys, dragged; never cut", async ({ page, isMobile }) => {
     await openPage(page, "segmented");

@@ -55,7 +55,6 @@ export function AppearancePanel({ className }: { className?: string }) {
     <div className={cn("grid content-start gap-6", className)}>
       <Group title="Tema">
         <Segmented
-          size="sm"
           label="Tema"
           value={a.mode}
           onValueChange={(mode) => setAppearance({ mode })}
@@ -146,7 +145,6 @@ export function AppearancePanel({ className }: { className?: string }) {
       </Group>
       <Group title="Yazı boyutu">
         <Segmented
-          size="sm"
           label="Yazı boyutu"
           value={a.textSize ?? "standard"}
           onValueChange={(textSize) => setAppearance({ textSize })}
@@ -160,7 +158,6 @@ export function AppearancePanel({ className }: { className?: string }) {
       </Group>
       <Group title="Yoğunluk">
         <Segmented
-          size="sm"
           label="Yoğunluk"
           value={a.density}
           onValueChange={(density) => setAppearance({ density })}
@@ -173,7 +170,6 @@ export function AppearancePanel({ className }: { className?: string }) {
       </Group>
       <Group title="Köşeler">
         <Segmented
-          size="sm"
           label="Köşeler"
           value={a.radius}
           onValueChange={(radius) => setAppearance({ radius })}
@@ -226,7 +222,6 @@ export function AppearancePanel({ className }: { className?: string }) {
       </Group>
       <Group title="Kartlar">
         <Segmented
-          size="sm"
           label="Kartlar"
           value={a.elevation}
           onValueChange={(elevation) => setAppearance({ elevation })}
