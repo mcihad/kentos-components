@@ -1942,3 +1942,45 @@ test.describe("FilterBar joined row", () => {
       .toBe(true);
   });
 });
+
+test.describe("Tabs", () => {
+  test("a tab that the keyboard focuses shows its whole ring, also in a row that scrolls", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the focus of the keyboard");
+    await openPage(page, "tabs");
+    // Every horizontal row of the page, in each variant: tabs of a list, and links of a TabsNav.
+    const rows = page.locator('main section [data-slot="tabs-viewport"]');
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(4);
+
+    for (let i = 0; i < count; i++) {
+      const items = rows.nth(i).locator('[role="tab"]:not([disabled]), a[href]');
+      const tabs = (await rows.nth(i).locator('[role="tab"]').count()) > 0;
+      // From the first item to the next one with the keys of the row, so the browser shows the ring.
+      await items.first().focus();
+      await page.keyboard.press(tabs ? "ArrowRight" : "Tab");
+      const ring = await page.evaluate(() => {
+        const item = document.activeElement as HTMLElement;
+        const row = item.closest('[data-slot="tabs-viewport"]');
+        if (!row) return null;
+        const width = Number.parseFloat(getComputedStyle(item).getPropertyValue("--ring-w"));
+        const own = item.getBoundingClientRect();
+        const room = row.getBoundingClientRect();
+        return {
+          shown: item.matches(":focus-visible"),
+          width,
+          above: own.top - width - room.top,
+          below: room.bottom - own.bottom - width,
+        };
+      });
+
+      expect(ring, `row ${i + 1}: the focus stays in the row`).not.toBeNull();
+      expect(ring?.shown, `row ${i + 1}: the ring shows`).toBe(true);
+      expect(ring?.width, `row ${i + 1}: the width of the ring`).toBeGreaterThan(0);
+      expect(ring?.above, `row ${i + 1}: room above the ring`).toBeGreaterThanOrEqual(-0.5);
+      expect(ring?.below, `row ${i + 1}: room below the ring`).toBeGreaterThanOrEqual(-0.5);
+    }
+  });
+});

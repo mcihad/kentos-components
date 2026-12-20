@@ -271,10 +271,13 @@ function TabsRow({
       className={cn("relative flex min-w-0 items-center gap-1", variant === "line" && "border-b", className)}
     >
       {edges.start ? <ScrollButton side="start" onClick={() => scroll(-1)} /> : null}
+      {/* The row scrolls sideways, so it clips upright too, and the focus ring of a tab reaches past the tab by
+          --ring-w. The viewport keeps that room inside and gives it back outside: the ring shows whole, and the
+          layout stays the same. */}
       <div
         ref={viewport}
         data-slot="tabs-viewport"
-        className="scrollbar-none min-w-0 flex-1 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain"
+        className="scrollbar-none -my-(--ring-w) min-w-0 flex-1 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain py-(--ring-w)"
         style={fadeMask(edges.start, edges.end)}
       >
         {listNode}
