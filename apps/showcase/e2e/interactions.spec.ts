@@ -2074,6 +2074,107 @@ test.describe("PageTabs", () => {
       expect(actions.y + actions.height).toBeCloseTo(own.y + own.height, 0);
     }
   });
+
+  test("the menu button stands on the line of the icons of the tabs and of the corner of the actions", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the row of tabs on a desktop");
+    await openPage(page, "shell");
+    const example = demo(page, "Sekmeli sayfalar: işlemler sekmelerin ucunda");
+    const shell = example.locator('[data-slot="app-shell"]');
+    const middle = async (target: Locator) => {
+      const box = await boxOf(target);
+      return box.y + box.height / 2;
+    };
+    const icons = example.locator(
+      '[data-slot="page-tab"] svg, [data-slot="app-shell-page-actions"] button svg',
+    );
+
+    // Also in a taller bar: the band of the tabs stays at its foot, and the button with it.
+    for (const height of [52, 72]) {
+      await shell.evaluate((element, value) => element.style.setProperty("--topbar-h", value), `${height}px`);
+      const line = await middle(example.getByRole("button", { name: "Menüyü daralt" }).locator("svg"));
+      const count = await icons.count();
+      expect(count, "tabs and actions with icons").toBeGreaterThan(2);
+      for (let i = 0; i < count; i++) {
+        expect(await middle(icons.nth(i)), `icon ${i + 1} in a bar of ${height}px`).toBeCloseTo(line, 0);
+      }
+    }
+  });
+
+  test("the menu of a tab closes it, the others, those to its right, or all", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the row of tabs on a desktop; a phone has the sheet");
+    await openPage(page, "shell");
+    const example = demo(page, "Sekmeli sayfalar");
+    const labels = () =>
+      example
+        .locator('[data-slot="page-tab"]')
+        .evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("title")));
+    const current = example.locator('[data-slot="page-tab-item"][data-active] [data-slot="page-tab"]');
+    const menus = page.locator('[data-slot="page-tab-menu"]');
+    const menu = menus.and(page.locator('[data-state="open"]'));
+    const command = (name: string) => menu.getByRole("menuitem", { name, exact: true });
+    const open = async (label: string) => {
+      await example.locator(`[data-slot="page-tab"][title="${label}"]`).click({ button: "right" });
+      await expect(menu).toBeVisible();
+    };
+    // As a person does, the next press waits until the menu has gone: while it fades out, a press could still land on it.
+    const gone = () => expect(menus).toHaveCount(0);
+    // Room below the tabs, as at the top of an application, so a menu opens below them and never over them.
+    await example
+      .locator('[data-slot="page-tabs"]')
+      .evaluate((strip) => strip.scrollIntoView({ block: "center" }));
+
+    for (const name of ["Projeler", "Ayarlar"])
+      await example.getByRole("button", { name, exact: true }).click();
+    expect(await labels()).toEqual(["Genel bakış", "Hatalar", "Panolar", "Projeler", "Ayarlar"]);
+
+    await open("Panolar");
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      "Kapat",
+      "Diğerlerini kapat",
+      "Sağdakileri kapat",
+      "Tümünü kapat",
+    ]);
+    // Every command shows its icon, as every item of a menu does.
+    for (const item of await menu.getByRole("menuitem").all())
+      await expect(item.locator("svg")).toHaveCount(1);
+    // The tab keeps the pill of the hover while its menu is open, so the menu shows whose it is.
+    await expect(example.locator('[data-slot="page-tab-item"]:has([title="Panolar"])')).toHaveAttribute(
+      "data-state",
+      "open",
+    );
+    await command("Sağdakileri kapat").click();
+    await gone();
+    expect(await labels()).toEqual(["Genel bakış", "Hatalar", "Panolar"]);
+    await expect(current, "the current tab closed, so the kept one shows").toHaveAttribute(
+      "title",
+      "Panolar",
+    );
+
+    // A command with nothing to close stays in its place, disabled.
+    await open("Panolar");
+    await expect(command("Sağdakileri kapat")).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    await gone();
+    await open("Genel bakış");
+    await expect(command("Kapat"), "the home page stays open").toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    await gone();
+
+    await open("Hatalar");
+    await command("Diğerlerini kapat").click();
+    await gone();
+    expect(await labels()).toEqual(["Genel bakış", "Hatalar"]);
+    await expect(current).toHaveAttribute("title", "Hatalar");
+
+    await open("Hatalar");
+    await command("Tümünü kapat").click();
+    await gone();
+    expect(await labels()).toEqual(["Genel bakış"]);
+    await expect(current).toHaveAttribute("title", "Genel bakış");
+  });
 });
 
 test.describe("AppShellMain", () => {
@@ -2104,5 +2205,34 @@ test.describe("AppShellMain", () => {
       .toBeCloseTo(320 + freed, 0);
     await example.getByRole("button", { name: "Menüyü genişlet" }).click();
     await expect.poll(width, { message: "and gives it back" }).toBeCloseTo(320, 0);
+  });
+});
+
+test.describe("Toaster", () => {
+  test("the close button of a toast is a target for a mouse and a finger", async ({ page, isMobile }) => {
+    await openPage(page, "toast");
+    const example = demo(page, "Bildirimler (toast)");
+    await example.getByRole("button", { name: "Hata" }).click();
+    const close = page.locator("[data-sonner-toast] [data-close-button]").first();
+    await expect(close).toBeVisible();
+    // The area of the button with the area of its ::after, which takes the pointer for it. An absolute ::after stands
+    // against the padding box, inside the border.
+    const area = await close.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const own = getComputedStyle(button);
+      const after = getComputedStyle(button, "::after");
+      const px = (value: string) => Number.parseFloat(value) || 0;
+      const grow = (side: string) => Math.max(0, -px(side));
+      const inner = {
+        width: box.width - px(own.borderLeftWidth) - px(own.borderRightWidth),
+        height: box.height - px(own.borderTopWidth) - px(own.borderBottomWidth),
+      };
+      const width = inner.width + grow(after.left) + grow(after.right);
+      const height = inner.height + grow(after.top) + grow(after.bottom);
+      return { width: Math.max(box.width, width), height: Math.max(box.height, height) };
+    });
+    const least = isMobile ? 36 : 24;
+    expect(area.width).toBeGreaterThanOrEqual(least);
+    expect(area.height).toBeGreaterThanOrEqual(least);
   });
 });

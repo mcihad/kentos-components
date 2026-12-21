@@ -226,7 +226,7 @@ Shared conventions:
 ## Application shell — [components/app-shell.md](components/app-shell.md)
 
 - `layout/app-shell` AppShell, AppShellSidebar, AppShellHeader, AppShellMain, AppShellBottomNav, useAppShell… — the app frame by regions.
-- `layout/page-tabs` PageTabs, tabAfterClose — the open pages as tabs in the app bar (`pageHeader="tabs"`); a bottom sheet on phones.
+- `layout/page-tabs` PageTabs, tabAfterClose — the open pages as tabs in the app bar (`pageHeader="tabs"`), each with a menu that closes it, the others, those to its right, or all; a bottom sheet on phones.
 - `layout/nav-rail` NavRail — narrow rail of a few main sections, panels for their pages; the tab bar on phones.
 
 ## Application sidebar — [components/sidebar.md](components/sidebar.md)

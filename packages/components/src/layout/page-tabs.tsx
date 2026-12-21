@@ -1,4 +1,4 @@
-import { ChevronsUpDownIcon, XIcon } from "lucide-react";
+import { ArrowRightToLineIcon, ChevronsUpDownIcon, FoldHorizontalIcon, ListXIcon, XIcon } from "lucide-react";
 import {
   type ComponentProps,
   type ComponentType,
@@ -17,6 +17,13 @@ import {
 } from "../common/action-sheet";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "../ui/context-menu";
 import { useAppShell } from "./app-shell";
 
 /*
@@ -30,6 +37,10 @@ import { useAppShell } from "./app-shell";
  *     <AppShellMenuButton />
  *     <PageTabs tabs={tabs} value={current} onValueChange={open} onClose={close} />
  *   </AppShellHeader>
+ *
+ * Each tab has a menu (a right click, the menu key or a long press) whose
+ * commands close it, the others, those to its right, or all, as far as the
+ * application passes their handlers.
  */
 
 type Icon = ComponentType<{ className?: string }>;
@@ -76,12 +87,18 @@ type PageTabsProps = Omit<ComponentProps<"div">, "children"> & {
   onValueChange: (id: string) => void;
   /** Closes a tab; without it no tab shows a close button. */
   onClose?: (id: string) => void;
-  /** Closes every closable tab but the given one; offered in the phone sheet. */
+  /** Closes every closable tab but the given one: in the menu of a tab and in the phone sheet. */
   onCloseOthers?: (id: string) => void;
+  /** Closes the closable tabs to the right of the given one: in the menu of a tab. */
+  onCloseToRight?: (id: string) => void;
+  /** Closes every closable tab: in the menu of a tab and in the phone sheet. */
+  onCloseAll?: () => void;
   /** Name of the tab list and title of the phone sheet. */
   label?: string;
   closeLabel?: string;
   closeOthersLabel?: string;
+  closeToRightLabel?: string;
+  closeAllLabel?: string;
   /** Forces the phone (true) or desktop (false) form. */
   mobile?: boolean;
 };
@@ -89,8 +106,9 @@ type PageTabsProps = Omit<ComponentProps<"div">, "children"> & {
 /**
  * The open pages as tabs above the page: on desktop a row of tabs on the
  * sidebar's colour, the current one in the page's colour and joined to it,
- * with close buttons, arrow keys, Delete and the middle button to close; on
- * phones one button naming the current page that opens a bottom sheet to
+ * with close buttons, arrow keys, Delete and the middle button to close, and
+ * a menu on each tab that closes it, the others, those to its right, or all;
+ * on phones one button naming the current page that opens a bottom sheet to
  * switch or close pages.
  */
 export function PageTabs({ mobile, ...props }: PageTabsProps) {
@@ -104,14 +122,20 @@ function PageTabsStrip({
   value,
   onValueChange,
   onClose,
-  onCloseOthers: _closeOthers,
+  onCloseOthers,
+  onCloseToRight,
+  onCloseAll,
   label = "Açık sayfalar",
   closeLabel = "Kapat",
-  closeOthersLabel: _closeOthersLabel,
+  closeOthersLabel = "Diğerlerini kapat",
+  closeToRightLabel = "Sağdakileri kapat",
+  closeAllLabel = "Tümünü kapat",
   className,
   ...props
 }: Omit<PageTabsProps, "mobile">) {
   const list = useRef<HTMLDivElement>(null);
+  // A tab has a menu once the application can close tabs with one of its commands.
+  const menu = !!(onClose || onCloseOthers || onCloseToRight || onCloseAll);
   // Which ends hide tabs; they fade there.
   const [hidden, setHidden] = useState({ start: false, end: false });
 
@@ -205,7 +229,7 @@ function PageTabsStrip({
         const closable = tab.closable !== false && !!onClose;
         const TabIcon = tab.icon;
         const pinned = !!tab.pinned && !!TabIcon;
-        return (
+        const item = (
           <div
             key={tab.id}
             data-slot="page-tab-item"
@@ -222,6 +246,8 @@ function PageTabsStrip({
               "after:absolute after:top-1/2 after:-right-px after:h-4 after:w-px after:-translate-y-1/2 after:bg-(--sidebar-tree-line) last:after:hidden hover:after:hidden data-active:after:hidden [&:has(+:hover)]:after:hidden [&:has(+[data-active])]:after:hidden",
               // The current tab has the page's colour and runs into the page below it.
               "data-active:z-10 data-active:bg-background data-active:text-strong",
+              // The tab whose menu is open keeps the pill of the hover, so the menu shows whose it is.
+              "data-[state=open]:text-(--sidebar-fg) data-[state=open]:before:bg-(--sidebar-item-hover)",
             )}
           >
             {active ? (
@@ -286,6 +312,45 @@ function PageTabsStrip({
             ) : null}
           </div>
         );
+        if (!menu) return item;
+        // The commands that have nothing to close stay in their place, disabled, so the menu keeps one order.
+        const others = tabs.some((other) => other.id !== tab.id && other.closable !== false);
+        const right = tabs.slice(index + 1).some((other) => other.closable !== false);
+        const any = tabs.some((other) => other.closable !== false);
+        return (
+          <ContextMenu key={tab.id}>
+            <ContextMenuTrigger asChild>{item}</ContextMenuTrigger>
+            <ContextMenuContent data-slot="page-tab-menu" aria-label={tab.label}>
+              {onClose ? (
+                <ContextMenuItem disabled={!closable} onSelect={() => onClose(tab.id)}>
+                  <XIcon />
+                  {closeLabel}
+                </ContextMenuItem>
+              ) : null}
+              {onCloseOthers ? (
+                <ContextMenuItem disabled={!others} onSelect={() => onCloseOthers(tab.id)}>
+                  <FoldHorizontalIcon />
+                  {closeOthersLabel}
+                </ContextMenuItem>
+              ) : null}
+              {onCloseToRight ? (
+                <ContextMenuItem disabled={!right} onSelect={() => onCloseToRight(tab.id)}>
+                  <ArrowRightToLineIcon />
+                  {closeToRightLabel}
+                </ContextMenuItem>
+              ) : null}
+              {onCloseAll ? (
+                <>
+                  {onClose || onCloseOthers || onCloseToRight ? <ContextMenuSeparator /> : null}
+                  <ContextMenuItem disabled={!any} onSelect={onCloseAll}>
+                    <ListXIcon />
+                    {closeAllLabel}
+                  </ContextMenuItem>
+                </>
+              ) : null}
+            </ContextMenuContent>
+          </ContextMenu>
+        );
       })}
     </div>
   );
@@ -297,9 +362,14 @@ function PageTabsSheet({
   onValueChange,
   onClose,
   onCloseOthers,
+  // The tabs to the right are a desktop idea: the sheet lists them from top to bottom.
+  onCloseToRight: _closeToRight,
+  onCloseAll,
   label = "Açık sayfalar",
   closeLabel = "Kapat",
   closeOthersLabel = "Diğerlerini kapat",
+  closeToRightLabel: _closeToRightLabel,
+  closeAllLabel = "Tümünü kapat",
   className,
   ...props
 }: Omit<PageTabsProps, "mobile">) {
@@ -307,6 +377,7 @@ function PageTabsSheet({
   const current = tabs.find((tab) => tab.id === value);
   const CurrentIcon = current?.icon;
   const others = tabs.some((tab) => tab.id !== value && tab.closable !== false);
+  const any = tabs.some((tab) => tab.closable !== false);
   return (
     <div data-slot="page-tabs" className={cn("flex min-w-0 flex-1", className)} {...props}>
       <ActionSheet open={open} onOpenChange={setOpen}>
@@ -354,10 +425,19 @@ function PageTabsSheet({
               );
             })}
           </ActionSheetGroup>
-          {onCloseOthers && others ? (
+          {(onCloseOthers && others) || (onCloseAll && any) ? (
             <>
               <ActionSheetSeparator />
-              <ActionSheetItem icon={XIcon} label={closeOthersLabel} onClick={() => onCloseOthers(value)} />
+              {onCloseOthers && others ? (
+                <ActionSheetItem
+                  icon={FoldHorizontalIcon}
+                  label={closeOthersLabel}
+                  onClick={() => onCloseOthers(value)}
+                />
+              ) : null}
+              {onCloseAll && any ? (
+                <ActionSheetItem icon={ListXIcon} label={closeAllLabel} onClick={onCloseAll} />
+              ) : null}
             </>
           ) : null}
         </ActionSheetContent>

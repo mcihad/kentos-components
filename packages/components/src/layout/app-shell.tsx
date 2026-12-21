@@ -309,17 +309,34 @@ export function AppShellHeader({
 /**
  * Opens the sidebar on phones and collapses it on desktop; without a sidebar
  * it opens the navigation drawer on phones. Renders nothing when there is
- * neither.
+ * neither. On the frame of the tabs it stands in their band, so its icon
+ * shares the line of theirs.
  */
 export function AppShellMenuButton({ className }: { className?: string }) {
   const shell = useAppShell();
   const isMobile = useIsMobile(shell?.mobile);
-  // On the frame of the tabs it takes the sidebar's colours.
-  const onFrame =
-    shell?.pageHeader === "tabs" &&
-    !isMobile &&
-    "text-(--sidebar-fg-muted) hover:bg-(--sidebar-item-hover) hover:text-(--sidebar-fg) active:bg-(--sidebar-item-active-bg)";
-  if (shell?.has("sidebar")) return <SidebarTrigger className={cn(onFrame, className)} />;
+  const onFrame = shell?.pageHeader === "tabs" && !isMobile;
+  if (shell?.has("sidebar")) {
+    // On the frame of the tabs it takes the sidebar's colours.
+    const trigger = (
+      <SidebarTrigger
+        className={cn(
+          onFrame &&
+            "text-(--sidebar-fg-muted) hover:bg-(--sidebar-item-hover) hover:text-(--sidebar-fg) active:bg-(--sidebar-item-active-bg)",
+          className,
+        )}
+      />
+    );
+    // There it stands in the band of the tabs at the foot of the bar, not in the middle of the bar, so its icon and
+    // the icons of the tabs share one line.
+    return onFrame ? (
+      <div data-slot="app-shell-menu-button" className="flex h-(--page-tab-h) shrink-0 items-center self-end">
+        {trigger}
+      </div>
+    ) : (
+      trigger
+    );
+  }
   if (shell?.has("nav"))
     return (
       <Button

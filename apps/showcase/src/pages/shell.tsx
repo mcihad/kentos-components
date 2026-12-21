@@ -461,13 +461,30 @@ function useOpenTabs() {
     setCurrent(tabAfterClose(tabs, id, current) ?? "overview");
     setOpen((ids) => ids.filter((x) => x !== id));
   };
-  const closeOthers = (id: string) => setOpen((ids) => ids.filter((x) => x === id || x === "overview"));
-  return { tabs, current, show, close, closeOthers };
+  // "Diğerlerini kapat" and "Tümünü kapat" show the tab that they keep; "Sağdakileri kapat" stays on the current
+  // tab unless it closes.
+  const keep = (kept: string[], next: string, stay = false) => {
+    setOpen(kept);
+    if (!stay || !kept.includes(current)) setCurrent(next);
+  };
+  const closeOthers = (id: string) =>
+    keep(
+      open.filter((x) => x === id || x === "overview"),
+      id,
+    );
+  const closeToRight = (id: string) =>
+    keep(
+      open.filter((x, i) => i <= open.indexOf(id) || x === "overview"),
+      id,
+      true,
+    );
+  const closeAll = () => keep(["overview"], "overview");
+  return { tabs, current, show, close, closeOthers, closeToRight, closeAll };
 }
 
 /** pageHeader="tabs": the open pages in the app bar, the page's actions at its end, no title row. */
 function TabsExample({ corner = false }: { corner?: boolean }) {
-  const { tabs, current, show, close, closeOthers } = useOpenTabs();
+  const { tabs, current, show, close, closeOthers, closeToRight, closeAll } = useOpenTabs();
   return (
     <AppShell height="440px" pageHeader="tabs" sidebarShortcut={null}>
       <AppShellSidebar label="Örnek menü">
@@ -501,6 +518,8 @@ function TabsExample({ corner = false }: { corner?: boolean }) {
           onValueChange={show}
           onClose={close}
           onCloseOthers={closeOthers}
+          onCloseToRight={closeToRight}
+          onCloseAll={closeAll}
         />
         {corner ? <AppShellPageActions /> : null}
       </AppShellHeader>
@@ -513,7 +532,7 @@ function TabsExample({ corner = false }: { corner?: boolean }) {
 
 /** pageHeader="tabs" on a phone: one button names the page and opens the sheet of open pages. */
 function TabsPhoneExample() {
-  const { tabs, current, show, close, closeOthers } = useOpenTabs();
+  const { tabs, current, show, close, closeOthers, closeAll } = useOpenTabs();
   return (
     <AppShell height="100%" mobile pageHeader="tabs" sidebarShortcut={null}>
       <AppShellHeader>
@@ -523,6 +542,7 @@ function TabsPhoneExample() {
           onValueChange={show}
           onClose={close}
           onCloseOthers={closeOthers}
+          onCloseAll={closeAll}
         />
         <AppShellActions>
           <Bell />
@@ -694,7 +714,7 @@ export function ShellPage() {
 
       <Demo
         title="Sekmeli sayfalar"
-        description={`pageHeader="tabs" ile app bar açık sayfaları sekme olarak tutar; sayfa başlığı yoktur, sekme sayfanın adıdır. Menüden açılan sayfa yeni sekmede açılır, açıksa sekmesi seçilir. Masaüstünde sekmeler menünün renginde, sayfayı çerçeveleyen şeritte durur; seçili sekme sayfanın rengini alır ve kavislerle sayfaya akar, böylece sekme ile sayfası tek parça görünür. Sayfanın meta bilgisi, süzgeçleri ve işlemleri sayfanın üstünde tek bir araç satırıdır: arama ve süzgeçler solda, işlemler sağda; tablo yalnızca satırları gösterir. İsteyen uygulama işlemleri AppShellPageActions ile sekmelerin sağ ucuna, sayfanın renginde bir köşeye alabilir. Sekmeler sığmazsa şerit kayar, taşan uç solar ve seçili sekme görünür kalır. Ok tuşları sekmeler arasında gezer, Delete ve orta tık sekmeyi kapatır.`}
+        description={`pageHeader="tabs" ile app bar açık sayfaları sekme olarak tutar; sayfa başlığı yoktur, sekme sayfanın adıdır. Menüden açılan sayfa yeni sekmede açılır, açıksa sekmesi seçilir. Masaüstünde sekmeler menünün renginde, sayfayı çerçeveleyen şeritte durur; seçili sekme sayfanın rengini alır ve kavislerle sayfaya akar, böylece sekme ile sayfası tek parça görünür. Sayfanın meta bilgisi, süzgeçleri ve işlemleri sayfanın üstünde tek bir araç satırıdır: arama ve süzgeçler solda, işlemler sağda; tablo yalnızca satırları gösterir. İsteyen uygulama işlemleri AppShellPageActions ile sekmelerin sağ ucuna, sayfanın renginde bir köşeye alabilir. Sekmeler sığmazsa şerit kayar, taşan uç solar ve seçili sekme görünür kalır. Ok tuşları sekmeler arasında gezer, Delete ve orta tık sekmeyi kapatır. Sağ tık, menü tuşu ya da uzun basış sekmenin menüsünü açar: sekmeyi, diğerlerini, sağdakileri ya da tümünü kapatır. Menü düğmesi sekmelerin bandında durur, simgesi sekmelerin simgeleriyle aynı hizadadır.`}
         className="block p-0 md:p-0"
         code={`<AppShell pageHeader="tabs">
   <AppShellSidebar>…</AppShellSidebar>
@@ -706,6 +726,8 @@ export function ShellPage() {
       onValueChange={(id) => navigate({ to: id })}
       onClose={close}
       onCloseOthers={closeOthers}
+      onCloseToRight={closeToRight}
+      onCloseAll={closeAll}
     />
   </AppShellHeader>
   <AppShellMain>
@@ -724,7 +746,15 @@ export function ShellPage() {
         className="block p-0 md:p-0"
         code={`<AppShellHeader>
   <AppShellMenuButton />
-  <PageTabs tabs={tabs} value={current} onValueChange={open} onClose={close} onCloseOthers={closeOthers} />
+  <PageTabs
+    tabs={tabs}
+    value={current}
+    onValueChange={open}
+    onClose={close}
+    onCloseOthers={closeOthers}
+    onCloseToRight={closeToRight}
+    onCloseAll={closeAll}
+  />
   <AppShellPageActions />
 </AppShellHeader>`}
       >
@@ -735,10 +765,17 @@ export function ShellPage() {
 
       <Demo
         title="Telefon: sekmeli sayfalar"
-        description="Telefonda app bar'da geçerli sayfanın adı ve açık sayfaların sayısı görünür. Dokununca alttan açılan listeden sayfa değiştirilir, kapatılır ya da diğerleri kapatılır."
+        description="Telefonda app bar'da geçerli sayfanın adı ve açık sayfaların sayısı görünür. Dokununca alttan açılan listeden sayfa değiştirilir, kapatılır, diğerleri ya da tümü kapatılır."
         className="justify-center bg-sunken p-4 md:p-8"
         code={`<AppShellHeader>
-  <PageTabs tabs={tabs} value={current} onValueChange={open} onClose={close} onCloseOthers={closeOthers} />
+  <PageTabs
+    tabs={tabs}
+    value={current}
+    onValueChange={open}
+    onClose={close}
+    onCloseOthers={closeOthers}
+    onCloseAll={closeAll}
+  />
   <AppShellActions>…</AppShellActions>
 </AppShellHeader>`}
       >

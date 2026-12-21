@@ -78,6 +78,10 @@ and `cancel`. `tone` picks the look for the whole application:
 
 To tint a single toast under the plain tone:
 `toast.error("Ödeme alınamadı", { classNames: tintedToastClassNames })`.
+To tint one type for the whole application, such as every error:
+`<Toaster toastOptions={{ classNames: { error: tintedToastClassNames.error } }} />`.
+The close button is drawn at 20px; its area reaches the target of a mouse
+(24px) and of a finger (36px).
 
 Mount once (see integration), then call from anywhere:
 

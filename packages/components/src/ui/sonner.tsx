@@ -60,8 +60,10 @@ const Toaster = ({ tone = "plain", toastOptions, ...props }: ToasterProps & { to
             "!h-(--control-h-sm) !rounded-md !bg-primary !px-3 !font-semibold !text-primary-foreground !text-xs",
           cancelButton:
             "!h-(--control-h-sm) !rounded-md !border !border-current/25 !bg-transparent !px-3 !font-semibold !text-current !text-xs",
+          // The button is drawn at 20px in the corner; its area reaches 24px for a mouse and 36px for a finger. The
+          // ::after stands inside the 1px border, so it grows from 18px.
           closeButton:
-            "!border-(--border-default) !bg-(--surface-card) !text-muted-foreground hover:!text-foreground",
+            "!border-(--border-default) !bg-(--surface-card) !text-muted-foreground hover:!text-foreground after:absolute after:-inset-0.75 after:content-[''] pointer-coarse:after:-inset-2.25",
           ...(tinted ? tintedToastClassNames : {}),
           ...toastOptions?.classNames,
         },
