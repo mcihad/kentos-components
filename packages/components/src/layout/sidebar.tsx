@@ -225,7 +225,21 @@ export function SidebarProvider({
   return (
     <SidebarContext.Provider value={value}>
       <TooltipProvider delayDuration={0}>
-        <div data-slot="sidebar-wrapper" className={cn("flex min-h-svh w-full", className)} {...props}>
+        <div
+          data-slot="sidebar-wrapper"
+          className={cn(
+            "flex min-h-svh w-full",
+            // The width that the sidebar takes beside the page now, inherited by what is inside: AppShellMain gives the
+            // page the width that a collapsed rail gave up.
+            isMobile
+              ? "[--sidebar-current-w:0px]"
+              : collapsed
+                ? "[--sidebar-current-w:var(--sidebar-w-collapsed)]"
+                : "[--sidebar-current-w:var(--sidebar-w)]",
+            className,
+          )}
+          {...props}
+        >
           {children}
         </div>
       </TooltipProvider>

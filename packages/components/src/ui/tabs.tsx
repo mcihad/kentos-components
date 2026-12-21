@@ -75,7 +75,9 @@ const tabsListVariants = cva("group/tabs-list relative flex w-max items-center d
 
 const triggerClass = cn(
   "relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-medium text-muted-foreground text-sm outline-none transition-[color,background-color,box-shadow] duration-(--duration-fast)",
-  "focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45",
+  // The ring of the keyboard, over the shadow of an active segment and the marker of a vertical line. A tab that a press
+  // focused carries data-pointer-focus (see TabsTrigger) and shows no ring.
+  "focus-visible:not-data-pointer-focus:shadow-(--focus-shadow)! disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45",
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   // Hit area: the 34px segmented trigger and the 36px pill reach the 40px touch size
   // (DESIGN.md M2) through the list's padding; the look is unchanged.
@@ -271,13 +273,14 @@ function TabsRow({
       className={cn("relative flex min-w-0 items-center gap-1", variant === "line" && "border-b", className)}
     >
       {edges.start ? <ScrollButton side="start" onClick={() => scroll(-1)} /> : null}
-      {/* The row scrolls sideways, so it clips upright too, and the focus ring of a tab reaches past the tab by
-          --ring-w. The viewport keeps that room inside and gives it back outside: the ring shows whole, and the
-          layout stays the same. */}
+      {/* The row scrolls sideways, so it clips on every side, and the focus ring of a tab reaches past the tab by
+          --ring-w. The viewport keeps that room inside and gives it back outside, and a tab that scrolls into view
+          stops that far from the edge: the ring shows whole, also at the ends of the row, and the layout stays the
+          same. */}
       <div
         ref={viewport}
         data-slot="tabs-viewport"
-        className="scrollbar-none -my-(--ring-w) min-w-0 flex-1 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain py-(--ring-w)"
+        className="scrollbar-none -mx-(--ring-w) -my-(--ring-w) min-w-0 flex-1 scroll-px-(--ring-w) touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain px-(--ring-w) py-(--ring-w)"
         style={fadeMask(edges.start, edges.end)}
       >
         {listNode}
@@ -385,6 +388,8 @@ function TabsTrigger({
   disabled,
   children,
   onKeyDown,
+  onMouseDown,
+  onBlur,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger> &
   TabExtras & {
@@ -398,7 +403,21 @@ function TabsTrigger({
       disabled={disabled}
       // Delete closes the focused tab; the close button stays for pointer, touch and touch screen readers.
       aria-keyshortcuts={onClose ? "Delete" : undefined}
+      // Radix focuses a pressed tab by script, for Safari, which does not focus a pressed button, and Chrome and Firefox
+      // take that for the focus of a keyboard: a click or a tap showed the ring. The tab marks the focus of a press
+      // before Radix gives it, and drops the mark on the next key or when the focus leaves, so only the keys show it.
+      onMouseDown={(e) => {
+        onMouseDown?.(e);
+        if (!e.defaultPrevented && !disabled && e.button === 0 && !e.ctrlKey) {
+          e.currentTarget.setAttribute("data-pointer-focus", "");
+        }
+      }}
+      onBlur={(e) => {
+        e.currentTarget.removeAttribute("data-pointer-focus");
+        onBlur?.(e);
+      }}
       onKeyDown={(e) => {
+        e.currentTarget.removeAttribute("data-pointer-focus");
         onKeyDown?.(e);
         if (onClose && !disabled && (e.key === "Delete" || e.key === "Backspace")) {
           e.preventDefault();

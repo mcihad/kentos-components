@@ -182,7 +182,9 @@ and `compact` density.
 - Dialogs and sheets have a title (`sr-only` if hidden) and ideally a
   description.
 - Focus is visible: `focus-visible:shadow-(--focus-shadow)` on custom
-  controls; never remove outlines without a replacement.
+  controls; never remove outlines without a replacement. A control that
+  Radix focuses by script on a press, as it does a tab, shows the ring only
+  for the keys, as `TabsTrigger` does with `data-pointer-focus`.
 - Keep Radix semantics and keyboard behaviour; one tab stop per composite
   (toolbar, radio group, tree).
 - Contrast 4.5:1 for text (use `*-fg`/`*-ink`), 3:1 for control borders and

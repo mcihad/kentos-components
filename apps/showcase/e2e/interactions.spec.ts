@@ -1981,6 +1981,128 @@ test.describe("Tabs", () => {
       expect(ring?.width, `row ${i + 1}: the width of the ring`).toBeGreaterThan(0);
       expect(ring?.above, `row ${i + 1}: room above the ring`).toBeGreaterThanOrEqual(-0.5);
       expect(ring?.below, `row ${i + 1}: room below the ring`).toBeGreaterThanOrEqual(-0.5);
+
+      // The ends of a row of tabs: the last and the first tab show their whole ring too, also when the row scrolls to
+      // them, as a row on a phone does.
+      if (!tabs) continue;
+      for (const [key, side] of [
+        ["End", "right"],
+        ["Home", "left"],
+      ] as const) {
+        await page.keyboard.press(key);
+        await expect
+          .poll(
+            () =>
+              page.evaluate((edge) => {
+                const item = document.activeElement as HTMLElement;
+                const row = item.closest('[data-slot="tabs-viewport"]');
+                if (!row) return Number.NEGATIVE_INFINITY;
+                const width = Number.parseFloat(getComputedStyle(item).getPropertyValue("--ring-w"));
+                const own = item.getBoundingClientRect();
+                const room = row.getBoundingClientRect();
+                return edge === "right" ? room.right - own.right - width : own.left - width - room.left;
+              }, side),
+            { message: `row ${i + 1}: room at the ${side} of the ring`, timeout: 2000 },
+          )
+          .toBeGreaterThanOrEqual(-0.5);
+      }
     }
+  });
+
+  test("a tab that a mouse or a finger presses shows no focus ring, and the keys show it", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "tabs");
+    // Radix focuses a pressed tab by script, which Chrome and Firefox take for the focus of a keyboard.
+    const rows = page.locator('main section [data-slot="tabs-viewport"]:has([role="tab"])');
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(2);
+    const shadowOf = (tab: Locator) => tab.evaluate((item) => getComputedStyle(item).boxShadow);
+
+    for (let i = 0; i < count; i++) {
+      const tabs = rows.nth(i).locator('[role="tab"]');
+      const index = await tabs.evaluateAll((items) =>
+        items.findIndex(
+          (item) => item.getAttribute("aria-selected") === "false" && !item.hasAttribute("disabled"),
+        ),
+      );
+      if (index < 0) continue;
+      const tab = tabs.nth(index);
+
+      if (isMobile) await tab.tap();
+      else await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      await expect(tab).toBeFocused();
+      const pressed = await shadowOf(tab);
+      await tab.evaluate((item) => (item as HTMLElement).blur());
+      const resting = await shadowOf(tab);
+      expect(pressed, `row ${i + 1}: no ring after a press`).toBe(resting);
+
+      // A key after the press shows the ring, as the browser does for a button, over the look of the active tab.
+      if (isMobile) continue;
+      await tab.click();
+      await page.keyboard.press("Shift");
+      await expect(tab).toBeFocused();
+      expect(await shadowOf(tab), `row ${i + 1}: the ring after a key`).not.toBe(resting);
+    }
+  });
+});
+
+test.describe("PageTabs", () => {
+  test("the tabs and the corner of the actions keep their own height, whatever the height of the app bar", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the row of tabs on a desktop");
+    await openPage(page, "shell");
+    const example = demo(page, "Sekmeli sayfalar: işlemler sekmelerin ucunda");
+    const shell = example.locator('[data-slot="app-shell"]');
+    const bar = example.locator('[data-slot="app-shell-header"]');
+    const tab = example.locator('[data-slot="page-tab-item"][data-active]');
+    const corner = example.locator('[data-slot="app-shell-page-actions"]');
+    const boxes = async () => ({ bar: await boxOf(bar), tab: await boxOf(tab), corner: await boxOf(corner) });
+
+    for (const height of [52, 72]) {
+      await shell.evaluate((element, value) => element.style.setProperty("--topbar-h", value), `${height}px`);
+      const { bar: own, tab: item, corner: actions } = await boxes();
+      expect(own.height, "the app bar follows --topbar-h").toBeCloseTo(height, 0);
+      expect(item.height, "the tab keeps --page-tab-h").toBeCloseTo(38, 0);
+      expect(actions.height, "the corner of the actions is as high as the tabs").toBeCloseTo(38, 0);
+      // Both stand at the foot of the bar, where the current tab runs into the page.
+      expect(item.y + item.height).toBeCloseTo(own.y + own.height, 0);
+      expect(actions.y + actions.height).toBeCloseTo(own.y + own.height, 0);
+    }
+  });
+});
+
+test.describe("AppShellMain", () => {
+  test("a collapsed sidebar gives its width to the page, so the frame keeps its largest width", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the sidebar of a desktop");
+    await openPage(page, "shell");
+    const example = demo(page, "Sekmeli sayfalar: işlemler sekmelerin ucunda");
+    const shell = example.locator('[data-slot="app-shell"]');
+    const column = example.locator('[data-slot="app-shell-main"] > div');
+    // A largest width that the demo passes, as a wide screen passes 1680px.
+    await shell.evaluate((element) => element.style.setProperty("--content-max-wide", "320px"));
+    const freed = await shell.evaluate((element) => {
+      const own = getComputedStyle(element);
+      return (
+        Number.parseFloat(own.getPropertyValue("--sidebar-w")) -
+        Number.parseFloat(own.getPropertyValue("--sidebar-w-collapsed"))
+      );
+    });
+    const width = async () => (await boxOf(column)).width;
+
+    expect(await width(), "beside the open sidebar, the page keeps the largest width").toBeCloseTo(320, 0);
+    await example.getByRole("button", { name: "Menüyü daralt" }).click();
+    await expect
+      .poll(width, { message: "the page takes what the sidebar gave up" })
+      .toBeCloseTo(320 + freed, 0);
+    await example.getByRole("button", { name: "Menüyü genişlet" }).click();
+    await expect.poll(width, { message: "and gives it back" }).toBeCloseTo(320, 0);
   });
 });

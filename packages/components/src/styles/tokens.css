@@ -163,6 +163,8 @@
 
   /* Layout frame. The app bar and the top of the sidebar share this height. */
   --topbar-h: 52px;
+  /* The open pages in the app bar (PageTabs) and AppShellPageActions, whatever the height of the bar. */
+  --page-tab-h: max(38px, var(--touch-min));
   --sidebar-w: 248px;
   --sidebar-w-collapsed: 56px;
   --content-max-wide: 1680px;
@@ -516,6 +518,7 @@
   --control-px-md: 10px;
   --control-px-lg: 12px;
   --topbar-h: 48px;
+  --page-tab-h: max(34px, var(--touch-min));
   --sidebar-w: 232px;
   --row-h: 34px;
   --gutter: 16px;
@@ -533,6 +536,7 @@
   --control-px-md: 14px;
   --control-px-lg: 18px;
   --topbar-h: 60px;
+  --page-tab-h: max(42px, var(--touch-min));
   --sidebar-w: 264px;
   --row-h: 44px;
   --gutter: 24px;

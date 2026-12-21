@@ -214,7 +214,7 @@ function PageTabsStrip({
             className={cn(
               // Between a lower and an upper width, with the label at the start and the close button at
               // the end, the tabs keep one calm rhythm: a short name is not a stub, a long one shortens.
-              "group/tab relative flex h-full shrink-0 items-center rounded-t-lg font-medium text-(--sidebar-fg-muted) text-sm transition-colors duration-(--duration-fast) hover:text-(--sidebar-fg)",
+              "group/tab relative flex h-(--page-tab-h) shrink-0 items-center rounded-t-lg font-medium text-(--sidebar-fg-muted) text-sm transition-colors duration-(--duration-fast) hover:text-(--sidebar-fg)",
               pinned ? "w-11" : "min-w-32 max-w-48",
               // The other tabs: a soft pill on hover, and a thin line between two of them that gives way
               // beside the current and the hovered tab.

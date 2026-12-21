@@ -472,7 +472,7 @@ export function AppShellPageActions({ className, children, ...props }: Component
     <div
       data-slot="app-shell-page-actions"
       className={cn(
-        "relative -mr-2 flex h-[calc(var(--topbar-h)-0.375rem)] min-w-0 max-w-[50%] shrink-0 self-end rounded-tl-lg bg-background [&:has(>[data-page-slot]:empty)]:hidden",
+        "relative -mr-2 flex h-(--page-tab-h) min-w-0 max-w-[50%] shrink-0 self-end rounded-tl-lg bg-background [&:has(>[data-page-slot]:empty)]:hidden",
         "before:pointer-events-none before:absolute before:bottom-0 before:-left-(--radius-lg) before:size-(--radius-lg) before:bg-[radial-gradient(circle_at_0_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))]",
         className,
       )}
@@ -621,7 +621,10 @@ export function AppShellNavItem({
   );
 }
 
-/** The content column; `contained` keeps it within --content-max-wide. */
+/**
+ * The content column; `contained` keeps it within --content-max-wide beside an open sidebar. The frame keeps that largest
+ * width: a collapsed sidebar gives the page the width that it gave up, instead of wider gutters.
+ */
 export function AppShellMain({
   contained = true,
   className,
@@ -636,7 +639,13 @@ export function AppShellMain({
       className={cn("flex min-w-0 flex-col outline-none [grid-area:main]", className)}
       {...props}
     >
-      <div className={cn("flex w-full flex-1 flex-col", contained && "mx-auto max-w-(--content-max-wide)")}>
+      <div
+        className={cn(
+          "flex w-full flex-1 flex-col",
+          contained &&
+            "mx-auto max-w-[calc(var(--content-max-wide)+var(--sidebar-w)-var(--sidebar-current-w,var(--sidebar-w)))]",
+        )}
+      >
         {children}
       </div>
     </main>
