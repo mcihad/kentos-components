@@ -3,7 +3,10 @@ import {
   createFormIndex,
   defaultFormView,
   type FormIndexField,
+  type FormView,
   fieldPlace,
+  formWindowRoom,
+  formWindowSize,
   isFilled,
   nextError,
   parseFormView,
@@ -12,6 +15,7 @@ import {
   summarizeForm,
   trackSpan,
 } from "./form-layout";
+import { windowWidths } from "./window-frame";
 
 const field = (id: string, over: Partial<FormIndexField> = {}): FormIndexField => ({
   id,
@@ -52,6 +56,53 @@ describe("spanVariables", () => {
   it("names only the widths above one", () => {
     expect(spanVariables(1, 4)).toEqual({});
     expect(spanVariables(2, 4)).toEqual({ "--form-span-3": 2, "--form-span-4": 2, "--form-span-6": 2 });
+  });
+});
+
+const view = (over: Partial<FormView>): FormView => ({ ...defaultFormView, ...over });
+
+describe("formWindowRoom", () => {
+  it("is the narrowest window with every column, and with the labels beside their fields", () => {
+    expect(formWindowRoom(view({ columns: 2 }))).toBe(31);
+    expect(formWindowRoom(view({ columns: 2, labels: "start" }))).toBe(49);
+    expect(formWindowRoom(view({ columns: 3, density: "compact" }))).toBe(39);
+  });
+
+  it("is never wider than the window that opens for the form, up to the widest one", () => {
+    for (const labels of ["top", "start", "end"] as const) {
+      for (const columns of [1, 2, 3, 4] as const) {
+        const chosen = view({ columns, labels });
+        const opened = windowWidths[formWindowSize(chosen)];
+        expect(formWindowRoom(chosen) <= opened || opened === windowWidths.xl).toBe(true);
+      }
+    }
+  });
+});
+
+describe("formWindowSize", () => {
+  it("keeps the size that suits the fields while every column has room in it", () => {
+    expect(formWindowSize(view({ columns: 2 }))).toBe("md");
+    expect(formWindowSize(view({ columns: 2 }), "xl")).toBe("xl");
+    expect(formWindowSize(view({ columns: 1, labels: "start" }))).toBe("md");
+    expect(formWindowSize(view({ columns: 3, density: "compact" }))).toBe("md");
+  });
+
+  it("takes the next one with room for the labels beside the fields and for every column", () => {
+    expect(formWindowSize(view({ columns: 2, labels: "start" }))).toBe("lg");
+    expect(formWindowSize(view({ columns: 2, labels: "end" }), "lg")).toBe("lg");
+    expect(formWindowSize(view({ columns: 3, labels: "start" }))).toBe("xl");
+    expect(formWindowSize(view({ columns: 3 }))).toBe("lg");
+    expect(formWindowSize(view({ columns: 4 }))).toBe("xl");
+  });
+
+  it("stops at the widest window, whose form shows the rest on a full screen", () => {
+    expect(formWindowSize(view({ columns: 4, labels: "start" }))).toBe("xl");
+    expect(formWindowSize(view({ columns: 6 }), "sm")).toBe("sm");
+  });
+
+  it("gives a window of a few short fields the room for their labels alone", () => {
+    expect(formWindowSize(view({ columns: 4 }), "sm")).toBe("sm");
+    expect(formWindowSize(view({ columns: 4, labels: "start" }), "sm")).toBe("md");
   });
 });
 

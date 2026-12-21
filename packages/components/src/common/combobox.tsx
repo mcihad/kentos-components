@@ -79,7 +79,7 @@ const triggerClass = cn(
   "hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow)",
   "data-[state=open]:border-(--input-border-focus)",
   "disabled:cursor-not-allowed disabled:bg-(--surface-muted) disabled:opacity-70",
-  "aria-invalid:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
+  "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
   "[&_svg]:pointer-events-none [&_svg]:shrink-0",
 );
 
@@ -506,7 +506,8 @@ export function MultiSelect({
         "has-[[data-trigger]:focus-visible]:border-(--input-border-focus) has-[[data-trigger]:focus-visible]:shadow-(--focus-shadow)",
         open && "border-(--input-border-focus)",
         disabled && "cursor-not-allowed bg-(--surface-muted) opacity-70",
-        aria["aria-invalid"] && "border-destructive",
+        aria["aria-invalid"] &&
+          "border-(--input-border-invalid) bg-(--input-bg-invalid) has-[[data-trigger]:focus-visible]:border-destructive has-[[data-trigger]:focus-visible]:shadow-(--shadow-focus-danger)",
         className,
       )}
     >

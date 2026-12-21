@@ -15,14 +15,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
-  createFormIndex,
   defaultFormView,
   type FormColumns,
+  FormDefaultsContext,
   type FormDensity,
   type FormIndex,
   type FormLabels,
   FormLayoutContext,
-  type FormLayoutState,
   FormSectionContext,
   type FormVariant,
   type FormView,
@@ -30,7 +29,9 @@ import {
   fieldPlace,
   sectionNeighbours,
   useFormLayout,
+  useFormView,
 } from "../lib/form-layout";
+import { controlsOf, scrollerOf, useFormState } from "../lib/form-state";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "./drawer";
@@ -58,51 +59,6 @@ import { FormNav, FormSectionState } from "./form-nav";
  * time, sections can be `collapsible`, and `enterKey="next"` lets people type
  * through a form without touching the mouse.
  */
-
-const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** The element that scrolls this one; null when the page does. */
-function scrollerOf(element: HTMLElement): HTMLElement | null {
-  for (let at = element.parentElement; at; at = at.parentElement) {
-    const { overflowY } = getComputedStyle(at);
-    if ((overflowY === "auto" || overflowY === "scroll") && at.scrollHeight > at.clientHeight) return at;
-  }
-  return null;
-}
-
-/** Scrolls to an element: gliding when it is near, at once when it is a long way off. */
-function scrollTo(element: HTMLElement, block: ScrollLogicalPosition) {
-  const { top, bottom } = element.getBoundingClientRect();
-  const far = Math.max(-bottom, top - innerHeight) > innerHeight * 1.5;
-  element.scrollIntoView({ block, behavior: far || calm() ? "auto" : "smooth" });
-}
-
-const focusable =
-  'input:not([type="hidden"]), textarea, select, button, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
-
-function usable(element: HTMLElement): boolean {
-  if ((element as HTMLInputElement).disabled || element.tabIndex < 0) return false;
-  return typeof element.checkVisibility === "function"
-    ? element.checkVisibility({ visibilityProperty: true })
-    : element.getClientRects().length > 0;
-}
-
-/** The controls of one field that are filled in: its inputs, or its one button (a picker, a check box). */
-function controlsOf(field: HTMLElement): HTMLElement[] {
-  const all = [...field.querySelectorAll<HTMLElement>(focusable)].filter(usable);
-  let radio = false;
-  const typed = all.filter((el) => {
-    if (!el.matches("input, textarea, select")) return false;
-    if ((el as HTMLInputElement).type !== "radio") return true;
-    // A radio group is one stop.
-    if (radio) return false;
-    radio = true;
-    return true;
-  });
-  if (typed.length) return typed;
-  const chosen = all.find((el) => el.getAttribute("aria-checked") === "true");
-  return chosen ? [chosen] : all.slice(0, 1);
-}
 
 /** The next (or previous) control to fill in after `from`; null at the end. */
 function neighbourControl(form: HTMLElement, from: HTMLElement, back: boolean): HTMLElement | null {
@@ -178,12 +134,20 @@ function useSectionSpy(
   }, [root, index, on, pinned]);
 }
 
-function useView(over: Partial<FormView>): FormView {
-  const around = useContext(FormViewContext) ?? defaultFormView;
-  const columns = over.columns ?? around.columns;
-  const labels = over.labels ?? around.labels;
-  const density = over.density ?? around.density;
-  const variant = over.variant ?? around.variant;
+/**
+ * Gives every form inside it a layout, unless the form chooses its own: one around an application holds the look that
+ * the person or the institution chose (`FormViewOptions`, `parseFormView`).
+ */
+export function FormViewProvider({ value, children }: { value: FormView; children: ReactNode }) {
+  return <FormDefaultsContext.Provider value={value}>{children}</FormDefaultsContext.Provider>;
+}
+
+/** The chosen parts of a view over those of `base`. */
+function useView(over: Partial<FormView>, base: FormView): FormView {
+  const columns = over.columns ?? base.columns;
+  const labels = over.labels ?? base.labels;
+  const density = over.density ?? base.density;
+  const variant = over.variant ?? base.variant;
   return useMemo(() => ({ columns, labels, density, variant }), [columns, labels, density, variant]);
 }
 
@@ -206,12 +170,15 @@ const sectionGap: Record<FormVariant, Record<FormDensity, string>> = {
   },
 };
 
-/** A form: its columns, labels, spacing and surface, chosen once for every section inside. */
+/**
+ * A form: its columns, labels, spacing and surface, chosen once for every section inside. What it leaves out comes from
+ * the `FormViewProvider` around the application.
+ */
 export function FormLayout({
-  columns = defaultFormView.columns,
-  labels = defaultFormView.labels,
-  density = defaultFormView.density,
-  variant = defaultFormView.variant,
+  columns,
+  labels,
+  density,
+  variant,
   labelWidth,
   nav = false,
   navLabel = "Form bölümleri",
@@ -228,9 +195,9 @@ export function FormLayout({
   onKeyDown,
   ...props
 }: ComponentProps<"form"> & {
-  /** Most columns side by side (default 2); fewer where the form is narrow, one on phones. */
+  /** Most columns side by side (2 without a `FormViewProvider`); fewer where the form is narrow, one on phones. */
   columns?: FormColumns;
-  /** Labels above the controls (default), before them, or before them and aligned to them. */
+  /** Labels above the controls (without a `FormViewProvider`), before them, or before them and aligned to them. */
   labels?: FormLabels;
   density?: FormDensity;
   variant?: FormVariant;
@@ -251,74 +218,9 @@ export function FormLayout({
   focusErrors?: boolean;
 }) {
   const root = useRef<HTMLFormElement>(null);
-  const formId = useId();
-  const [index] = useState(createFormIndex);
-  const listeners = useRef(new Map<string, Set<() => void>>());
-  const pinned = useRef(false);
-  const checking = useRef(false);
-  const lastField = useRef<Element | null>(null);
-  const changed = useRef(onSectionChange);
-  changed.current = onSectionChange;
+  const { id, state, pinned, submitted, typed } = useFormState(root, { flow, onSectionChange, focusErrors });
+  const { index } = state;
   const paged = flow === "paged";
-
-  const state = useMemo<FormLayoutState>(() => {
-    const reveal = (id: string) => {
-      for (const listener of listeners.current.get(id) ?? []) listener();
-    };
-    const show = (id: string) => {
-      if (flow !== "paged") return;
-      index.setActive(id);
-      changed.current?.(id);
-    };
-    return {
-      index,
-      flow,
-      // Asked while the page is being built, before the form's own ref is set.
-      contains: (element) =>
-        element.closest<HTMLElement>('[data-slot="form-layout"]')?.dataset.form === formId,
-      lastField: () => lastField.current,
-      goToField: (id) => {
-        const field = index.read().fields.find((f) => f.id === id);
-        const element = field?.element;
-        if (!field || !element) return;
-        lastField.current = element;
-        if (field.section !== null) {
-          show(field.section);
-          reveal(field.section);
-          pinned.current = true;
-          index.setActive(field.section);
-        }
-        // After the section has opened.
-        setTimeout(() => {
-          scrollTo(element, "center");
-          controlsOf(element)[0]?.focus({ preventScroll: true });
-          element.removeAttribute("data-flash");
-          requestAnimationFrame(() => element.setAttribute("data-flash", ""));
-          setTimeout(() => element.removeAttribute("data-flash"), 1700);
-        });
-      },
-      goToSection: (id) => {
-        show(id);
-        reveal(id);
-        pinned.current = true;
-        index.setActive(id);
-        setTimeout(() => {
-          const element = index.read().sections.find((s) => s.id === id)?.element;
-          if (!element) return;
-          scrollTo(element, "start");
-          element.querySelector<HTMLElement>("[data-form-section-title]")?.focus({ preventScroll: true });
-        });
-      },
-      onReveal: (id, listener) => {
-        const set = listeners.current.get(id) ?? new Set();
-        listeners.current.set(id, set);
-        set.add(listener);
-        return () => {
-          set.delete(listener);
-        };
-      },
-    };
-  }, [index, flow, formId]);
 
   // Page by page: the first section until something else is chosen. After the
   // sections have reported (a parent's layout effect runs after theirs).
@@ -331,32 +233,9 @@ export function FormLayout({
   }, [paged, section, index]);
   useSectionSpy(root, index, nav && !paged, pinned);
 
-  useEffect(() => {
-    const form = root.current;
-    if (!form) return;
-    const onFocus = ({ target }: FocusEvent) => {
-      const field = target instanceof Element ? target.closest('[data-slot="field"]') : null;
-      if (!field) return;
-      lastField.current = field;
-      // Already typing elsewhere: an error that comes late must not take the focus.
-      checking.current = false;
-    };
-    form.addEventListener("focusin", onFocus);
-    return () => form.removeEventListener("focusin", onFocus);
-  }, []);
-
-  // After a submit: to the first error, whether it is there at once or comes back from the server.
-  useEffect(() => {
-    if (!focusErrors) return;
-    return index.subscribe(() => {
-      const first = index.read().errors[0];
-      if (!checking.current || !first) return;
-      checking.current = false;
-      state.goToField(first.id);
-    });
-  }, [focusErrors, index, state]);
-
-  const view = useMemo(() => ({ columns, labels, density, variant }), [columns, labels, density, variant]);
+  // A form in a window opened from another form is a form of its own: only the application's layout reaches it.
+  const application = useContext(FormDefaultsContext) ?? defaultFormView;
+  const view = useView({ columns, labels, density, variant }, application);
 
   function typeThrough(event: KeyboardEvent<HTMLFormElement>) {
     onKeyDown?.(event);
@@ -383,20 +262,13 @@ export function FormLayout({
           noValidate
           ref={root}
           data-slot="form-layout"
-          data-form={formId}
+          data-form={id}
           onSubmit={(event) => {
             onSubmit?.(event);
-            checking.current = true;
-            // Errors that were already there bring no news.
-            setTimeout(() => {
-              const first = index.read().errors[0];
-              if (!focusErrors || !checking.current || !first) return;
-              checking.current = false;
-              state.goToField(first.id);
-            });
+            submitted();
           }}
           onInput={(event) => {
-            checking.current = false;
+            typed();
             onInput?.(event);
           }}
           onKeyDown={typeThrough}
@@ -418,7 +290,7 @@ export function FormLayout({
             <div
               data-slot="form-main"
               data-nav={nav || undefined}
-              className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)]", sectionGap[variant][density])}
+              className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)]", sectionGap[view.variant][view.density])}
             >
               {children}
             </div>
@@ -535,7 +407,7 @@ export function FormSection({
   const headingId = `${sectionId}-title`;
   const bodyId = `${sectionId}-fields`;
   const form = useContext(FormLayoutContext);
-  const view = useView({ columns, labels });
+  const view = useView({ columns, labels }, useFormView());
   const { variant } = view;
   const [inner, setInner] = useState(defaultOpen);
   const shownOpen = !collapsible || (open ?? inner);
@@ -736,7 +608,7 @@ export function FormGroup({
   variant?: FormVariant;
 }) {
   const id = useId();
-  const view = useView({ columns, labels, density, variant });
+  const view = useView({ columns, labels, density, variant }, useFormView());
   return (
     <FormViewContext.Provider value={view}>
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the name comes with role="group". */}

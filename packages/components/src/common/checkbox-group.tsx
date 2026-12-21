@@ -98,6 +98,7 @@ export function CheckboxGroup({
   const idOf = (o: CheckboxOption) => `${id}-${shown.findIndex((x) => x.value === o.value)}`;
   const list = (items: typeof choices) => (
     <div
+      data-slot="checkbox-list"
       className={cn(
         variant === "chips" ? "flex flex-wrap gap-2" : "grid",
         variant === "plain" && cn("gap-x-6", columnClass[columns]),
@@ -152,6 +153,7 @@ export function CheckboxGroup({
     <div
       role="group"
       data-slot="checkbox-group"
+      data-variant={variant}
       // Whether Shift is down when a row is pressed; a label's own click does not say.
       onClickCapture={(event) => {
         if (event.detail > 0 || event.shiftKey) shift.current = event.shiftKey;

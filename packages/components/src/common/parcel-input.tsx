@@ -168,7 +168,7 @@ export function ParcelInput({
       className={cn(
         "flex h-[max(var(--control-h-md),2.5rem)] w-full min-w-0 items-center rounded-md border border-(--input-border) bg-(--input-bg) ps-2.5 text-foreground transition-[box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md)",
         "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
-        "has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:has-[input:focus-visible]:shadow-(--shadow-focus-danger)",
+        "has-[[aria-invalid=true]]:border-(--input-border-invalid) has-[[aria-invalid=true]]:bg-(--input-bg-invalid) has-[[aria-invalid=true]]:has-[input:focus-visible]:border-destructive has-[[aria-invalid=true]]:has-[input:focus-visible]:shadow-(--shadow-focus-danger)",
         "has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-(--surface-muted) has-[input:disabled]:opacity-70",
         className,
       )}

@@ -394,7 +394,7 @@ function ConditionRow({
         // whose two values keep the room under the field and the operator.
         "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-lg border bg-(--surface-card) p-2",
         "@sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @xl:grid-cols-[minmax(0,10rem)_minmax(0,9rem)_minmax(0,1fr)_auto]",
-        error && "border-destructive",
+        error && "border-(--input-border-invalid)",
       )}
     >
       <Select

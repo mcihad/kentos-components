@@ -97,6 +97,17 @@ export const demo = (page: Page, title: string) =>
     has: page.locator("h2", { hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }),
   });
 
+/**
+ * Opens the page of the tables and waits for the demos that load their records:
+ * the page grows with them, and what stands below would slide away from under
+ * the pointer of a test.
+ */
+export async function openTables(page: Page): Promise<void> {
+  await openPage(page, "data-table");
+  for (const title of ["Sunucu tarafında sıralama ve sayfalama", "Dışa aktarma"])
+    await demo(page, title).getByText("60 proje").first().waitFor();
+}
+
 export type Point = { x: number; y: number };
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -122,9 +133,10 @@ export function line(from: Point, to: Point, steps = 8): Point[] {
 /**
  * One finger down at the first point, dragged through the others, lifted at
  * the last: real touch input (pointer events with pointerType "touch"), sent
- * through the DevTools protocol. Needs a project with `hasTouch`.
+ * through the DevTools protocol. Needs a project with `hasTouch`. With
+ * "cancel" the system takes the finger away at the last point instead.
  */
-export async function touchPath(page: Page, points: Point[]): Promise<void> {
+export async function touchPath(page: Page, points: Point[], end: "lift" | "cancel" = "lift"): Promise<void> {
   const [first, ...rest] = points;
   if (!first) return;
   const cdp = await page.context().newCDPSession(page);
@@ -134,7 +146,10 @@ export async function touchPath(page: Page, points: Point[]): Promise<void> {
       await pause(16);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
     }
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: end === "lift" ? "touchEnd" : "touchCancel",
+      touchPoints: [],
+    });
   } finally {
     await cdp.detach();
   }
@@ -151,4 +166,50 @@ export async function mousePath(page: Page, points: Point[]): Promise<void> {
     await page.mouse.move(point.x, point.y);
   }
   await page.mouse.up();
+}
+
+type Clip = { x: number; y: number; width: number; height: number };
+type Colour = readonly number[];
+
+/** The pixels of a part of the screen, row by row, as a person sees them, also between two elements. */
+async function pixelsIn(page: Page, clip: Clip): Promise<Colour[][]> {
+  const picture = (await page.screenshot({ clip })).toString("base64");
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+    if (!context) throw new Error("no canvas");
+    context.drawImage(image, 0, 0);
+    const { data: bytes } = context.getImageData(0, 0, image.width, image.height);
+    return Array.from({ length: image.height }, (_, y) =>
+      Array.from({ length: image.width }, (_, x) => [
+        ...bytes.slice((y * image.width + x) * 4, (y * image.width + x) * 4 + 3),
+      ]),
+    );
+  }, picture);
+}
+
+/** Colours that differ by the rounding of the browser only, by one of 255, are one. */
+const isSame = (one: Colour, other: Colour) =>
+  one.every((part, at) => Math.abs(part - (other[at] ?? 0)) <= 1);
+
+/** The colours of a part of the screen as "r,g,b", each once. */
+export async function coloursIn(page: Page, clip: Clip): Promise<string[]> {
+  const colours: Colour[] = [];
+  for (const colour of (await pixelsIn(page, clip)).flat()) {
+    if (!colours.some((known) => isSame(known, colour))) colours.push(colour);
+  }
+  return colours.map((colour) => colour.join(","));
+}
+
+/**
+ * The rows of pixels, counted from the top of the part, whose first and last pixel differ in colour: where a line that
+ * runs from side to side is thicker, thinner, or broken on one side.
+ */
+export async function unevenRowsIn(page: Page, clip: Clip): Promise<string[]> {
+  return (await pixelsIn(page, clip)).flatMap((row, y) => {
+    const [first, last] = [row[0], row.at(-1)];
+    return first && last && !isSame(first, last) ? [`row ${y}: ${first.join(",")} | ${last.join(",")}`] : [];
+  });
 }

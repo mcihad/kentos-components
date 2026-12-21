@@ -24,7 +24,7 @@ change the title, tone or buttons mid-fade. After an async `onConfirm` or
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MessageDialog`   | A message acknowledged with one button (the standard alert dialog).                                                                                       | `tone`, `icon` (or `false`), `title`, `description`, `children`, `okLabel` ("Tamam"), `onOk`                                                                                                             |
 | `ConfirmDialog`   | Ask before acting. A promise from `onConfirm` keeps the dialog open with a spinner and shows its error. `confirmText` makes the user type it first.       | `tone`, `title`, `description`, `confirmLabel` ("Onayla"), `pendingLabel`, `cancelLabel` ("Vazgeç"), `confirmText`, `confirmTextLabel`, `onConfirm`, `onCancel`, `errorFallback`                         |
-| `InputDialog`     | Ask for one value. Required by default; `validate` returns an error sentence.                                                                             | `title`, `description`, `label`, `placeholder`, `defaultValue`, `hint`, `multiline`, `type`, `required`, `maxLength` (shows a counter), `submitLabel` ("Kaydet"), `pendingLabel`, `validate`, `onSubmit` |
+| `InputDialog`     | Ask for one value. Required by default, with the asterisk of a required field; `validate` returns an error sentence.                                      | `title`, `description`, `label`, `placeholder`, `defaultValue`, `hint`, `multiline`, `type`, `required`, `maxLength` (shows a counter), `submitLabel` ("Kaydet"), `pendingLabel`, `validate`, `onSubmit` |
 | `BusyDialog`      | Block the screen during work of unknown length. Not dismissible unless `onCancel`.                                                                        | `open`, `title` ("İşleniyor…"), `description`, `onCancel`, `cancelLabel`                                                                                                                                 |
 | `ProgressDialog`  | Measurable work: bar, percentage, status line, optional step list; `done` turns it green with a close button.                                             | `value` (`null` = indeterminate), `max`, `status`, `steps` (`{ label, state: pending \| active \| done \| error }`), `done`, `doneTitle`, `doneLabel`, `onCancel`                                        |
 | `LoadingDialog`   | A dialog whose content is still loading: skeleton lines, then children.                                                                                   | `loading`, `lines`, `title`, `description`, `footer`                                                                                                                                                     |
@@ -87,6 +87,71 @@ const close = async () => { if (await confirmLeave()) setOpen(false); };
 ```
 
 Types: `DrawerSide` (`right | left | top | bottom`), `DrawerSize` (`sm | md | lg | xl | full | auto` or a CSS length).
+
+## `common/window-dialog` — `WindowDialog`, `WindowDialogHeader`, `WindowDialogForm`, `WindowDialogBody`, `WindowDialogFooter`
+
+A modal that behaves like a window, for work inside it: a form with many
+fields, a table to pick from. The header is one low row. Types:
+`WindowDialogVariant`, `WindowDialogSize`.
+
+```tsx
+<WindowDialog open={open} onOpenChange={setOpen} size="lg" variant="brand" busy={saving}>
+  <WindowDialogForm onSubmit={save}>
+    <WindowDialogHeader icon={PlusIcon} title="Parsel ekle" description="Tapudaki bilgiler" />
+    <WindowDialogBody>…</WindowDialogBody>
+    <WindowDialogFooter status="3 hatalı alan">
+      <Button type="button" variant="outline" onClick={close}>
+        Vazgeç
+      </Button>
+      <Button type="submit" loading={saving}>
+        Kaydet
+      </Button>
+    </WindowDialogFooter>
+  </WindowDialogForm>
+</WindowDialog>;
+```
+
+| Prop of `WindowDialog`               | Type / values                                              | Notes                                                                                                                         |
+| ------------------------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `open`, `onOpenChange`               |                                                            | controlled; each opening starts in the middle at its own size                                                                 |
+| `size`                               | `sm \| md \| lg \| xl`                                     | 28, 42, 56, 72rem wide on desktop; default `md`. For a form in a chosen view: `formWindowSize` (form-layout.md)               |
+| `variant`                            | `neutral \| brand \| info \| success \| warning \| danger` | the colour of the header; default `neutral`                                                                                   |
+| `movable`, `resizable`, `expandable` | `boolean`                                                  | on; desktop only: the header moves it, edges and corners resize it, a button or a double click on the header fills the screen |
+| `defaultFullScreen`                  | `boolean`                                                  | opens filling the screen                                                                                                      |
+| `busy`                               | `boolean`                                                  | Escape and × wait while a save runs                                                                                           |
+| `dismissOnOutside`                   | `boolean`                                                  | off: a stray click never throws away what was typed                                                                           |
+| `minWidth`, `minHeight`              | `number`                                                   | the least size in pixels while resizing (320, 200)                                                                            |
+
+The window never leaves the screen: it stops at 8px from every edge, comes
+back when the screen shrinks, moves up when its content grows, and full
+screen keeps the same gap. `WindowDialogBody` scrolls; its fields follow the
+width of the window, not of the screen, with `@md/window:grid-cols-2`.
+`WindowDialogForm` is the `<form>` around the three parts (`noValidate`,
+prevents the default). `WindowDialogHeader` is one line, 36px high: `icon`,
+`title`, a few words of `description` after it, such as the name of the record,
+and small `actions`. `WindowDialogFooter` keeps the buttons at the bottom;
+its `status` is a few words beside them, such as "3 hatalı alan", and on a
+phone a line above them. On opening, the first field of the body gets the
+focus. Moving and resizing need a pointer; with the keyboard the full screen
+button gives the window more room.
+
+`WindowDialogForm` knows its fields as a `FormLayout` does: after a submit it
+goes to the first field with an `error`, also when the server finds it later
+or when it stands in a closed tab (`focusErrors`, on). A crowded form is
+divided with [`FormTabs`](form-layout.md) rather than scrolled.
+
+Phones: a bottom sheet from edge to edge, as high as its content, above the
+keyboard; no moving, resizing or full screen. Its handle and its header pull
+it down to close it. That asks `onOpenChange` as × does, so a form with
+unsaved changes asks first and glides back when it stays open. Rules: a short
+question is a `ConfirmDialog`, not a window; put no second title into the
+body.
+
+## `lib/window-frame` — `fitFrame`, `moveFrame`, `resizeFrame`, `windowWidths`
+
+The sums behind `WindowDialog`: where a window stands after a move or a
+resize, whole on its screen, and the width of each `WindowDialogSize` in rem.
+Types `WindowFrame`, `WindowEdge`, `WindowLimits`.
 
 ## `common/unsaved-changes` — `useUnsavedChanges`, `UnsavedChangesDialog`, `UnsavedChangesOptions`, `UnsavedChangesDialogProps`, `UnsavedChangesGuard`
 

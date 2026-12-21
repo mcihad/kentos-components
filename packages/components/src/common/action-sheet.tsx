@@ -10,6 +10,7 @@ import {
 } from "react";
 import { usePortalContainer } from "../lib/fullscreen";
 import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
+import { useSheetDrag } from "../lib/sheet-drag";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
 import { cn } from "../lib/utils";
 
@@ -46,24 +47,10 @@ export function ActionSheetClose(props: ComponentProps<typeof DialogPrimitive.Cl
   return <DialogPrimitive.Close data-slot="action-sheet-close" {...props} />;
 }
 
-// Dragging further than this share of the height, or flicking faster than
-// this many px/ms, dismisses the sheet.
-const dismissShare = 0.28;
-const dismissVelocity = 0.55;
-
 // Where a drag may start: the handle, and any part of the content marked
 // data-sheet-drag (a non-scrolling header), but not a control inside it.
 const dragZone = "[data-slot=action-sheet-handle], [data-sheet-drag]";
 const control = "button, a, input, textarea, select, label, [role=button], [contenteditable=true]";
-
-type Drag = {
-  startY: number;
-  lastY: number;
-  lastT: number;
-  velocity: number;
-  height: number;
-  moved: boolean;
-};
 
 /**
  * The sheet: a drag handle, a title (and optional description), the items
@@ -103,7 +90,6 @@ export function ActionSheetContent({
   const panel = useRef<HTMLDivElement | null>(null);
   const backdrop = useRef<HTMLDivElement | null>(null);
   const closer = useRef<HTMLButtonElement | null>(null);
-  const drag = useRef<Drag | null>(null);
   const stopFollowing = useRef<(() => void) | null>(null);
 
   // Number the items once the panel mounts so they rise in one after another,
@@ -119,62 +105,20 @@ export function ActionSheetContent({
     stopFollowing.current = followVisualViewport(el);
   }, []);
 
+  const pull = useSheetDrag({ panel, backdrop, onDismiss: () => closer.current?.click() });
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     userPointerDown?.(e);
     const target = e.target as Element;
-    if (e.button !== 0 || !panel.current || !target.closest(dragZone) || target.closest(control)) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = {
-      startY: e.clientY,
-      lastY: e.clientY,
-      lastT: e.timeStamp,
-      velocity: 0,
-      height: panel.current.offsetHeight,
-      moved: false,
-    };
+    if (target.closest(dragZone) && !target.closest(control)) pull.onPointerDown(e);
   };
-
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     userPointerMove?.(e);
-    const d = drag.current;
-    const el = panel.current;
-    if (!d || !el) return;
-    const raw = e.clientY - d.startY;
-    if (!d.moved && Math.abs(raw) < 4) return;
-    d.moved = true;
-    // Upwards it resists like rubber; downwards it follows the finger.
-    const offset = raw < 0 ? -Math.sqrt(-raw) * 2 : raw;
-    const dt = e.timeStamp - d.lastT;
-    if (dt > 0) d.velocity = (e.clientY - d.lastY) / dt;
-    d.lastY = e.clientY;
-    d.lastT = e.timeStamp;
-    el.removeAttribute("data-settling");
-    el.setAttribute("data-dragging", "");
-    el.style.setProperty("--sheet-drag", `${offset}px`);
-    const shade = backdrop.current;
-    if (shade) {
-      shade.setAttribute("data-dragging", "");
-      shade.style.setProperty("--sheet-backdrop", String(1 - Math.min(1, Math.max(0, offset / d.height))));
-    }
+    pull.onPointerMove(e);
   };
-
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     if (e.type === "pointercancel") userPointerCancel?.(e);
     else userPointerUp?.(e);
-    const d = drag.current;
-    const el = panel.current;
-    drag.current = null;
-    if (!d?.moved || !el) return;
-    const offset = Number.parseFloat(el.style.getPropertyValue("--sheet-drag")) || 0;
-    if (offset > d.height * dismissShare || (d.velocity > dismissVelocity && offset > 8)) {
-      // The closing animation starts from the current offset and opacity.
-      closer.current?.click();
-      return;
-    }
-    // Glide back: a transition from the dragged transform to rest.
-    el.setAttribute("data-settling", "");
-    el.removeAttribute("data-dragging");
-    backdrop.current?.removeAttribute("data-dragging");
+    pull.onPointerUp(e);
   };
 
   return (

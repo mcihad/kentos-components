@@ -1,11 +1,5 @@
 /* Applied to every visual screenshot (toHaveScreenshot `stylePath`). */
 
-/* The "Kodu göster" row of each Demo card: the code is not what is under test. */
-main section > .card > .border-t {
-  /* biome-ignore lint/complexity/noImportantStyles: must win over the utility classes of the page */
-  display: none !important;
-}
-
 /*
  * The app bar sticks to the top of the viewport. A section taller than the
  * screen is captured past the viewport, and the bar would be drawn across it.

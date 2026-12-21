@@ -80,7 +80,20 @@ Keeps bottom sheets usable with the on-screen keyboard.
 React re-render); returns the cleanup. `focusSheetOnTouch(event, panel)` is
 an `onOpenAutoFocus` handler that focuses the panel instead of its first
 field on touch screens, so the keyboard does not open mid-animation. Used by
-`Dialog`, `Drawer` and `ActionSheet`; use it in custom bottom sheets.
+`Dialog`, `Drawer`, `WindowDialog` and `ActionSheet`; use it in custom bottom
+sheets.
+
+## `lib/sheet-drag` — `useSheetDrag`, type `SheetDragHandlers`
+
+Pulls a bottom sheet down to close it. `useSheetDrag({ panel, backdrop,
+onDismiss })` returns the pointer handlers for its handle (give that
+`touch-none` too); the panel has the class `kentos-sheet`, its backdrop
+`kentos-backdrop`. Past 28% of its height or on a flick it calls `onDismiss`,
+where a Radix sheet clicks a hidden `Close`; a shorter pull glides back, and
+so does a sheet that the application keeps open, such as to ask about unsaved
+changes. `offsetOf` and `onSettle` are for a sheet that also changes its
+height. Used by `Drawer`, `ActionSheet` and `WindowDialog`. A pull is an
+extra: the sheet has a close button too (M9).
 
 ## `lib/fullscreen` — `usePortalContainer`
 
@@ -111,3 +124,37 @@ an element is inside the toaster (`toasterSelector`).
 to a panel sliding in from the left or right edge (touch and pen only; the
 panel follows the finger, closes past 30% or on a flick). Returns the
 cleanup. Used by `Sheet`, `Drawer` and the phone sidebar.
+
+## `lib/table-file` — `tableFile`, `tableFileName`, types `TableFileContent`, `TableFileFormat`, `TableFileValue`
+
+A table as a file, made in the browser without a library.
+`tableFile(format, { title, columns, rows })` resolves to a `Blob`;
+`tableFileName(title, format)` names it after the title and the day
+(`su-aboneleri-2026-12-21.xlsx`). A `TableFileFormat` is `xlsx`, `ods`, `csv`
+or `txt`. `DataTable` and `TableExport` use both.
+
+A `TableFileValue` is a text, number, bigint, boolean ("Evet", "Hayır"),
+`Date` or nothing; a text that is an ISO day or time, as JSON brings it,
+counts as a date in the reader's time zone. A spreadsheet holds 1.048.575
+records; with more `tableFile` fails with a Turkish message.
+
+| Format | What it holds                                                                                                                                                               |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `xlsx` | one sheet named after the title: numbers and dates as such, a header row that stays in place, repeats on every printed page and filters the rows, columns as wide as needed |
+| `ods`  | the same for OpenOffice and LibreOffice                                                                                                                                     |
+| `csv`  | what a Turkish Excel opens: UTF-8 with its mark, semicolons, a decimal comma; a text that could run as a formula starts with `'`                                            |
+| `txt`  | the title, the time and the number of records, then columns that line up in a fixed-width font; a long value goes on in the next line                                       |
+
+CSV has texts only, and the program that opens it guesses what they are: Excel
+makes 123 of the code "00123" and a day of the parcel "12/3". The two
+spreadsheets keep such texts, so the menu of `TableExport` names them first.
+
+## `lib/save-file` — `saveFile`
+
+`saveFile(name, blob)` puts a file made in the browser in the user's downloads.
+
+## `lib/zip` — `zip`, `crc32`, type `ZipEntry`
+
+`zip(entries)` packs files (`{ name, content, stored? }`) into a ZIP archive
+without a library, for formats that are archives inside; `crc32(bytes)` is
+the checksum it keeps of each.

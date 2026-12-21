@@ -95,9 +95,11 @@ function useFieldReport({
   filled,
   error,
   label,
+  labelHidden = false,
 }: {
   id: string;
   label: ReactNode;
+  labelHidden?: boolean;
   required: boolean;
   filled: boolean | undefined;
   error: string | undefined;
@@ -116,6 +118,7 @@ function useFieldReport({
     form.index.putField({
       id,
       label: text.current?.textContent?.trim() ?? "",
+      labelHidden,
       section,
       group: groupOf(element),
       required,
@@ -123,7 +126,7 @@ function useFieldReport({
       error: error || undefined,
       element,
     });
-  }, [form, id, section, required, filled, error, typeof label === "string" ? label : null]);
+  }, [form, id, section, required, filled, error, labelHidden, typeof label === "string" ? label : null]);
   const index = form?.index;
   useLayoutEffect(() => () => index?.dropField(id), [index, id]);
   return { root, text };
@@ -134,6 +137,26 @@ function labelClass(view: { density: string; variant: string } | null): string {
   if (!view) return "font-medium text-sm leading-snug";
   if (view.variant === "ruled") return "font-normal text-muted-foreground text-xs leading-snug";
   return cn("font-medium leading-snug", view.density === "compact" ? "text-xs" : "text-sm");
+}
+
+/**
+ * The asterisk of a required value, for a name that is no label of a `Field`: the title of a tab, the header of a column.
+ * It stands right after the text, in the same element.
+ */
+export function RequiredMark({
+  label = "zorunlu",
+}: {
+  /** What a screen reader hears for the asterisk. */
+  label?: string;
+}) {
+  return (
+    <>
+      <span aria-hidden className="text-destructive">
+        {" *"}
+      </span>
+      <span className="sr-only"> {label}</span>
+    </>
+  );
 }
 
 function LabelText({
@@ -152,14 +175,7 @@ function LabelText({
       <span ref={textRef} data-slot="field-label-text">
         {children}
       </span>
-      {required ? (
-        <>
-          <span aria-hidden className="text-destructive">
-            {" *"}
-          </span>
-          <span className="sr-only"> {requiredLabel}</span>
-        </>
-      ) : null}
+      {required ? <RequiredMark label={requiredLabel} /> : null}
     </span>
   );
 }
@@ -192,6 +208,7 @@ export function Field({
   required = false,
   filled,
   labels,
+  labelHidden = false,
   group = false,
   requiredLabel = "zorunlu",
   children,
@@ -204,6 +221,8 @@ export function Field({
   action?: ReactNode;
   /** `"top"` puts this label above its control in a form whose labels are beside them. */
   labels?: Extract<FormLabels, "top">;
+  /** Only screen readers hear the label: the control fills a part that a title names already, such as a tab. */
+  labelHidden?: boolean;
   /** Several controls under one label (radio buttons, en × boy): the label names the group. */
   group?: boolean;
   /** What a screen reader hears for the asterisk. */
@@ -212,7 +231,7 @@ export function Field({
 }) {
   const auto = useId();
   const view = useContext(FormViewContext);
-  const { root, text } = useFieldReport({ id: auto, label, required, filled, error });
+  const { root, text } = useFieldReport({ id: auto, label, labelHidden, required, filled, error });
   const message = `${auto}-message`;
   const labelId = `${auto}-label`;
   const described = error || hint ? message : undefined;
@@ -231,15 +250,16 @@ export function Field({
       ref={root}
       data-slot="field"
       data-short={short || undefined}
-      data-labels={labels}
+      data-labels={labelHidden ? "top" : labels}
       data-invalid={error ? "" : undefined}
       role={group ? "group" : undefined}
       aria-labelledby={group ? labelId : undefined}
       aria-describedby={group ? described : undefined}
       style={view ? (spanVariables(span, view.columns) as CSSProperties) : undefined}
-      className={className}
+      // A hidden label stays in its field, so it never makes the page longer.
+      className={cn(labelHidden && "relative", className) || undefined}
     >
-      <div data-slot="field-label">
+      <div data-slot="field-label" className={labelHidden ? "sr-only" : undefined}>
         {group ? (
           <span id={labelId} className={cn("select-none leading-none", labelClass(view))}>
             {name}

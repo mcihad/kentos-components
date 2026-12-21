@@ -295,8 +295,9 @@ export function AppShellHeader({
         mode !== "tabs" && "border-(--topbar-border) border-b bg-(--topbar-bg) shadow-(--topbar-shadow)",
         mode === "tabs" && !frame && "bg-background",
         frame && "on-dark gap-1 bg-(--sidebar-bg) pl-1.5 text-(--sidebar-fg) md:gap-1 md:pr-2 md:pl-1.5",
+        // The corner of the page. It reaches over the edges of the bar and the menu, so no light line shows between them.
         frame &&
-          "before:pointer-events-none before:absolute before:top-full before:left-0 before:size-(--radius-lg) before:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--radius-lg)-0.5px),var(--sidebar-bg)_var(--radius-lg))]",
+          "before:pointer-events-none before:absolute before:top-[calc(100%-1px)] before:-left-px before:size-[calc(var(--radius-lg)+1px)] before:bg-no-repeat before:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--radius-lg)-0.5px),var(--sidebar-bg)_var(--radius-lg))]",
         className,
       )}
       {...props}
@@ -489,8 +490,10 @@ export function AppShellPageActions({ className, children, ...props }: Component
     <div
       data-slot="app-shell-page-actions"
       className={cn(
-        "relative -mr-2 flex h-(--page-tab-h) min-w-0 max-w-[50%] shrink-0 self-end rounded-tl-lg bg-background [&:has(>[data-page-slot]:empty)]:hidden",
-        "before:pointer-events-none before:absolute before:bottom-0 before:-left-(--radius-lg) before:size-(--radius-lg) before:bg-[radial-gradient(circle_at_0_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))]",
+        "relative isolate -mr-2 flex h-(--page-tab-h) min-w-0 max-w-[50%] shrink-0 self-end rounded-tl-lg bg-background [&:has(>[data-page-slot]:empty)]:hidden",
+        // Its curve and its foot reach over the edges, as those of the current tab do.
+        "before:pointer-events-none before:absolute before:-bottom-px before:-left-(--radius-lg) before:-z-10 before:h-[calc(var(--radius-lg)+1px)] before:w-[calc(var(--radius-lg)+2px)] before:bg-no-repeat before:bg-[radial-gradient(circle_at_0_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))]",
+        "after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:-z-10 after:h-0.75 after:bg-background",
         className,
       )}
       {...props}

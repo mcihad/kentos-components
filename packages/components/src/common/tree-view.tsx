@@ -202,9 +202,9 @@ function CheckMark({
       }
       className={cn(
         "relative grid size-(--check) shrink-0 place-content-center rounded-sm border-(--choice-off) border-[1.5px] bg-(--input-bg) text-primary-foreground transition-colors duration-(--duration-fast)",
-        "[--check:1.375rem] group-hover/item:border-(--choice-off-hover) md:pointer-fine:[--check:1.125rem]",
+        "[--check:1.375rem] group-hover/tree-row:border-(--choice-off-hover) md:pointer-fine:[--check:1.125rem]",
         "after:absolute after:-inset-x-2 after:-inset-y-2.5 after:content-[''] md:pointer-fine:after:-inset-1",
-        (on || mixed) && "border-primary bg-primary group-hover/item:border-primary",
+        (on || mixed) && "border-primary bg-primary group-hover/tree-row:border-primary",
         disabled && "opacity-50",
       )}
     >
@@ -451,7 +451,7 @@ export function TreeView({
           onFocus={(e) => {
             if (e.target === e.currentTarget) setFocused(node.id);
           }}
-          className="group/item outline-none"
+          className="outline-none"
         >
           {/* biome-ignore lint/a11y/noStaticElementInteractions: the row is the treeitem's visual; keyboard handling lives on the tree. */}
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the tree. */}
@@ -469,10 +469,11 @@ export function TreeView({
             }}
             style={{ paddingLeft: `calc(${level - 1} * 1.25rem + 0.25rem)` }}
             className={cn(
-              "flex min-h-10 cursor-pointer select-none items-center gap-1.5 rounded-md pr-2 text-sm md:min-h-[max(var(--control-h-sm),2rem)] transition-colors duration-(--duration-fast)",
+              "group/tree-row flex min-h-10 cursor-pointer select-none items-center gap-1.5 rounded-md pr-2 text-sm md:min-h-[max(var(--control-h-sm),2rem)] transition-colors duration-(--duration-fast)",
               // Room for the check box's touch area beside the chevron (8px).
               checkable && "max-md:gap-2 md:pointer-coarse:gap-2",
-              "hover:bg-(--surface-hover) group-focus-visible/item:shadow-(--focus-shadow)",
+              // The item that has the focus holds the rows below it too, so only its own row, its child, shows it.
+              "hover:bg-(--surface-hover) [:focus-visible>&]:shadow-(--focus-shadow)",
               isSelected &&
                 "bg-(--surface-brand-subtle) font-medium text-(--text-brand) hover:bg-(--surface-brand-subtle)",
               inert && "pointer-events-none",

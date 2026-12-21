@@ -337,8 +337,10 @@ yüklenemedi" with "Yeniden dene" in the list.
 
 Picks a record from another table. The field shows the chosen record
 (`getLabel`, a short `getDetail` after it on desktop); a tap opens the records
-as a searchable `DataTable`: a large dialog on desktop, a tall bottom sheet
-on phones, where the table is the kit's phone list. A click or Enter on a row
+as a searchable `DataTable`: a `WindowDialog` on desktop, which moves, resizes
+and fills the screen, and a tall bottom sheet on phones, where the table is the
+kit's phone list. An `AdvancedFilterPanel` among `filters` opens in the window,
+at the right of the table. A click or Enter on a row
 picks it and closes; the arrow keys move from the search into the rows, and
 Enter in the search picks the first row as the table shows it (sorted,
 paged); on phones Return only puts the keyboard away. The chosen row is

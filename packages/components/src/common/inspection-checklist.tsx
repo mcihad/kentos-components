@@ -429,7 +429,7 @@ function InspectionRow({
                     on
                       ? cn("font-semibold", look[choice].chosen)
                       : "border-(--border-default) bg-(--neutral-bg) font-medium text-muted-foreground pointer-fine:hover:border-(--border-strong) pointer-fine:hover:text-foreground",
-                    problem === "unanswered" && "border-destructive",
+                    problem === "unanswered" && "border-(--input-border-invalid)",
                     disabled && "pointer-events-none opacity-55",
                   )}
                 >

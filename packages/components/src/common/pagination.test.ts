@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageWindow } from "./pagination";
+import { pageSizeChoices, pageWindow } from "./pagination";
 
 describe("pageWindow", () => {
   it("lists every page when there are few", () => {
@@ -14,5 +14,13 @@ describe("pageWindow", () => {
 
   it("does not leave a gap of one page", () => {
     expect(pageWindow(3, 20)).toEqual([1, 2, 3, 4, "gap", 20]);
+  });
+});
+
+describe("pageSizeChoices", () => {
+  it("adds the current size in its order when it is no choice", () => {
+    expect(pageSizeChoices([25, 50, 100], 50)).toEqual([25, 50, 100]);
+    expect(pageSizeChoices([25, 50, 100], 10)).toEqual([10, 25, 50, 100]);
+    expect(pageSizeChoices([25, 50, 100], 75)).toEqual([25, 50, 75, 100]);
   });
 });

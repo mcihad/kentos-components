@@ -19,11 +19,16 @@ type Common = {
   page: number;
   onPageChange: (page: number) => void;
   pageSize: number;
-  /** Offers a page size choice when given, e.g. [20, 50, 100]. */
+  /** Offers a page size choice when given, e.g. [20, 50, 100]; a `pageSize` beside them, as from an address, joins them. */
   pageSizes?: readonly number[];
   onPageSizeChange?: (size: number) => void;
   /** Noun for the summary, e.g. "hata" -> "21–40 / 245 hata". */
   itemLabel?: string;
+  /**
+   * `false` leaves "21–40 / 245" out while there are pages to turn, for a narrow list that counts
+   * its records elsewhere: "‹ 2 / 13 ›" says where it stands.
+   */
+  summary?: boolean;
   /** Disables the controls while a page loads. */
   disabled?: boolean;
   /**
@@ -53,6 +58,11 @@ export function pageWindow(page: number, pageCount: number, siblings = 1): (numb
   return out;
 }
 
+/** The sizes to choose from, always with the current one, so its box is never empty. */
+export function pageSizeChoices(sizes: readonly number[], current: number): readonly number[] {
+  return sizes.includes(current) ? sizes : [...sizes, current].sort((a, b) => a - b);
+}
+
 export function Pagination(props: PaginationProps) {
   const {
     page,
@@ -61,6 +71,7 @@ export function Pagination(props: PaginationProps) {
     pageSizes,
     onPageSizeChange,
     itemLabel,
+    summary = true,
     disabled = false,
     compact = false,
     className,
@@ -72,6 +83,7 @@ export function Pagination(props: PaginationProps) {
   const hasNext = numbered ? page < (pageCount ?? 1) : props.hasNextPage;
   // One page: nothing to move between.
   const navigable = hasPrev || hasNext;
+  const summed = summary || !navigable;
   const from = total === 0 && numbered ? 0 : (page - 1) * pageSize + 1;
   const to = numbered ? Math.min(total, page * pageSize) : undefined;
 
@@ -83,10 +95,14 @@ export function Pagination(props: PaginationProps) {
     <nav
       aria-label="Sayfalar"
       data-slot="pagination"
-      className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm", className)}
+      className={cn(
+        "flex flex-wrap items-center gap-x-4 gap-y-2 text-sm",
+        summed || pageSizes?.length ? "justify-between" : "justify-end",
+        className,
+      )}
     >
-      <div className="flex min-w-0 items-center gap-3 text-muted-foreground">
-        {numbered ? (
+      <div className={cn("flex min-w-0 items-center gap-3 text-muted-foreground", !summed && "empty:hidden")}>
+        {!summed ? null : numbered ? (
           <span className="tabular" aria-live="polite">
             {total === 0 ? (
               "Kayıt yok"
@@ -115,7 +131,7 @@ export function Pagination(props: PaginationProps) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {pageSizes.map((s) => (
+              {pageSizeChoices(pageSizes, pageSize).map((s) => (
                 <SelectItem key={s} value={String(s)}>
                   {s} / sayfa
                 </SelectItem>
@@ -174,7 +190,11 @@ export function Pagination(props: PaginationProps) {
                   ),
                 )}
               </ul>
-              <span className={cn("px-1.5 text-muted-foreground tabular", !compact && "md:hidden")}>
+              <span
+                className={cn("px-1.5 text-muted-foreground tabular", !compact && "md:hidden")}
+                aria-live={summed ? undefined : "polite"}
+              >
+                {summed ? null : <span className="sr-only">Sayfa </span>}
                 {formatNumber(page)} / {formatNumber(pageCount)}
               </span>
             </>

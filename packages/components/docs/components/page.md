@@ -63,12 +63,7 @@ button: none left, no button; one left, the button is that action.
       <PageActionToolbar label="Liste">
         <PageAction icon={RefreshCwIcon} label="Yenile" onClick={refetch} />
         <PageActionSeparator />
-        <PageAction
-          icon={DownloadIcon}
-          label="Dışa aktar"
-          description="CSV dosyası olarak indir"
-          onClick={exportCsv}
-        />
+        <PageAction icon={PrinterIcon} label="Yazdır" description="Listeyi yazıcıya gönder" onClick={print} />
       </PageActionToolbar>
       <PageActionMenu icon={EllipsisIcon} label="Diğer işlemler" hideLabel>
         <PageAction icon={Trash2Icon} label="Seçilenleri sil" variant="destructive" onClick={remove} />
@@ -153,8 +148,8 @@ does not grow instead.
   <ToolbarGroup framed>
     <ToolbarButton icon={RefreshCwIcon} label="Yenile" onClick={refetch} />
     <ToolbarSeparator />
-    <ToolbarMenu icon={DownloadIcon} label="Dışa aktar" showLabel>
-      <DropdownMenuItem onSelect={exportCsv}>CSV dosyası</DropdownMenuItem>
+    <ToolbarMenu icon={PrinterIcon} label="Yazdır" showLabel>
+      <DropdownMenuItem onSelect={printLabels}>Etiketler</DropdownMenuItem>
     </ToolbarMenu>
     <ToolbarSeparator />
     <ToolbarButton

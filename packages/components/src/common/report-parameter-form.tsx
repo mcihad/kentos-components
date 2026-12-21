@@ -1451,7 +1451,7 @@ function SavedSets({ state, labels }: { state: ReportParameterFormState; labels:
           >
             <span className="truncate">{set.name}</span>
             {set.isShared ? (
-              <Badge variant="info" className="px-1.5 py-0 text-2xs">
+              <Badge variant="info" size="sm">
                 {labels.sharedSet}
               </Badge>
             ) : null}

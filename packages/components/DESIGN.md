@@ -60,7 +60,7 @@ enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
 - **M5 Adapt, don't shrink.** On phones, popovers and dropdowns become
   bottom sheets (`ActionMenu`, `Select`, `Combobox`, `DatePicker`, `Drawer`,
   `ToolbarMenu` with `entries` do it),
-  side panels become sheets, tables become lists (`DataTable` `mobile`
+  a form's `WindowDialog` too, side panels become sheets, tables become lists (`DataTable` `mobile`
   roles), page actions become a FAB with a sheet (`PageWrapper`), split
   views stack (`Resizable`). Use these components instead of re-solving it.
 - **M6 Viewport.** Use `svh`/`dvh`, never `vh` or `h-screen`. Fixed bottom
@@ -120,8 +120,18 @@ and `compact` density.
   and dates end-aligned and tabular, the primary column
   `font-medium text-strong`, row actions as ghost buttons or `ActionMenu`;
   toolbar, header and cells share one 16px inset; wide tables freeze the
-  first column. On phones a list: title, "label value" pairs, a sort sheet.
+  first column. A cell is one line, its "…" whole under the pointer. The
+  download of the records is the table's own, at the start of its footer,
+  never an action of the page. On phones a list: title, "label value"
+  pairs, a sort sheet.
 - **Lists.** A `card` with `divide-y` rows.
+- **One frame.** A part that fills a card from edge to edge has no frame of
+  its own: `flush` on a `DataTable` or a `RecordList`. Where two frames meet,
+  the line is doubled and the corners do not match. A card with coloured
+  bands cuts them to its round corners (`overflow-hidden`).
+- **Whole letters.** A box that hides what overflows, such as `truncate` or a
+  line clamp, is as high as its letters: `leading-snug` at least. `leading-none`
+  and `leading-tight` cut the dots of "Ö" and "İ" and the tails of "ş" and "y".
 - **Forms.** Short forms (up to about ten fields): one column, `max-w-2xl`,
   `grid gap-(--form-gap)` (two short fields side by side:
   `grid gap-(--form-gap) sm:grid-cols-2`), a `Field` for every control,
@@ -129,7 +139,12 @@ and `compact` density.
   `grid gap-(--section-gap)`. Longer ones:
   `FormLayout` with `FormSection`s; as many columns as the fields are short,
   one on phones; `FormActions` in sight at the bottom; from about forty
-  fields `nav` (section menu, field search) and `FormErrorSummary`. Field
+  fields `nav` (section menu, field search) and `FormErrorSummary`. A form
+  in a window that would scroll on a desktop is divided with `FormTabs`. What
+  to type stands in the `placeholder` of the empty field, not in a hint under
+  it. A required field has an asterisk (`Field required`), and an optional one
+  says nothing. A wrong field is softly red with its message below; nothing
+  else is framed, flashed or outlined around it. Field
   order is tab order: never reorder with CSS. Dangerous actions in their own
   section (`rounded-lg border border-destructive/35 px-5 py-4`) with a
   destructive button and a confirming dialog.

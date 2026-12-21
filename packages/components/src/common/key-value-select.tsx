@@ -310,7 +310,7 @@ export function KeyValueSelect({
         </DialogHeader>
         <DialogBody>
           <form id={formId} onSubmit={submit} noValidate className="grid gap-(--form-gap)">
-            <Field label="Ad" htmlFor={`${formId}-label`} error={problem ?? undefined}>
+            <Field label="Ad" required htmlFor={`${formId}-label`} error={problem ?? undefined}>
               <Input
                 id={`${formId}-label`}
                 value={label}
@@ -322,13 +322,14 @@ export function KeyValueSelect({
                 }}
               />
             </Field>
-            <Field label="Kod" htmlFor={`${formId}-key`} hint="Kayıtlarda bu kod saklanır; addan önerilir.">
+            <Field label="Kod" required htmlFor={`${formId}-key`}>
               <Input
                 id={`${formId}-key`}
                 value={shownKey}
+                placeholder="Addan önerilir"
                 autoComplete="off"
                 spellCheck={false}
-                className="font-mono uppercase"
+                className="font-mono uppercase placeholder:font-sans placeholder:normal-case"
                 onChange={(e) => {
                   setKeyTouched(true);
                   setKey(

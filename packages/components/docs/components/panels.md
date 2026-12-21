@@ -18,6 +18,28 @@ arrow keys (2%, Shift 10%), Home/End (limits) and Enter (collapse); a double
 click restores the defaults. Panels and handles must be direct children of
 the group, alternating.
 
+## `common/side-panel` — `SidePanelArea`, `SidePanel`, `useInSidePanelArea`
+
+A panel inside a part of the page: it opens at the right of its area and
+narrows what stands beside it, with a splitter between them. For a panel over
+the whole page use `Drawer`.
+
+```tsx
+<SidePanelArea className="flex-1">
+  <DataTable toolbar={<Filters />} … />
+</SidePanelArea>
+// anywhere inside, such as beside its button in the toolbar:
+<SidePanel open={open} onOpenChange={setOpen} title="Gelişmiş filtre" footer={…}>…</SidePanel>
+```
+
+`SidePanelArea`: `defaultSize` (40, the panel's share in percent),
+`panelClassName`, `handleLabel`. `SidePanel`: `open`, `onOpenChange`, `title`,
+`description` (screen readers), `footer`, `closeLabel`. The first field gets
+the focus, Escape inside the panel closes only it, and the focus goes back.
+`AdvancedFilterPanel` uses it by itself inside an area (`useInSidePanelArea`),
+as in the window of `EntityPicker`. Rules: give the area a height; on phones
+use a sheet instead, as `AdvancedFilterPanel` does.
+
 ## `common/virtual-list` — `VirtualList`, type `VirtualListHandle`
 
 A windowed list on `useVirtualizer` (rows of any height, measured once

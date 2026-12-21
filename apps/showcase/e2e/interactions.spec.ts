@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { APPEARANCE_KEY } from "./env";
-import { demo, line, mousePath, openPage, touchPath, within } from "./support";
+import { demo, line, mousePath, openPage, openTables, touchPath, within } from "./support";
 
 // Real-browser behaviour that unit tests cannot see: touch and pointer input,
 // focus, sheets against popovers, drag and drop, file inputs. Every test works
@@ -812,7 +813,7 @@ test.describe("ReportViewer", () => {
 test.describe("DataTable", () => {
   test("phones: sort from the sheet, grow the list, unfold a row, open a row", async ({ page, isMobile }) => {
     test.skip(!isMobile, "the phone list");
-    await openPage(page, "data-table");
+    await openTables(page);
     const table = demo(page, "Tarayıcıda sıralama ve sayfalama").locator('[data-slot="data-table"]');
     await expect(table.getByText("60 proje")).toBeVisible();
     const rows = table.locator("ul > li");
@@ -847,7 +848,7 @@ test.describe("DataTable", () => {
     page,
     isMobile,
   }) => {
-    await openPage(page, "data-table");
+    await openTables(page);
     const table = demo(page, "Kart içinde, imleçli liste").locator('[data-slot="data-table"]');
     const rows = isMobile ? table.locator("ul > li") : table.locator("tbody tr");
     await expect(rows).toHaveCount(5);
@@ -868,9 +869,111 @@ test.describe("DataTable", () => {
     await expect.poll(() => new URL(page.url()).hash).toBe("#/data-table/p2");
   });
 
+  test("a cell is one line, and the text that it cuts shows whole under the pointer", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the wide table");
+    await openTables(page);
+    const table = demo(page, "Tek satır hücreler").locator('[data-slot="data-table"]');
+    const tip = page.locator('[data-slot="overflow-tip"]');
+    const row = table.locator("tbody tr").first();
+    // The first row has long texts, the second only short ones.
+    expect((await boxOf(row)).height).toBe((await boxOf(table.locator("tbody tr").nth(1))).height);
+    // The long texts gave way, so the table does not scroll sideways.
+    await expect(table.getByRole("columnheader", { name: "Tarih" })).toBeInViewport({ ratio: 1 });
+
+    await row.getByText("Dün akşamki").hover();
+    await expect(tip).toHaveText(/^Dün akşamki.*kalıcı bir çözüm istiyoruz\.$/);
+    // The pointer may rest on the tooltip, to read or to copy.
+    await tip.hover();
+    await page.waitForTimeout(300);
+    await expect(tip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tip).toHaveCount(0);
+    // A text that fits needs none.
+    await row.getByText("Fen İşleri Müdürlüğü").hover();
+    await page.waitForTimeout(700);
+    await expect(tip).toHaveCount(0);
+  });
+
+  test("the footer saves all records, or those on the screen, as a file", async ({ page, isMobile }) => {
+    await openTables(page);
+    const table = demo(page, "Dışa aktarma").locator('[data-slot="data-table"]');
+    // On a phone the first list holds the records, the second one the numbers of the pages.
+    await expect(table.locator(isMobile ? "ul:first-of-type > li" : "tbody tr").first()).toBeVisible();
+    const button = table.getByRole("button", { name: "Dışa aktar", exact: true });
+    const menu = page.getByRole(isMobile ? "dialog" : "menu");
+    const entry = (name: RegExp) => menu.getByRole(isMobile ? "button" : "menuitem", { name });
+    await button.scrollIntoViewIfNeeded();
+
+    // The other pages come from the server, counted on the way.
+    await press(button, isMobile);
+    const all = page.waitForEvent("download");
+    await press(entry(/^CSV/), isMobile);
+    await expect(table.getByText("20 / 60")).toBeVisible();
+    const csv = await all;
+    expect(csv.suggestedFilename()).toMatch(/^projeler-sunucu-\d{4}-\d\d-\d\d\.csv$/);
+    const lines = readFileSync(await csv.path(), "utf8")
+      .trimEnd()
+      .split("\r\n");
+    expect(lines).toHaveLength(61);
+    // The columns on the screen, in their order: "Sorumlu" is hidden.
+    expect(lines[0]).toBe("\uFEFFProje;Platform;Açık hata;Olay (24 sa);Son olay");
+    await expect(table.getByText(/\.csv kaydedildi$/)).toBeAttached();
+
+    await press(button, isMobile);
+    await press(menu.getByRole(isMobile ? "button" : "menuitemradio", { name: "Bu sayfa (10)" }), isMobile);
+    const page1 = page.waitForEvent("download");
+    await press(entry(/^Excel/), isMobile);
+    const xlsx = await page1;
+    expect(xlsx.suggestedFilename()).toMatch(/\.xlsx$/);
+    expect(
+      readFileSync(await xlsx.path())
+        .subarray(0, 2)
+        .toString(),
+    ).toBe("PK");
+  });
+
+  test("phones: what stands under the rows is one line, also in a narrow box", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a phone has the least room");
+    await openTables(page);
+    for (const title of [
+      "Telefon görünümü",
+      "Sunucu tarafında sıralama ve sayfalama",
+      "Tarayıcıda sıralama ve sayfalama",
+      "Kart içinde, imleçli liste",
+    ]) {
+      const table = demo(page, title).locator('[data-slot="data-table"]');
+      await expect(table.getByRole("button", { name: "Dışa aktar", exact: true })).toBeVisible();
+      const footer = await boxOf(table.locator('[data-slot="data-table-footer"]'));
+      expect(footer.height, title).toBeLessThan(56);
+    }
+  });
+
+  test("a long export stops when asked, and saves nothing", async ({ page, isMobile }) => {
+    await openTables(page);
+    const table = demo(page, "Dışa aktarma").locator('[data-slot="data-table"]');
+    const button = table.getByRole("button", { name: "Dışa aktar", exact: true });
+    await button.scrollIntoViewIfNeeded();
+    let saved = false;
+    page.on("download", () => {
+      saved = true;
+    });
+    await press(button, isMobile);
+    await press(page.getByRole(isMobile ? "button" : "menuitem", { name: /^Metin belgesi/ }), isMobile);
+    await press(table.getByRole("button", { name: "Dışa aktarmayı durdur" }), isMobile);
+    await expect(table.getByRole("button", { name: "Dışa aktarmayı durdur" })).toHaveCount(0, {
+      timeout: 5000,
+    });
+    await page.waitForTimeout(1500);
+    expect(saved).toBe(false);
+    await expect(page.getByText("Dosya hazırlanamadı")).toHaveCount(0);
+  });
+
   test("desktop: a wide table keeps its first column and its header in place", async ({ page, isMobile }) => {
     test.skip(isMobile, "the wide table");
-    await openPage(page, "data-table");
+    await openTables(page);
     const wide = demo(page, "Geniş tablo").locator('[data-slot="data-table"]');
     const scroller = wide.locator("div.overflow-x-auto");
     const firstCell = wide.locator("tbody tr").first().locator("td").first();
@@ -894,6 +997,22 @@ test.describe("DataTable", () => {
     const row = wide.locator("tbody tr").nth(8).locator("td").first();
     const rowBox = await row.boundingBox();
     expect(Math.round(rowBox?.x ?? 0)).toBe(Math.round(cellBefore.x));
+  });
+});
+
+test.describe("DataTable on a wide touch screen", () => {
+  test.use({ viewport: { width: 1100, height: 800 }, hasTouch: true });
+
+  test("a tap shows the text that a cell cuts, and a second one closes it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone shows the texts whole");
+    await openTables(page);
+    const cell = demo(page, "Tek satır hücreler").getByText("Salı günleri kurulan pazarda");
+    const tip = page.locator('[data-slot="overflow-tip"]');
+    await cell.scrollIntoViewIfNeeded();
+    await cell.tap();
+    await expect(tip).toHaveText(/megafonla satış yapılıyor\.$/);
+    await cell.tap();
+    await expect(tip).toHaveCount(0);
   });
 });
 
@@ -1013,7 +1132,7 @@ test.describe("Advanced filter", () => {
     await expect(panel).toBeHidden();
   });
 
-  test("a picker of records keeps its filters beside the search, stays open under the advanced filter, and fills the screen", async ({
+  test("a picker of records opens the advanced filter inside its window on desktop, beside a narrower table with a splitter", async ({
     page,
     isMobile,
   }) => {
@@ -1022,28 +1141,335 @@ test.describe("Advanced filter", () => {
     await press(box.getByRole("button", { name: "Mükellef", exact: true }), isMobile);
     const picker = page.getByRole("dialog", { name: "Mükellef seçin" });
     await expect(picker).toBeVisible();
+    const table = picker.locator('[data-slot="data-table"]').first();
+    const wide = isMobile ? 0 : (await boxOf(table)).width;
 
-    await press(picker.getByRole("button", { name: /^Gelişmiş filtre/ }), isMobile);
-    const panel = page.getByRole("dialog", { name: "Gelişmiş filtre" });
+    const chip = picker.getByRole("button", { name: /^Gelişmiş filtre/ });
+    await press(chip, isMobile);
+    // Phones: a sheet over the picker. Desktop: a part of the picker itself, not another dialog.
+    const panel = isMobile
+      ? page.getByRole("dialog", { name: "Gelişmiş filtre" })
+      : picker.getByRole("region", { name: "Gelişmiş filtre" });
     await expect(panel).toBeVisible();
+    if (!isMobile) {
+      const outer = await boxOf(picker);
+      const side = await boxOf(panel);
+      const narrow = await boxOf(table);
+      expect(narrow.width).toBeLessThan(wide - 200);
+      // The columns keep their widths: the table scrolls sideways, up to its last column, and the names stay in sight.
+      const scroller = table.locator("table").locator("..");
+      const rows = await scroller.evaluate((el) => ({
+        overflow: el.scrollWidth - el.clientWidth,
+        clipped: [...el.querySelectorAll("tbody td > div")].filter((d) => d.scrollWidth > d.clientWidth)
+          .length,
+        heights: [...el.querySelectorAll("tbody tr")].map((r) => r.getBoundingClientRect().height),
+      }));
+      expect(rows.overflow).toBeGreaterThan(20);
+      expect(rows.clipped).toBe(0);
+      // One line in every row, within the pixel that a rule under it takes.
+      expect(Math.max(...rows.heights) - Math.min(...rows.heights)).toBeLessThanOrEqual(2);
+      const name = await boxOf(scroller.locator("tbody tr").first().locator("td").nth(1));
+      await page.mouse.move(narrow.x + 200, narrow.y + 300);
+      await page.mouse.wheel(600, 0);
+      await expect
+        .poll(() => scroller.evaluate((el) => Math.round(el.scrollLeft + el.clientWidth - el.scrollWidth)))
+        .toBe(0);
+      expect((await scroller.locator("tbody tr").first().locator("td").nth(1).boundingBox())?.x).toBe(name.x);
+      expect(side.x).toBeGreaterThanOrEqual(narrow.x + narrow.width);
+      expect(side.x + side.width).toBeLessThanOrEqual(outer.x + outer.width);
+      // The splitter gives the table and the filter their shares.
+      const splitter = picker.getByRole("separator", { name: "Bölmeyi boyutlandır" });
+      const grip = await boxOf(splitter);
+      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(grip.x - 80, grip.y + grip.height / 2, { steps: 6 });
+      await page.mouse.up();
+      expect((await boxOf(panel)).width).toBeGreaterThan(side.width + 40);
+    }
     await press(panel.getByRole("combobox", { name: "Alan" }), isMobile);
     await press(page.getByRole("option", { name: "Ad soyad / unvan", exact: true }), isMobile);
     await panel.getByRole("textbox", { name: "Ad soyad / unvan: değer" }).fill("Ege Yapı");
     await press(panel.getByRole("button", { name: "Uygula" }), isMobile);
-    if (!isMobile) await page.keyboard.press("Escape");
+    // Desktop: Uygula keeps the panel, as beside a list; Escape closes the panel and not the picker.
+    if (!isMobile) {
+      await expect(panel).toBeVisible();
+      await panel.getByRole("textbox", { name: "Ad soyad / unvan: değer" }).press("Escape");
+    }
     await expect(panel).toBeHidden();
     await expect(picker).toBeVisible();
-    await expect(picker.getByRole("button", { name: /^Gelişmiş filtre/ })).toContainText("1");
+    await expect(chip).toContainText("1");
 
     if (!isMobile) {
-      const full = picker.getByRole("button", { name: "Tam ekran" });
-      await full.click();
+      await expect(chip).toBeFocused();
+      expect((await boxOf(table)).width).toBeGreaterThan(wide - 2);
+      await picker.getByRole("button", { name: "Tam ekran" }).click();
       await expect(picker).toHaveAttribute("data-full-screen", "");
       const size = await boxOf(picker);
-      expect(size.width).toBeGreaterThan(1270);
+      expect(size.width).toBeGreaterThan(1250);
+      expect(size.x).toBe(8);
       await picker.getByRole("button", { name: "Tam ekrandan çık" }).click();
       await expect(picker).not.toHaveAttribute("data-full-screen", "");
+      await page.keyboard.press("Escape");
+      await expect(picker).toBeHidden();
     }
+  });
+});
+
+test.describe("Window dialog", () => {
+  const gap = 8;
+
+  async function openWindow(page: Page, isMobile: boolean) {
+    await openPage(page, "window-dialog");
+    await press(demo(page, "Form penceresi").getByRole("button", { name: "Parsel ekle" }), isMobile);
+    const dialog = page.getByRole("dialog", { name: "Parsel ekle" });
+    await expect(dialog).toBeVisible();
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    return dialog;
+  }
+
+  async function dragBy(page: Page, at: { x: number; y: number }, dx: number, dy: number) {
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + dx / 2, at.y + dy / 2, { steps: 4 });
+    await page.mouse.move(at.x + dx, at.y + dy, { steps: 4 });
+    await page.mouse.up();
+  }
+
+  /** A point of the header beside its title, where nothing else takes the press. */
+  const headerOf = async (dialog: Locator) => {
+    const box = await boxOf(dialog.locator('[data-slot="window-dialog-header"]'));
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+
+  const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
+
+  test("the header is one low row and moves the window, which never leaves the screen", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone does not move it");
+    const dialog = await openWindow(page, isMobile);
+    const start = await boxOf(dialog);
+    expect((await boxOf(dialog.locator('[data-slot="window-dialog-header"]'))).height).toBeLessThanOrEqual(
+      56,
+    );
+    await expect(dialog.getByRole("textbox", { name: "Mahalle" })).toBeFocused();
+
+    await dragBy(page, await headerOf(dialog), 90, 40);
+    const moved = await boxOf(dialog);
+    near(moved.x, start.x + 90);
+    near(moved.y, start.y + 40);
+    near(moved.width, start.width);
+    near(moved.height, start.height);
+    // The field keeps the focus, and no text was selected on the way.
+    await expect(dialog.getByRole("textbox", { name: "Mahalle" })).toBeFocused();
+    expect(await page.evaluate(() => String(getSelection()))).toBe("");
+
+    const view = page.viewportSize() ?? { width: 0, height: 0 };
+    for (const [dx, dy] of [
+      [-3000, -3000],
+      [3000, 3000],
+    ] as const) {
+      await dragBy(page, await headerOf(dialog), dx, dy);
+      const box = await boxOf(dialog);
+      near(box.x, dx < 0 ? gap : view.width - gap - box.width);
+      near(box.y, dy < 0 ? gap : view.height - gap - box.height);
+      near(box.width, start.width);
+    }
+    // The next opening starts in the middle again.
+    await dialog.getByRole("button", { name: "Kapat" }).click();
+    await expect(dialog).toBeHidden();
+    await demo(page, "Form penceresi").getByRole("button", { name: "Parsel ekle" }).click();
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    near((await boxOf(dialog)).x, start.x);
+  });
+
+  test("every edge and corner resizes the window, and the opposite sides stay in place", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone does not resize it");
+    const dialog = await openWindow(page, isMobile);
+    for (const edge of ["n", "e", "s", "w", "ne", "nw", "se", "sw"]) {
+      const before = await boxOf(dialog);
+      const handle = await boxOf(dialog.locator(`[data-edge="${edge}"]`));
+      const dx = edge.includes("e") ? -24 : edge.includes("w") ? 24 : 0;
+      const dy = edge.includes("s") ? -16 : edge.includes("n") ? 16 : 0;
+      // Outside the border, where a scrollbar or a field never lies under the pointer.
+      await dragBy(page, { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }, dx, dy);
+      const after = await boxOf(dialog);
+      near(after.width, before.width - Math.abs(dx));
+      near(after.height, before.height - Math.abs(dy));
+      if (edge.includes("w")) near(after.x + after.width, before.x + before.width);
+      else near(after.x, before.x);
+      if (edge.includes("n")) near(after.y + after.height, before.y + before.height);
+      else near(after.y, before.y);
+    }
+    // It stops at its least size; the footer stays in the window and the body scrolls.
+    const corner = await boxOf(dialog.locator('[data-edge="se"]'));
+    await dragBy(page, { x: corner.x + corner.width / 2, y: corner.y + corner.height / 2 }, -3000, -3000);
+    const least = await boxOf(dialog);
+    near(least.width, 320);
+    near(least.height, 200);
+    const save = await boxOf(dialog.getByRole("button", { name: "Kaydet" }));
+    expect(save.y + save.height).toBeLessThanOrEqual(least.y + least.height);
+    expect(save.x + save.width).toBeLessThanOrEqual(least.x + least.width);
+    const body = dialog.locator('[data-slot="window-dialog-body"]');
+    expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    // One column, because the fields follow the window and not the screen.
+    const first = await boxOf(dialog.getByRole("textbox", { name: "Mahalle" }));
+    const second = await boxOf(dialog.getByRole("textbox", { name: "Ada", exact: true }));
+    near(second.x, first.x);
+  });
+
+  test("full screen keeps a gap to the edges and gives the window back where it was", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone has no full screen");
+    const dialog = await openWindow(page, isMobile);
+    await dragBy(page, await headerOf(dialog), 60, 30);
+    const before = await boxOf(dialog);
+    const view = page.viewportSize() ?? { width: 0, height: 0 };
+
+    const fills = async () => {
+      await expect(dialog).toHaveAttribute("data-full-screen", "");
+      const box = await boxOf(dialog);
+      near(box.x, gap);
+      near(box.y, gap);
+      near(box.width, view.width - 2 * gap);
+      near(box.height, view.height - 2 * gap);
+    };
+    await dialog.getByRole("button", { name: "Tam ekran" }).click();
+    await fills();
+    // A window that fills the screen neither moves nor resizes.
+    await expect(dialog.locator("[data-edge]")).toHaveCount(0);
+    await dragBy(page, await headerOf(dialog), 80, 80);
+    await fills();
+    // A double click on the header gives it back, and fills the screen again.
+    const at = await headerOf(dialog);
+    await page.mouse.dblclick(at.x, at.y);
+    await expect(dialog).not.toHaveAttribute("data-full-screen", "");
+    const back = await boxOf(dialog);
+    near(back.x, before.x);
+    near(back.y, before.y);
+    near(back.width, before.width);
+    near(back.height, before.height);
+    const again = await headerOf(dialog);
+    await page.mouse.dblclick(again.x, again.y);
+    await fills();
+  });
+
+  test("a smaller screen and a longer content keep the whole window on the screen", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone keeps it at the bottom");
+    const dialog = await openWindow(page, isMobile);
+    await dragBy(page, await headerOf(dialog), 3000, 3000);
+    await page.setViewportSize({ width: 900, height: 460 });
+    const inside = async () => {
+      const box = await boxOf(dialog);
+      const view = page.viewportSize() ?? { width: 0, height: 0 };
+      expect(box.x).toBeGreaterThanOrEqual(gap - 1);
+      expect(box.y).toBeGreaterThanOrEqual(gap - 1);
+      expect(box.x + box.width).toBeLessThanOrEqual(view.width - gap + 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(view.height - gap + 1);
+    };
+    await expect(inside).toPass();
+    // The field's message makes the content longer at the bottom edge.
+    await dialog.getByRole("button", { name: "Kaydet" }).click();
+    await expect(dialog.getByText("Açıklama yazılmalıdır.")).toBeAttached();
+    await expect(inside).toPass();
+  });
+
+  test("a phone opens it from edge to edge at the bottom, with its handle above the header", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a desktop shows a window");
+    const dialog = await openWindow(page, isMobile);
+    await expect(dialog.getByRole("button", { name: "Tam ekran" })).toHaveCount(0);
+    await expect(dialog.locator("[data-edge]")).toHaveCount(0);
+    const view = page.viewportSize() ?? { width: 0, height: 0 };
+    const box = await boxOf(dialog);
+    near(box.x, 0);
+    near(box.width, view.width);
+    near(box.y + box.height, view.height);
+    expect(box.y).toBeGreaterThan(0);
+    const [grab, header] = [
+      await boxOf(dialog.locator('[data-slot="window-dialog-grab"]')),
+      await boxOf(dialog.locator('[data-slot="window-dialog-header"]')),
+    ];
+    // The handle lies on the top of the header, above its title.
+    near(grab.y, box.y);
+    near(header.y, box.y);
+    const title = await boxOf(dialog.getByRole("heading", { name: "Parsel ekle" }));
+    expect(title.y).toBeGreaterThanOrEqual(grab.y + grab.height);
+    // What the footer says stands in a line of its own, so the buttons keep their width.
+    const status = await boxOf(dialog.getByRole("button", { name: "Malik ekle" }));
+    const [cancel, save] = [
+      await boxOf(dialog.getByRole("button", { name: "Vazgeç" })),
+      await boxOf(dialog.getByRole("button", { name: "Kaydet" })),
+    ];
+    expect(status.y + status.height).toBeLessThanOrEqual(cancel.y);
+    near(cancel.y, save.y);
+    near(cancel.width, save.width);
+    // A click beside it keeps what was typed; the close button closes it.
+    await page.touchscreen.tap(view.width / 2, box.y / 2);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Kapat" }).tap();
+    await expect(dialog).toBeHidden();
+  });
+
+  test("on a phone the handle and the header pull it down to close it; a short pull glides back", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a desktop moves the window");
+    for (const part of ["window-dialog-grab", "window-dialog-header"]) {
+      const dialog = await openWindow(page, isMobile);
+      const start = await boxOf(dialog);
+      const at = async () => {
+        const box = await boxOf(dialog.locator(`[data-slot="${part}"]`));
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      };
+      const near = async (y: number) =>
+        expect.poll(async () => Math.abs((await boxOf(dialog)).y - y), { message: part }).toBeLessThan(1);
+
+      // Slowly and not far: it stays.
+      const from = await at();
+      const rest = { x: from.x, y: from.y + start.height * 0.15 };
+      await touchPath(page, [...line(from, rest, 8), rest, rest, rest, rest]);
+      await near(start.y);
+      // Upwards it gives way a little and returns.
+      await touchPath(page, line(await at(), { x: from.x, y: 4 }, 8));
+      await near(start.y);
+      // Far down, but the system took the finger, such as for a gesture of its own: it stays.
+      const low = await at();
+      await touchPath(page, line(low, { x: low.x, y: low.y + start.height * 0.5 }, 10), "cancel");
+      await near(start.y);
+      // Past a third of its height it closes.
+      await touchPath(page, line(low, { x: low.x, y: low.y + start.height * 0.5 }, 10));
+      await expect(dialog, part).toBeHidden();
+    }
+  });
+
+  test("a click beside it keeps it, and Escape closes the innermost window", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone has no Escape");
+    const dialog = await openWindow(page, isMobile);
+    await page.mouse.click(4, 4);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Malik ekle" }).click();
+    const nested = page.getByRole("dialog", { name: "Malik ekle" });
+    await expect(nested).toBeVisible();
+    await dragBy(page, await headerOf(nested), 50, 50);
+    await page.keyboard.press("Escape");
+    await expect(nested).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    expect(await page.evaluate(() => document.body.style.cursor)).toBe("");
   });
 });
 
@@ -1060,8 +1486,8 @@ test.describe("Record pickers", () => {
     await search.fill("Mamul");
     await press(page.getByRole("option", { name: "“Mamul” ekle" }), isMobile);
     const dialog = page.getByRole("dialog", { name: "Yeni stok tipi değeri" });
-    await expect(dialog.getByLabel("Ad", { exact: true })).toHaveValue("Mamul");
-    await expect(dialog.getByLabel("Kod", { exact: true })).toHaveValue("MAMUL");
+    await expect(dialog.getByRole("textbox", { name: "Ad zorunlu" })).toHaveValue("Mamul");
+    await expect(dialog.getByRole("textbox", { name: "Kod zorunlu" })).toHaveValue("MAMUL");
     await press(dialog.getByRole("button", { name: "Ekle", exact: true }), isMobile);
     await expect(dialog).toBeHidden();
     await expect(box.getByText("Kayıtta saklanan: MAMUL")).toBeVisible();
@@ -1077,8 +1503,8 @@ test.describe("Record pickers", () => {
     const box = demo(page, "Değer listesi");
     await press(box.getByRole("button", { name: "Yeni değer ekle" }).first(), isMobile);
     const dialog = page.getByRole("dialog", { name: /^Yeni .* değeri$/ });
-    await dialog.getByLabel("Ad", { exact: true }).fill("Koli (12'li)");
-    await expect(dialog.getByLabel("Kod", { exact: true })).toHaveValue("KOLI_12_LI");
+    await dialog.getByRole("textbox", { name: "Ad zorunlu" }).fill("Koli (12'li)");
+    await expect(dialog.getByRole("textbox", { name: "Kod zorunlu" })).toHaveValue("KOLI_12_LI");
     await press(dialog.getByRole("button", { name: "Ekle", exact: true }), isMobile);
     await expect(dialog).toBeHidden();
     await expect(box.getByText("Kayıtta saklanan: KOLI_12_LI")).toBeVisible();
@@ -1281,6 +1707,85 @@ test.describe("Field work", () => {
 });
 
 test.describe("Form layout", () => {
+  test("a form without a layout of its own follows the application, in a window with room for every column", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone has one column with its labels above");
+    await openPage(page, "form-layout");
+    const part = demo(page, "Uygulamanın form düzeni");
+    const choose = async (choice: string, option: string) =>
+      part.getByRole("radiogroup", { name: choice }).getByText(option, { exact: true }).click();
+    // The fields of the open window: whether the labels stand beside them, and how many stand in the first row.
+    const drawn = async () => {
+      await part.getByRole("button", { name: "Taşınmaz ekle" }).click();
+      const dialog = page.getByRole("dialog", { name: "Taşınmaz ekle" });
+      const boxes = await dialog.locator('[data-slot="field"]').evaluateAll((fields) =>
+        fields.map((field) => {
+          const label = field.querySelector("label")?.getBoundingClientRect();
+          const input = field.querySelector("input")?.getBoundingClientRect();
+          return { beside: (label?.right ?? 0) <= (input?.left ?? 0), top: Math.round(input?.top ?? 0) };
+        }),
+      );
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      return [boxes.every((box) => box.beside), boxes.filter((box) => box.top === boxes[0]?.top).length];
+    };
+    const picture = part.getByRole("img");
+
+    await expect(picture).toHaveAccessibleName("Örnek form: 2 kolon, etiketler solda");
+    expect(await drawn()).toEqual([true, 2]);
+    await choose("Kolon sayısı", "3");
+    expect(await drawn()).toEqual([true, 3]);
+    await choose("Etiketler", "Üstte");
+    await expect(picture).toHaveAccessibleName("Örnek form: 3 kolon, etiketler üstte");
+    expect(await drawn()).toEqual([false, 3]);
+    await choose("Kolon sayısı", "4");
+    expect(await drawn()).toEqual([false, 4]);
+  });
+
+  test("the picture of a form shrinks with its room and keeps its columns", async ({ page }) => {
+    await openPage(page, "form-layout");
+    const picture = demo(page, "Uygulamanın form düzeni").getByRole("img");
+    const drawn = await picture.evaluate((frame) => {
+      const form = frame.firstElementChild as HTMLElement;
+      const [outer, inner] = [frame.getBoundingClientRect(), form.getBoundingClientRect()];
+      const inputs = [...form.querySelectorAll("input")].slice(0, 2).map((i) => i.getBoundingClientRect());
+      return {
+        beside: Math.abs(inputs[0].top - inputs[1].top) < 1 && inputs[1].left > inputs[0].right,
+        // Neither cut off nor larger than its room, with no gap below.
+        fits: inner.right <= outer.right + 1 && Math.abs(inner.bottom - outer.bottom) <= 1,
+      };
+    });
+    expect(drawn).toEqual({ beside: true, fits: true });
+  });
+
+  test("a ruled form keeps every value level with its label, also beside a taller cell", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone has the labels above");
+    await openPage(page, "form-layout");
+    const form = demo(page, "Çizgili form").locator("form").last();
+    const middles = await form.locator('[data-slot="field"]').evaluateAll((fields) =>
+      fields.map((field) => {
+        // The first line of each: a label or a text of several lines starts level with the other.
+        const line = (element: Element | null) => {
+          if (!element) return 0;
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const text = range.getClientRects()[0] ?? element.getBoundingClientRect();
+          return text.top + text.height / 2;
+        };
+        const input = field.querySelector("input")?.getBoundingClientRect();
+        return [line(field.querySelector("label")), input ? input.top + input.height / 2 : 0];
+      }),
+    );
+    const levels = middles.filter(([, input]) => input > 0).map(([label, input]) => Math.abs(label - input));
+    expect(levels.length).toBe(4);
+    expect(Math.max(...levels)).toBeLessThanOrEqual(1.5);
+  });
+
   test("columns follow the form's width, short fields pair up on phones", async ({ page, isMobile }) => {
     await openPage(page, "form-layout");
     const form = demo(page, "Kolonlar ve alan genişliği");
@@ -1330,6 +1835,56 @@ test.describe("Form layout", () => {
       await press(form.getByRole("button", { name: "3 hatalı alan" }), isMobile);
       await expect(form.getByLabel(label)).toBeFocused();
     }
+  });
+
+  test("a form in tabs keeps its height, counts the errors of closed tabs and opens the first one", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "form-tabs");
+    await press(demo(page, "Sekmeli form penceresi").getByRole("button", { name: "Abonelik aç" }), isMobile);
+    const dialog = page.getByRole("dialog", { name: "Abonelik aç" });
+    const tab = (name: string | RegExp) => dialog.getByRole("tab", { name });
+    // The first field takes the focus, not the tab before it; a touch screen keeps its keyboard closed.
+    if (!isMobile) await expect(dialog.getByLabel("Ad soyad")).toBeFocused();
+
+    // What was typed stays, and the window does not jump from tab to tab.
+    await dialog.getByLabel("Ad soyad").fill("Ayşe Yıldız");
+    const before = await boxOf(dialog);
+    await press(tab("Tarife"), isMobile);
+    await expect(dialog.getByLabel("Ad soyad")).toBeHidden();
+    await expect(dialog.getByLabel("Kişi sayısı")).toBeVisible();
+    expect(await boxOf(dialog)).toEqual(before);
+
+    // A refused save opens the tab of the first error, and each tab says how many it has.
+    await press(dialog.getByRole("button", { name: "Aboneliği aç" }), isMobile);
+    await expect(dialog.getByLabel("Cep telefonu")).toBeFocused();
+    await expect(tab("Abone (1 hatalı alan)")).toHaveAttribute("aria-selected", "true");
+    await expect(tab("Tarife (1 hatalı alan)")).toHaveAttribute("aria-selected", "false");
+    await expect(dialog.getByLabel("Ad soyad")).toHaveValue("Ayşe Yıldız");
+
+    // Once the first is right, the next one opens.
+    await dialog.getByLabel("Cep telefonu").pressSequentially("5321234567");
+    await press(dialog.getByRole("button", { name: "Aboneliği aç" }), isMobile);
+    await expect(dialog.getByLabel("Kişi sayısı")).toBeFocused();
+    await expect(tab("Abone")).toHaveAttribute("aria-selected", "false");
+    await dialog.getByLabel("Kişi sayısı").fill("4");
+    await press(dialog.getByRole("button", { name: "Aboneliği aç" }), isMobile);
+    await expect(tab("Belgeler zorunlu (1 hatalı alan)")).toHaveAttribute("aria-selected", "true");
+    await press(dialog.getByText("Kimlik fotokopisi"), isMobile);
+    await press(dialog.getByRole("button", { name: "Aboneliği aç" }), isMobile);
+    await expect(dialog).toBeHidden();
+  });
+
+  test("a tab that is the label of a required control carries its asterisk, and no other tab does", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "form-tabs");
+    await press(demo(page, "Sekmeli form penceresi").getByRole("button", { name: "Abonelik aç" }), isMobile);
+    const tabs = page.getByRole("dialog", { name: "Abonelik aç" }).getByRole("tab");
+    // "Abone" and "Tarife" hold required fields too, whose own labels carry the asterisk.
+    await expect(tabs.filter({ hasText: "*" })).toHaveText(["Belgeler * zorunlu"]);
   });
 
   test("a new row takes the focus, a removed one gives it on", async ({ page, isMobile }) => {
@@ -2022,6 +2577,37 @@ test.describe("TreeView with check boxes", () => {
 
     await card.getByRole("searchbox").fill("yok böyle");
     await expect(card.getByText("Eşleşen izin yok")).toBeVisible();
+  });
+
+  test("only the row with the focus and the one under the pointer show it, not those below them", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone has neither a keyboard focus nor a pointer that hovers");
+    await openPage(page, "tree-view");
+    const tree = demo(page, "Ağaç görünümü: işaret kutuları").getByRole("tree", { name: "Rolün izinleri" });
+    const branch = tree.locator('[role="treeitem"][aria-level="2"]').first();
+    await branch.focus();
+    // A key, so the browser shows the focus.
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowDown");
+    await expect(branch).toBeFocused();
+    const rows = tree.locator('[role="treeitem"] > div:first-child');
+    const focused = () =>
+      rows.evaluateAll((all) =>
+        all.flatMap((row, index) => (getComputedStyle(row).boxShadow === "none" ? [] : [index])),
+      );
+    expect(await focused()).toEqual([1]);
+
+    // The box of the pointed row alone gets darker.
+    const boxes = tree.locator('[data-slot="tree-view-check"]');
+    const edges = () => boxes.evaluateAll((all) => all.map((box) => getComputedStyle(box).borderTopColor));
+    const before = await edges();
+    const off = before.findIndex((colour, index) => index > 1 && colour !== before[1]);
+    await rows.nth(off).hover();
+    await expect
+      .poll(async () => (await edges()).flatMap((colour, index) => (colour === before[index] ? [] : [index])))
+      .toEqual([off]);
   });
 });
 

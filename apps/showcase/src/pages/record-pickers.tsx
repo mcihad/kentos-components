@@ -515,7 +515,7 @@ function EntityFilterDemo() {
   return (
     <Demo
       title="Kayıt seçici: filtreler ve tam ekran"
-      description="filters, aramanın yanına, pencerenin sol üstüne listenin temel filtrelerini ve “Gelişmiş filtre” çipini koyar; telefonda aramanın altında durur. Gelişmiş filtre seçicinin üstünde açılır, seçici açık kalır; filtrenin içinden bir başka seçici de açılabilir: üst üste açılan pencereler birbirini kapatmaz. Masaüstünde başlıktaki düğme pencereyi tam ekrana getirir."
+      description="filters, aramanın yanına, pencerenin sol üstüne listenin temel filtrelerini ve “Gelişmiş filtre” çipini koyar; telefonda aramanın altında durur. Masaüstünde gelişmiş filtre pencerenin içinde, tablonun sağında açılır ve tabloyu daraltır; aradaki çizgi genişliğini ayarlar. Telefonda alttan açılır. Filtrenin içinden bir başka seçici de açılabilir: üst üste açılan pencereler birbirini kapatmaz. Masaüstünde pencere taşınır, boyutlanır ve başlıktaki düğmeyle ekranı kaplar."
       className="grid w-full max-w-md"
       code={`<EntitySelect
   value={payer}

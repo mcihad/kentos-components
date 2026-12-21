@@ -193,7 +193,7 @@
      below: Tailwind needs them there for shadow-* and always emits them. */
   /* The halo takes the ring's colour, so every accent recolours it. */
   --shadow-focus: 0 0 0 var(--ring-w) color-mix(in oklab, var(--focus-ring) 32%, transparent);
-  --shadow-focus-danger: 0 0 0 var(--ring-w) color-mix(in oklab, var(--danger-ink) 28%, transparent);
+  --shadow-focus-danger: 0 0 0 var(--ring-w) color-mix(in oklab, var(--danger-ink) 20%, transparent);
 
   /* Motion: short and flat; it explains where things came from. */
   --duration-fast: 120ms;
@@ -309,6 +309,9 @@
   --input-border: var(--border-default);
   --input-border-hover: var(--border-strong);
   --input-border-focus: var(--focus-ring);
+  /* A wrong field: a soft red around and behind the value, at full strength only while it has the focus. */
+  --input-border-invalid: color-mix(in oklab, var(--danger-ink) 55%, var(--input-border));
+  --input-bg-invalid: color-mix(in oklab, var(--red-600) 4%, var(--input-bg));
   /* A hovered control drawn on a field's own surface, e.g. a chip of a joined
      filter bar: --surface-hover matches --input-bg in dark mode. */
   --input-hover: var(--neutral-100);
@@ -435,6 +438,7 @@
 
   --card-shadow: none;
   --input-bg: var(--chrome-700);
+  --input-bg-invalid: color-mix(in oklab, var(--red-600) 10%, var(--input-bg));
   --input-hover: color-mix(in oklab, var(--chrome-700) 50%, var(--chrome-600));
   --choice-off: rgb(255 255 255 / 0.38);
   --choice-off-hover: rgb(255 255 255 / 0.5);

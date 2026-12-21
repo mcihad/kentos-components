@@ -23,14 +23,17 @@ const trigger = (html: string, part: string) =>
   html.match(new RegExp(`<button[^>]*id="[^"]*-${part}"[^>]*>`))?.[0] ?? "";
 
 describe("AddressPicker", () => {
-  it("shows the three pickers and the text fields with Turkish labels, in one column", () => {
+  it("shows the three pickers and the text fields with Turkish labels, one below the other on a phone", () => {
     const html = render();
     for (const label of ["İl", "İlçe", "Mahalle", "Sokak / cadde", "Bina no", "Daire no", "Posta kodu"]) {
       expect(html).toContain(label);
     }
     expect(html).toContain("İl seçin");
-    // Unprefixed is the phone: one column; the container variants only widen it.
-    expect(html).toMatch(/class="grid gap-\(--form-gap\) @xl:/);
+    // Unprefixed is the phone: a field takes the whole width, and only the short numbers of the building and the flat
+    // share a row.
+    const parts = html.split('data-slot="field" class="').slice(1);
+    const whole = parts.map((part) => part.startsWith("col-span-2 "));
+    expect(whole).toEqual([true, true, true, true, false, false, true]);
   });
 
   it("keeps ilçe and mahalle disabled until their parent is chosen", () => {

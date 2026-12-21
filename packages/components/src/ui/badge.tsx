@@ -13,7 +13,7 @@ import { cn } from "../lib/utils";
  */
 
 const badgeVariants = cva(
-  "inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap border font-medium tabular leading-none transition-[color,background-color,box-shadow] duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none [&>svg]:pointer-events-none [&>svg]:shrink-0",
+  "inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap border font-medium tabular leading-none [&_.truncate]:leading-normal transition-[color,background-color,box-shadow] duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none [&>svg]:pointer-events-none [&>svg]:shrink-0",
   {
     variants: {
       variant: {

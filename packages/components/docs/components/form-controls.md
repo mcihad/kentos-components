@@ -212,7 +212,7 @@ Radix label; pair with `htmlFor`, or use `Field`, which does it. An icon may
 stand inside. Fades with a disabled control: a `peer` before it, or a
 `group` with `data-disabled="true"` around both.
 
-## `common/field` — `Field`, `CheckField`, `FormError`
+## `common/field` — `Field`, `CheckField`, `RequiredMark`, `FormError`
 
 A labelled control. An only-child control gets the label's id, the error
 (`aria-invalid`) and the description by itself.
@@ -230,14 +230,18 @@ A labelled control. An only-child control gets the label's id, the error
 | `label`                   | `ReactNode`           | required                                                                                              |
 | `htmlFor`                 | `string`              | id of the control; needed when it is not the only child, or is a `Select` (id on its `SelectTrigger`) |
 | `error`, `hint`           | `string`, `ReactNode` | the error replaces the hint, `role="alert"`                                                           |
-| `required`                | `boolean`             | asterisk, "zorunlu" for screen readers                                                                |
+| `required`                | `boolean`             | asterisk, "zorunlu" for screen readers: on every field that a save needs                              |
 | `action`                  | `ReactNode`           | at the end of the label's row: a help button, a link (`Field`)                                        |
 | `group`                   | `boolean`             | several controls under one label (radio buttons, en × boy) (`Field`)                                  |
 | `span`, `short`, `labels` | `1…6 \| "full"`, …    | its place in a form's grid: columns taken; two short fields share a phone row; `labels="top"`         |
+| `labelHidden`             | `boolean`             | only screen readers hear the label: for a control that fills a tab of `FormTabs` (`Field`)            |
 | `filled`                  | `boolean`             | `isFilled(value)`, for the form's progress                                                            |
 
 Inside a `FormSection` or `FormGroup` ([form-layout.md](form-layout.md)) the
 form decides where labels sit and how many columns there are.
+
+`RequiredMark` is the same asterisk for a name that is no label of a `Field`,
+right after its text in one element: `<span>Tutar<RequiredMark /></span>`.
 
 ## `ui/select` — `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton`, `SelectScrollDownButton`
 

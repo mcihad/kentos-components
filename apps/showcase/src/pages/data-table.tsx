@@ -4,6 +4,7 @@ import { MarkedText } from "@kentos/components/common/marked-text";
 import { Pagination } from "@kentos/components/common/pagination";
 import { PermissionMatrix } from "@kentos/components/common/permission-matrix";
 import { EmptyState } from "@kentos/components/common/states";
+import type { TableExportLoad } from "@kentos/components/common/table-export";
 import { formatNumber, formatRelative } from "@kentos/components/lib/format";
 import type { Permission, PermissionRole } from "@kentos/components/lib/permissions";
 import { foldText } from "@kentos/components/lib/search";
@@ -153,6 +154,59 @@ function fetchPage(page: number, size: number, sort: SortState): Promise<{ rows:
   });
 }
 
+// All pages one after another, as an application loads them from its API for a file.
+async function fetchAll(sort: SortState, { signal, onProgress }: TableExportLoad): Promise<Project[]> {
+  const rows: Project[] = [];
+  let total = Number.POSITIVE_INFINITY;
+  for (let page = 1; rows.length < total; page++) {
+    const next = await fetchPage(page, 20, sort);
+    signal.throwIfAborted();
+    rows.push(...next.rows);
+    total = next.total;
+    onProgress(rows.length, total);
+  }
+  return rows;
+}
+
+// Citizens' requests, whose texts are longer than any column.
+type Ask = { id: string; subject: string; text: string; unit: string; at: Date };
+const asks: Ask[] = [
+  {
+    id: "2026-1184",
+    subject: "Yağmur suyu ızgarasının tıkanması nedeniyle caddede su birikmesi",
+    text: "Dün akşamki yağıştan sonra okulun önündeki ızgara yine tıkandı; su kaldırıma kadar çıkıyor ve çocuklar yola inmek zorunda kalıyor. Geçen kış da iki kez temizlenmişti, kalıcı bir çözüm istiyoruz.",
+    unit: "Fen İşleri Müdürlüğü",
+    at: new Date("2026-11-25T16:42:00Z"),
+  },
+  {
+    id: "2026-1179",
+    subject: "Sokak lambası",
+    text: "Lamba yanmıyor.",
+    unit: "Park ve Bahçeler Müdürlüğü",
+    at: new Date("2026-11-25T08:15:00Z"),
+  },
+  {
+    id: "2026-1163",
+    subject: "Pazar yerinde tezgâhların yaya geçidini kapatması ve gürültü şikâyeti",
+    text: "Salı günleri kurulan pazarda tezgâhlar yaya geçidini kapatıyor. Tekerlekli sandalyeyle geçmek mümkün değil; ayrıca sabah beşten itibaren megafonla satış yapılıyor.",
+    unit: "Zabıta Müdürlüğü",
+    at: new Date("2026-11-24T11:03:00Z"),
+  },
+];
+const askColumns: DataColumn<Ask>[] = [
+  { id: "id", header: "Başvuru no", value: (a) => a.id, hideable: false, mobile: "trailing" },
+  { id: "subject", header: "Konu", value: (a) => a.subject, mobile: "title" },
+  { id: "text", header: "Açıklama", value: (a) => a.text, mobile: "subtitle" },
+  { id: "unit", header: "Birim", value: (a) => a.unit },
+  {
+    id: "at",
+    header: "Tarih",
+    value: (a) => a.at,
+    align: "end",
+    cell: (a) => formatRelative(a.at, now.getTime()),
+  },
+];
+
 // A land registry extract: 120 parcels × 26 fields, wider than any screen.
 type Parcel = Record<string, string | number> & { id: string };
 const districts = ["Nilüfer", "Osmangazi", "Yıldırım", "Mudanya", "Gemlik"];
@@ -239,7 +293,7 @@ const parcelColumns: DataColumn<Parcel>[] = [
   text("lng", "Boylam", { align: "end" }),
 ];
 
-function ServerTable({ mobile }: { mobile?: boolean }) {
+function ServerTable({ mobile, flush }: { mobile?: boolean; flush?: boolean }) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
   const [sort, setSort] = useState<SortState>({ id: "events", desc: true });
@@ -282,8 +336,11 @@ function ServerTable({ mobile }: { mobile?: boolean }) {
         },
         total: data?.total ?? 0,
       }}
+      exportable={{ loadAll: (load) => fetchAll(sort, load), maxRows: 10_000 }}
       itemLabel="proje"
       mobile={mobile}
+      flush={flush}
+      indicator
       className="w-full"
     />
   );
@@ -421,7 +478,8 @@ export function DataTablePage() {
           itemLabel="proje"
           columnsStorageKey="kentos-showcase-table-columns"
           onRowClick={(p) => toast(p.name)}
-          className="rounded-none border-0"
+          flush
+          indicator
           toolbar={
             <SearchInput
               value={q}
@@ -459,7 +517,56 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
   pagination={{ page, onPageChange: setPage, pageSize: 10, total: q.data?.total ?? 0 }}
 />`}
       >
-        <ServerTable />
+        <ServerTable flush />
+      </Demo>
+
+      <Demo
+        title="Tek satır hücreler"
+        description="Bir hücre her zaman tek satırdır: sütununa sığmayan metin “…” ile biter. Tamamı, fare üzerinde durunca, bağlantısına klavyeyle gelince ya da satırı bir şey açmayan tabloda dokununca ipucunda çıkar; ipucundaki metin seçilip kopyalanabilir. Sütunlar ekrandaki boş yere göre genişler, sığmazlarsa tablo yana kayar. Metni alt satıra inmesi gereken bir sütun wrap alır. Telefonda metin satırın içinde bütünüyle durur."
+        className="block p-0 md:p-0"
+        code={`const columns: DataColumn<Ask>[] = [
+  { id: "id", header: "Başvuru no", value: (a) => a.id, mobile: "trailing" },
+  { id: "subject", header: "Konu", value: (a) => a.subject, mobile: "title" },
+  { id: "text", header: "Açıklama", value: (a) => a.text, mobile: "subtitle" },   // wrap: alt satıra iner
+  …
+];`}
+      >
+        <DataTable
+          caption="Başvurular"
+          columns={askColumns}
+          rows={asks}
+          getRowId={(a) => a.id}
+          itemLabel="başvuru"
+          count
+          flush
+          indicator
+        />
+      </Demo>
+
+      <Demo
+        title="Dışa aktarma"
+        description="Her tablonun altında, sayfalamanın solunda “Dışa aktar” durur: önce hangi kayıtların, sonra dosyanın türünün seçildiği bir menü açar (Excel, OpenOffice, CSV, metin belgesi). Dosya, ekrandaki sütunlarla ve onların sırasıyla tarayıcıda yapılır; sayılar ve tarihler Excel'de de sayı ve tarihtir. Sunucuda sayfalanan listenin tamamını loadAll getirir: kaç kaydın geldiği düğmenin yanında sayılır ve iş durdurulabilir. exportValue dosyaya başka bir değer yazar, null sütunu dosyaya koymaz; exportable={false} düğmeyi kaldırır. TableExportProvider, uygulamadaki her dışa aktarmayı dosya kaydedilmeden önce bildirir."
+        className="block p-0 md:p-0"
+        code={`<DataTable
+  caption="Projeler"               // dosyanın adı: projeler-2026-12-21.xlsx
+  columns={columns}
+  rows={q.data.rows}
+  manual
+  pagination={{ page, onPageChange: setPage, pageSize: 10, total: q.data.total }}
+  exportable={{
+    // Aynı arama, filtre ve sırayla bütün sayfalar.
+    loadAll: async ({ signal, onProgress }) => { … onProgress(rows.length, total); return rows; },
+    maxRows: 10_000,
+  }}
+  …
+/>
+
+// Uygulamanın kökünde: her dışa aktarma kaydedilir; kaydedilemezse dosya da verilmez.
+<TableExportProvider onExport={({ title, format, count }) => api.recordExport({ title, format, count })}>
+  <App />
+</TableExportProvider>`}
+      >
+        <ServerTable flush />
       </Demo>
 
       <Demo
@@ -864,6 +971,8 @@ function UnitTree() {
       onRowClick={(u) => setSelected(u.id)}
       count
       itemLabel="birim"
+      flush
+      indicator
       toolbar={
         <SearchInput
           value={query}

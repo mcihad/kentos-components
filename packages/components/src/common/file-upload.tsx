@@ -871,7 +871,7 @@ export function FileUpload({
             "group/drop flex min-h-28 w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-(--border-strong) bg-(--surface-sunken) px-4 py-5 text-center outline-none transition-colors duration-(--duration-fast) md:min-h-32",
             "hover:border-primary hover:bg-(--surface-hover) focus-visible:border-primary focus-visible:shadow-(--focus-shadow)",
             "data-[dragging]:border-primary data-[dragging]:bg-(--surface-brand-subtle)",
-            "aria-invalid:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
+            "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
             "disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-(--border-strong) disabled:hover:bg-(--surface-sunken)",
             "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:border-(--border-strong) aria-disabled:hover:bg-(--surface-sunken)",
           )}

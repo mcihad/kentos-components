@@ -211,8 +211,9 @@ function PageTabsStrip({
       aria-label={label}
       data-slot="page-tabs"
       className={cn(
-        // The room at the sides keeps the curves of the first and the last tab in view.
-        "scrollbar-none relative flex min-w-40 flex-1 items-end gap-0.5 self-stretch overflow-x-auto overflow-y-hidden px-(--radius-lg) pt-1.5",
+        // The room at the sides keeps the curves of the first and the last tab in view, and the pixel below the bar the
+        // foot of the current one.
+        "scrollbar-none relative -mb-px flex min-w-40 flex-1 items-end gap-0.5 self-stretch overflow-x-auto overflow-y-hidden px-(--radius-lg) pt-1.5 pb-px",
         hidden.start &&
           hidden.end &&
           "[mask-image:linear-gradient(to_right,transparent,black_32px,black_calc(100%-32px),transparent)]",
@@ -251,16 +252,22 @@ function PageTabsStrip({
             )}
           >
             {active ? (
+              // The tab, its curves, and the page are one surface. The curves reach into the tab and over the foot of the
+              // bar: where their edges only met, the bar behind them would show as a thin line between two pixels.
               <>
                 <span
                   aria-hidden="true"
                   data-slot="page-tab-curve"
-                  className="pointer-events-none absolute bottom-0 -left-(--radius-lg) size-(--radius-lg) bg-[radial-gradient(circle_at_0_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))]"
+                  className="pointer-events-none absolute -bottom-px -left-(--radius-lg) -z-10 h-[calc(var(--radius-lg)+1px)] w-[calc(var(--radius-lg)+2px)] bg-[radial-gradient(circle_at_0_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))] bg-no-repeat"
                 />
                 <span
                   aria-hidden="true"
                   data-slot="page-tab-curve"
-                  className="pointer-events-none absolute -right-(--radius-lg) bottom-0 size-(--radius-lg) bg-[radial-gradient(circle_at_100%_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))]"
+                  className="pointer-events-none absolute -right-(--radius-lg) -bottom-px -z-10 h-[calc(var(--radius-lg)+1px)] w-[calc(var(--radius-lg)+2px)] bg-[radial-gradient(circle_at_100%_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))] bg-no-repeat"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 -bottom-px -z-10 h-0.75 bg-background"
                 />
               </>
             ) : null}

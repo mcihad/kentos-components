@@ -202,7 +202,7 @@ export function Segmented<T extends string>({
       // The label of a form field chooses nothing until there is a choice to go to.
       id={target === null ? id : undefined}
       className={cn(
-        "group/segmented relative isolate flex min-w-0 touch-pan-y touch-pinch-zoom flex-wrap gap-0.5 rounded-md border bg-(--surface-muted) p-[2px] disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive",
+        "group/segmented relative isolate flex min-w-0 touch-pan-y touch-pinch-zoom flex-wrap gap-0.5 rounded-md border bg-(--surface-muted) p-[2px] disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-(--input-border-invalid)",
         sizes[size],
         className,
       )}

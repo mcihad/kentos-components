@@ -5,15 +5,26 @@ import {
   FormGroup,
   FormLayout,
   FormSection,
+  FormViewProvider,
 } from "@kentos/components/common/form-layout";
 import { FormRows } from "@kentos/components/common/form-rows";
-import { FormViewMenu } from "@kentos/components/common/form-view-menu";
+import { FormViewMenu, FormViewOptions } from "@kentos/components/common/form-view-menu";
+import { FormViewPreview } from "@kentos/components/common/form-view-preview";
 import { Segmented } from "@kentos/components/common/segmented";
+import {
+  WindowDialog,
+  WindowDialogBody,
+  WindowDialogFooter,
+  WindowDialogForm,
+  WindowDialogHeader,
+} from "@kentos/components/common/window-dialog";
 import {
   type FormDensity,
   type FormLabels,
   type FormView,
+  formWindowSize,
   isFilled,
+  useFormView,
 } from "@kentos/components/lib/form-layout";
 import { formatMoney } from "@kentos/components/lib/money";
 import { Button } from "@kentos/components/ui/button";
@@ -24,6 +35,7 @@ import { RadioGroup, RadioGroupItem } from "@kentos/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Switch } from "@kentos/components/ui/switch";
 import { Textarea } from "@kentos/components/ui/textarea";
+import { MapPinIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
@@ -234,8 +246,8 @@ function CheckedForm() {
         <Field label="Konu" span="full" {...field("konu")}>
           <Input {...bind("konu")} />
         </Field>
-        <Field label="Adres" span="full" hint="Mahalle, sokak ve kapı numarası." {...field("adres")}>
-          <Textarea minRows={2} {...bind("adres")} />
+        <Field label="Adres" span="full" {...field("adres")}>
+          <Textarea minRows={2} placeholder="Mahalle, sokak ve kapı numarası" {...bind("adres")} />
         </Field>
       </FormSection>
       <FormActions sticky={false}>
@@ -248,8 +260,44 @@ function CheckedForm() {
   );
 }
 
+/** A form that chooses no layout: its window takes the size that the application's layout needs. */
+function ParcelDialog() {
+  const [open, setOpen] = useState(false);
+  const size = formWindowSize(useFormView());
+  return (
+    <>
+      <Button type="button" variant="outline" className="justify-self-start" onClick={() => setOpen(true)}>
+        <PlusIcon aria-hidden />
+        Taşınmaz ekle
+      </Button>
+      <WindowDialog open={open} onOpenChange={setOpen} size={size} variant="brand">
+        <WindowDialogForm onSubmit={() => setOpen(false)}>
+          <WindowDialogHeader icon={MapPinIcon} title="Taşınmaz ekle" />
+          <WindowDialogBody>
+            <FormGroup>
+              <ParcelFields />
+            </FormGroup>
+          </WindowDialogBody>
+          <WindowDialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              Vazgeç
+            </Button>
+            <Button type="submit">Kaydet</Button>
+          </WindowDialogFooter>
+        </WindowDialogForm>
+      </WindowDialog>
+    </>
+  );
+}
+
 /** Form layout: columns, labels, spacing, sections, rows. */
 export function FormLayoutPage() {
+  const [application, setApplication] = useState<FormView>({
+    columns: 2,
+    labels: "start",
+    density: "standard",
+    variant: "plain",
+  });
   const [view, setView] = useState<FormView>({
     columns: 3,
     labels: "top",
@@ -289,6 +337,44 @@ export function FormLayoutPage() {
         <FormLayout {...view}>
           <SampleSections sections={businessPermit} />
         </FormLayout>
+      </Demo>
+
+      <Demo
+        title="Uygulamanın form düzeni"
+        description="Uygulamanın çevresindeki FormViewProvider, kendi düzenini seçmeyen her forma aynı düzeni verir; ayar sayfasında FormViewPreview seçilen düzeni gösterir. Pencere, kolonlar sığacak kadar geniş açılır (formWindowSize). Ön izleme bir resimdir: dar yerde kolonları azalmaz, önce penceresi daralır, sonra resim küçülür."
+        className="grid gap-(--section-gap)"
+        code={`const [view, setView] = useState(() => parseFormView(saved));
+
+<FormViewProvider value={view}>
+  <App />
+</FormViewProvider>
+
+// Ayar sayfası
+<FormViewOptions value={view} onValueChange={setView} />
+<FormViewPreview value={view} />
+
+// Kendi düzenini seçmeyen bir form
+const size = formWindowSize(useFormView());
+<WindowDialog open={open} onOpenChange={setOpen} size={size}>
+  <WindowDialogForm onSubmit={save}>
+    <WindowDialogBody>
+      <FormGroup>
+        <Field label="Mahalle"><Input /></Field>
+        …
+      </FormGroup>
+    </WindowDialogBody>
+  </WindowDialogForm>
+</WindowDialog>`}
+      >
+        <FormViewProvider value={application}>
+          <div className="grid items-start gap-(--section-gap) lg:grid-cols-[17rem_minmax(0,1fr)]">
+            <div className="grid gap-4">
+              <FormViewOptions value={application} onValueChange={setApplication} mobile={false} />
+              <ParcelDialog />
+            </div>
+            <FormViewPreview value={application} />
+          </div>
+        </FormViewProvider>
       </Demo>
 
       <Demo
@@ -462,7 +548,7 @@ export function FormLayoutPage() {
             <Field label="TC kimlik no" required>
               <Input defaultValue="10000000146" inputMode="numeric" />
             </Field>
-            <Field label="Telefon">
+            <Field label="Telefon" hint="Beyanla ilgili buradan aranırsınız.">
               <Input defaultValue="0532 123 45 67" />
             </Field>
             <Field label="E-posta">
@@ -494,8 +580,8 @@ export function FormLayoutPage() {
             title="Belediye"
             description="Çıktılarda görünen ad ve iletişim bilgileri."
           >
-            <Field label="Belediye adı" span="full" hint="Resmî yazışmalardaki adıyla yazın.">
-              <Input defaultValue="Nilüfer Belediyesi" />
+            <Field label="Belediye adı" span="full">
+              <Input defaultValue="Nilüfer Belediyesi" placeholder="Resmî yazışmalardaki adıyla" />
             </Field>
             <Field label="Telefon">
               <Input defaultValue="0224 441 00 00" />

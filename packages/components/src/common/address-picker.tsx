@@ -290,7 +290,7 @@ export function AddressPicker({
           : placeholders[part];
     return (
       <Field
-        className="@2xl:col-span-4"
+        className="col-span-2 @xl:col-span-1 @2xl:col-span-4"
         label={labelOf(part)}
         htmlFor={idOf(part)}
         error={errors?.[part]}
@@ -362,14 +362,15 @@ export function AddressPicker({
 
   return (
     <div data-slot="address-picker" className={cn("@container", className)} {...props}>
-      <div className="grid gap-(--form-gap) @xl:grid-cols-3 @2xl:grid-cols-12">
+      {/* Narrow, such as on a phone, only the two short numbers share a row. */}
+      <div className="grid grid-cols-2 gap-(--form-gap) @xl:grid-cols-3 @2xl:grid-cols-12">
         {picker("il", { options: ilOptions, status: "ready" }, ilItems)}
         {picker("ilce", ilce, ilceItems)}
         {picker("mahalle", mahalle, mahalleItems)}
-        {text("sokak", "@xl:col-span-3 @2xl:col-span-6")}
+        {text("sokak", "col-span-2 @xl:col-span-3 @2xl:col-span-6")}
         {text("binaNo", "@2xl:col-span-2")}
         {text("daire", "@2xl:col-span-2")}
-        {text("postaKodu", "@2xl:col-span-2")}
+        {text("postaKodu", "col-span-2 @xl:col-span-1 @2xl:col-span-2")}
       </div>
     </div>
   );

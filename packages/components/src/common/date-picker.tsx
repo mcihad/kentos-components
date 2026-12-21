@@ -43,6 +43,8 @@ import { PickerField, pickerInputClass } from "./picker-field";
 
 type FieldBase = {
   placeholder?: string;
+  /** Title of the phone sheet, where the placeholder says something else, such as what an empty field means. */
+  sheetTitle?: string;
   min?: Date | null;
   max?: Date | null;
   /** Days that cannot be picked besides those outside min/max. */
@@ -68,6 +70,7 @@ export function DatePicker({
   onValueChange,
   editable = false,
   placeholder = editable ? "GG.AA.YYYY" : "Tarih seçin",
+  sheetTitle = editable ? "Tarih seçin" : placeholder,
   calendarLabel = "Takvimden seç",
   invalidLabel = "Geçerli bir tarih yazın (GG.AA.YYYY).",
   unavailableLabel = "Bu tarih seçilemez.",
@@ -222,7 +225,7 @@ export function DatePicker({
       onOpenChange={setOpen}
       text={value ? format(value) : null}
       placeholder={placeholder}
-      sheetTitle={editable ? "Tarih seçin" : placeholder}
+      sheetTitle={sheetTitle}
       onClear={clearable && value && !disabled ? () => choose(null) : undefined}
       clearLabel={clearLabel}
       disabled={disabled}
@@ -286,6 +289,7 @@ export function DateRangePicker({
   value,
   onValueChange,
   placeholder = "Tarih aralığı seçin",
+  sheetTitle = placeholder,
   presets = defaultRangePresets,
   maxDays,
   min,
@@ -334,7 +338,7 @@ export function DateRangePicker({
       onOpenChange={openChange}
       text={complete?.from && complete.to ? formatRange(complete.from, complete.to) : null}
       placeholder={placeholder}
-      sheetTitle={placeholder}
+      sheetTitle={sheetTitle}
       onClear={clearable && complete && !disabled ? () => onValueChange({ from: null, to: null }) : undefined}
       clearLabel={clearLabel}
       disabled={disabled}

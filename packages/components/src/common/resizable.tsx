@@ -10,7 +10,6 @@ import {
   type ReactNode,
   useCallback,
   useContext,
-  useEffect,
   useRef,
   useState,
 } from "react";
@@ -131,11 +130,8 @@ export function ResizablePanelGroup({
   // Sizes before a panel collapsed, to restore it.
   const beforeCollapse = useRef<Map<number, number[]>>(new Map());
 
-  // A panel added or removed: start over from storage or the defaults.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the panel count changes.
-  useEffect(() => {
-    if (sizes.length !== count) setSizes(readSizes(storageKey, count) ?? defaults);
-  }, [count]);
+  // A panel added or removed: start over from storage or the defaults, before anything is drawn with the old sizes.
+  if (sizes.length !== count) setSizes(readSizes(storageKey, count) ?? defaults);
 
   const commit = useCallback(
     (next: number[], persist = true) => {

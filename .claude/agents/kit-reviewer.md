@@ -25,6 +25,14 @@ Be precise and brief; report only real problems.
      hover-only affordances, adaptive overlays, `svh`/safe-area, no
      sideways scroll at 360px.
    - Tokens only; dark mode and every accent/density keep working.
+   - One frame (DESIGN.md §4): no framed part on the edge of another frame and
+     no band over a round corner; look at the corners and the last row of a box.
+     Parts of one colour that meet on a base of another are one surface, or one
+     reaches over the other (`e2e/seams.spec.ts`).
+   - Whole letters (DESIGN.md §4): a truncated or clamped text has room for "Ö"
+     and "ş".
+   - Forms: a new control stands in the form of the page "Formda alanlar"
+     (`e2e/form-fields.spec.ts` measures it); a wrong field is softly red.
    - Accessibility: labels, dialog titles, focus visibility, keyboard,
      contrast tokens for coloured text, colour not the only signal.
    - Turkish interface text (sentence case, plain verbs, errors that say what

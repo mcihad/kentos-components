@@ -70,12 +70,14 @@ export function OtpInput({
             ) : null}
             <div
               aria-hidden
+              data-slot="otp-input-box"
               data-active={isActive || undefined}
               data-filled={char ? true : undefined}
               className={cn(
                 "relative grid h-11 w-11 min-w-7 shrink place-items-center rounded-md border border-(--input-border) bg-(--input-bg) font-mono font-semibold text-lg text-strong transition-[border-color,box-shadow] duration-(--duration-fast) md:h-10 md:w-10",
                 "data-[active]:border-(--input-border-focus) data-[active]:shadow-(--focus-shadow)",
-                props["aria-invalid"] && "border-destructive",
+                props["aria-invalid"] &&
+                  "border-(--input-border-invalid) bg-(--input-bg-invalid) data-[active]:border-destructive data-[active]:shadow-(--shadow-focus-danger)",
               )}
             >
               {char}

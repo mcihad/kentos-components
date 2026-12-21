@@ -26,11 +26,14 @@ Shared conventions:
 | Menu deeper than one level         | `SidebarTree` + `SidebarTreeBranch` inside the `Sidebar`                                      |
 | A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)                                   |
 | Records list                       | `DataTable` (cards on phones) + `Pagination`                                                  |
+| Download a list (Excel, CSV)       | `DataTable` does it in its footer; another kind of list: `TableExport`                        |
+| Full text of what "…" cuts         | `DataTable` cells do it; any other box: `OverflowTip`                                         |
 | A few records with their actions   | `RecordList` + `RecordRow` (keys, members, sessions)                                          |
 | Search and filters above a list    | `FilterBar` (facet chips; sheets on phones), in `DataTable`'s `toolbar`                       |
 | Conditions and groups on any field | `AdvancedFilterButton` in `FilterBar` + `AdvancedFilterPanel` (`FilterBuilder` inside)        |
 | Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …                             |
 | Form of many fields, columns       | `FormLayout` + `FormSection` (section menu, field search, density)                            |
+| Crowded form in a window           | `FormTabs` in a `WindowDialog` (its parts as tabs, each counts its errors)                    |
 | Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                                               |
 | Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)                          |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
@@ -58,7 +61,8 @@ Shared conventions:
 | Protect a form with unsaved edits  | `useUnsavedChanges` + `UnsavedChangesDialog` (pages and drawers); dirty check: `isDirty`      |
 | Result of an action                | `toast()` (sonner); a lasting state on the page: `Alert`                                      |
 | Bell with unread count; offline    | `NotificationPanel` (bell + list); `ConnectionBanner` (offline)                               |
-| Side details, filters, edit forms  | `Drawer` (bottom sheet on phones)                                                             |
+| Add or edit a record in a form     | `WindowDialog` (moves, resizes, fills the screen; at the bottom on phones)                    |
+| Side details, filters              | `Drawer` (bottom sheet on phones); inside a dialog: `SidePanelArea` + `SidePanel`             |
 | Empty / failed / success / loading | `EmptyState` / `ErrorState` / `SuccessState` / content-shaped `Skeleton`                      |
 | KPI numbers                        | `StatStrip` + `Stat`; a trend inside one: `Sparkline`                                         |
 | How full: quota, budget, tank      | `Meter` (limits with colours); work under way: `Progress`                                     |
@@ -96,7 +100,7 @@ Shared conventions:
 - `common/otp-input` OtpInput — one-time code boxes (SMS autofill).
 - `common/signature-pad` SignaturePad, signatureToSvg, signatureToPath, normalizeSignature… — draw a signature with finger, pen or mouse; stroke data.
 - `ui/label` Label — Radix label.
-- `common/field` Field, CheckField, FormError — label + control + hint/error wiring; its place in a form's grid.
+- `common/field` Field, CheckField, RequiredMark, FormError — label + control + hint/error wiring; its place in a form's grid.
 - `ui/select` Select… — short option lists; bottom sheet on phones.
 - `ui/checkbox` Checkbox; `ui/switch` Switch — boolean controls (sizes; a switch can be `pending` and carry icons).
 - `ui/radio-group` RadioGroup, RadioGroupItem — exclusive options.
@@ -106,11 +110,14 @@ Shared conventions:
 
 ## Form layout — [components/form-layout.md](components/form-layout.md)
 
-- `common/form-layout` FormLayout, FormSection, FormGroup, FormActions, FormErrorSummary — forms from five to hundreds of fields: columns, label places, spacing, plain / card / ruled, sections, save bar, errors.
+- `common/form-layout` FormLayout, FormSection, FormGroup, FormActions, FormErrorSummary, FormViewProvider — forms from five to hundreds of fields: columns, label places, spacing, plain / card / ruled, sections, save bar, errors; one look for every form of an application.
 - `common/form-rows` FormRows, FormRowsColumn — repeating records as a table of fields; cards on phones.
+- `common/form-tabs` FormTabs — the parts of a crowded form as tabs that count their errors, so its window stays low.
 - `common/form-view-menu` FormViewMenu, FormViewOptions — the person filling in the form chooses columns, labels, spacing, surface.
+- `common/form-view-preview` FormViewPreview — a picture of a form in that choice, for a settings page.
 - `common/form-nav` FormNav, FormSectionState — section menu with progress, errors and a field search (`FormLayout nav` shows it).
-- `lib/form-layout` useFormLayout, isFilled, parseFormView… — the form's sections, fields and errors, live; saved views.
+- `lib/form-layout` useFormLayout, isFilled, parseFormView, formWindowSize… — the form's sections, fields and errors, live; saved views; the window a view needs.
+- `lib/form-state` useFormState, controlsOf, scrollerOf — what makes a `<form>` of your own a form of the kit.
 
 ## Turkish identity and contact fields — [components/tr-fields.md](components/tr-fields.md)
 
@@ -214,6 +221,8 @@ Shared conventions:
 - `ui/alert-dialog` AlertDialog… — Radix alert dialog.
 - `common/dialogs` MessageDialog, ConfirmDialog, InputDialog, BusyDialog, ProgressDialog, LoadingDialog, CountdownDialog — ready dialogs for common moments.
 - `common/drawer` Drawer… — edge panel; bottom sheet on phones.
+- `common/window-dialog` WindowDialog, WindowDialogForm, WindowDialogHeader… — a modal like a window for dense forms: low coloured header, moves, resizes, fills the screen with a gap; a bottom sheet on phones.
+- `lib/window-frame` moveFrame, resizeFrame, fitFrame, windowWidths — where a window stands, whole on its screen; its sizes.
 - `common/dialog-host` DialogHost, dialogs — the same dialogs as awaitable calls.
 - `common/unsaved-changes` useUnsavedChanges, UnsavedChangesDialog — guard a dirty form: the browser's prompt on close, `confirmLeave()` and its dialog ("Sayfada kal" / "Çık" / "Kaydet ve çık") before the app's own navigation.
 - `lib/dirty` isDirty, createLeaveGate, runSave, guardUnload — deep "was the form changed" check; the promise behind `confirmLeave`; the save outcome and the `beforeunload` guard.
@@ -325,6 +334,7 @@ Shared conventions:
 ## Panels and long lists — [components/panels.md](components/panels.md)
 
 - `common/resizable` ResizablePanelGroup, ResizablePanel, ResizableHandle — split views (stacked on phones).
+- `common/side-panel` SidePanelArea, SidePanel — a panel inside a dialog or a part of the page that narrows what stands beside it, with a splitter.
 - `common/virtual-list` VirtualList — windowed list.
 
 ## Module launcher — [components/launcher.md](components/launcher.md)
@@ -357,7 +367,9 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 
 - `common/stat-strip` StatStrip, Stat, StatTrend — KPI cards grid, with the change since the period before and a small chart.
 - `common/permission-matrix` PermissionMatrix — role × permission table for hundreds of both: windowed, sticky names, groups, search, unsaved changes; one role at a time on phones.
-- `common/data-table` DataTable, DataColumn, treeRows — sortable records table: frozen first column and fixed header for wide tables, tree rows (`getSubRows`), a current row; a native-style list with a sort sheet on phones.
+- `common/data-table` DataTable, DataColumn, treeRows — sortable records table: frozen first column and fixed header for wide tables, tree rows (`getSubRows`), a current row; one-line cells, whole under the pointer; download in the footer; a native-style list with a sort sheet on phones.
+- `common/table-export` TableExport, TableExportProvider — "Dışa aktar": the records on the screen or all of them as an Excel, OpenOffice, CSV or text file.
+- `common/overflow-tip` OverflowTip — the whole of the texts that "…" cuts, in one tooltip for a table or list.
 - `common/record-list` RecordList, RecordRow — a few records as rows: leading picture, title, badge, a line, actions at the end.
 - `common/pagination` Pagination, pageWindow — pages and page size.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.
@@ -390,10 +402,14 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `lib/theme` useAppearance, configureAppearance, onAppearanceChange, restoreAppearance… — appearance store ([theming.md](theming.md)).
 - `lib/use-mobile` useIsMobile — the phone/desktop switch (768px).
 - `lib/shortcut` useShortcuts, useShortcutFocus, formatShortcut… — keyboard shortcuts and their keycap texts.
+- `lib/sheet-drag` useSheetDrag — pulls a bottom sheet down to close it.
 - `lib/sheet-viewport` followVisualViewport, focusSheetOnTouch — sheets above the keyboard.
 - `lib/fullscreen` usePortalContainer — overlays above an element shown full screen.
 - `lib/swipe-dismiss` attachSwipeDismiss — swipe to close side panels.
 - `lib/layers` stopSubmitAtEdge, keepOpenOnToast — a form in a layer never submits the one below, and a toast press never closes a layer.
+- `lib/table-file` tableFile, tableFileName — a table as an Excel, OpenOffice, CSV or text file, without a library.
+- `lib/save-file` saveFile — puts a file made in the browser in the downloads.
+- `lib/zip` zip, crc32 — a ZIP archive, for formats that are one inside.
 
 Tokens: [tokens.md](tokens.md). Appearance: [theming.md](theming.md).
 Wiring an app: [integration.md](integration.md). Design rules:

@@ -126,7 +126,7 @@ export function TagInput({
           "flex min-h-[max(var(--control-h-md),2.5rem)] w-full cursor-text flex-wrap items-center gap-1.5 rounded-md border border-(--input-border) bg-(--input-bg) px-1.5 py-1 md:min-h-(--control-h-md)",
           "transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-(--input-border-hover)",
           "has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
-          "aria-invalid:border-destructive aria-invalid:has-[input:focus-visible]:shadow-(--shadow-focus-danger)",
+          "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:has-[input:focus-visible]:border-destructive aria-invalid:has-[input:focus-visible]:shadow-(--shadow-focus-danger)",
           "data-[disabled]:cursor-not-allowed data-[disabled]:bg-(--surface-muted) data-[disabled]:opacity-70",
           className,
         )}

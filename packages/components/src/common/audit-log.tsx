@@ -466,7 +466,11 @@ function RevertDialog({
               </AlertDescription>
             </Alert>
           ) : null}
-          <Field label={requireReason ? labels.revertReasonRequired : labels.revertReason} htmlFor={reasonId}>
+          <Field
+            label={requireReason ? labels.revertReasonRequired : labels.revertReason}
+            required={requireReason}
+            htmlFor={reasonId}
+          >
             <Textarea
               id={reasonId}
               value={reason}

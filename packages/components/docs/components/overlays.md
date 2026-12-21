@@ -102,7 +102,8 @@ const entries: MenuEntry[] = [
 Entries: items (`label`, `icon` or `media` for an avatar, `description` for
 the sheet, `shortcut` for desktop, `variant: "destructive"`, `disabled`,
 `checked` for the one in use now, `onSelect`, `renderLink`), `separator`,
-`label`, `checkbox`, `radio` (with `options`) and `submenu` (`items`). On
+`label`, `checkbox`, `radio` (with `options`, each of which may be
+`disabled`) and `submenu` (`items`). On
 phones shortcuts are left out, submenus become titled groups, checkboxes
 and radio options show a check and keep the sheet open, and a heading equal
 to the sheet title is dropped. An entry that opens a page is a link, so it

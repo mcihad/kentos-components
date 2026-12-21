@@ -166,7 +166,10 @@ Desktop: a drawer from the right, 480px wide and resizable, without a
 backdrop; the page stays usable and a click on it keeps the panel open,
 "Uygula" changes the list and the panel stays open; the chip, × or Escape
 closes it. Phones: a sheet from the bottom with a backdrop, which "Uygula"
-closes. Rules: keep the applied filter in the address, send only
+closes. Inside a dialog, such as the window of `EntitySelect`, a desktop opens
+it in the dialog itself, at the right of the table, which narrows; a splitter
+stands between them, and it works the same (`SidePanelArea`). Rules: keep the
+applied filter in the address, send only
 `serializeFilter(draft)` (incomplete conditions are left out), and give the
 form's own components for value lists and records through `renderValue`.
 

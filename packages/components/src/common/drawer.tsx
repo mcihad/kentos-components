@@ -14,6 +14,7 @@ import {
 } from "react";
 import { usePortalContainer } from "../lib/fullscreen";
 import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
+import { useSheetDrag } from "../lib/sheet-drag";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
 import { attachSwipeDismiss } from "../lib/swipe-dismiss";
 import { useIsMobile } from "../lib/use-mobile";
@@ -101,20 +102,6 @@ function store(key: string | undefined, px: number) {
   }
 }
 
-// Bottom sheets: dragging further than this share of the height, or flicking
-// faster than this many px/ms, closes them.
-const dismissShare = 0.28;
-const dismissVelocity = 0.55;
-
-type Drag = {
-  startY: number;
-  lastY: number;
-  lastT: number;
-  velocity: number;
-  startH: number;
-  moved: boolean;
-};
-
 /**
  * The panel. side is where it slides in from on desktop; mobileSide what a
  * left or right drawer becomes on phones ("bottom" by default, "same" keeps
@@ -172,7 +159,6 @@ export function DrawerContent({
   const panel = useRef<HTMLDivElement | null>(null);
   const backdrop = useRef<HTMLDivElement | null>(null);
   const closer = useRef<HTMLButtonElement | null>(null);
-  const drag = useRef<Drag | null>(null);
   // The sheet's height before any resizing: dragging down shrinks back to it
   // before it starts to close.
   const baseHeight = useRef<number | null>(null);
@@ -212,86 +198,30 @@ export function DrawerContent({
 
   // Bottom sheets: drag the grab handle. Down closes (with velocity); with
   // resizable, up grows the sheet and down first shrinks it back.
-  const onGrabDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || !panel.current) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const h = panel.current.offsetHeight;
-    baseHeight.current ??= h;
-    drag.current = {
-      startY: e.clientY,
-      lastY: e.clientY,
-      lastT: e.timeStamp,
-      velocity: 0,
-      startH: h,
-      moved: false,
-    };
-  };
-  const onGrabMove = (e: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    const el = panel.current;
-    if (!d || !el) return;
-    const dy = e.clientY - d.startY;
-    if (!d.moved && Math.abs(dy) < 4) return;
-    d.moved = true;
-    const dt = e.timeStamp - d.lastT;
-    if (dt > 0) d.velocity = (e.clientY - d.lastY) / dt;
-    d.lastY = e.clientY;
-    d.lastT = e.timeStamp;
-    let offset: number;
-    if (resizable) {
-      const target = d.startH - dy;
-      const floor = Math.min(d.startH, baseHeight.current ?? d.startH);
-      if (target >= floor) {
-        const limit = max();
-        // Beyond the maximum it resists like rubber.
-        setSize(target > limit ? limit + Math.sqrt(target - limit) * 2 : target);
-        offset = 0;
-      } else {
-        setSize(floor);
-        offset = floor - target;
-      }
-    } else {
-      offset = dy < 0 ? -Math.sqrt(-dy) * 2 : dy;
-    }
-    el.removeAttribute("data-settling");
-    el.setAttribute("data-dragging", "");
-    el.style.setProperty("--sheet-drag", `${offset}px`);
-    const shade = backdrop.current;
-    if (shade) {
-      shade.setAttribute("data-dragging", "");
-      shade.style.setProperty(
-        "--sheet-backdrop",
-        String(1 - Math.min(1, Math.max(0, offset / el.offsetHeight))),
-      );
-    }
-  };
-  // Back to the resting height and place after a drag that did not close.
-  const settle = (el: HTMLDivElement) => {
-    if (resizable) {
+  const grab = useSheetDrag({
+    panel,
+    backdrop,
+    onDismiss: () => closer.current?.click(),
+    offsetOf: resizable
+      ? (dy, height) => {
+          baseHeight.current ??= height;
+          const target = height - dy;
+          const floor = Math.min(height, baseHeight.current);
+          if (target < floor) {
+            setSize(floor);
+            return floor - target;
+          }
+          const limit = max();
+          // Beyond the maximum it resists like rubber.
+          setSize(target > limit ? limit + Math.sqrt(target - limit) * 2 : target);
+          return 0;
+        }
+      : undefined,
+    onSettle: (el) => {
       const limit = max();
-      if (el.offsetHeight > limit) setSize(limit);
-    }
-    el.setAttribute("data-settling", "");
-    el.removeAttribute("data-dragging");
-    backdrop.current?.removeAttribute("data-dragging");
-  };
-  const onGrabUp = () => {
-    const d = drag.current;
-    const el = panel.current;
-    drag.current = null;
-    if (!d?.moved || !el) return;
-    const offset = Number.parseFloat(el.style.getPropertyValue("--sheet-drag")) || 0;
-    if (offset > el.offsetHeight * dismissShare || (d.velocity > dismissVelocity && offset > 8)) {
-      closer.current?.click();
-      // The application may keep the sheet open (it asks about unsaved changes first): it then
-      // settles back instead of staying where the finger let go.
-      requestAnimationFrame(() => {
-        if (el.isConnected && el.getAttribute("data-state") === "open") settle(el);
-      });
-      return;
-    }
-    settle(el);
-  };
+      if (resizable && el.offsetHeight > limit) setSize(limit);
+    },
+  });
 
   const animated = effective === "bottom";
   const vars = { "--drawer-size": initial, ...style } as CSSProperties;
@@ -352,10 +282,7 @@ export function DrawerContent({
         {effective === "bottom" ? (
           <div
             data-slot="drawer-grab"
-            onPointerDown={onGrabDown}
-            onPointerMove={onGrabMove}
-            onPointerUp={onGrabUp}
-            onPointerCancel={onGrabUp}
+            {...grab}
             className="flex shrink-0 cursor-grab touch-none select-none justify-center pt-2.5 pb-1 active:cursor-grabbing"
           >
             <div aria-hidden className="h-1.5 w-10 rounded-full bg-(--border-strong)" />

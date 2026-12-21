@@ -383,7 +383,7 @@ export function SidebarBrand({
       {iconOnly ? null : (
         <>
           <span className="grid min-w-0 flex-1">
-            <span className="truncate font-semibold text-sm leading-4">{title}</span>
+            <span className="truncate font-semibold text-sm leading-4.5">{title}</span>
             {subtitle ? (
               <span className="truncate text-(--sidebar-fg-muted) text-2xs leading-3.5">{subtitle}</span>
             ) : null}
@@ -1318,11 +1318,11 @@ export function SidebarUser({
       ) : (
         <>
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold text-(--sidebar-item-active-fg) text-sm leading-tight">
+            <span className="block truncate font-semibold text-(--sidebar-item-active-fg) text-sm leading-snug">
               {name}
             </span>
             {description ? (
-              <span className="block truncate text-(--sidebar-fg-muted) text-2xs leading-tight">
+              <span className="block truncate text-(--sidebar-fg-muted) text-2xs leading-snug">
                 {description}
               </span>
             ) : null}

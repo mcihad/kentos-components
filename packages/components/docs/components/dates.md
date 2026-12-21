@@ -41,6 +41,8 @@ phones; `mobile` forces either).
 
 - Shared: `placeholder`, `min`, `max`, `isDisabled`, `clearable`,
   `clearLabel`, `disabled`, `id`, `aria-label`, `aria-invalid`, `className`.
+  The placeholder titles the phone sheet too; where it says what an empty
+  field means ("Süresiz"), `sheetTitle` names the sheet ("Son günü seçin").
 - `DatePicker`: `value: Date | null`; `showToday` ("Bugün" button, default
   on); `format` (default `formatDay`: "26 Kas 2026"). Picking closes it.
 - `DatePicker` `editable`: the field is a text input (`id` and

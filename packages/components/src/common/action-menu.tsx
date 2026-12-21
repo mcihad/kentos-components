@@ -113,7 +113,7 @@ export type MenuEntry =
       label: string;
       value: string;
       onValueChange: (value: string) => void;
-      options: { value: string; label: string; icon?: Icon }[];
+      options: { value: string; label: string; icon?: Icon; disabled?: boolean }[];
     }
   | { type: "submenu"; label: string; icon?: Icon; items: MenuEntry[] };
 
@@ -177,7 +177,12 @@ function renderFloating(entries: readonly MenuEntry[], P: Parts, descriptions = 
             <P.Label className={labelClass}>{e.label}</P.Label>
             <P.RadioGroup value={e.value} onValueChange={e.onValueChange}>
               {e.options.map((o) => (
-                <P.RadioItem key={o.value} value={o.value} onSelect={(ev) => ev.preventDefault()}>
+                <P.RadioItem
+                  key={o.value}
+                  value={o.value}
+                  disabled={o.disabled}
+                  onSelect={(ev) => ev.preventDefault()}
+                >
                   {o.icon ? <o.icon /> : null}
                   {o.label}
                 </P.RadioItem>
@@ -259,6 +264,7 @@ function renderSheet(entries: readonly MenuEntry[], title?: string): ReactNode {
                 icon={o.icon}
                 label={o.label}
                 checked={o.value === e.value}
+                disabled={o.disabled}
                 keepOpen
                 onClick={() => e.onValueChange(o.value)}
               />

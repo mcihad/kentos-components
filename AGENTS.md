@@ -83,7 +83,7 @@ node scripts/kit-lint.mjs <file>   # kit rules for one file (also run by the Cla
 
 # Browser tests (Playwright, apps/showcase/e2e; not part of pnpm check)
 pnpm test:e2e              # everything below; starts the showcase on :5320 unless one already runs there
-pnpm test:visual           # screenshot of every Demo card, phone light/dark and desktop, against baselines
+pnpm test:visual           # screenshot of every Demo card, phone light/dark and desktop, against baselines; no doubled frame, covered corner or cut letter (e2e/frames.ts)
 pnpm test:visual:update    # record or accept baselines (e2e/snapshots/<project>/<page>-<section>.png, not committed: record them once per machine)
 pnpm test:a11y             # axe (WCAG 2 A/AA) on every page; known findings live in e2e/a11y-known.ts
 pnpm test:interactions     # touch, keyboard, drag and drop, sheets in a real browser
@@ -102,7 +102,15 @@ checkout can run beside the first with `E2E_PORT=5340 pnpm test:e2e`. Pages
 are found from the menu in the DOM, so a new showcase page is covered without
 touching the tests. Add a real-browser test to `e2e/interactions.spec.ts` when
 a component's behaviour depends on touch, focus or the browser (a unit test
-cannot see it).
+cannot see it). Where two parts of one colour meet on a base of another, such
+as a dark header on a white panel, the base shines through as a thin line on
+screens at 125 or 150 %, which the pictures at 100 % do not show: draw one
+surface, or let one part reach over the other, and add the place to
+`e2e/seams.spec.ts`. A part that stays in place while others scroll covers a
+line that it only meets in the same way, as the first columns of a table did
+with the line under the rows. What reaches over others holds no text: a text
+in a layer of its own (`isolate`, a z-index above such a part) loses its sharp
+edges on a screen at 100 %.
 
 ## Releasing
 

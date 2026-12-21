@@ -31,6 +31,7 @@ import { Label } from "../ui/label";
 import { Progress } from "../ui/progress";
 import { Skeleton } from "../ui/skeleton";
 import { Textarea } from "../ui/textarea";
+import { RequiredMark } from "./field";
 import { Spinner } from "./spinner";
 
 /*
@@ -375,7 +376,7 @@ export function InputDialog({
   hint?: ReactNode;
   multiline?: boolean;
   type?: "text" | "email" | "url" | "number";
-  /** An empty value cannot be submitted. */
+  /** An empty value cannot be submitted, which the asterisk of the label says. */
   required?: boolean;
   maxLength?: number;
   submitLabel?: string;
@@ -443,7 +444,12 @@ export function InputDialog({
               {description ? <DialogDescription>{description}</DialogDescription> : null}
             </div>
             <div className="grid gap-2">
-              <Label htmlFor={id}>{label}</Label>
+              <Label htmlFor={id}>
+                <span>
+                  {label}
+                  {required ? <RequiredMark /> : null}
+                </span>
+              </Label>
               <Field
                 ref={field}
                 id={id}

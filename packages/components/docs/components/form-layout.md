@@ -11,11 +11,13 @@ sections, a section menu, repeating records. The fields themselves:
 | Ten to forty, in a page or drawer   | `FormLayout columns={2…3}` + `FormSection`s + `FormActions`                    |
 | Forty to hundreds                   | + `nav`, `density="compact"`, `columns={4}`, `collapsible`, `FormErrorSummary` |
 | Settings                            | `FormSection heading="start"`                                                  |
+| Crowded, in a window                | `FormTabs`: its parts as tabs, one on screen at a time                         |
 | A printed form on screen            | `variant="ruled"`                                                              |
 | The same few fields again and again | `FormRows`                                                                     |
 | Typed in all day                    | `density="compact" enterKey="next"`, `FormViewMenu`                            |
+| One look for every form             | `FormViewProvider`, with `FormViewOptions` and `FormViewPreview` in settings   |
 
-## `common/form-layout` — `FormLayout`, `FormSection`, `FormGroup`, `FormActions`, `FormErrorSummary`
+## `common/form-layout` — `FormLayout`, `FormSection`, `FormGroup`, `FormActions`, `FormErrorSummary`, `FormViewProvider`
 
 `FormLayout` is the `<form>`; it chooses the look once. Every direct child of
 a `FormSection` or `FormGroup` is a cell of its grid: a `Field` or
@@ -42,7 +44,7 @@ a `FormSection` or `FormGroup` is a cell of its grid: a `Field` or
 | `FormLayout`           | Values (default first)           | Notes                                                                                          |
 | ---------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `columns`              | `2`, `1 \| 3 \| 4 \| 6`          | the most; fewer where the form is narrow (its own width, not the screen's), one on phones      |
-| `labels`, `labelWidth` | `top \| start \| end`, `"10rem"` | beside the control from 28rem of width; above it when narrower                                 |
+| `labels`, `labelWidth` | `top \| start \| end`, `"10rem"` | beside the control from 28rem of width; above it when narrower. Two columns then need 46rem    |
 | `density`              | `standard \| compact \| roomy`   | gaps and control height, on top of the user's own density; touch sizes stay                    |
 | `variant`              | `plain \| card \| ruled`         | headings on the page; a card per section; the hairline cells of a printed form                 |
 | `nav`, `navLabel`      | `boolean`                        | section menu and field search: beside the form from 56rem, else in `FormActions`               |
@@ -51,6 +53,19 @@ a `FormSection` or `FormGroup` is a cell of its grid: a `Field` or
 | `focusErrors`          | `true`                           | after a submit, to the first field with an `error` (also when it comes later, from the server) |
 
 It is `noValidate`: the application validates and gives each `Field` its `error`.
+
+`<FormViewProvider value={view}>` around the application gives every
+`FormLayout`, `FormSection` and `FormGroup` the layout that it does not choose
+itself, so an institution or a person chooses once. A form states a layout
+only where its fields need another one. Its window opens as wide as the
+columns need:
+
+```tsx
+const size = formWindowSize(useFormView()); // or formWindowSize(view, "lg")
+<WindowDialog open={open} onOpenChange={setOpen} size={size}>
+  …
+</WindowDialog>;
+```
 
 | `FormSection`                                        | Notes                                                                                                             |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -73,11 +88,53 @@ bar covers the card from edge to edge on phones.
 
 Progress counts `required` fields that say whether they are `filled`.
 
-Rules: keep the values in state or a form library and memoise the fields of a
+`ruled` makes one frame of all fields: each control fills its cell, without a
+frame of its own. That holds for every control of the kit in every state,
+with the parts of an address as cells too; the page "Formda alanlar" of the
+showcase shows them all and `e2e/form-fields.spec.ts` measures them, so a new
+control gets a row there.
+
+Rules: say what to type in the `placeholder` of the empty control, not in a
+`hint` under it; a hint is for what must stay in sight while the field is
+filled in. Keep the values in state or a form library and memoise the fields of a
 very long form (`apps/showcase/src/pages/form-sample.tsx`); do not wrap fields
 in plain `<div>`s inside a section (they leave the grid); one `FormLayout` per
 form, `FormActions` inside it; a frame that scrolls by itself sets
 `--shell-top` and `--shell-bottom` to `0px`.
+
+## `common/form-tabs` — `FormTabs`, type `FormTab`
+
+The parts of a crowded form as tabs, one on screen at a time: the form stays
+low without packing its fields. It stands inside a `WindowDialogForm` or a
+`FormLayout`; the tabs stay in sight while a long part scrolls.
+
+```tsx
+<FormTabs
+  label="Anahtarın bölümleri"
+  tabs={[
+    { id: "genel", title: "Genel", icon: KeyIcon, content: <FormGroup>…</FormGroup> },
+    { id: "islemler", title: "İşlemler", icon: ListChecksIcon, count: chosen.length, content: <Field …>…</Field> },
+  ]}
+/>
+```
+
+| Prop                     | Type / values   | Notes                                                                                                |
+| ------------------------ | --------------- | ---------------------------------------------------------------------------------------------------- |
+| `label`                  | `string`        | required; what the tabs are the parts of, for screen readers                                         |
+| `tabs`                   | `FormTab[]`     | `id`, `title`, `icon`, `content`; `count` is how much the part holds, such as "12" chosen operations |
+| `value`, `onValueChange` | `string`        | the open part, where the application chooses it                                                      |
+| `errorLabel`             | `(n) => string` | what a screen reader hears after a title with errors ("3 hatalı alan")                               |
+
+Every part stays mounted, so nothing typed is lost. A tab counts the errors
+of its fields in red, and a refused submit opens the tab of the first one and
+focuses its field. The form is as high as its highest part, so the window
+does not jump from tab to tab; a closed part counts up to 28rem, 24rem on a
+phone, so a long list in it leaves no empty page. Rules: two to five tabs of
+related fields; the tab is the only title of its part, so no heading that
+repeats it, and a control that fills a part stands in a `Field` with
+`labelHidden`, whose asterisk (`required`) then stands at the tab; the first
+tab holds what is always filled in; a form that fits
+its window without scrolling needs none.
 
 ## `common/form-rows` — `FormRows`, type `FormRowsColumn`
 
@@ -108,6 +165,24 @@ const [view, setView] = useState(() => parseFormView(saved));
 
 `columns` limits the counts offered (default 1–4); `texts` replaces the texts.
 
+## `common/form-view-preview` — `FormViewPreview`
+
+A picture of a form in the `value` just chosen, for the settings page that
+offers `FormViewOptions`: a sample form in the window that opens for it. Where
+there is less room, that window gets as narrow as its columns allow, and only
+then the picture shrinks, so it keeps its columns also on a phone, whose forms
+have one: a `label` such as "Ön izleme (bilgisayarda)" says so. Nothing in it
+can be clicked or focused; a screen reader hears "Örnek form: 2 kolon,
+etiketler solda" (`describe`).
+
+```tsx
+<FormViewOptions value={view} onValueChange={setView} />
+<FormViewPreview value={view} />
+```
+
+`label` ("Ön izleme") stands above it, `title` ("Yeni kayıt") in its window;
+`children` are `Field`s to show instead of the sample.
+
 ## `common/form-nav` — `FormNav`, `FormSectionState`
 
 The section menu `FormLayout nav` shows; place it yourself (inside the
@@ -115,7 +190,7 @@ The section menu `FormLayout nav` shows; place it yourself (inside the
 the choice: call `go()` (after closing a sheet). `FormSectionState` is the
 mark at the end of a row (errors, ✓, "3/7").
 
-## `lib/form-layout` — `useFormLayout`, `isFilled`, `parseFormView`, `defaultFormView`
+## `lib/form-layout` — `useFormLayout`, `isFilled`, `parseFormView`, `defaultFormView`, `useFormView`, `formWindowSize`
 
 Types `FormView`, `FormColumns`, `FormLabels`, `FormDensity`, `FormVariant`,
 `FormSpan`, and:
@@ -126,9 +201,24 @@ Types `FormView`, `FormColumns`, `FormLabels`, `FormDensity`, `FormVariant`,
 - `isFilled(value)`: whether a value counts as filled in (0 does, blanks and
   `false` do not). `parseFormView(saved, fallback?)`: a saved view, checked;
   `defaultFormView`.
+- `useFormView()`: the layout a form gets here when it chooses none.
+  `formWindowSize(view, size?)`: the `WindowDialogSize` in which it has room
+  for the labels and every column, at least `size` (`md`); `sm` is for a few
+  short fields one under another and grows only for labels beside them.
+  `formWindowRoom(view)`: the narrowest window, in rem, that shows them all.
 - The index behind it: `createFormIndex`, `summarizeForm`, `nextError`,
   `sectionNeighbours`, `fieldPlace`; types `FormIndex`, `FormIndexField`,
   `FormIndexSection`, `FormSectionSummary`, `FormSummary`, `FormLayoutState`.
 - Contexts and the grid's sums: `FormLayoutContext`, `FormSectionContext`,
-  `FormViewContext`, `trackSpan`, `spanVariables`. The grid itself is CSS:
+  `FormViewContext`, `FormDefaultsContext`, `trackSpan`, `spanVariables`. The grid itself is CSS:
   `styles/form.css`.
+
+## `lib/form-state` — `useFormState`, `controlsOf`, `scrollerOf`
+
+What makes a `<form>` a form of the kit; for a form frame of your own beside
+`FormLayout` and `WindowDialogForm`. `useFormState(root, { flow, focusErrors,
+onSectionChange })` gives the `state` for a `FormLayoutContext`, the `id` for
+the form's `data-form`, and `submitted` and `typed` to call on submit and on
+input: it keeps the index of the fields and goes to the first error after a
+submit. `controlsOf(field)` lists the controls of a field that are filled in,
+`scrollerOf(element)` finds what scrolls it.

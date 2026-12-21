@@ -19,9 +19,10 @@ describe("Badge", () => {
   });
 
   it("leaves elements and asChild alone", () => {
-    expect(renderToStaticMarkup(<Badge>
+    const elements = renderToStaticMarkup(<Badge>
       <b>3</b> kişi
-    </Badge>)).not.toContain("truncate");
+    </Badge>);
+    expect(elements).toMatch(/^<span [^>]*data-slot="badge"[^>]*><b>3<\/b> kişi<\/span>$/);
     const link = renderToStaticMarkup(
       <Badge asChild>
         <a href="/x">Bağlantı</a>

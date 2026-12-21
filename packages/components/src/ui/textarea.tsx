@@ -65,7 +65,7 @@ function Textarea({
         } as React.CSSProperties
       }
       className={cn(
-        "flex field-sizing-content min-h-(--textarea-min) w-full resize-none rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 py-2 text-base text-foreground leading-normal outline-none transition-[color,box-shadow,border-color] duration-(--duration-fast) placeholder:text-subtle hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--surface-muted) disabled:opacity-70 aria-invalid:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger) md:text-sm",
+        "flex field-sizing-content min-h-(--textarea-min) w-full resize-none rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 py-2 text-base text-foreground leading-normal outline-none transition-[color,box-shadow,border-color] duration-(--duration-fast) placeholder:text-subtle hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--surface-muted) disabled:opacity-70 aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger) md:text-sm",
         maxRows && "max-h-(--textarea-max) overflow-y-auto",
         className,
       )}

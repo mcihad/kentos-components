@@ -2,7 +2,6 @@ import { SlidersHorizontalIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import type { FilterField, FilterGroup, FilterLimits } from "../lib/filter";
 import { useIsMobile } from "../lib/use-mobile";
-import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
 import {
   Drawer,
@@ -15,6 +14,7 @@ import {
 } from "./drawer";
 import { FilterBuilder, type FilterBuilderLabels, type FilterValueEditorProps } from "./filter-builder";
 import { FilterChip } from "./filter-chip";
+import { SidePanel, useInSidePanelArea } from "./side-panel";
 
 /**
  * The advanced filter of a list: `AdvancedFilterButton`, a chip for
@@ -23,8 +23,10 @@ import { FilterChip } from "./filter-chip";
  * desktop the panel slides in from the right without a backdrop and leaves
  * the page usable: clicks on the page keep it open, "Uygula" changes the
  * list, and the chip, × or Escape closes it. On phones it is a sheet from the
- * bottom that closes on "Uygula". `templates` holds the saved structures of
- * the list above the builder.
+ * bottom that closes on "Uygula". Inside a `SidePanelArea`, such as the
+ * dialog of `EntityPicker`, it opens on desktop at the right of the table,
+ * inside the dialog, with a splitter between them; it works the same.
+ * `templates` holds the saved structures of the list above the builder.
  *
  *   <FilterBar joined … trailing={
  *     <AdvancedFilterButton joined count={countConditions(applied)} aria-expanded={open} onClick={() => setOpen(!open)} />
@@ -71,7 +73,10 @@ export function AdvancedFilterButton({
   );
 }
 
-/** The panel of the advanced filter: a drawer from the right without a backdrop on desktop, a sheet on phones. */
+/**
+ * The panel of the advanced filter: a drawer from the right without a backdrop on desktop, or the right side of the
+ * `SidePanelArea` around it, such as in a dialog; a sheet on phones.
+ */
 export function AdvancedFilterPanel({
   open,
   onOpenChange,
@@ -132,6 +137,63 @@ export function AdvancedFilterPanel({
   className?: string;
 }) {
   const phone = useIsMobile(mobile);
+  const inArea = useInSidePanelArea();
+  const content = (
+    <>
+      {templates}
+      <FilterBuilder
+        fields={fields}
+        value={value}
+        onValueChange={onValueChange}
+        limits={limits}
+        errors={errors}
+        renderValue={renderValue}
+        labels={labels}
+        mobile={mobile}
+      />
+    </>
+  );
+  const footer = (
+    <>
+      {error ? (
+        <p role="alert" className="basis-full text-destructive text-sm">
+          {error}
+        </p>
+      ) : null}
+      {applied ? null : (
+        <p role="status" className="basis-full text-muted-foreground text-xs sm:mr-auto sm:basis-auto">
+          {pendingLabel}
+        </p>
+      )}
+      <Button type="button" variant="ghost" className="max-sm:flex-1" onClick={onClear}>
+        {clearLabel}
+      </Button>
+      <Button
+        type="button"
+        className="max-sm:flex-1"
+        onClick={() => {
+          if (onApply() === false) return;
+          if (closeOnApply ?? phone) onOpenChange(false);
+        }}
+      >
+        {applyLabel}
+      </Button>
+    </>
+  );
+  if (inArea && !phone) {
+    return (
+      <SidePanel
+        open={open}
+        onOpenChange={onOpenChange}
+        title={title}
+        description={description}
+        footer={footer}
+        className={className}
+      >
+        {content}
+      </SidePanel>
+    );
+  }
   return (
     <Drawer open={open} onOpenChange={onOpenChange} modal={phone}>
       <DrawerContent
@@ -155,47 +217,8 @@ export function AdvancedFilterPanel({
           <DrawerTitle>{title}</DrawerTitle>
           {description ? <DrawerDescription className="sr-only">{description}</DrawerDescription> : null}
         </DrawerHeader>
-        <DrawerBody className="grid content-start gap-3">
-          {templates}
-          <FilterBuilder
-            fields={fields}
-            value={value}
-            onValueChange={onValueChange}
-            limits={limits}
-            errors={errors}
-            renderValue={renderValue}
-            labels={labels}
-            mobile={mobile}
-          />
-        </DrawerBody>
-        <DrawerFooter className="flex-row flex-wrap items-center sm:flex-row">
-          {error ? (
-            <p role="alert" className="basis-full text-destructive text-sm">
-              {error}
-            </p>
-          ) : null}
-          {applied ? null : (
-            <p
-              role="status"
-              className={cn("basis-full text-muted-foreground text-xs sm:mr-auto sm:basis-auto")}
-            >
-              {pendingLabel}
-            </p>
-          )}
-          <Button type="button" variant="ghost" className="max-sm:flex-1" onClick={onClear}>
-            {clearLabel}
-          </Button>
-          <Button
-            type="button"
-            className="max-sm:flex-1"
-            onClick={() => {
-              if (onApply() === false) return;
-              if (closeOnApply ?? phone) onOpenChange(false);
-            }}
-          >
-            {applyLabel}
-          </Button>
-        </DrawerFooter>
+        <DrawerBody className="grid content-start gap-3">{content}</DrawerBody>
+        <DrawerFooter className="flex-row flex-wrap items-center sm:flex-row">{footer}</DrawerFooter>
       </DrawerContent>
     </Drawer>
   );

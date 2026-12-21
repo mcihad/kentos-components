@@ -364,11 +364,11 @@ export function PermissionMatrix({
                   className="grid shrink-0 content-center justify-items-center gap-1 border-e px-1.5 py-1.5 last:border-e-0"
                   style={{ width: COLUMN_WIDTH }}
                 >
-                  <span className="line-clamp-2 flex items-center gap-1 text-center font-medium text-xs leading-tight">
+                  <span className="flex items-center gap-1 text-center font-medium text-xs leading-tight">
                     {role.locked ? (
                       <LockIcon aria-label={texts.locked} className="size-3 shrink-0 text-muted-foreground" />
                     ) : null}
-                    {isMobile ? null : role.label}
+                    {isMobile ? null : <span className="line-clamp-2">{role.label}</span>}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <Checkbox

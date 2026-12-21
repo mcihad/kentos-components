@@ -1,0 +1,666 @@
+import { type LucideIcon, Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
+import { Dialog as DialogPrimitive } from "radix-ui";
+import {
+  type ComponentProps,
+  type CSSProperties,
+  createContext,
+  type PointerEvent,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { FormLayoutContext } from "../lib/form-layout";
+import { useFormState } from "../lib/form-state";
+import { usePortalContainer } from "../lib/fullscreen";
+import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
+import { type SheetDragHandlers, useSheetDrag } from "../lib/sheet-drag";
+import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
+import { useIsMobile } from "../lib/use-mobile";
+import { cn } from "../lib/utils";
+import {
+  fitFrame,
+  moveFrame,
+  resizeFrame,
+  type WindowDialogSize,
+  type WindowEdge,
+  type WindowFrame,
+  type WindowLimits,
+} from "../lib/window-frame";
+import { Button } from "../ui/button";
+import { Dialog, DialogClose, DialogDescription, DialogTitle } from "../ui/dialog";
+
+/*
+ * A dialog that behaves like a window, for work inside it: a form with many
+ * fields, a table to pick from. On desktop its header moves it, its edges and
+ * corners resize it, and a button or a double click on the header fills the
+ * screen, with a narrow gap to its edges. It never leaves the screen. On
+ * phones it is a bottom sheet from edge to edge, as high as its content: its
+ * handle and its header pull it down to close it. The header is one low row,
+ * coloured by `variant`.
+ *
+ *   <WindowDialog open={open} onOpenChange={setOpen} size="lg" variant="brand" busy={saving}>
+ *     <WindowDialogForm onSubmit={save}>
+ *       <WindowDialogHeader icon={PlusIcon} title="Parsel ekle" />
+ *       <WindowDialogBody>…fields…</WindowDialogBody>
+ *       <WindowDialogFooter>
+ *         <Button type="button" variant="outline" onClick={close}>Vazgeç</Button>
+ *         <Button type="submit" loading={saving}>Kaydet</Button>
+ *       </WindowDialogFooter>
+ *     </WindowDialogForm>
+ *   </WindowDialog>
+ */
+
+/** The colour of the header of a `WindowDialog`. */
+export type WindowDialogVariant = "neutral" | "brand" | "info" | "success" | "warning" | "danger";
+
+export type { WindowDialogSize };
+
+// The widths of `windowWidths`, as classes.
+const sizes: Record<WindowDialogSize, string> = {
+  sm: "max-w-md",
+  md: "max-w-2xl",
+  lg: "max-w-4xl",
+  xl: "max-w-6xl",
+};
+
+const headers: Record<WindowDialogVariant, string> = {
+  neutral: "text-strong",
+  brand: "border-transparent text-(--brand-fg)",
+  info: "border-(--status-info-border) text-(--status-info-fg)",
+  success: "border-(--status-success-border) text-(--status-success-fg)",
+  warning: "border-(--status-warning-border) text-(--status-warning-fg)",
+  danger: "border-(--status-danger-border) text-(--status-danger-fg)",
+};
+
+// The surface of the header, opaque in both themes. The top of the window itself is painted with it too, so no light
+// edge of the card shows through at the rounded corners of a dark header.
+const headerSurfaces: Record<WindowDialogVariant, string> = {
+  neutral: "[--window-header:var(--surface-muted)]",
+  brand: "[--window-base:var(--brand-bg)] [--window-header:var(--brand-bg)]",
+  info: "[--window-header:var(--status-info-bg)]",
+  success: "[--window-header:var(--status-success-bg)]",
+  warning: "[--window-header:var(--status-warning-bg)]",
+  danger: "[--window-header:var(--status-danger-bg)]",
+};
+
+/** The gap between the window and the edges of the screen, in pixels; full screen keeps it too. */
+const gap = 8;
+
+type WindowContext = {
+  variant: WindowDialogVariant;
+  full: boolean;
+  movable: boolean;
+  expandable: boolean;
+  busy: boolean;
+  toggleFull: () => void;
+  startMove: (e: PointerEvent<HTMLElement>) => void;
+  /** Pulls the sheet of a phone down; nothing on desktop. */
+  pull: SheetDragHandlers | null;
+  setDescribed: (described: boolean) => void;
+};
+
+const WindowState = createContext<WindowContext | null>(null);
+
+function useWindow(part: string): WindowContext {
+  const state = useContext(WindowState);
+  if (!state) throw new Error(`${part} must be inside WindowDialog`);
+  return state;
+}
+
+/** Presses on these do their own work; a press on the rest of the header moves the window. */
+const controls = "a,button,input,select,textarea,label,[role=button],[data-no-drag]";
+
+// The tabs of a form stand before its fields: neither a tab, their row, nor an open part is a field.
+const fields =
+  "input:not([type=hidden]):not(:disabled),textarea:not(:disabled),select:not(:disabled),button:not(:disabled):not([role^=tab]),[role=combobox],[tabindex='0']:not([role^=tab])";
+
+type Placed = {
+  frame: WindowFrame;
+  /** Whether the user chose the height; until then the content does. */
+  tall: boolean;
+};
+
+/** The window: a modal dialog that moves, resizes and fills the screen on desktop. A click beside it does not close it. */
+export function WindowDialog({
+  open,
+  onOpenChange,
+  size = "md",
+  variant = "neutral",
+  movable = true,
+  resizable = true,
+  expandable = true,
+  defaultFullScreen = false,
+  dismissOnOutside = false,
+  busy = false,
+  minWidth = 320,
+  minHeight = 200,
+  mobile,
+  className,
+  style,
+  onOpenAutoFocus,
+  onSubmit,
+  onInteractOutside,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof DialogPrimitive.Content>, "ref"> & {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  size?: WindowDialogSize;
+  variant?: WindowDialogVariant;
+  /** Desktop: the header moves the window. */
+  movable?: boolean;
+  /** Desktop: the edges and corners resize the window. */
+  resizable?: boolean;
+  /** Desktop: a button in the header and a double click on it fill the screen. */
+  expandable?: boolean;
+  /** Opens filling the screen (desktop). */
+  defaultFullScreen?: boolean;
+  /** Closes on a click beside it (default false: a stray click never throws away what was typed). */
+  dismissOnOutside?: boolean;
+  /** Work is running, such as a save: Escape and the close button wait for it. */
+  busy?: boolean;
+  /** The least width and height in pixels while resizing. */
+  minWidth?: number;
+  minHeight?: number;
+  /** Forces the phone (true) or desktop (false) presentation. */
+  mobile?: boolean;
+}) {
+  const phone = useIsMobile(mobile);
+  const container = usePortalContainer();
+  const [full, setFull] = useState(defaultFullScreen);
+  const [placed, setPlaced] = useState<Placed | null>(null);
+  const [described, setDescribed] = useState(false);
+  // Each opening starts in the middle, at its own size.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) {
+      setFull(defaultFullScreen);
+      setPlaced(null);
+    }
+  }
+
+  const root = useRef<HTMLDivElement | null>(null);
+  const backdrop = useRef<HTMLDivElement | null>(null);
+  const closer = useRef<HTMLButtonElement | null>(null);
+  const endDrag = useRef<(() => void) | null>(null);
+  const stopFollowing = useRef<(() => void) | null>(null);
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const setRoot = useCallback((el: HTMLDivElement | null) => {
+    root.current = el;
+    // Above the on-screen keyboard (lib/sheet-viewport).
+    stopFollowing.current?.();
+    stopFollowing.current = el ? followVisualViewport(el) : null;
+    // Closed in the middle of a drag: the page gets its cursor back.
+    if (!el) endDrag.current?.();
+    setPanel(el);
+  }, []);
+  const pull = useSheetDrag({ panel: root, backdrop, onDismiss: () => closer.current?.click() });
+
+  const limits = useCallback(
+    (): WindowLimits => ({
+      area: { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
+      minWidth,
+      minHeight,
+      margin: gap,
+    }),
+    [minWidth, minHeight],
+  );
+
+  const floating = !phone && !full;
+  const isPlaced = placed !== null;
+  // A window that was moved stays whole when the screen shrinks or its content grows, such as by messages at the fields.
+  useEffect(() => {
+    if (!panel || !floating || !isPlaced) return;
+    const fit = () =>
+      setPlaced((now) => {
+        if (!now) return now;
+        const height = now.tall ? now.frame.height : panel.offsetHeight;
+        const next = fitFrame({ ...now.frame, height }, { ...limits(), minHeight: now.tall ? minHeight : 0 });
+        const same =
+          next.x === now.frame.x &&
+          next.y === now.frame.y &&
+          next.width === now.frame.width &&
+          next.height === now.frame.height;
+        return same ? now : { ...now, frame: next };
+      });
+    window.addEventListener("resize", fit);
+    const watcher = new ResizeObserver(fit);
+    watcher.observe(panel);
+    return () => {
+      window.removeEventListener("resize", fit);
+      watcher.disconnect();
+    };
+  }, [panel, floating, isPlaced, limits, minHeight]);
+
+  /** Follows the pointer until it is released; `step` gets the window as it stood and the distance. */
+  const drag = useCallback(
+    (
+      e: PointerEvent<HTMLElement>,
+      cursor: string,
+      step: (start: WindowFrame, dx: number, dy: number) => Placed,
+    ) => {
+      const el = root.current;
+      if (!el || e.button !== 0 || !e.isPrimary) return;
+      // No text selection, and the field that has the focus keeps it.
+      e.preventDefault();
+      endDrag.current?.();
+      const handle = e.currentTarget;
+      const pointer = e.pointerId;
+      handle.setPointerCapture(pointer);
+      const box = el.getBoundingClientRect();
+      const width = el.offsetWidth;
+      const height = el.offsetHeight;
+      // The middle of the box is right even while the opening animation still scales it.
+      const start = {
+        x: box.left + (box.width - width) / 2,
+        y: box.top + (box.height - height) / 2,
+        width,
+        height,
+      };
+      const fromX = e.clientX;
+      const fromY = e.clientY;
+      const move = (ev: globalThis.PointerEvent) => {
+        if (ev.pointerId === pointer) setPlaced(step(start, ev.clientX - fromX, ev.clientY - fromY));
+      };
+      const end = () => {
+        endDrag.current = null;
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", end);
+        handle.removeEventListener("pointercancel", end);
+        handle.removeEventListener("lostpointercapture", end);
+        document.body.style.removeProperty("cursor");
+      };
+      endDrag.current = end;
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", end);
+      handle.addEventListener("pointercancel", end);
+      handle.addEventListener("lostpointercapture", end);
+      document.body.style.cursor = cursor;
+    },
+    [],
+  );
+
+  const canMove = movable && floating;
+  const canExpand = expandable && !phone;
+  const tall = placed?.tall ?? false;
+  const startMove = useCallback(
+    (e: PointerEvent<HTMLElement>) => {
+      if (!canMove || (e.target as Element).closest(controls)) return;
+      drag(e, "move", (start, dx, dy) => ({ frame: moveFrame(start, dx, dy, limits()), tall }));
+    },
+    [canMove, drag, limits, tall],
+  );
+  const startResize = (edge: WindowEdge, cursor: string) => (e: PointerEvent<HTMLElement>) =>
+    drag(e, cursor, (start, dx, dy) => ({
+      frame: resizeFrame(start, edge, dx, dy, limits()),
+      tall: tall || edge.includes("n") || edge.includes("s"),
+    }));
+
+  const state = useMemo<WindowContext>(
+    () => ({
+      variant,
+      full: full && !phone,
+      movable: canMove,
+      expandable: canExpand,
+      busy,
+      toggleFull: () => setFull((now) => !now),
+      startMove,
+      pull: phone ? pull : null,
+      setDescribed,
+    }),
+    [variant, full, phone, canMove, canExpand, busy, startMove, pull],
+  );
+
+  const place: CSSProperties | undefined =
+    floating && placed
+      ? {
+          left: placed.frame.x,
+          top: placed.frame.y,
+          right: "auto",
+          bottom: "auto",
+          margin: 0,
+          width: placed.frame.width,
+          height: placed.tall ? placed.frame.height : undefined,
+          maxWidth: "none",
+          maxHeight: `calc(100dvh - ${2 * gap}px)`,
+          // The dialog eases its place for the on-screen keyboard; under the pointer it must not lag.
+          transition: "none",
+        }
+      : undefined;
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => (next || !busy ? onOpenChange(next) : undefined)}>
+      <DialogPrimitive.Portal container={container}>
+        <DialogPrimitive.Overlay
+          ref={backdrop}
+          data-slot="window-dialog-overlay"
+          className={cn(
+            "fixed inset-0 z-50 bg-(--surface-overlay)",
+            // As long as the window: the page gets its scrollbar back when it ends, which would move a window that still fades.
+            phone
+              ? "kentos-backdrop"
+              : "duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          )}
+        />
+        <DialogPrimitive.Content
+          ref={setRoot}
+          data-slot="window-dialog"
+          data-variant={variant}
+          data-full-screen={full && !phone ? "" : undefined}
+          style={{ ...style, ...place }}
+          className={cn(
+            // No border of its own: a light one would draw a line around a dark header. A thin shade parts it from the page.
+            "fixed z-50 flex flex-col shadow-(--shadow-xl) outline-none ring-1 ring-black/10 dark:ring-white/10",
+            phone &&
+              "kentos-sheet inset-x-0 bottom-0 max-h-[92svh] rounded-t-2xl [--window-safe:env(safe-area-inset-bottom)] data-[keyboard]:bottom-(--kb-inset) data-[keyboard]:max-h-[calc(var(--vv-h)_-_0.75rem)] data-[keyboard]:[--window-safe:0px]",
+            // Centred by its margins: half a pixel, which a transform leaves behind, blurs the edges.
+            !phone &&
+              "inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-1rem)] rounded-xl transition-[top,max-height] duration-200 data-[keyboard]:max-h-[calc(var(--vv-h)_-_1rem)] data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+            // Centred above the on-screen keyboard of a tablet.
+            !phone && !full && "data-[keyboard]:top-(--vv-top) data-[keyboard]:bottom-(--kb-inset)",
+            !phone && !full && sizes[size],
+            // Above the on-screen keyboard of a tablet, wherever the window was moved to.
+            floating &&
+              placed &&
+              "data-[keyboard]:top-[calc(var(--vv-top)+0.5rem)]! data-[keyboard]:max-h-[calc(var(--vv-h)-1rem)]!",
+            className,
+            !phone &&
+              full &&
+              "inset-2 h-auto max-h-none w-auto max-w-none transition-none data-[keyboard]:top-2 data-[keyboard]:bottom-[calc(var(--kb-inset)+0.5rem)] data-[keyboard]:max-h-none",
+          )}
+          {...(described ? {} : { "aria-describedby": undefined })}
+          {...props}
+          onOpenAutoFocus={(e) => {
+            onOpenAutoFocus?.(e);
+            // Touch screens: the window itself takes the focus, so the keyboard stays closed.
+            focusSheetOnTouch(e, root.current);
+            if (e.defaultPrevented) return;
+            // The first field, not the buttons of the header before it.
+            const first = root.current?.querySelector<HTMLElement>(
+              `[data-slot=window-dialog-body] :is(${fields})`,
+            );
+            if (!first) return;
+            e.preventDefault();
+            first.focus({ preventScroll: true });
+          }}
+          onSubmit={stopSubmitAtEdge(onSubmit)}
+          onInteractOutside={keepOpenOnToast((e) => {
+            onInteractOutside?.(e);
+            if (!dismissOnOutside) e.preventDefault();
+          })}
+        >
+          <WindowState.Provider value={state}>
+            <div
+              className={cn(
+                "@container/window flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit] [--window-base:var(--card)] [background-image:linear-gradient(var(--window-header)_2rem,transparent_2rem),linear-gradient(var(--window-base)_2rem,var(--card)_2rem)]",
+                // Without a footer the body keeps clear of the home bar of the phone.
+                "not-has-[[data-slot=window-dialog-footer]]:pb-(--window-safe,0px)",
+                headerSurfaces[variant],
+              )}
+            >
+              {phone ? (
+                <div
+                  data-slot="window-dialog-grab"
+                  {...pull}
+                  className={cn(
+                    "relative z-10 flex shrink-0 cursor-grab touch-none select-none justify-center pt-2 pb-0.5 active:cursor-grabbing",
+                    headers[variant],
+                  )}
+                >
+                  <div aria-hidden className="h-1 w-9 rounded-full bg-current opacity-30" />
+                </div>
+              ) : null}
+              {children}
+            </div>
+            {resizable && floating
+              ? edges.map(({ edge, cursor, place }) => (
+                  <div
+                    key={edge}
+                    aria-hidden
+                    data-slot="window-dialog-edge"
+                    data-edge={edge}
+                    onPointerDown={startResize(edge, `${cursor}-resize`)}
+                    // Outside the window by most of their width, so they never cover a scrollbar.
+                    className={cn("absolute z-10 touch-none", place)}
+                    style={{ cursor: `${cursor}-resize` }}
+                  />
+                ))
+              : null}
+          </WindowState.Provider>
+          <DialogPrimitive.Close ref={closer} tabIndex={-1} aria-hidden className="hidden" />
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </Dialog>
+  );
+}
+
+const edges: { edge: WindowEdge; cursor: string; place: string }[] = [
+  { edge: "n", cursor: "ns", place: "inset-x-3 -top-1.5 h-2 pointer-coarse:-top-3 pointer-coarse:h-4" },
+  { edge: "s", cursor: "ns", place: "inset-x-3 -bottom-1.5 h-2 pointer-coarse:-bottom-3 pointer-coarse:h-4" },
+  { edge: "w", cursor: "ew", place: "inset-y-3 -left-1.5 w-2 pointer-coarse:-left-3 pointer-coarse:w-4" },
+  { edge: "e", cursor: "ew", place: "inset-y-3 -right-1.5 w-2 pointer-coarse:-right-3 pointer-coarse:w-4" },
+  {
+    edge: "nw",
+    cursor: "nwse",
+    place: "-top-1.5 -left-1.5 size-4 pointer-coarse:-top-3 pointer-coarse:-left-3 pointer-coarse:size-6",
+  },
+  {
+    edge: "ne",
+    cursor: "nesw",
+    place: "-top-1.5 -right-1.5 size-4 pointer-coarse:-top-3 pointer-coarse:-right-3 pointer-coarse:size-6",
+  },
+  {
+    edge: "sw",
+    cursor: "nesw",
+    place:
+      "-bottom-1.5 -left-1.5 size-4 pointer-coarse:-bottom-3 pointer-coarse:-left-3 pointer-coarse:size-6",
+  },
+  {
+    edge: "se",
+    cursor: "nwse",
+    place:
+      "-right-1.5 -bottom-1.5 size-4 pointer-coarse:-right-3 pointer-coarse:-bottom-3 pointer-coarse:size-6",
+  },
+];
+
+/** The header of the window: one low row with its icon, its title, the full screen button and the close button. */
+export function WindowDialogHeader({
+  icon: Icon,
+  title,
+  description,
+  actions,
+  fullScreenLabel = "Tam ekran",
+  exitFullScreenLabel = "Tam ekrandan çık",
+  closeLabel = "Kapat",
+  className,
+  ...props
+}: Omit<ComponentProps<"div">, "title" | "children"> & {
+  icon?: LucideIcon;
+  title: ReactNode;
+  /** A few words after the title on the same line, such as the name of the record. */
+  description?: ReactNode;
+  /** Small buttons before the full screen button. */
+  actions?: ReactNode;
+  fullScreenLabel?: string;
+  exitFullScreenLabel?: string;
+  closeLabel?: string;
+}) {
+  const state = useWindow("WindowDialogHeader");
+  const { setDescribed, full } = state;
+  const described = Boolean(description);
+  useLayoutEffect(() => {
+    setDescribed(described);
+    return () => setDescribed(false);
+  }, [described, setDescribed]);
+  const { pull } = state;
+  const button = "text-current hover:bg-current/12 hover:text-current active:bg-current/20";
+  const screenLabel = full ? exitFullScreenLabel : fullScreenLabel;
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut; the full screen button does the same.
+    <div
+      data-slot="window-dialog-header"
+      {...(pull
+        ? {
+            ...pull,
+            onPointerDown: (e) =>
+              (e.target as Element).closest(controls) ? undefined : pull.onPointerDown(e),
+          }
+        : { onPointerDown: state.startMove })}
+      onDoubleClick={(e) => {
+        if (state.expandable && !(e.target as Element).closest(controls)) state.toggleFull();
+      }}
+      className={cn(
+        "flex min-h-9 shrink-0 select-none items-center gap-2 border-b bg-(--window-base) py-0.5 pr-1 pl-3 [background-image:linear-gradient(var(--window-header),var(--window-header))]",
+        state.movable && "cursor-move touch-none",
+        // One surface with the handle, which lies on its top: where two parts of one colour meet between two pixels, the
+        // light card behind them shows as a thin line.
+        pull && "-mt-3.5 min-h-12.5 touch-none pt-4",
+        headers[state.variant],
+        className,
+      )}
+      {...props}
+    >
+      {Icon ? <Icon aria-hidden className="size-4 shrink-0 opacity-80" /> : null}
+      {/* One line: the title first, then as much of the description as fits. */}
+      <div className="flex min-w-0 flex-1 items-baseline gap-2">
+        <DialogTitle className="max-w-full shrink-0 truncate font-semibold text-current text-sm leading-snug tracking-tight">
+          {title}
+        </DialogTitle>
+        {described ? (
+          <DialogDescription
+            className={cn(
+              "min-w-0 truncate text-xs leading-snug",
+              state.variant === "neutral" ? "text-muted-foreground" : "text-current opacity-85",
+            )}
+          >
+            {description}
+          </DialogDescription>
+        ) : null}
+      </div>
+      <div className="flex shrink-0 items-center gap-0.5">
+        {actions}
+        {state.expandable ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={screenLabel}
+            title={screenLabel}
+            aria-pressed={full}
+            onClick={state.toggleFull}
+            className={button}
+          >
+            {full ? <Minimize2Icon aria-hidden /> : <Maximize2Icon aria-hidden />}
+          </Button>
+        ) : null}
+        <DialogClose asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={closeLabel}
+            title={closeLabel}
+            disabled={state.busy}
+            className={button}
+          >
+            <XIcon aria-hidden />
+          </Button>
+        </DialogClose>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A form around the header, the body and the footer of the window, so a button of the footer submits it. After a submit
+ * it goes to the first field with an error, also in a closed tab of `FormTabs`.
+ */
+export function WindowDialogForm({
+  focusErrors = true,
+  className,
+  onSubmit,
+  onInput,
+  ref,
+  ...props
+}: ComponentProps<"form"> & {
+  /** Goes to the first error after a submit (default true). */
+  focusErrors?: boolean;
+}) {
+  const root = useRef<HTMLFormElement | null>(null);
+  const { id, state, submitted, typed } = useFormState(root, { focusErrors });
+  return (
+    <FormLayoutContext.Provider value={state}>
+      <form
+        ref={(form) => {
+          root.current = form;
+          if (typeof ref === "function") return ref(form);
+          if (ref) ref.current = form;
+        }}
+        data-slot="window-dialog-form"
+        data-form={id}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit?.(event);
+          submitted();
+        }}
+        onInput={(event) => {
+          typed();
+          onInput?.(event);
+        }}
+        className={cn("flex min-h-0 flex-1 flex-col", className)}
+        {...props}
+      />
+    </FormLayoutContext.Provider>
+  );
+}
+
+/** The scrolling middle of the window. Its fields follow the width of the window with `@md/window:` classes. */
+export function WindowDialogBody({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="window-dialog-body"
+      className={cn(
+        // A frame that scrolls by itself: what sticks to the bars of the page sticks to its own edges.
+        "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 [--form-bleed-top:0.875rem] [--form-bleed:1rem] [--form-surface:var(--card)] [--shell-bottom:0px] [--shell-top:0px]",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * The buttons of the window, which stay at its bottom; `status`, a few words such as a count, stands at the start, and
+ * on a phone above the buttons.
+ */
+export function WindowDialogFooter({
+  status,
+  className,
+  children,
+  ...props
+}: ComponentProps<"div"> & { status?: ReactNode }) {
+  return (
+    <div
+      data-slot="window-dialog-footer"
+      className={cn(
+        // Down to the edge of a phone's screen, with its buttons above the home bar.
+        "flex shrink-0 items-center gap-2 border-t bg-(--surface-muted) px-4 pt-2.5 pb-[max(0.625rem,var(--window-safe,0px))] max-sm:flex-wrap max-sm:[&>button]:flex-1",
+        className,
+      )}
+      {...props}
+    >
+      {status ? (
+        <div className="min-w-0 flex-1 text-muted-foreground text-sm max-sm:basis-full">{status}</div>
+      ) : null}
+      {status ? null : <span aria-hidden className="flex-1 max-sm:hidden" />}
+      {children}
+    </div>
+  );
+}

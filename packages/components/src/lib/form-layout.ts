@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
+import { type WindowDialogSize, windowWidths } from "./window-frame";
 
 /*
  * The framework of the form layout (common/form-layout): the choices a form is
@@ -62,6 +63,39 @@ export function parseFormView(saved: unknown, fallback: FormView = defaultFormVi
   };
 }
 
+// The width a form needs before it shows each number of columns, in rem: the container queries of styles/form.css.
+// Beside their labels, fields never stand in more than four columns, and six are drawn as three.
+const roomFor = {
+  packed: { 1: 0, 2: 24, 3: 36, 4: 48, 6: 60 },
+  top: { 1: 0, 2: 28, 3: 42, 4: 56, 6: 72 },
+  beside: { 1: 28, 2: 46, 3: 68, 4: 90, 6: 68 },
+} satisfies Record<string, Record<FormColumns, number>>;
+
+// What a WindowDialog keeps for itself: the space beside its fields, its lines and a scroll bar.
+const windowSides = 3;
+
+function windowRoom(view: FormView, columns: FormColumns): number {
+  const rooms =
+    view.labels !== "top" ? roomFor.beside : view.density === "compact" ? roomFor.packed : roomFor.top;
+  return rooms[columns] + windowSides;
+}
+
+/** The narrowest window, in rem, that still shows a form as this view says: all its columns, and its labels beside them. */
+export function formWindowRoom(view: FormView): number {
+  return windowRoom(view, view.columns);
+}
+
+/**
+ * The size of the `WindowDialog` that a form in this view needs: `size`, which suits its fields, or the next one that
+ * has room for the labels beside them and for every column. `"sm"` is for a few short fields one under another, whose
+ * window makes room for the labels alone. The widest window is the most: a form wants more only on a full screen.
+ */
+export function formWindowSize(view: FormView, size: WindowDialogSize = "md"): WindowDialogSize {
+  const room = windowRoom(view, size === "sm" ? 1 : view.columns);
+  const wide: readonly WindowDialogSize[] = ["sm", "md", "lg", "xl"];
+  return wide.slice(wide.indexOf(size)).find((s) => windowWidths[s] >= room) ?? "xl";
+}
+
 /**
  * How many of `tracks` columns a field takes when the form, designed for
  * `columns`, has room for fewer: its share of the row, at least one.
@@ -96,6 +130,8 @@ export type FormIndexField = {
   id: string;
   /** The label as plain text. */
   label: string;
+  /** Only screen readers hear the label: the title of the tab around the field stands in for it. */
+  labelHidden?: boolean;
   /** The section it is in; null outside any. */
   section: string | null;
   /** The title of the FormGroup or the FormRows record it is in, which tells apart fields of the same name. */
@@ -303,6 +339,19 @@ export const FormSectionContext = createContext<string | null>(null);
 
 /** The layout of the form grid around a component; null outside one. */
 export const FormViewContext = createContext<FormView | null>(null);
+
+/** The layout that a `FormViewProvider` gives the forms inside it; null without one. */
+export const FormDefaultsContext = createContext<FormView | null>(null);
+
+/**
+ * The layout a form has here when it chooses none: that of the form around it, of the `FormViewProvider` of the
+ * application, or `defaultFormView`. For the window of a form, whose size follows it (`formWindowSize`).
+ */
+export function useFormView(): FormView {
+  const around = useContext(FormViewContext);
+  const application = useContext(FormDefaultsContext);
+  return around ?? application ?? defaultFormView;
+}
 
 const nothing = () => () => {};
 

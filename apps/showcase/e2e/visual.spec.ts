@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { findCutLetters, findFrameProblems } from "./frames";
 import { pageIds } from "./pages";
 import { demoSections, freezeTime, openPage, pageName, settle, slug } from "./support";
 
 // Visual regression: every Demo card of every showcase page, in each project
 // (phone-light, phone-dark, desktop-light). Baselines live in
 // e2e/snapshots/<project>/<page>-<section>.png and are recorded with
-// `pnpm test:visual:update`.
+// `pnpm test:visual:update`. No baseline accepts frames that spoil each other or
+// letters that are cut: frames.ts finds them on every page.
 
 const stylePath = new URL("./visual.css", import.meta.url).pathname;
 
@@ -19,6 +21,8 @@ for (const id of pageIds) {
     const sections = demoSections(page);
     const count = await sections.count();
     expect(count, `${name} has no demo sections`).toBeGreaterThan(0);
+    expect.soft(await page.evaluate(findFrameProblems, "main"), `${name}: frames`).toEqual([]);
+    expect.soft(await page.evaluate(findCutLetters, "main"), `${name}: letters`).toEqual([]);
 
     const used = new Set<string>();
     for (let i = 0; i < count; i++) {

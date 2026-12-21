@@ -360,12 +360,13 @@ function PermitWizard({ startAt = 0, initial }: { startAt?: number; initial?: Pa
             }}
           />
         </Field>
-        <Field label="Cep telefonu" htmlFor={`${id}-phone`} error={errors.phone} hint="Örnek: 0532 123 45 67">
+        <Field label="Cep telefonu" htmlFor={`${id}-phone`} error={errors.phone}>
           <Input
             id={`${id}-phone`}
             type="tel"
             inputMode="tel"
             autoComplete="tel"
+            placeholder="Örneğin 0532 123 45 67"
             value={form.phone}
             aria-invalid={Boolean(errors.phone)}
             onChange={(e) => {
@@ -390,11 +391,12 @@ function PermitWizard({ startAt = 0, initial }: { startAt?: number; initial?: Pa
         <Field label="İşyeri adı" htmlFor={`${id}-shop`}>
           <Input id={`${id}-shop`} value={form.shop} onChange={(e) => set({ shop: e.target.value })} />
         </Field>
-        <Field label="Vergi numarası" htmlFor={`${id}-tax`} hint="10 haneli numarayı yazın.">
+        <Field label="Vergi numarası" htmlFor={`${id}-tax`}>
           <Input
             id={`${id}-tax`}
             inputMode="numeric"
             maxLength={10}
+            placeholder="10 rakam"
             value={form.taxNo}
             onChange={(e) => set({ taxNo: digits(e.target.value) })}
           />

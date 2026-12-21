@@ -78,7 +78,9 @@ const DrawerPage = area(() => import("./pages/drawer"), "DrawerPage");
 const FeedbackPage = area(() => import("./pages/feedback"), "FeedbackPage");
 const FieldWorkPage = area(() => import("./pages/field-work"), "FieldWorkPage");
 const FilesPage = area(() => import("./pages/files"), "FilesPage");
+const FormFieldsPage = area(() => import("./pages/form-fields"), "FormFieldsPage");
 const FormLayoutPage = area(() => import("./pages/form-layout"), "FormLayoutPage");
+const FormTabsPage = area(() => import("./pages/form-tabs"), "FormTabsPage");
 const FormsPage = area(() => import("./pages/forms"), "FormsPage");
 const InputsPage = area(() => import("./pages/inputs"), "InputsPage");
 const LabelPage = area(() => import("./pages/label"), "LabelPage");
@@ -112,6 +114,7 @@ const ThemingPage = area(() => import("./pages/theming"), "ThemingPage");
 const TokensPage = area(() => import("./pages/tokens"), "TokensPage");
 const TourPage = area(() => import("./pages/tour"), "TourPage");
 const TrFieldsPage = area(() => import("./pages/tr-fields"), "TrFieldsPage");
+const WindowDialogPage = area(() => import("./pages/window-dialog"), "WindowDialogPage");
 
 type Entry = Omit<ShowcasePage, "group" | "branch" | "icon">;
 /** A whole area file as one page. */
@@ -624,9 +627,24 @@ const sections: Section[] = [
             "form-layout",
             "Form yerleşimi",
             "Kolonlar, etiket yeri, aralık ve görünüm bir kez seçilir, bütün alanlar ona uyar.",
-            "FormLayout, FormGroup, FormViewMenu, CheckField, kolon, sütun, etiket, sıkı, rahat",
+            "FormLayout, FormGroup, FormViewMenu, FormViewOptions, FormViewPreview, FormViewProvider, CheckField, kolon, sütun, etiket, sıkı, rahat, ön izleme",
             FormLayoutPage,
-            ["Yerleşimi seçmek", "Kolonlar ve alan genişliği", "Etiketin yeri", "Aralık", "Çizgili form"],
+            [
+              "Yerleşimi seçmek",
+              "Uygulamanın form düzeni",
+              "Kolonlar ve alan genişliği",
+              "Etiketin yeri",
+              "Aralık",
+              "Çizgili form",
+            ],
+          ),
+          part(
+            "form-fields",
+            "Formda alanlar",
+            "Kitteki bütün alanlar bir formda, seçilen görünümde ve durumda.",
+            "bütün alanlar, çizgili form, para, düğmeli alan, kayıt seçici, boş, dolu, hatalı, kapalı",
+            FormFieldsPage,
+            ["Bütün alanlar bir formda"],
           ),
           part(
             "form-section",
@@ -635,6 +653,14 @@ const sections: Section[] = [
             "FormSection, FormNav, bölüm, yüzlerce alan",
             FormLayoutPage,
             ["Bölümler", "Yüzlerce alan"],
+          ),
+          part(
+            "form-tabs",
+            "Sekmeli form",
+            "Kalabalık formu sekmelere ayırır; kapalı sekmedeki hata da görünür.",
+            "FormTabs, sekme, kalabalık form, hata sayısı",
+            FormTabsPage,
+            ["Sekmeli form penceresi"],
           ),
           part(
             "form-rows",
@@ -758,11 +784,13 @@ const sections: Section[] = [
             "data-table",
             "Veri tablosu",
             "Sıralanan, sayfalanan ve telefonda satırlara dönüşen tablo.",
-            "DataTable, sıralama, sütun, server side, sunucu, ağaç tablo, tree table, alt satır, MarkedText, işaretli metin",
+            "DataTable, sıralama, sütun, server side, sunucu, ağaç tablo, tree table, alt satır, MarkedText, işaretli metin, TableExport, dışa aktar, Excel, XLSX, OpenOffice, ODS, CSV, metin belgesi, indir, OverflowTip, üç nokta, uzun metin, ipucu",
             DataTablePage,
             [
               "Tarayıcıda sıralama ve sayfalama",
               "Sunucu tarafında sıralama ve sayfalama",
+              "Tek satır hücreler",
+              "Dışa aktarma",
               "Kart içinde, imleçli liste",
               "Geniş tablo",
               "Ağaç satırları",
@@ -1226,6 +1254,12 @@ const sections: Section[] = [
             "Dialog, DialogBody",
             OverlaysPage,
             ["Diyalog", "Uzun form", "İç içe katmanlar"],
+          ),
+          whole(
+            "window-dialog",
+            "Pencere",
+            "WindowDialog, WindowDialogForm, form penceresi, modal, taşınır, boyutlanır, tam ekran, SidePanel, SidePanelArea",
+            WindowDialogPage,
           ),
           part(
             "message-dialog",

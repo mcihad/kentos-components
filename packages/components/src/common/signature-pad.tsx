@@ -433,7 +433,7 @@ export function SignaturePad({
           "relative isolate w-full select-none overflow-hidden rounded-md border border-(--input-border) bg-(--input-bg) transition-[border-color,box-shadow] duration-(--duration-fast)",
           editable && "hover:border-(--input-border-hover)",
           disabled && "cursor-not-allowed bg-(--surface-muted) opacity-70",
-          "aria-invalid:border-destructive",
+          "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid)",
         )}
       >
         <canvas

@@ -1,4 +1,4 @@
-import { CheckIcon, Maximize2Icon, Minimize2Icon, SearchIcon } from "lucide-react";
+import { CheckIcon, SearchIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { filterRows } from "../lib/foreign-key";
 import { formatNumber } from "../lib/format";
@@ -6,12 +6,13 @@ import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
 import { ActionSheet, ActionSheetContent } from "./action-sheet";
 import { type DataColumn, DataTable } from "./data-table";
 import { SearchInput } from "./input-group";
 import type { PaginationProps } from "./pagination";
 import { PickerField } from "./picker-field";
+import { SidePanelArea } from "./side-panel";
+import { WindowDialog, WindowDialogFooter, WindowDialogHeader } from "./window-dialog";
 
 /*
  * Picks a record from another table: the field shows the chosen record; a tap
@@ -22,7 +23,9 @@ import { PickerField } from "./picker-field";
  * onSearchChange and pagination. EntityMultiSelect picks several: check
  * boxes, the picker stays open and "Seç (n)" confirms. `filters` puts the
  * list's basic filters and its advanced filter beside the search, at the top
- * left; on desktop a button fills the screen with the dialog. EntityPicker is
+ * left; on desktop the advanced filter opens inside the dialog, at the right
+ * of the table, and the dialog is a window that moves, resizes and fills the
+ * screen (WindowDialog). EntityPicker is
  * the dialog alone, for pickers with their own field (ForeignSelect's
  * "Tabloda ara").
  *
@@ -145,7 +148,6 @@ export function EntityPicker<T>({
   mobile,
 }: EntityPickerProps<T>) {
   const sheet = useIsMobile(mobile);
-  const [full, setFull] = useState(defaultFullScreen);
   const [query, setQuery] = useState("");
   const settled = useDebounced(query, 250);
   const server = !!onSearchChange;
@@ -304,6 +306,8 @@ export function EntityPicker<T>({
       pagination={server ? pagination : undefined}
       manual={server}
       columnsStorageKey={columnsStorageKey}
+      // The rows are for picking, not for taking away.
+      exportable={false}
       toolbar={
         sheet ? undefined : filters ? (
           <div data-slot="entity-picker-filters" className="flex min-w-0 flex-wrap items-center gap-2">
@@ -405,69 +409,62 @@ export function EntityPicker<T>({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        data-slot="entity-picker"
-        data-full-screen={full ? "" : undefined}
-        className={cn(
-          "h-[min(88svh,48rem)] gap-0 overflow-hidden p-0 sm:max-w-[min(64rem,calc(100vw-3rem))]",
-          full && "h-dvh max-h-dvh w-screen max-w-none rounded-none border-0 sm:max-w-none",
-        )}
-        onKeyDown={onKeyDown}
-        {...(description ? {} : { "aria-describedby": undefined })}
-      >
-        {expandable ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={full ? exitFullScreenLabel : fullScreenLabel}
-            title={full ? exitFullScreenLabel : fullScreenLabel}
-            aria-pressed={full}
-            onClick={() => setFull(!full)}
-            className="absolute top-2.5 right-11"
-          >
-            {full ? <Minimize2Icon aria-hidden /> : <Maximize2Icon aria-hidden />}
-          </Button>
-        ) : null}
-        <div className={cn("shrink-0 px-4 pt-4 pb-3", expandable ? "pr-24" : "pr-12")}>
-          <DialogTitle className="font-semibold text-lg text-strong">{title}</DialogTitle>
-          {description ? (
-            <DialogDescription className="mt-1 text-muted-foreground text-sm">
-              {description}
-            </DialogDescription>
-          ) : null}
-        </div>
-        <div ref={body} className="min-h-0 flex-1 border-t">
+    <WindowDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      expandable={expandable}
+      defaultFullScreen={defaultFullScreen}
+      // Nothing is typed here that a click beside it could throw away.
+      dismissOnOutside
+      minWidth={filters ? 640 : 420}
+      minHeight={320}
+      mobile={mobile}
+      data-slot="entity-picker"
+      className="h-[min(88svh,48rem)]"
+      onKeyDown={onKeyDown}
+      // The search waits for typing, or the focus of a picker without one goes to its first field.
+      onOpenAutoFocus={(e) => {
+        if (!search.current) return;
+        e.preventDefault();
+        search.current.focus();
+      }}
+    >
+      <WindowDialogHeader
+        title={title}
+        description={description}
+        fullScreenLabel={fullScreenLabel}
+        exitFullScreenLabel={exitFullScreenLabel}
+      />
+      {/* The advanced filter among `filters` opens here, at the right of the table, and narrows it. */}
+      <SidePanelArea className="flex-1">
+        <div ref={body} className="h-full min-h-0">
           {table}
         </div>
-        <div className="flex shrink-0 items-center gap-2 border-t bg-(--surface-muted) px-4 py-3">
-          {summary}
-          <div className="ml-auto flex gap-2">
-            {multiple && draft.size ? (
-              <Button variant="ghost" onClick={() => setDraft(new Map())}>
-                Temizle
-              </Button>
-            ) : null}
-            {canClear ? (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  onClear();
-                  onOpenChange(false);
-                }}
-              >
-                {clearLabel}
-              </Button>
-            ) : null}
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Vazgeç
-            </Button>
-            {multiple ? <Button onClick={confirm}>{confirmLabel(draft.size)}</Button> : null}
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+      </SidePanelArea>
+      <WindowDialogFooter status={summary}>
+        {multiple && draft.size ? (
+          <Button variant="ghost" onClick={() => setDraft(new Map())}>
+            Temizle
+          </Button>
+        ) : null}
+        {canClear ? (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              onClear();
+              onOpenChange(false);
+            }}
+          >
+            {clearLabel}
+          </Button>
+        ) : null}
+        <Button variant="outline" onClick={() => onOpenChange(false)}>
+          Vazgeç
+        </Button>
+        {multiple ? <Button onClick={confirm}>{confirmLabel(draft.size)}</Button> : null}
+      </WindowDialogFooter>
+    </WindowDialog>
   );
 }
 

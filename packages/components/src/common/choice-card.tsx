@@ -34,7 +34,7 @@ const cardClass = cn(
   "group/choice relative flex cursor-pointer items-start gap-3 rounded-lg border bg-(--surface-card) p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-(--duration-fast)",
   "hover:border-(--border-strong) has-[:focus-visible]:shadow-(--focus-shadow)",
   "has-[[data-state=checked]]:border-(--border-brand) has-[[data-state=checked]]:bg-(--surface-brand-subtle)",
-  "has-[[aria-invalid=true]]:border-destructive",
+  "has-[[aria-invalid=true]]:border-(--input-border-invalid)",
   "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:disabled]:hover:border-(--border-default)",
 );
 

@@ -33,11 +33,11 @@ figure, sits at the foot of the card.
 />;
 ```
 
-## `common/data-table` — `DataTable`, types `DataColumn`, `SortState`, `SortValue`
+## `common/data-table` — `DataTable`, types `DataColumn`, `DataTableExport`, `SortState`, `SortValue`
 
 A plain table for showing records (not a spreadsheet): sortable columns, a
-column chooser, pagination, loading/refreshing/empty/error states, row
-clicks, and a list on phones. No table library: columns are plain objects.
+column chooser, pagination, a download of the records, loading/refreshing/
+empty/error states, row clicks, and a list on phones. No table library: columns are plain objects.
 The header is a quiet band of labels: a light fill (`--table-header-bg`),
 sentence-case `text-xs` labels in the muted colour, shorter than the rows, a
 rule under it firmer than the hairlines between rows; the sorted column
@@ -45,7 +45,30 @@ turns `text-strong` with its arrow in the accent. The first column names the
 row and is set a little stronger (`font-medium text-strong`). Toolbar, header, cells and
 footer share one 16px inset, so the search field, labels and values line up; with the
 indicator column the first column starts after it.
-End-aligned columns (numbers, dates) use tabular figures and never wrap.
+End-aligned columns (numbers, dates) use tabular figures.
+
+A cell is one line. A text longer than its column ends in "…" and shows in
+full in a tooltip (`common/overflow-tip`): under a resting mouse, while the
+row's link has the keyboard's focus and, where a row opens nothing, after a
+tap. No cell asks for more than 28rem, though its column grows with the room
+there is. In a narrow table the columns of long texts give way first, down to
+12rem, then the table scrolls sideways. A cell of several parts writes them
+like words, a text and an inline badge behind it, so they stay on one line
+here and wrap on a phone. `wrap` lets a column run over several lines, for
+the rare text that is the point of the table.
+
+The footer starts with "Dışa aktar" (`common/table-export`), to the left of
+the pager. Its menu asks for the records, those on the screen ("Bu sayfa") or
+all of the list as the search, the filters and the sort leave it ("Tüm
+sonuçlar"), and for the kind of file: Excel (.xlsx), OpenOffice (.ods), CSV or
+a text document. The file has the columns that show, in their order, with the
+`value` of each, so numbers and dates stay numbers and dates; a tree starts
+with a "Düzey" column. With `manual` the table knows only a page of the list,
+so `exportable={{ loadAll }}` brings the rest; without it only the rows on the
+screen can be saved. A column without a `value` is left out, so give it an
+`exportValue` if it says something, and also where the `value` is only what
+the column sorts by, such as the rank of a status, so the file has the word
+that the cell shows. The page needs no export of its own.
 
 With `pageHeader="tabs"` the table only shows the rows: the page puts the
 search and the filters of a list in the `filters` of its `PageWrapper`, its
@@ -70,8 +93,7 @@ To search a tree, give it the matching rows with their ancestors and expand
 them; `MarkedText` marks the words found.
 
 A table wider than its box scrolls sideways with its first column frozen
-(a hairline shadow marks the edge once it scrolls) and its cells kept on one
-line; `maxHeight` makes the rows scroll inside the table under a header row
+(a hairline shadow marks the edge once it scrolls); `maxHeight` makes the rows scroll inside the table under a header row
 that stays in place. Both are for tables of dozens of columns. In a box of
 fixed height (a dialog, a panel) `fill` does the same without a number: the
 table takes the box's height, toolbar and footer stay put and only the rows
@@ -80,11 +102,14 @@ scroll, so the footer never sits over the last rows.
 On phones the rows become a list: the title (with any `trailing` badge
 beside it and a chevron when the row opens something), muted `subtitle`
 lines, then the other fields as "label value" pairs that flow and wrap, so
-four fields take two lines. Past `mobileDetails` fields (6) the rest fold
+four fields take two lines. The title shows whole. A text under it ends in "…"
+after two lines where the row opens its record, which has all of it, and
+shows whole where it opens nothing. Past `mobileDetails` fields (6) the rest fold
 behind "N alan daha". A bar above the list shows the count ("60 proje") and a
 "Sırala" button that opens a sheet (column, then direction). Browser paging
 becomes "N proje daha göster" under the list; server paging shrinks to
-"‹ 2 / 6 ›" without the page size. The row is opened by its title, a real
+"‹ 2 / 6 ›" without the range and the page size, so what stands under the rows
+is one line whatever the numbers. The row is opened by its title, a real
 button stretched over the row, so buttons and links in cells act on their
 own. Phones have no column chooser; a choice made on a wider screen still
 applies.
@@ -105,38 +130,40 @@ const columns: DataColumn<Project>[] = [
 <DataTable columns={columns} rows={q.data?.rows ?? []} getRowId={(p) => p.id} manual
            sort={sort} onSortChange={(s) => { setSort(s); setPage(1); }}
            loading={q.isPending} refreshing={q.isFetching && !q.isPending}
-           pagination={{ page, onPageChange: setPage, pageSize: 20, total: q.data?.total ?? 0 }} />
+           pagination={{ page, onPageChange: setPage, pageSize: 20, total: q.data?.total ?? 0 }}
+           exportable={{ loadAll: (load) => fetchEveryPage(sort, load), maxRows: 10_000 }} />
 ```
 
-| Prop                                              | Meaning                                                                                                                                                                                                                                                                                     |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`                                         | `id`, `header` (also the chooser and phone-card label), `value` (sorting and default cell), `cell`, `sortable`, `align` (`end` for numbers and dates, which also get tabular figures), `width`, `hideable` (default true), `hidden` (hidden by default), `mobile` (see below), `className`. |
-| `rows`, `getRowId`, `caption`                     | Data, a stable key, the screen-reader caption.                                                                                                                                                                                                                                              |
-| `sort`, `defaultSort`, `onSortChange`             | Controlled or uncontrolled sort. A header click cycles ascending → descending → the data's order; headers carry `aria-sort`. Browser sorting compares numbers, bigints, dates and Turkish text (numeric-aware).                                                                             |
-| `manual`                                          | Server mode: the table neither sorts nor pages; it reports choices.                                                                                                                                                                                                                         |
-| `pageSize`, `pageSizes`                           | Browser paging (resets to page 1 on sort and when the data shrinks).                                                                                                                                                                                                                        |
-| `pagination`                                      | Server paging: `Pagination` props rendered under the table.                                                                                                                                                                                                                                 |
-| `onLoadMore`, `loadingMore`                       | Cursor lists (more follows, the total is unknown): a "Daha fazla proje göster" button under the rows. Leave `onLoadMore` out on the last page; the noun is `itemLabel`.                                                                                                                     |
-| `loading`, `refreshing`                           | Skeleton rows on first load; dimmed rows and waiting controls while a new page or sort loads.                                                                                                                                                                                               |
-| `empty`, `error`                                  | Replace the rows / the table.                                                                                                                                                                                                                                                               |
-| `columnsStorageKey`                               | Remembers hidden columns in the browser. The chooser keeps at least one column and offers "Varsayılana dön".                                                                                                                                                                                |
-| `toolbar`                                         | Controls in a row above the table (search, a `FilterBar`), for a table without a page around it, such as one in a dialog; a page in `pageHeader="tabs"` gives them to `PageWrapper` `filters`. They get the full width on phones.                                                           |
-| `indicator`                                       | The indicator column with the column chooser and the mark of the row under the pointer and of the current row (desktop only; default on, off with `flush`, left out when it would hold nothing); `false` puts the chooser in the toolbar row.                                               |
-| `count`                                           | "N kayıt" under a table without pages, where the rows are the whole list (default off).                                                                                                                                                                                                     |
-| `getSubRows`                                      | Tree rows: the rows under a row, indented below it while it is expanded, with a toggle in the first column. A tree starts closed; a search opens the way to what it found.                                                                                                                  |
-| `expanded`, `defaultExpanded`, `onExpandedChange` | The ids of the expanded tree rows, controlled or not.                                                                                                                                                                                                                                       |
-| `subRowsLabel`                                    | The toggle's name for screen readers (default "Alt satırlar"), such as "Alt departmanlar".                                                                                                                                                                                                  |
-| `selectedRowId`                                   | The row that a panel beside the table shows: tinted, marked in the indicator column, and `aria-current`.                                                                                                                                                                                    |
-| `onRowClick`, `rowClassName`                      | Clickable rows (Enter works too). Links, buttons and fields in a cell act on their own, without opening the row.                                                                                                                                                                            |
-| `renderLink`                                      | Rows that open a page: `(p, props) => <Link to={…} {...props} />` draws the first column (the title on phones) as a real link, and the whole row follows it, also into a new tab. Instead of `onRowClick`.                                                                                  |
-| `maxHeight`                                       | CSS max height ("28rem", "60svh"): rows scroll inside, the header row stays. Phones ignore it (the list scrolls with the page).                                                                                                                                                             |
-| `fill`                                            | The table fills its parent's height (the parent needs one); rows scroll between toolbar and footer under a fixed header row. Phones ignore it.                                                                                                                                              |
-| `flush`                                           | No card frame of its own, for a table that fills a titled card edge to edge; its first column lines up with the card's title.                                                                                                                                                               |
-| `mobileChevron`                                   | Default `true`: a chevron ends a clickable phone row. `false` where a tap picks the row (a picker) instead of opening it.                                                                                                                                                                   |
-| `freezeFirstColumn`                               | Default `true`: the first column stays while a table wider than its box scrolls sideways.                                                                                                                                                                                                   |
-| `mobileDetails`                                   | Fields a phone row shows before "N alan daha" (default 6).                                                                                                                                                                                                                                  |
-| `mobileSkipEmpty`                                 | Phones: a field whose `value` is empty is left out of its row instead of showing a dash (default `false`).                                                                                                                                                                                  |
-| `mobile`                                          | Forces the phone list (`true`) or the table (`false`); by default below md the rows become a list and sorting moves into a sheet.                                                                                                                                                           |
+| Prop                                              | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`                                         | `id`, `header` (also the chooser and phone-card label), `value` (sorting and default cell), `cell`, `sortable`, `align` (`end` for numbers and dates, which also get tabular figures), `width`, `hideable` (default true), `hidden` (hidden by default), `wrap` (several lines instead of one with "…"), `exportValue` (what a file holds instead of the `value`; `null` leaves the column out), `mobile` (see below), `className`. |
+| `rows`, `getRowId`, `caption`                     | Data, a stable key, the screen-reader caption.                                                                                                                                                                                                                                                                                                                                                                                      |
+| `sort`, `defaultSort`, `onSortChange`             | Controlled or uncontrolled sort. A header click cycles ascending → descending → the data's order; headers carry `aria-sort`. Browser sorting compares numbers, bigints, dates and Turkish text (numeric-aware).                                                                                                                                                                                                                     |
+| `manual`                                          | Server mode: the table neither sorts nor pages; it reports choices.                                                                                                                                                                                                                                                                                                                                                                 |
+| `pageSize`, `pageSizes`                           | Browser paging (resets to page 1 on sort and when the data shrinks).                                                                                                                                                                                                                                                                                                                                                                |
+| `pagination`                                      | Server paging: `Pagination` props rendered under the table.                                                                                                                                                                                                                                                                                                                                                                         |
+| `onLoadMore`, `loadingMore`                       | Cursor lists (more follows, the total is unknown): a "Daha fazla proje göster" button under the rows. Leave `onLoadMore` out on the last page; the noun is `itemLabel`.                                                                                                                                                                                                                                                             |
+| `loading`, `refreshing`                           | Skeleton rows on first load; dimmed rows and waiting controls while a new page or sort loads.                                                                                                                                                                                                                                                                                                                                       |
+| `empty`, `error`                                  | Replace the rows / the table.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `columnsStorageKey`                               | Remembers hidden columns in the browser. The chooser keeps at least one column and offers "Varsayılana dön".                                                                                                                                                                                                                                                                                                                        |
+| `toolbar`                                         | Controls in a row above the table (search, a `FilterBar`), for a table without a page around it, such as one in a dialog; a page in `pageHeader="tabs"` gives them to `PageWrapper` `filters`. They get the full width on phones.                                                                                                                                                                                                   |
+| `indicator`                                       | The indicator column with the column chooser and the mark of the row under the pointer and of the current row (desktop only; default on, off with `flush`, left out when it would hold nothing); `false` puts the chooser in the toolbar row.                                                                                                                                                                                       |
+| `count`                                           | "N kayıt" under a table without pages, where the rows are the whole list (default off).                                                                                                                                                                                                                                                                                                                                             |
+| `exportable`                                      | "Dışa aktar" in the footer (default `true`; `false` where the rows are only for picking). A `DataTableExport`: `loadAll` (every record of a server's list, one page after another; tell `onProgress`, heed `signal`), `maxRows` (with more, the menu asks to narrow the list), `fileName` (default the `caption`), `onExport` (instead of the handler of `TableExportProvider`).                                                    |
+| `getSubRows`                                      | Tree rows: the rows under a row, indented below it while it is expanded, with a toggle in the first column. A tree starts closed; a search opens the way to what it found.                                                                                                                                                                                                                                                          |
+| `expanded`, `defaultExpanded`, `onExpandedChange` | The ids of the expanded tree rows, controlled or not.                                                                                                                                                                                                                                                                                                                                                                               |
+| `subRowsLabel`                                    | The toggle's name for screen readers (default "Alt satırlar"), such as "Alt departmanlar".                                                                                                                                                                                                                                                                                                                                          |
+| `selectedRowId`                                   | The row that a panel beside the table shows: tinted, marked in the indicator column, and `aria-current`.                                                                                                                                                                                                                                                                                                                            |
+| `onRowClick`, `rowClassName`                      | Clickable rows (Enter works too). Links, buttons and fields in a cell act on their own, without opening the row.                                                                                                                                                                                                                                                                                                                    |
+| `renderLink`                                      | Rows that open a page: `(p, props) => <Link to={…} {...props} />` draws the first column (the title on phones) as a real link, and the whole row follows it, also into a new tab. Instead of `onRowClick`.                                                                                                                                                                                                                          |
+| `maxHeight`                                       | CSS max height ("28rem", "60svh"): rows scroll inside, the header row stays. Phones ignore it (the list scrolls with the page).                                                                                                                                                                                                                                                                                                     |
+| `fill`                                            | The table fills its parent's height (the parent needs one); rows scroll between toolbar and footer under a fixed header row. Phones ignore it.                                                                                                                                                                                                                                                                                      |
+| `flush`                                           | No card frame of its own, for a table that fills a card or a panel edge to edge: with a frame of its own there, the line is doubled and the corners do not match. Its first column lines up with the card's title.                                                                                                                                                                                                                  |
+| `mobileChevron`                                   | Default `true`: a chevron ends a clickable phone row. `false` where a tap picks the row (a picker) instead of opening it.                                                                                                                                                                                                                                                                                                           |
+| `freezeFirstColumn`                               | Default `true`: the first column stays while a table wider than its box scrolls sideways.                                                                                                                                                                                                                                                                                                                                           |
+| `mobileDetails`                                   | Fields a phone row shows before "N alan daha" (default 6).                                                                                                                                                                                                                                                                                                                                                                          |
+| `mobileSkipEmpty`                                 | Phones: a field whose `value` is empty is left out of its row instead of showing a dash (default `false`).                                                                                                                                                                                                                                                                                                                          |
+| `mobile`                                          | Forces the phone list (`true`) or the table (`false`); by default below md the rows become a list and sorting moves into a sheet.                                                                                                                                                                                                                                                                                                   |
 
 Phone rows place each column by its `mobile` role: `title` (the row's
 heading; default the first column), `subtitle` (a muted line under it),
@@ -149,7 +176,76 @@ or trailing column with a `value` that is empty for a row is left out of that
 card instead of showing a dash. `mobileLayout(columns)` returns the
 placement. Without roles a row is a title and "label value" pairs.
 
-Types: `DataTableProps<T>`; `RowLinkProps` (what `renderLink` spreads on its link); `MobileRole` (`title | subtitle | trailing | leading | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers). `treeRows(rows, getSubRows, getRowId, expanded, order?)` lists the rows of a tree as they are drawn, each with its `TreeRowInfo` (`depth`, `branch`, `open`); `countTreeRows(rows, getSubRows)` counts the rows on all levels.
+Types: `DataTableProps<T>`; `DataTableExport<T>` (see `exportable`); `RowLinkProps` (what `renderLink` spreads on its link); `MobileRole` (`title | subtitle | trailing | leading | detail | actions | hidden`, set per column with `mobile`). `mobileLayout(columns)` splits columns by phone role (used by the phone card; exported for tests and custom row renderers). `treeRows(rows, getSubRows, getRowId, expanded, order?)` lists the rows of a tree as they are drawn (`expanded` a set of ids, or `"all"`), each with its `TreeRowInfo` (`depth`, `branch`, `open`); `countTreeRows(rows, getSubRows)` counts the rows on all levels.
+
+## `common/overflow-tip` — `OverflowTip`
+
+The whole of a text that its place cuts with "…", in a tooltip. One of them
+serves a whole list or table: it listens on the box around the texts, so a
+text needs nothing but `truncate`. `DataTable` has it by itself.
+
+```tsx
+const box = useRef<HTMLUListElement>(null);
+
+<ul ref={box}>
+  {files.map((file) => (
+    <li key={file.id} className="truncate">{file.name}</li>
+  ))}
+</ul>
+<OverflowTip box={box} item="li" />
+```
+
+| Prop   | Notes                                                                                                                   |
+| ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `box`  | a ref to the element around the texts                                                                                   |
+| `item` | CSS selector of one text in the box; the tooltip stands at it and shows all of its text, when it or a part of it is cut |
+| `tap`  | a finger's tap shows the text too, and a second one closes it: only for items whose tap does nothing else               |
+
+A mouse opens it after 400 ms, the keyboard with the focus of a link in the
+item. The text in it can be selected and copied. Escape, a press, or a scroll
+closes it. Rules: for what is cut only; an explanation is a `Tooltip` or a
+line of text. A list for phones shows its texts whole instead.
+
+## `common/table-export` — `TableExport`, `TableExportProvider`, types `TableExportScope`, `TableExportLoad`, `TableExportInfo`, `TableExportHandler`
+
+"Dışa aktar": a ghost button whose menu (a sheet on phones) saves the records
+of a list as an Excel, OpenOffice, CSV or text file. `DataTable` has it in its
+footer; use it directly only for a list of another kind.
+
+```tsx
+<TableExport
+  title="Abonelikler"
+  columns={["Abone", "Tüketim"]}
+  scopes={[
+    { id: "shown", label: "Bu sayfa", count: 20, rows: () => valuesOf(page.items) },
+    {
+      id: "all",
+      label: "Tüm sonuçlar",
+      count: page.total,
+      limit: 10_000,
+      rows: async ({ signal, onProgress }) => valuesOf(await loadEveryPage(signal, onProgress)),
+    },
+  ]}
+/>;
+```
+
+| Prop                             | Notes                                                                                                                                                                                                                                                                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`, `fileName`              | what the file lists; the file's name without its day and ending (default the title): `abonelikler-2026-12-21.xlsx`                                                                                                                                                                                                |
+| `columns`                        | the headers                                                                                                                                                                                                                                                                                                       |
+| `scopes`                         | one or two `TableExportScope`: `id` (`shown`, `all`), `label`, `count`, `limit` (with more records the choice is off, and the menu says so; without a `count` the export stops after it has loaded them), `rows(load)` with the values of each row                                                                |
+| `onExport`                       | a `TableExportHandler`, run once the file is ready and before it is saved, with a `TableExportInfo` (`title`, `fileName`, `format`, `scope`, `count`, `columns`); when it fails, no file is saved, and once it is done, the file is saved in any case; the stop button aborts the `signal` of its second argument |
+| `disabled`, `iconOnly`, `mobile` | waits; the icon alone, beside a pager on a phone; forces the sheet or the dropdown                                                                                                                                                                                                                                |
+
+`rows` gets a `TableExportLoad`: tell `onProgress(done, total)`, shown beside
+the button as "300 / 1.245", and heed its `signal`, which the stop button
+aborts. An error shows as a toast with "Yeniden dene": a plain `Error` with
+its `message`, so throw a Turkish one, and any other, such as a `TypeError`,
+as an unexpected error, which `reportError` hands to the page.
+
+`<TableExportProvider onExport={…}>` around the application gives every table
+the same handler, such as one that records each export on the server. A table
+with an `onExport` of its own does not call it.
 
 ## `common/record-list` — `RecordList`, `RecordRow`
 
@@ -234,16 +330,19 @@ changed cell is repeated in its label ("(değişti)") and in the count.
 | `permissionRows(permissions, { query, closed })`     | group headings and permission rows as drawn             |
 | `visibleColumns(scrollLeft, viewport, width, count)` | the column range to draw in a fixed-width strip         |
 
-## `common/pagination` — `Pagination`, `pageWindow`
+## `common/pagination` — `Pagination`, `pageWindow`, `pageSizeChoices`
 
 `page` (1-based), `onPageChange`, `pageSize`, `pageSizes` +
-`onPageSizeChange` (a "20 / sayfa" select), `itemLabel`, `disabled`, and
+`onPageSizeChange` (a "20 / sayfa" select, which adds a `pageSize` that is no
+choice, as from an address), `itemLabel`, `summary`, `disabled`, and
 either `total` (numbered: "21–40 / 245 hata", first/previous, page numbers
 with gaps, next/last; on phones "2 / 13") or `hasNextPage` (cursor APIs:
 previous/next only). With a single page the navigation is left out (and in
 cursor mode the "Sayfa 1" label too). `compact` gives the phone form at any
 width ("‹ 2 / 13 ›", no numbers or first/last) for a narrow box on a wide
-screen. `pageWindow(page, pageCount)` returns
+screen. `summary={false}` leaves out "21–40 / 245" while there are pages to
+turn, for a narrow list that counts its records elsewhere, as `DataTable` does
+on a phone. `pageWindow(page, pageCount)` returns
 the numbers and gaps shown.
 
 Type: `PaginationProps`.

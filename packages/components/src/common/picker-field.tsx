@@ -26,7 +26,7 @@ const triggerClass = cn(
   // The × and the joined buttons stand on the field: hovering them is hovering the field.
   "hover:border-(--input-border-hover) group-hover/picker-field:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) data-[state=open]:border-(--input-border-focus)",
   "disabled:cursor-not-allowed disabled:bg-(--surface-muted) disabled:opacity-70",
-  "aria-invalid:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
+  "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
 );
 
 const inputWrapClass = cn(
@@ -153,7 +153,8 @@ export function PickerField({
       aria-haspopup="dialog"
       aria-expanded={open}
       disabled={disabled}
-      className="grid h-full w-10 shrink-0 place-items-center rounded-l-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:bg-(--surface-hover) focus-visible:text-foreground disabled:pointer-events-none md:w-9 [&>svg]:size-4"
+      // The icon and the text stand where those of the button form do.
+      className="flex h-full w-10 shrink-0 items-center rounded-l-md pl-2.5 text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:bg-(--surface-hover) focus-visible:text-foreground disabled:pointer-events-none md:w-8.5 [&>svg]:size-4"
     >
       {Icon ? <Icon aria-hidden /> : null}
     </button>
@@ -185,7 +186,7 @@ export function PickerField({
     input && open && "border-(--input-border-focus)",
     input &&
       invalid &&
-      "border-destructive focus-within:border-destructive focus-within:shadow-(--shadow-focus-danger)",
+      "border-(--input-border-invalid) bg-(--input-bg-invalid) focus-within:border-destructive focus-within:shadow-(--shadow-focus-danger)",
     input && disabled && "cursor-not-allowed bg-(--surface-muted) opacity-70",
     className,
   );

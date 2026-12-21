@@ -96,6 +96,79 @@ describe("DataTable", () => {
     // All four rows count, not only the two at the top.
     expect(table).toMatch(/4 birim<\/p>/);
   });
+
+  it("keeps a cell on one line, lets a long text give way first, and wraps only on request", () => {
+    const long = "Yağmur suyu ızgarasının tıkanması nedeniyle caddede su birikmesi";
+    const cells = (props: Partial<DataColumn<Row>>) =>
+      html({
+        columns: [columns[0] as DataColumn<Row>, { id: "city", header: "Konu", value: () => long, ...props }],
+        rows: rows.slice(0, 1),
+      }).match(/<td[^>]*>.*?<\/td>/g) ?? [];
+    const [, name, subject] = cells({});
+    expect(name).toMatch(/class="[^"]*\btruncate\b/);
+    expect(name).not.toContain("minmax(12rem,max-content)");
+    expect(subject).toContain("minmax(12rem,max-content)");
+    expect(subject).toContain(`<div class="truncate">${long}</div>`);
+    const [, , wrapped] = cells({ wrap: true });
+    expect(wrapped).not.toContain("truncate");
+    // Buttons are never cut.
+    const [, , buttons] = cells({
+      value: undefined,
+      mobile: "actions",
+      cell: () => <button type="button">Bildir</button>,
+    });
+    expect(buttons).toContain("whitespace-nowrap");
+    expect(buttons).not.toContain("truncate");
+  });
+
+  it("saves its records from the footer, except where there is nothing to save", () => {
+    const button = 'data-slot="table-export"';
+    expect(html()).toContain(button);
+    expect(html()).toContain("Dışa aktar</button>");
+    expect(html({ mobile: true })).toContain("Dışa aktar</button>");
+    expect(html({ exportable: false })).not.toContain(button);
+    expect(html({ rows: [] })).not.toContain(button);
+    expect(html({ loading: true })).not.toContain(button);
+    expect(html({ error: "Yüklenemedi" })).not.toContain(button);
+    // Columns without a value leave nothing for a file.
+    const bare = columns.map((column) => ({ ...column, exportValue: null }));
+    expect(html({ columns: bare })).not.toContain(button);
+    // Beside a pager a phone has room for the icon only.
+    const pagination = { page: 1, pageSize: 2, total: 9, onPageChange: () => {} };
+    expect(html({ mobile: true, manual: true, pagination })).toContain('aria-label="Dışa aktar"');
+    expect(html({ manual: true, pagination })).toContain("Dışa aktar</button>");
+  });
+
+  it("cuts a text of a phone's row after two lines only where the row opens its record", () => {
+    const cut = (props: Parameters<typeof html>[0]) =>
+      html({ mobile: true, ...props }).match(/line-clamp-2/g)?.length ?? 0;
+    expect(cut({})).toBe(0);
+    // The city and the phone of both rows, never the name.
+    expect(cut({ onRowClick: () => {} })).toBe(4);
+    expect(cut({ onRowClick: () => {}, columns: columns.map((c) => ({ ...c, wrap: true })) })).toBe(0);
+  });
+
+  it("keeps the footer of a phone to one line: the arrows with the page, whatever the numbers", () => {
+    const pagination = { page: 50, pageSize: 25, total: 12_500, onPageChange: () => {} };
+    const phone = html({ mobile: true, manual: true, pagination });
+    expect(phone).toContain('<span class="sr-only">Sayfa </span>50 / 500');
+    // The bar above the rows counts them.
+    expect(phone).not.toContain("1.226–1.250");
+    expect(phone).toContain("12.500 kişi");
+    expect(html({ manual: true, pagination })).toContain("1.226–1.250");
+    // One page has no arrows, so the count stands there.
+    expect(html({ mobile: true, manual: true, pagination: { ...pagination, page: 1, total: 2 } })).toContain(
+      "1–2",
+    );
+  });
+
+  it("says nothing about the number of records while they load, or when there are none", () => {
+    const pagination = { page: 1, pageSize: 25, total: 0, onPageChange: () => {} };
+    expect(html({ manual: true, pagination, rows: [], loading: true })).not.toContain("Kayıt yok");
+    const empty = html({ manual: true, pagination, rows: [] });
+    expect(empty.match(/Kayıt yok/g)).toHaveLength(1);
+  });
+
   it("puts the labelled chooser back in the toolbar without the indicator column", () => {
     const table = html({ indicator: false });
     expect(table).not.toContain('data-slot="data-table-indicator"');
@@ -127,6 +200,11 @@ describe("treeRows", () => {
       "b1",
       "b2",
     ]);
+  });
+
+  it("lists every row where all are expanded", () => {
+    const rows = treeRows(tree, sub, id, "all");
+    expect(rows.map((row) => row.id)).toEqual(["b", "b2", "b1", "b1x", "a"]);
   });
 
   it("counts the rows on every level", () => {

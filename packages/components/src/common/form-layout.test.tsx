@@ -1,9 +1,19 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { FormView } from "../lib/form-layout";
 import { Input } from "../ui/input";
 import { CheckField, Field } from "./field";
-import { FormActions, FormErrorSummary, FormGroup, FormLayout, FormSection } from "./form-layout";
+import {
+  FormActions,
+  FormErrorSummary,
+  FormGroup,
+  FormLayout,
+  FormSection,
+  FormViewProvider,
+} from "./form-layout";
 import { FormRows } from "./form-rows";
+import { FormViewPreview } from "./form-view-preview";
 
 const html = renderToStaticMarkup;
 const attr = (markup: string, tag: string, name: string) =>
@@ -69,14 +79,36 @@ describe("Field", () => {
     expect(markup).not.toContain("<label");
   });
 
-  it("says required to a screen reader", () => {
+  it("hides a label that the title around it repeats, but not from a screen reader", () => {
+    const markup = html(
+      <Field label="İşlemler" labelHidden group>
+        <input type="search" />
+      </Field>,
+    );
+    expect(markup).toContain('data-slot="field-label" class="sr-only"');
+    expect(markup).toContain(`<span id="${attr(markup, "div", "aria-labelledby")}"`);
+    // The control takes the whole field, also in a form whose labels are beside the controls.
+    expect(attr(markup, "div", "data-labels")).toBe("top");
+  });
+
+  it("marks a required field with an asterisk, and says it to a screen reader", () => {
+    const marked =
+      '<span aria-hidden="true" class="text-destructive"> *</span><span class="sr-only"> zorunlu</span>';
     expect(
       html(
         <Field label="Ada" required>
           x
         </Field>,
       ),
-    ).toContain('<span class="sr-only"> zorunlu</span>');
+    ).toContain(`Ada</span>${marked}</span></label>`);
+    expect(
+      html(
+        <CheckField label="Aydınlatma metnini okudum" required>
+          <input type="checkbox" />
+        </CheckField>,
+      ),
+    ).toContain(`Aydınlatma metnini okudum</span>${marked}</span></label>`);
+    expect(html(<Field label="Ada">x</Field>)).not.toContain("*");
   });
 
   it("keeps the label beside a check box", () => {
@@ -190,5 +222,56 @@ describe("FormRows", () => {
   it("says when there is none", () => {
     const markup = html(<FormRows label="Hissedarlar" rows={[]} rowKey={() => ""} columns={columns} />);
     expect(markup).toContain("Henüz satır yok.");
+  });
+});
+
+describe("FormViewProvider", () => {
+  const view: FormView = { columns: 3, labels: "start", density: "compact", variant: "ruled" };
+  const grid = (markup: string) => [
+    attr(markup, "div", "data-columns"),
+    attr(markup, "div", "data-labels"),
+    attr(markup, "div", "data-density"),
+    attr(markup, "div", "data-variant"),
+  ];
+  const ada = (
+    <Field label="Ada">
+      <Input />
+    </Field>
+  );
+
+  it("gives a form and a group their layout, and leaves them what they choose themselves", () => {
+    const inside = (form: ReactNode) => html(<FormViewProvider value={view}>{form}</FormViewProvider>);
+    expect(grid(inside(<FormGroup>{ada}</FormGroup>))).toEqual(["3", "start", "compact", "ruled"]);
+    const form = inside(
+      <FormLayout labels="top">
+        <FormSection title="Taşınmaz">{ada}</FormSection>
+      </FormLayout>,
+    );
+    expect(attr(form, "div", "data-labels")).toBe("top");
+    expect(attr(form, "div", "data-columns")).toBe("3");
+  });
+
+  it("leaves a field outside a form as it is", () => {
+    expect(html(<FormViewProvider value={view}>{ada}</FormViewProvider>)).toBe(html(ada));
+  });
+
+  it("is the default view without a provider", () => {
+    expect(grid(html(<FormGroup>{ada}</FormGroup>))).toEqual(["2", "top", "standard", "plain"]);
+  });
+});
+
+describe("FormViewPreview", () => {
+  it("draws the chosen view, whatever the application chose, as a picture with a name", () => {
+    const markup = html(
+      <FormViewProvider value={{ columns: 4, labels: "end", density: "roomy", variant: "ruled" }}>
+        <FormViewPreview value={{ columns: 2, labels: "start", density: "standard", variant: "plain" }} />
+      </FormViewProvider>,
+    );
+    expect(markup).toContain('role="img" aria-label="Örnek form: 2 kolon, etiketler solda"');
+    expect(markup).toContain("inert");
+    expect(attr(markup, "div", "data-columns")).toBe("2");
+    expect(attr(markup, "div", "data-labels")).toBe("start");
+    // As wide as the window that opens for this view, and in less room as narrow as its two columns allow.
+    expect(markup).toContain("width:clamp(49rem, 100%, 56rem)");
   });
 });

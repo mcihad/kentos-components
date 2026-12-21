@@ -80,7 +80,7 @@ export function IbanInput({
       <InputGroup data-slot="iban-input" className={className}>
         {/* "TR" is part of the number: it reads like the text it precedes and is announced with the field.
             Tight paddings keep the 24 digits inside a 360px phone. */}
-        <InputGroupAddon id={prefixId} className="pr-0 pl-2 text-base text-foreground md:text-sm">
+        <InputGroupAddon id={prefixId} className="pr-0 pl-2 text-base text-foreground md:pl-2.5 md:text-sm">
           TR
         </InputGroupAddon>
         <InputGroupInput
