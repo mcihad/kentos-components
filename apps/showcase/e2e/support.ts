@@ -130,13 +130,25 @@ export function line(from: Point, to: Point, steps = 8): Point[] {
   }));
 }
 
+/** A finger that rests this long before it lifts leaves no speed behind; 60 ms are too short for Chrome. */
+const restBeforeLift = 150;
+
 /**
  * One finger down at the first point, dragged through the others, lifted at
  * the last: real touch input (pointer events with pointerType "touch"), sent
- * through the DevTools protocol. Needs a project with `hasTouch`. With
- * "cancel" the system takes the finger away at the last point instead.
+ * through the DevTools protocol. Needs a project with `hasTouch`.
+ *
+ * The finger rests before it lifts, as one that puts something down does. With
+ * "flick" it lifts while it still moves, as a swipe does: Chrome then takes a
+ * tap in the next quarter of a second for the one that stops the glide, and
+ * that tap clicks nothing. With "cancel" the system takes the finger away at
+ * the last point instead.
  */
-export async function touchPath(page: Page, points: Point[], end: "lift" | "cancel" = "lift"): Promise<void> {
+export async function touchPath(
+  page: Page,
+  points: Point[],
+  end: "lift" | "flick" | "cancel" = "lift",
+): Promise<void> {
   const [first, ...rest] = points;
   if (!first) return;
   const cdp = await page.context().newCDPSession(page);
@@ -146,8 +158,9 @@ export async function touchPath(page: Page, points: Point[], end: "lift" | "canc
       await pause(16);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
     }
+    if (end === "lift") await pause(restBeforeLift);
     await cdp.send("Input.dispatchTouchEvent", {
-      type: end === "lift" ? "touchEnd" : "touchCancel",
+      type: end === "cancel" ? "touchCancel" : "touchEnd",
       touchPoints: [],
     });
   } finally {

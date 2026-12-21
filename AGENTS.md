@@ -98,19 +98,23 @@ before a push, for the typecheck, the tests, and the build.
 The browser tests use the system Google Chrome (`channel: "chrome"`). On a
 machine without it run `pnpm exec playwright install chromium` and remove the
 `channel` lines in `e2e/playwright.config.ts` and `e2e/support.ts`. A second
-checkout can run beside the first with `E2E_PORT=5340 pnpm test:e2e`. Pages
-are found from the menu in the DOM, so a new showcase page is covered without
+checkout can run beside the first with `E2E_PORT=5340 pnpm test:e2e`. Pages are
+found from the menu in the DOM, so a new showcase page is covered without
 touching the tests. Add a real-browser test to `e2e/interactions.spec.ts` when
 a component's behaviour depends on touch, focus or the browser (a unit test
-cannot see it). Where two parts of one colour meet on a base of another, such
-as a dark header on a white panel, the base shines through as a thin line on
-screens at 125 or 150 %, which the pictures at 100 % do not show: draw one
-surface, or let one part reach over the other, and add the place to
-`e2e/seams.spec.ts`. A part that stays in place while others scroll covers a
-line that it only meets in the same way, as the first columns of a table did
-with the line under the rows. What reaches over others holds no text: a text
-in a layer of its own (`isolate`, a z-index above such a part) loses its sharp
-edges on a screen at 100 %.
+cannot see it). A test takes the same path on every computer: Chrome has some
+APIs on some systems only, such as `BarcodeDetector` on Android and macOS, so
+the test brings its own. `touchPath` lets the finger rest before it lifts, as
+one that puts something down does; `"flick"` is for a swipe, after which Chrome
+swallows a tap for a quarter of a second. Where two parts of one colour meet on
+a base of another, such as a dark header on a white panel, the base shines
+through as a thin line on screens at 125 or 150 %, which the pictures at 100 %
+do not show: draw one surface, or let one part reach over the other, and add
+the place to `e2e/seams.spec.ts`. A part that stays in place while others
+scroll covers a line that it only meets in the same way, as the first columns
+of a table did with the line under the rows. What reaches over others holds no
+text: a text in a layer of its own (`isolate`, a z-index above such a part)
+loses its sharp edges on a screen at 100 %.
 
 ## Releasing
 

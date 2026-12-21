@@ -16,6 +16,8 @@
 // this many px/ms towards the edge, closes the panel.
 const dismissShare = 0.3;
 const dismissVelocity = 0.4;
+// A finger that rested this long before it let go flicked nothing, however quickly it came there; in milliseconds.
+const restTime = 100;
 // Movement before the gesture is read as a swipe or a scroll.
 const slop = 8;
 
@@ -133,14 +135,17 @@ export function attachSwipeDismiss(panel: HTMLElement, { side, overlay, onDismis
     );
   };
 
-  const onUp = () => {
+  const onUp = (e: PointerEvent) => {
     if (!start) return;
     const wasSwiping = swiping;
     reset();
     if (!wasSwiping) return;
     panel.removeAttribute("data-swiping");
     const s = shade();
-    const dismiss = travel > width * dismissShare || (velocity > dismissVelocity && travel > 16);
+    const far = travel > width * dismissShare;
+    const flicked = velocity > dismissVelocity && travel > 16 && e.timeStamp - lastT < restTime;
+    // When the system takes the finger away, such as for a gesture of its own, nobody let go: nobody asked to close.
+    const dismiss = e.type === "pointerup" && (far || flicked);
     if (dismiss) {
       // The exit animation starts from the inline transform and opacity.
       panel.style.transition = "";

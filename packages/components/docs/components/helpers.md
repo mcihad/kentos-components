@@ -89,11 +89,12 @@ Pulls a bottom sheet down to close it. `useSheetDrag({ panel, backdrop,
 onDismiss })` returns the pointer handlers for its handle (give that
 `touch-none` too); the panel has the class `kentos-sheet`, its backdrop
 `kentos-backdrop`. Past 28% of its height or on a flick it calls `onDismiss`,
-where a Radix sheet clicks a hidden `Close`; a shorter pull glides back, and
-so does a sheet that the application keeps open, such as to ask about unsaved
-changes. `offsetOf` and `onSettle` are for a sheet that also changes its
-height. Used by `Drawer`, `ActionSheet` and `WindowDialog`. A pull is an
-extra: the sheet has a close button too (M9).
+where a Radix sheet clicks a hidden `Close`; a shorter pull glides back, and so
+does a sheet that the application keeps open, such as to ask about unsaved
+changes. A finger that rests before it lets go makes no flick, and one that the
+system takes away closes nothing. `offsetOf` and `onSettle` are for a sheet
+that also changes its height. Used by `Drawer`, `ActionSheet` and
+`WindowDialog`. A pull is an extra: the sheet has a close button too (M9).
 
 ## `lib/fullscreen` — `usePortalContainer`
 
@@ -122,8 +123,9 @@ an element is inside the toaster (`toasterSelector`).
 
 `attachSwipeDismiss(panel, { side, overlay, onDismiss })` adds swipe-to-close
 to a panel sliding in from the left or right edge (touch and pen only; the
-panel follows the finger, closes past 30% or on a flick). Returns the
-cleanup. Used by `Sheet`, `Drawer` and the phone sidebar.
+panel follows the finger, closes past 30% or on a flick, which a finger that
+rests first does not make). Returns the cleanup. Used by `Sheet`, `Drawer`
+and the phone sidebar.
 
 ## `lib/table-file` — `tableFile`, `tableFileName`, types `TableFileContent`, `TableFileFormat`, `TableFileValue`
 

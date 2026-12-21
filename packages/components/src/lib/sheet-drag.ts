@@ -11,6 +11,8 @@ import { type PointerEvent, type RefObject, useMemo, useRef } from "react";
 // Pulled further than this share of its height, or flicked faster than this many px/ms, the sheet closes.
 const dismissShare = 0.28;
 const dismissVelocity = 0.55;
+// A finger that rested this long before it let go flicked nothing, however quickly it came there; in milliseconds.
+const restTime = 100;
 // A press that moves less is a tap.
 const slop = 4;
 // How long the application has to close the sheet before it glides back, in milliseconds.
@@ -101,7 +103,7 @@ export function useSheetDrag(options: SheetDragOptions): SheetDragHandlers {
       shade.style.setProperty("--sheet-backdrop", String(1 - share));
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (e: PointerEvent<HTMLElement>) => {
       const { panel, onDismiss } = latest.current;
       const d = drag.current;
       const el = panel.current;
@@ -109,7 +111,8 @@ export function useSheetDrag(options: SheetDragOptions): SheetDragHandlers {
       if (!d?.moved || !el) return;
       const offset = Number.parseFloat(el.style.getPropertyValue("--sheet-drag")) || 0;
       const far = offset > el.offsetHeight * dismissShare;
-      if (!far && !(d.velocity > dismissVelocity && offset > 8)) {
+      const flicked = d.velocity > dismissVelocity && offset > 8 && e.timeStamp - d.lastT < restTime;
+      if (!far && !flicked) {
         settle(el);
         return;
       }

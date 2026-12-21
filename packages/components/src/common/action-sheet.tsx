@@ -116,9 +116,12 @@ export function ActionSheetContent({
     pull.onPointerMove(e);
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.type === "pointercancel") userPointerCancel?.(e);
-    else userPointerUp?.(e);
+    userPointerUp?.(e);
     pull.onPointerUp(e);
+  };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => {
+    userPointerCancel?.(e);
+    pull.onPointerCancel(e);
   };
 
   return (
@@ -139,7 +142,7 @@ export function ActionSheetContent({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onSubmit={stopSubmitAtEdge(onSubmit)}
         onInteractOutside={keepOpenOnToast(onInteractOutside)}
         className={cn(

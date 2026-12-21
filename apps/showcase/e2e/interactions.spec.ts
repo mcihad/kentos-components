@@ -90,9 +90,9 @@ test.describe("ImageViewer", () => {
     const { viewer } = await open(page);
     const stage = await boxOf(viewer.locator('[data-slot="image-viewer-stage"]'));
     const middle = 0.5;
-    await touchPath(page, line(within(stage, 0.8, middle), within(stage, 0.2, middle), 6));
+    await touchPath(page, line(within(stage, 0.8, middle), within(stage, 0.2, middle), 6), "flick");
     await expect(viewer.getByText("4 / 6", { exact: true })).toBeVisible();
-    await touchPath(page, line(within(stage, 0.2, middle), within(stage, 0.8, middle), 6));
+    await touchPath(page, line(within(stage, 0.2, middle), within(stage, 0.8, middle), 6), "flick");
     await expect(viewer.getByText("3 / 6", { exact: true })).toBeVisible();
   });
 
@@ -439,10 +439,10 @@ test.describe("ScheduleView", () => {
 
     const grid = await boxOf(view.locator('[data-slot="schedule-grid"]'));
     const across = (from: number, to: number) => line(within(grid, from, 0.5), within(grid, to, 0.5), 6);
-    await touchPath(page, across(0.8, 0.3));
+    await touchPath(page, across(0.8, 0.3), "flick");
     await expect(picked).not.toHaveAttribute("aria-label", start);
 
-    await touchPath(page, across(0.3, 0.8));
+    await touchPath(page, across(0.3, 0.8), "flick");
     await expect(picked).toHaveAttribute("aria-label", start);
   });
 });
@@ -450,8 +450,22 @@ test.describe("ScheduleView", () => {
 /** Fake camera streams for the scanner tests: what getUserMedia was asked for is counted here. */
 type CameraProbe = { __tracks: { stopped: boolean }[] };
 
+/**
+ * Gives the page a code reader that finds nothing. Chrome has one of its own on Android and macOS only; without one the
+ * scanner never asks for the camera, so the tests of the camera would depend on the computer.
+ */
+const giveReader = (page: Page) =>
+  page.addInitScript(() => {
+    class BarcodeDetector {
+      static getSupportedFormats = async () => ["qr_code", "ean_13", "code_128"];
+      detect = async () => [];
+    }
+    Object.assign(window, { BarcodeDetector });
+  });
+
 test.describe("BarcodeScanner", () => {
   test("a refused camera is explained and a typed code is taken", async ({ page, isMobile }) => {
+    await giveReader(page);
     // Chrome answers camera requests by itself in headless runs; the stub makes the refusal the same everywhere.
     await page.addInitScript(() => {
       const refuse = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
@@ -476,7 +490,27 @@ test.describe("BarcodeScanner", () => {
     await expect(card.getByText("Okunan kod: DMR-0042 (Elle yazıldı)")).toBeVisible();
   });
 
+  test("a browser that reads no codes says so, and asks for no camera", async ({ page, isMobile }) => {
+    // Chrome on Windows and Linux.
+    await page.addInitScript(() => {
+      const probe = window as unknown as { __asked: number };
+      probe.__asked = 0;
+      Object.assign(window, { BarcodeDetector: undefined });
+      navigator.mediaDevices.getUserMedia = () => {
+        probe.__asked += 1;
+        return Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+      };
+    });
+    await openPage(page, "barcode-scanner");
+    await press(demo(page, "Barkod ve QR okuyucu").getByRole("button", { name: "Tarayıcıyı aç" }), isMobile);
+    const scanner = page.getByRole("dialog", { name: "Kod tara" });
+    await expect(scanner.getByText("Bu tarayıcı kodları okuyamıyor")).toBeVisible();
+    await expect(scanner.getByRole("textbox", { name: "Kodu elle yazın" })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __asked: number }).__asked)).toBe(0);
+  });
+
   test("the camera stream is stopped when the scanner closes", async ({ page, isMobile }) => {
+    await giveReader(page);
     // A canvas stream stands in for the camera; its tracks report when they are stopped.
     await page.addInitScript(() => {
       const probe = window as unknown as CameraProbe;
@@ -1437,10 +1471,9 @@ test.describe("Window dialog", () => {
       const near = async (y: number) =>
         expect.poll(async () => Math.abs((await boxOf(dialog)).y - y), { message: part }).toBeLessThan(1);
 
-      // Slowly and not far: it stays.
+      // Not far: it stays.
       const from = await at();
-      const rest = { x: from.x, y: from.y + start.height * 0.15 };
-      await touchPath(page, [...line(from, rest, 8), rest, rest, rest, rest]);
+      await touchPath(page, line(from, { x: from.x, y: from.y + start.height * 0.15 }, 8));
       await near(start.y);
       // Upwards it gives way a little and returns.
       await touchPath(page, line(await at(), { x: from.x, y: 4 }, 8));
@@ -1977,7 +2010,7 @@ test.describe("choices and ranges", () => {
     const plot = await boxOf(brush.locator('[data-slot="range-brush-plot"]'));
     const top = await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0);
     const start = within(plot, 0.4, 0.8);
-    await touchPath(page, line(start, { x: start.x + 14, y: start.y - 260 }, 14));
+    await touchPath(page, line(start, { x: start.x + 14, y: start.y - 260 }, 14), "flick");
     await expect(brush.getByText("Bütün gün")).toBeVisible();
     await expect
       .poll(async () => (await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)) - top)
@@ -2496,6 +2529,64 @@ test.describe("NavRail", () => {
       .tap();
     await expect(area.getByRole("heading", { name: "İşyeri açma" })).toBeVisible();
   });
+});
+
+test.describe("Panels pulled to their edge on a phone", () => {
+  const panels = [
+    { id: "window-dialog", card: "Form penceresi", opener: "Parsel ekle", handle: "window-dialog-grab" },
+    {
+      id: "action-sheet",
+      card: "Alttan açılan menü",
+      opener: "Proje işlemleri",
+      handle: "action-sheet-handle",
+    },
+    { id: "drawer", card: "Alttan, büyütülebilir", opener: "Canlı günlük", handle: "drawer-grab" },
+    { id: "sheet", card: "Yan panel", opener: "Ayrıntılar", handle: "sheet-title", aside: true },
+  ];
+  for (const { id, card, opener, handle, aside = false } of panels) {
+    test(`${id}: a flick closes it; a finger that rests, or that the system takes, puts it back`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "touch only");
+      await openPage(page, id);
+      await press(demo(page, card).getByRole("button", { name: opener }), isMobile);
+      const panel = page.getByRole("dialog");
+      await expect(panel).toBeVisible();
+      await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      const start = await boxOf(panel);
+      const part = await boxOf(panel.locator(`[data-slot="${handle}"]`));
+      const from = { x: part.x + (aside ? 20 : part.width / 2), y: part.y + part.height / 2 };
+      // Towards its edge by a share of its size, quickly.
+      const pull = (share: number) =>
+        line(
+          from,
+          aside
+            ? { x: from.x + start.width * share, y: from.y }
+            : { x: from.x, y: from.y + start.height * share },
+          2,
+        );
+      const back = async (why: string) =>
+        expect
+          .poll(
+            async () => {
+              const box = await boxOf(panel);
+              return Math.hypot(box.x - start.x, box.y - start.y);
+            },
+            { message: why },
+          )
+          .toBeLessThan(1);
+
+      // Not as far as closes it, and the finger rested there before it let go.
+      await touchPath(page, pull(0.25));
+      await back("rested");
+      // Far enough, but nobody let go.
+      await touchPath(page, pull(0.6), "cancel");
+      await back("cancelled");
+      await touchPath(page, pull(0.25), "flick");
+      await expect(panel).toBeHidden();
+    });
+  }
 });
 
 test.describe("A drawer form with unsaved changes", () => {
