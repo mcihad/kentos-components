@@ -97,6 +97,26 @@ describe("FilterBar", () => {
     expect(html.indexOf("Filtreleri temizle")).toBeGreaterThan(html.indexOf(inside) + inside.length);
   });
 
+  it("marks the trailing chips that stand without facets, whose row has room for their labels on a phone", () => {
+    const inside = (facets: FilterFacet[]) =>
+      frame(
+        renderToStaticMarkup(
+          createElement(FilterBar, {
+            joined: true,
+            mobile: false,
+            search: "",
+            onSearchChange: () => {},
+            facets,
+            values: {},
+            onValuesChange: () => {},
+            trailing: createElement("button", { type: "button" }, "Gelişmiş filtre"),
+          }),
+        ),
+      );
+    expect(inside([])).toContain('data-slot="filter-bar-trailing" data-alone=""');
+    expect(inside([status])).not.toContain("data-alone");
+  });
+
   it("keeps a trailing chip in the frame, after the facets and outside their scrolling row", () => {
     const inside = frame(render(true, "Gelişmiş filtre"));
     const facets = inside.indexOf('data-slot="filter-bar-chips"');

@@ -33,7 +33,10 @@ import { FilterChip } from "./filter-chip";
  *     value={draft} onValueChange={setDraft} onApply={apply} onClear={clear} />
  */
 
-/** The chip that opens the advanced filter; `count` is the number of its conditions in force. */
+/**
+ * The chip that opens the advanced filter; `count` is the number of its conditions in force. A phone shows only its
+ * icon and the count, so the facets beside it keep the row; screen readers read the label on every screen.
+ */
 export function AdvancedFilterButton({
   count = 0,
   label = "Gelişmiş filtre",
@@ -56,6 +59,8 @@ export function AdvancedFilterButton({
       aria-haspopup="dialog"
       // It opens a panel; it does not switch a filter. Conditions in force tint it.
       toggle={false}
+      // It stands after the facets, which scroll beside it: a phone shows its icon and the count only.
+      iconOnlyOnMobile
       className={className}
       {...props}
     >

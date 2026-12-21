@@ -360,7 +360,6 @@ toWire(value) // { match: "and", conditions: [{ field: "applicant", operator: "c
       <pre
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable block must take focus to be scrolled by keyboard.
         tabIndex={0}
-        aria-label="Listeye giden JSON"
         className="max-h-64 overflow-auto rounded-lg border bg-(--surface-muted) p-3 text-xs outline-none focus-visible:shadow-(--focus-shadow)"
       >
         {JSON.stringify(toWire(value), null, 2) ?? "null"}

@@ -26,6 +26,11 @@ as `AdvancedFilterButton` does). Selected chips use the accent and
 swap the icon for a check. `joined` draws a chip as a square segment of a
 joined `FilterBar`: no border or corners of its own, the bar draws the frame
 and the lines between segments, the focus ring is drawn inside.
+`iconOnlyOnMobile` shows only the icon and the count below `md`, and keeps
+the icon, tinted, while selected; screen readers still read the label. It
+suits a chip pinned beside scrolling facets, as `AdvancedFilterButton` is. A
+joined `FilterBar` without facets marks its trailing chips `data-alone`, and
+there the label shows on a phone too, because the row has room for it.
 
 ## `common/filter-bar` — `FilterBar`, `FilterFacetChip`, `isFilterActive`, `activeFilterCount`, `filterValueLabel`, types `FilterFacet`, `FilterValue`, `FilterValues`
 
@@ -128,6 +133,8 @@ the comparison its type needs most (`contains`, `in`, `equal`).
 The advanced filter of a list. `AdvancedFilterButton` is a chip for
 `FilterBar`'s `children` (or `EntitySelect`'s `filters`): "Gelişmiş filtre"
 with the number of conditions in force (`count`), `aria-haspopup="dialog"`.
+A phone shows only its icon and the count, so the facets keep the row, and
+its label too where no facet stands beside it; screen readers read the label.
 `AdvancedFilterPanel` holds a `FilterBuilder` with "Temizle" and "Uygula".
 On a desktop it opens 640px wide, so each condition stands on one row, with
 a header as high as the top bar beside it (`DrawerHeader bar`); its

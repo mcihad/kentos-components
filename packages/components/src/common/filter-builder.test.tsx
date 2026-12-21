@@ -89,4 +89,17 @@ describe("AdvancedFilterButton", () => {
     expect(html).toContain("data-selected");
     expect(html).toContain(">3<");
   });
+
+  it("shows only its icon and the count on a phone, and keeps the label for screen readers", () => {
+    const html = renderToStaticMarkup(<AdvancedFilterButton count={3} />);
+    expect(html).toContain(
+      '<span class="max-md:sr-only max-md:in-data-alone:not-sr-only">Gelişmiş filtre</span>',
+    );
+    // The sliders stay while conditions are in force, and the check takes their place only from md.
+    expect(html).toMatch(
+      /lucide-sliders-horizontal[^"]*text-muted-foreground[^"]* md:group-data-selected\/chip:hidden/,
+    );
+    expect(html).not.toMatch(/lucide-sliders-horizontal[^"]* group-data-selected\/chip:hidden/);
+    expect(html).toMatch(/lucide-check hidden [^"]*md:group-data-selected\/chip:block/);
+  });
 });

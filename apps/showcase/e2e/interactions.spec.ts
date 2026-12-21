@@ -995,8 +995,12 @@ test.describe("Advanced filter", () => {
     await expect(chip).toContainText("1");
     if (isMobile) {
       await expect(panel).toBeHidden();
+      // A phone keeps the sliders beside the count, where a check alone would not say what the chip is.
+      await expect(chip.locator("svg.lucide-sliders-horizontal")).toBeVisible();
+      await expect(chip.locator("svg.lucide-check")).toBeHidden();
       return;
     }
+    await expect(chip.locator("svg.lucide-check")).toBeVisible();
     // The page stays usable: typing in its search leaves the panel open, and × closes it.
     await box.getByRole("searchbox").click();
     await page.keyboard.type("Ege");
@@ -2052,6 +2056,30 @@ test.describe("FilterBar joined", () => {
 });
 
 test.describe("FilterBar joined row", () => {
+  test("shows only its icon on a phone, with the label for screen readers, and its label on desktop", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "advanced-filter");
+    const chip = demo(page, "Gelişmiş filtre").getByRole("button", { name: /^Gelişmiş filtre/ });
+    const label = chip.getByText("Gelişmiş filtre", { exact: true });
+    if (isMobile) {
+      expect(await label.evaluate((element) => getComputedStyle(element).position)).toBe("absolute");
+      const box = await boxOf(chip);
+      expect(box.width).toBeLessThan(48);
+      // Still a target for a finger.
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(36);
+      // A row without facets, which FilterBar marks, has room for the label.
+      await chip.evaluate((element) =>
+        element.closest('[data-slot="filter-bar-trailing"]')?.setAttribute("data-alone", ""),
+      );
+      expect(await label.evaluate((element) => getComputedStyle(element).position)).toBe("static");
+      return;
+    }
+    await expect(label).toBeVisible();
+    expect((await boxOf(chip)).width).toBeGreaterThan(100);
+  });
+
   test("keeps one row on desktop: the field narrows and the facets scroll before the rest wraps", async ({
     page,
     isMobile,

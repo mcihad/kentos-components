@@ -506,6 +506,8 @@ export function FilterBar({
                 // After the facets and never scrolled away with them, such as the advanced filter.
                 <div
                   data-slot="filter-bar-trailing"
+                  // Without facets the row has room, so a chip that shows only its icon on a phone shows its label here.
+                  data-alone={visible.length === 0 ? "" : undefined}
                   className={cn(
                     "flex shrink-0 items-stretch divide-x divide-(--input-border)",
                     visible.length > 0 && "border-(--input-border) border-l",
