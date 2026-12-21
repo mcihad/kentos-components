@@ -75,7 +75,7 @@ one file you need.
 ## Commands
 
 ```bash
-pnpm install       # once
+pnpm install       # once; also installs the pre-commit hook (scripts/install-hooks.mjs)
 pnpm dev           # showcase on http://localhost:5320
 pnpm check         # biome + kit-lint, docs-check, typecheck, tests, showcase build, bundle-check
 pnpm format        # biome --write
@@ -88,6 +88,12 @@ pnpm test:visual:update    # record or accept baselines (e2e/snapshots/<project>
 pnpm test:a11y             # axe (WCAG 2 A/AA) on every page; known findings live in e2e/a11y-known.ts
 pnpm test:interactions     # touch, keyboard, drag and drop, sheets in a real browser
 ```
+
+Each commit runs the fast part of `pnpm check` over what it carries
+(`scripts/pre-commit.mjs`): Biome and kit-lint on the staged files and
+docs-check, in about a second. Never skip it with `--no-verify`: fix what it
+reports, or run `pnpm format`, and commit again. `pnpm check` still runs
+before a push, for the typecheck, the tests, and the build.
 
 The browser tests use the system Google Chrome (`channel: "chrome"`). On a
 machine without it run `pnpm exec playwright install chromium` and remove the

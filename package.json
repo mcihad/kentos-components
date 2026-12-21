@@ -17,7 +17,8 @@
     "test:a11y": "playwright test -c apps/showcase/e2e/playwright.config.ts a11y.spec.ts",
     "test:interactions": "playwright test -c apps/showcase/e2e/playwright.config.ts interactions.spec.ts",
     "pack:check": "cd packages/components && npm pack --dry-run",
-    "release": "pnpm check && pnpm -C packages/components publish"
+    "release": "pnpm check && pnpm -C packages/components publish",
+    "prepare": "node scripts/install-hooks.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
