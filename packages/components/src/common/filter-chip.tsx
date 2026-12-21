@@ -58,12 +58,14 @@ const segmentClass = cn(
 function ChipBody({
   icon: ChipIcon,
   count,
+  countLabel,
   menu,
   iconOnlyOnMobile,
   children,
 }: {
   icon?: Icon;
   count?: ReactNode;
+  countLabel?: string;
   menu?: boolean;
   iconOnlyOnMobile?: boolean;
   children: ReactNode;
@@ -97,9 +99,17 @@ function ChipBody({
         {children}
       </span>
       {count !== undefined && count !== null ? (
-        <span className="tabular rounded-full bg-(--surface-muted) px-1.5 text-muted-foreground text-xs leading-5 group-data-[state=on]/chip:bg-(--brand-bg) group-data-[state=on]/chip:text-(--brand-fg) group-data-selected/chip:bg-(--brand-bg) group-data-selected/chip:text-(--brand-fg) group-aria-pressed/chip:bg-(--brand-bg) group-aria-pressed/chip:text-(--brand-fg)">
+        <span
+          // With countLabel screen readers read that instead of the bare number. Chrome sets the hidden text apart with a
+          // space, so it starts with one for the other browsers, and has no comma that would stand alone.
+          aria-hidden={countLabel ? true : undefined}
+          className="tabular rounded-full bg-(--surface-muted) px-1.5 text-muted-foreground text-xs leading-5 group-data-[state=on]/chip:bg-(--brand-bg) group-data-[state=on]/chip:text-(--brand-fg) group-data-selected/chip:bg-(--brand-bg) group-data-selected/chip:text-(--brand-fg) group-aria-pressed/chip:bg-(--brand-bg) group-aria-pressed/chip:text-(--brand-fg)"
+        >
           {count}
         </span>
+      ) : null}
+      {count !== undefined && count !== null && countLabel ? (
+        <span className="sr-only">{` ${countLabel}`}</span>
       ) : null}
       {menu ? <ChevronDownIcon aria-hidden className="-mr-1 text-muted-foreground" /> : null}
     </>
@@ -111,6 +121,7 @@ export function FilterChip({
   selected = false,
   icon,
   count,
+  countLabel,
   menu = false,
   toggle = true,
   joined = false,
@@ -122,6 +133,8 @@ export function FilterChip({
   selected?: boolean;
   icon?: Icon;
   count?: ReactNode;
+  /** What screen readers read for `count`, such as "2 koşul", in place of the bare number. */
+  countLabel?: string;
   /** Shows a caret: the chip opens a menu of options. */
   menu?: boolean;
   /** false: the chip opens something, such as a panel, instead of switching a filter: no `aria-pressed`, `selected` tints it. */
@@ -144,7 +157,13 @@ export function FilterChip({
       className={cn(joined ? segmentClass : chipClass, className)}
       {...props}
     >
-      <ChipBody icon={icon} count={count} menu={menu} iconOnlyOnMobile={iconOnlyOnMobile && !!icon}>
+      <ChipBody
+        icon={icon}
+        count={count}
+        countLabel={countLabel}
+        menu={menu}
+        iconOnlyOnMobile={iconOnlyOnMobile && !!icon}
+      >
         {children}
       </ChipBody>
     </button>
@@ -166,13 +185,19 @@ export function FilterChipGroup({ className, ...props }: ComponentProps<typeof T
 export function FilterChipItem({
   icon,
   count,
+  countLabel,
   className,
   children,
   ...props
-}: ComponentProps<typeof ToggleGroupPrimitive.Item> & { icon?: Icon; count?: ReactNode }) {
+}: ComponentProps<typeof ToggleGroupPrimitive.Item> & {
+  icon?: Icon;
+  count?: ReactNode;
+  /** What screen readers read for `count`, such as "42 kayıt", in place of the bare number. */
+  countLabel?: string;
+}) {
   return (
     <ToggleGroupPrimitive.Item data-slot="filter-chip" className={cn(chipClass, className)} {...props}>
-      <ChipBody icon={icon} count={count}>
+      <ChipBody icon={icon} count={count} countLabel={countLabel}>
         {children}
       </ChipBody>
     </ToggleGroupPrimitive.Item>

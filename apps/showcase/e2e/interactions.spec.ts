@@ -993,6 +993,8 @@ test.describe("Advanced filter", () => {
 
     await expect(box.getByText("6 başvuru", { exact: true })).toBeVisible();
     await expect(chip).toContainText("1");
+    // Screen readers hear what the number counts.
+    await expect(chip).toHaveAccessibleName("Gelişmiş filtre 1 koşul");
     if (isMobile) {
       await expect(panel).toBeHidden();
       // A phone keeps the sliders beside the count, where a check alone would not say what the chip is.

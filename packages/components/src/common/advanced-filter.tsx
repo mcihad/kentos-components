@@ -55,6 +55,8 @@ export function AdvancedFilterButton({
       icon={SlidersHorizontalIcon}
       selected={count > 0}
       count={count > 0 ? count : undefined}
+      // Screen readers read "Gelişmiş filtre 2 koşul", not a bare number.
+      countLabel={count > 0 ? `${count} koşul` : undefined}
       joined={joined}
       aria-haspopup="dialog"
       // It opens a panel; it does not switch a filter. Conditions in force tint it.

@@ -18,7 +18,9 @@ The first render shows the absolute date so server and client agree.
 
 Rounded toggles above a list. `FilterChipGroup` is a Radix ToggleGroup
 (`type="multiple" | "single"`, one tab stop, arrow keys); `FilterChipItem`
-takes `value`, `icon`, `count`. A standalone `FilterChip` is a toggle
+takes `value`, `icon`, `count`, and `countLabel`, what screen readers read
+for the count in place of the bare number, such as "42 kayıt". A standalone
+`FilterChip` is a toggle
 button (`selected`, `aria-pressed`); with `menu` it shows a caret and is a
 dropdown trigger (`selected` tints it); with `toggle={false}` it opens
 something else, such as a panel, without `aria-pressed` (`selected` tints it,
@@ -132,7 +134,8 @@ the comparison its type needs most (`contains`, `in`, `equal`).
 
 The advanced filter of a list. `AdvancedFilterButton` is a chip for
 `FilterBar`'s `children` (or `EntitySelect`'s `filters`): "Gelişmiş filtre"
-with the number of conditions in force (`count`), `aria-haspopup="dialog"`.
+with the number of conditions in force (`count`), which screen readers read
+as "Gelişmiş filtre 2 koşul", and `aria-haspopup="dialog"`.
 A phone shows only its icon and the count, so the facets keep the row, and
 its label too where no facet stands beside it; screen readers read the label.
 `AdvancedFilterPanel` holds a `FilterBuilder` with "Temizle" and "Uygula".

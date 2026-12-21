@@ -90,6 +90,14 @@ describe("AdvancedFilterButton", () => {
     expect(html).toContain(">3<");
   });
 
+  it("names what it counts for screen readers, and hides the bare number from them", () => {
+    const html = renderToStaticMarkup(<AdvancedFilterButton count={3} />);
+    expect(html).toMatch(
+      /<span aria-hidden="true" class="tabular [^"]*">3<\/span><span class="sr-only"> 3 koşul<\/span>/,
+    );
+    expect(renderToStaticMarkup(<AdvancedFilterButton count={0} />)).not.toContain("koşul");
+  });
+
   it("shows only its icon and the count on a phone, and keeps the label for screen readers", () => {
     const html = renderToStaticMarkup(<AdvancedFilterButton count={3} />);
     expect(html).toContain(
