@@ -11,6 +11,11 @@ import { useAppearance } from "../lib/theme";
 // the status colours (light in light mode, deep in dark mode). Show them with
 // toast(), toast.success(), toast.error(), toast.warning(), toast.info(),
 // toast.loading() and toast.promise() from "sonner".
+//
+// Toasts stand above everything: the toaster is drawn in a portal at the end
+// of the body (or inside the element shown full screen), above every layer,
+// and a toast takes presses even while a modal dialog turns the rest of the
+// page off. A press on a toast never closes the layer below it (lib/layers).
 
 type ToastTone = "plain" | "tinted"
 
@@ -42,6 +47,7 @@ const Toaster = ({ tone = "plain", toastOptions, ...props }: ToasterProps & { to
       theme={resolved}
       className="toaster group"
       closeButton
+      containerAriaLabel="Bildirimler"
       icons={{
         success: <CircleCheckIcon className="size-[1.125rem] text-status-success-fg" />,
         info: <InfoIcon className="size-[1.125rem] text-status-info-fg" />,
@@ -50,9 +56,10 @@ const Toaster = ({ tone = "plain", toastOptions, ...props }: ToasterProps & { to
         loading: <Loader2Icon className="size-[1.125rem] animate-spin text-muted-foreground" />,
       }}
       toastOptions={{
+        closeButtonAriaLabel: "Bildirimi kapat",
         ...toastOptions,
         classNames: {
-          toast: `!items-start !gap-3 !rounded-lg !border !px-4 !py-3 !font-sans !shadow-(--shadow-lg) ${tinted ? "" : surface}`,
+          toast: `!items-start !gap-3 !rounded-lg !border !px-4 !py-3 !font-sans !shadow-(--shadow-lg) data-[visible=true]:pointer-events-auto ${tinted ? "" : surface}`,
           title: tinted ? "!font-semibold !text-sm !text-current" : "!font-semibold !text-sm !text-strong",
           description: tinted ? "!text-current !text-sm" : "!text-muted-foreground !text-sm",
           icon: "!mt-px",
@@ -80,12 +87,10 @@ const Toaster = ({ tone = "plain", toastOptions, ...props }: ToasterProps & { to
       {...props}
     />
   );
-  return container ? (
+  return (
     <Portal.Root container={container} className="contents">
       {toaster}
     </Portal.Root>
-  ) : (
-    toaster
   );
 };
 

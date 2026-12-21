@@ -309,21 +309,21 @@ not hide the value from screen readers. `KeyValueSelect`,
 </PickerField>;
 ```
 
-| Prop                           | Notes                                                                                                                                                        |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `slot`                         | `data-slot` of the root; the picker can find its own field with it (`closest("[data-slot=date-field]")`)                                                     |
-| `open`, `onOpenChange`         | controlled; the field button, the icon button and Radix's outside click all use them                                                                         |
-| `text`, `placeholder`          | the chosen value as text, `null` shows the placeholder; the button is named "`ariaLabel`: text"                                                              |
-| `icon`, `iconLabel`            | optional `LucideIcon` of the field; `iconLabel` names the icon button of an editable field                                                                   |
-| `leading`                      | drawn before the text in place of the icon: a colour, a flag                                                                                                 |
-| `trailing`                     | drawn after the text inside the field button: a code, a chevron                                                                                              |
-| `actions`                      | `PickerFieldAction[]` (`{ icon, label, onClick, disabled? }`, at most two): buttons joined to the field's end, after the ×                                   |
-| `input`, `inputRef`, `invalid` | an editable field: your `<input className={pickerInputClass}>` (add `pr-11 md:pr-9` while the × shows)                                                       |
-| `onClear`, `clearLabel`        | the × shows when `onClear` is given; it focuses the input or the field button afterwards                                                                     |
-| `sheet`                        | phone presentation (pass `useIsMobile(mobile)`); `sheetTitle` titles the sheet, `sheetProps` is `className` / `bodyClassName` / `showCancel` / `cancelLabel` |
-| `children`                     | what opens; leave out and the field only calls `onOpenChange(true)`, for a dialog of your own (`EntitySelect`)                                               |
-| `popoverProps`                 | `className` (width: `w-auto` by default) and `aria-label` of the dropdown                                                                                    |
-| `rootProps`, `className`       | native props and classes of the root `div`                                                                                                                   |
+| Prop                           | Notes                                                                                                                                                                        |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slot`                         | `data-slot` of the root; the picker can find its own field with it (`closest("[data-slot=date-field]")`)                                                                     |
+| `open`, `onOpenChange`         | controlled; the field button, the icon button and Radix's outside click all use them                                                                                         |
+| `text`, `placeholder`          | the chosen value as text, `null` shows the placeholder; the button is named "`ariaLabel`: text"                                                                              |
+| `icon`, `iconLabel`            | optional `LucideIcon` of the field; `iconLabel` names the icon button of an editable field                                                                                   |
+| `leading`                      | drawn before the text in place of the icon: a colour, a flag                                                                                                                 |
+| `trailing`                     | drawn after the text inside the field button: a code, a chevron                                                                                                              |
+| `actions`                      | `PickerFieldAction[]` (`{ icon, label, onClick, disabled? }`, at most two): buttons joined to the field's end, after the ×, inside its border; hovering one hovers the field |
+| `input`, `inputRef`, `invalid` | an editable field: your `<input className={pickerInputClass}>` (add `pr-11 md:pr-9` while the × shows)                                                                       |
+| `onClear`, `clearLabel`        | the × shows when `onClear` is given; it focuses the input or the field button afterwards                                                                                     |
+| `sheet`                        | phone presentation (pass `useIsMobile(mobile)`); `sheetTitle` titles the sheet, `sheetProps` is `className` / `bodyClassName` / `showCancel` / `cancelLabel`                 |
+| `children`                     | what opens; leave out and the field only calls `onOpenChange(true)`, for a dialog of your own (`EntitySelect`)                                                               |
+| `popoverProps`                 | `className` (width: `w-auto` by default) and `aria-label` of the dropdown                                                                                                    |
+| `rootProps`, `className`       | native props and classes of the root `div`                                                                                                                                   |
 
 Rules: the content you pass closes the picker itself (`onOpenChange(false)`)
 after a pick; for a draft that needs confirming (the `TimePicker` sheet) keep

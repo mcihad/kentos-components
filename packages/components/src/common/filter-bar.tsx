@@ -303,6 +303,7 @@ export function FilterBar({
   clearLabel = "Filtreleri temizle",
   mobile,
   joined = false,
+  trailing,
   children,
   className,
   ...props
@@ -329,6 +330,8 @@ export function FilterBar({
   mobile?: boolean;
   /** Draws the search field and the chips as one control instead of apart. */
   joined?: boolean;
+  /** Chips after the facets, such as `AdvancedFilterButton`: with `joined`, segments of the same frame. */
+  trailing?: ReactNode;
   /** Extra controls after the chips (a date range, a view switch). */
   children?: ReactNode;
 }) {
@@ -390,7 +393,7 @@ export function FilterBar({
         joined &&
           "rounded-none border-0 bg-transparent has-[input:focus-visible]:shadow-none md:h-auto md:min-w-40",
         joined &&
-          visible.length > 0 &&
+          (visible.length > 0 || trailing) &&
           "border-b hover:border-(--input-border) has-[input:focus-visible]:border-(--input-border) md:border-r md:border-b-0",
       )}
     />
@@ -423,40 +426,43 @@ export function FilterBar({
       data-slot="filter-bar"
       data-joined={joined ? "" : undefined}
       className={cn(
-        "grid min-w-0 gap-2 md:flex md:flex-wrap md:items-center md:gap-x-2 md:gap-y-2",
+        "grid min-w-0 gap-2 md:flex md:flex-1 md:flex-wrap md:items-center md:gap-x-2 md:gap-y-2",
         className,
       )}
       {...props}
     >
       {!joined ? field : null}
-      {!joined && (visible.length > 0 || children || anyActive) ? (
+      {!joined && (visible.length > 0 || trailing || children || anyActive) ? (
         <fieldset
           // Phones: one row that scrolls sideways; the padding keeps focus rings unclipped.
           className="-m-0.5 flex min-w-0 items-center gap-2 overflow-x-auto p-0.5 scrollbar-none fade-end md:m-0 md:flex-wrap md:overflow-visible md:p-0 md:[mask-image:none]!"
         >
           <legend className="sr-only">{label}</legend>
           {chips}
+          {trailing}
           {children}
           {clear}
         </fieldset>
       ) : null}
-      {joined && (field || visible.length > 0) ? (
+      {joined && (field || visible.length > 0 || trailing) ? (
         <div
           data-slot="filter-bar-group"
-          // One frame like a field's: the chips under the field on phones, beside it from md.
+          // One frame like a field's: the chips under the field on phones, beside it from md. From md it takes
+          // the room of the row up to its own width, so the field narrows and the chips scroll before
+          // "Filtreleri temizle" and the controls beside it leave the row; only below 20rem do they wrap.
           className={cn(
-            "flex min-w-0 flex-col rounded-md border border-(--input-border) bg-(--input-bg) transition-[box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md) md:max-w-full md:flex-row",
+            "flex min-w-0 flex-col rounded-md border border-(--input-border) bg-(--input-bg) transition-[box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md) md:max-w-max md:flex-[1_1_20rem] md:flex-row",
             "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
           )}
         >
           {field}
-          {visible.length > 0 ? (
-            // biome-ignore lint/a11y/useSemanticElements: a scrolling fieldset ignores scroll padding, and a fieldset around the row does not stretch its chips.
+          {visible.length > 0 || trailing ? (
+            // biome-ignore lint/a11y/useSemanticElements: a fieldset around the row does not stretch its chips.
             <div
-              ref={strip.ref}
               role="group"
               aria-label={label}
-              // Chrome leaves a partly hidden chip where it is when it takes
+              data-slot="filter-bar-row"
+              // Chrome leaves a partly hidden facet where it is when it takes
               // focus from the keyboard; this brings it, and the × inside it,
               // fully into view, clear of the edge and of the fade by the
               // scroll padding. A press focuses on pointer down, and a scroll
@@ -464,30 +470,56 @@ export function FilterBar({
               // click. Focus in a chip's picker bubbles here through its
               // portal: not that.
               onFocus={(e) => {
-                if (e.currentTarget.contains(e.target) && e.target.matches(":focus-visible"))
+                if (
+                  e.currentTarget.contains(e.target) &&
+                  e.target.matches(":focus-visible") &&
+                  e.target.closest('[data-slot="filter-bar-chips"]')
+                )
                   e.target.scrollIntoView({ block: "nearest", inline: "nearest" });
               }}
-              // Phones: a full-width row under the field. From md the chips
-              // keep their width while the field narrows to 10rem; only then
-              // does the row scroll. It fades at its end while chips are hidden
-              // there, so the last one is clear once scrolled to. The outer
-              // corners follow the frame's, inside its 1px border, and clip a
+              // Phones: a full-width row under the field. From md the row keeps its width while the field
+              // narrows to 10rem. The outer corners follow the frame's, inside its 1px border, and clip a
               // tinted chip there.
               className={cn(
-                "flex h-[max(var(--control-h-md),2.5rem)] min-w-0 scroll-ps-1 scroll-pe-8 items-stretch divide-x divide-(--input-border) overflow-x-auto scrollbar-none md:h-auto",
-                strip.hidden && "fade-end",
+                "flex h-[max(var(--control-h-md),2.5rem)] min-w-0 items-stretch overflow-hidden md:h-auto",
                 field
                   ? "rounded-b-[calc(var(--radius-md)-1px)] md:max-w-[calc(100%-var(--spacing)*40)] md:shrink-0 md:rounded-l-none md:rounded-r-[calc(var(--radius-md)-1px)]"
                   : "rounded-[calc(var(--radius-md)-1px)]",
               )}
             >
-              {chips}
+              {visible.length > 0 ? (
+                <div
+                  ref={strip.ref}
+                  data-slot="filter-bar-chips"
+                  // The facets scroll once the row has no more room. They fade
+                  // at their end while chips are hidden there, so the last one
+                  // is clear once scrolled to.
+                  className={cn(
+                    "flex min-w-0 scroll-ps-1 scroll-pe-8 items-stretch divide-x divide-(--input-border) overflow-x-auto scrollbar-none",
+                    strip.hidden && "fade-end",
+                  )}
+                >
+                  {chips}
+                </div>
+              ) : null}
+              {trailing ? (
+                // After the facets and never scrolled away with them, such as the advanced filter.
+                <div
+                  data-slot="filter-bar-trailing"
+                  className={cn(
+                    "flex shrink-0 items-stretch divide-x divide-(--input-border)",
+                    visible.length > 0 && "border-(--input-border) border-l",
+                  )}
+                >
+                  {trailing}
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
       ) : null}
       {joined && (children || clear) ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap">
           {children}
           {clear}
         </div>

@@ -1,5 +1,6 @@
 import * as React from "react"
 import { usePortalContainer } from "../lib/fullscreen"
+import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers"
 import { followVisualViewport } from "../lib/sheet-viewport"
 import { attachSwipeDismiss } from "../lib/swipe-dismiss"
 import { cn } from "../lib/utils"
@@ -55,6 +56,8 @@ function SheetContent({
   showCloseButton = true,
   swipeToClose = true,
   ref,
+  onSubmit,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
@@ -91,6 +94,8 @@ function SheetContent({
       <SheetPrimitive.Content
         ref={setPanel}
         data-slot="sheet-content"
+        onSubmit={stopSubmitAtEdge(onSubmit)}
+        onInteractOutside={keepOpenOnToast(onInteractOutside)}
         className={cn(
           // Opens with the long decelerating glide of native sheets (fast
           // start, soft landing) and closes quicker. Only transform animates,

@@ -14,6 +14,15 @@ import { foldText } from "../lib/search";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Combobox, ComboboxList, type ComboboxOption } from "./combobox";
 import { Field } from "./field";
@@ -22,8 +31,9 @@ import { Spinner } from "./spinner";
 
 /*
  * Picks a value from a key-value list (birim tipi, stok tipi) and adds a
- * missing one on the spot: the + joined to the field opens a short form (name,
- * suggested code), and a search that finds nothing offers "“Koli” ekle". The
+ * missing one on the spot: the + joined to the field opens a dialog with a
+ * short form (name, suggested code), and a search that finds nothing offers
+ * "“Koli” ekle", which opens it with the name filled in. The
  * list comes from a `KeyValueSource` by category; fields on one page that read
  * the same source and category share one load and see each other's additions.
  * With `categories` and `onCategoryChange` the field leads with a category
@@ -194,13 +204,14 @@ export function KeyValueSelect({
   const sheet = useIsMobile(mobile);
   const { status, retry, refresh } = useCategory(source, category);
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"list" | "add">("list");
+  const [adding, setAdding] = useState(false);
   const [label, setLabel] = useState("");
   const [key, setKey] = useState("");
   const [keyTouched, setKeyTouched] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const formId = useId();
+  const root = useRef<HTMLDivElement>(null);
 
   const meta = categories?.find((c) => c.key === category);
   // "Birim tipi seçin" names the list "Birim tipi"; a bare "Seçin" names nothing.
@@ -229,13 +240,14 @@ export function KeyValueSelect({
     [items, value],
   );
 
+  // The form opens in a dialog of its own, from the + or from a search that found nothing.
   const startAdd = (typed = "") => {
     setLabel(typed);
     setKey("");
     setKeyTouched(false);
     setProblem(null);
-    setMode("add");
-    setOpen(true);
+    setOpen(false);
+    setAdding(true);
   };
 
   const create = async (draftLabel: string, draftKey: string) => {
@@ -253,7 +265,7 @@ export function KeyValueSelect({
       announce(source, item);
       onValueChange(item.key, item);
       onAdded?.(item);
-      setOpen(false);
+      setAdding(false);
       return true;
     } catch (e) {
       setProblem(e instanceof Error && e.message ? e.message : "Değer eklenemedi. Yeniden deneyin.");
@@ -261,21 +273,6 @@ export function KeyValueSelect({
     } finally {
       setSaving(false);
     }
-  };
-
-  // From the search row: add at once with the suggested code; a problem opens the form to fix it.
-  const quickAdd = async (typed: string) => {
-    setLabel(typed);
-    setKeyTouched(false);
-    setMode("add");
-    const ok = await create(
-      typed,
-      uniqueKey(
-        keyValueKey(typed),
-        items.map((i) => i.key),
-      ),
-    );
-    if (!ok) setOpen(true);
   };
 
   const submit = (e: FormEvent) => {
@@ -293,54 +290,68 @@ export function KeyValueSelect({
           ? "Yükleniyor…"
           : value;
 
-  const form = (
-    <form
-      id={formId}
-      onSubmit={submit}
-      noValidate
-      className={cn("grid gap-3", sheet ? "px-3 pt-1 pb-2" : "w-80 p-3")}
-    >
-      {sheet ? null : <p className="font-medium text-sm">Yeni {name.toLocaleLowerCase("tr")} değeri</p>}
-      <Field label="Ad" htmlFor={`${formId}-label`} error={problem ?? undefined}>
-        <Input
-          id={`${formId}-label`}
-          value={label}
-          autoFocus={!sheet}
-          autoComplete="off"
-          aria-invalid={problem ? true : undefined}
-          onChange={(e) => {
-            setLabel(e.target.value);
-            setProblem(null);
-          }}
-        />
-      </Field>
-      <Field label="Kod" htmlFor={`${formId}-key`} hint="Kayıtlarda bu kod saklanır; addan önerilir.">
-        <Input
-          id={`${formId}-key`}
-          value={shownKey}
-          autoComplete="off"
-          spellCheck={false}
-          className="font-mono uppercase"
-          onChange={(e) => {
-            setKeyTouched(true);
-            setKey(
-              foldText(e.target.value)
-                .toUpperCase()
-                .replace(/[^A-Z0-9_]/g, ""),
-            );
-            setProblem(null);
-          }}
-        />
-      </Field>
-      <div className={cn("flex justify-end gap-2", sheet && "grid grid-cols-2")}>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-          Vazgeç
-        </Button>
-        <Button type="submit" loading={saving}>
-          Ekle
-        </Button>
-      </div>
-    </form>
+  const addTitle = `Yeni ${name.toLocaleLowerCase("tr")} değeri`;
+  const addDialog = (
+    // A save in progress finishes before the dialog closes.
+    <Dialog open={adding} onOpenChange={(next) => !saving && setAdding(next)}>
+      <DialogContent
+        className="sm:max-w-sm"
+        // The field shows the value just added, or keeps the focus when nothing was added.
+        onCloseAutoFocus={(e) => {
+          const field = root.current?.querySelector<HTMLElement>("button[aria-haspopup]");
+          if (!field) return;
+          e.preventDefault();
+          field.focus();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>{addTitle}</DialogTitle>
+          <DialogDescription>Eklenen değer, bu listeyi kullanan her alanda seçilir.</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <form id={formId} onSubmit={submit} noValidate className="grid gap-(--form-gap)">
+            <Field label="Ad" htmlFor={`${formId}-label`} error={problem ?? undefined}>
+              <Input
+                id={`${formId}-label`}
+                value={label}
+                autoComplete="off"
+                aria-invalid={problem ? true : undefined}
+                onChange={(e) => {
+                  setLabel(e.target.value);
+                  setProblem(null);
+                }}
+              />
+            </Field>
+            <Field label="Kod" htmlFor={`${formId}-key`} hint="Kayıtlarda bu kod saklanır; addan önerilir.">
+              <Input
+                id={`${formId}-key`}
+                value={shownKey}
+                autoComplete="off"
+                spellCheck={false}
+                className="font-mono uppercase"
+                onChange={(e) => {
+                  setKeyTouched(true);
+                  setKey(
+                    foldText(e.target.value)
+                      .toUpperCase()
+                      .replace(/[^A-Z0-9_]/g, ""),
+                  );
+                  setProblem(null);
+                }}
+              />
+            </Field>
+          </form>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="button" variant="ghost" disabled={saving} onClick={() => setAdding(false)}>
+            Vazgeç
+          </Button>
+          <Button type="submit" form={formId} loading={saving}>
+            Ekle
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 
   const list =
@@ -364,24 +375,22 @@ export function KeyValueSelect({
           onValueChange(o.value, items.find((i) => i.key === o.value) ?? null);
           setOpen(false);
         }}
-        onCreate={canAdd ? (q) => void quickAdd(q) : undefined}
+        onCreate={canAdd ? (q) => startAdd(q) : undefined}
       />
     );
 
-  const field = (
+  const picker = (
     <PickerField
       slot="key-value-select"
+      rootProps={{ ref: root }}
       open={open}
       onOpenChange={(next) => {
-        if (next && !open) {
-          setMode("list");
-          refresh();
-        }
+        if (next && !open) refresh();
         setOpen(next);
       }}
       text={text}
       placeholder={placeholder}
-      sheetTitle={mode === "add" ? `Yeni ${name.toLocaleLowerCase("tr")} değeri` : name}
+      sheetTitle={name}
       trailing={
         saving && !open ? (
           <Spinner className="size-4 text-muted-foreground" />
@@ -398,18 +407,20 @@ export function KeyValueSelect({
       ariaInvalid={aria["aria-invalid"] ?? (status.state === "failed" ? true : undefined)}
       sheet={sheet}
       className={categories && onCategoryChange ? undefined : className}
-      sheetProps={
-        mode === "add"
-          ? { showCancel: false }
-          : { className: cn(options.length > 6 && "h-[min(80svh,40rem)]"), bodyClassName: "overflow-hidden" }
-      }
-      popoverProps={{
-        className: mode === "add" ? "w-auto" : "w-(--radix-popover-trigger-width) min-w-60",
-        "aria-label": mode === "add" ? `Yeni ${name.toLocaleLowerCase("tr")} değeri` : name,
+      sheetProps={{
+        className: cn(options.length > 6 && "h-[min(80svh,40rem)]"),
+        bodyClassName: "overflow-hidden",
       }}
+      popoverProps={{ className: "w-(--radix-popover-trigger-width) min-w-60", "aria-label": name }}
     >
-      {mode === "add" ? form : list}
+      {list}
     </PickerField>
+  );
+  const field = (
+    <>
+      {picker}
+      {addDialog}
+    </>
   );
 
   if (!categories || !onCategoryChange) return field;

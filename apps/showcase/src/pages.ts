@@ -61,6 +61,7 @@ const AiChatPage = area(() => import("./pages/ai"), "AiChatPage");
 const AiSourcesPage = area(() => import("./pages/ai"), "AiSourcesPage");
 const AiStepsPage = area(() => import("./pages/ai"), "AiStepsPage");
 const AuditPage = area(() => import("./pages/audit"), "AuditPage");
+const AdvancedFilterPage = area(() => import("./pages/advanced-filter"), "AdvancedFilterPage");
 const BasicsPage = area(() => import("./pages/basics"), "BasicsPage");
 const BigFormPage = area(() => import("./pages/big-form"), "BigFormPage");
 const ButtonsPage = area(() => import("./pages/buttons"), "ButtonsPage");
@@ -375,7 +376,7 @@ const sections: Section[] = [
             "Kaydı bir tablodan arayarak seçer.",
             "EntitySelect, EntityPicker, varlık seç, tablodan seç",
             RecordPickersPage,
-            ["Tablodan kayıt seçimi"],
+            ["Tablodan kayıt seçimi", "Kayıt seçici: filtreler ve tam ekran"],
           ),
           part(
             "entity-multi-select",
@@ -803,6 +804,14 @@ const sections: Section[] = [
             ["Süzgeç çipleri", "Süzgeç çubuğu", "Süzgeç çubuğu: bitişik"],
           ),
           part(
+            "advanced-filter",
+            "Gelişmiş filtre",
+            "Koşullar ve iç içe “Tümü”, “Herhangi biri” grupları; sağdan karartmasız panel, telefonda alttan sayfa.",
+            "AdvancedFilterPanel, AdvancedFilterButton, FilterBuilder, gelişmiş filtre, koşul, grup, ve, veya, filtre oluşturucu, şablon",
+            AdvancedFilterPage,
+            ["Gelişmiş filtre", "Filtre oluşturucu"],
+          ),
+          part(
             "tree-view",
             "Ağaç görünümü",
             "İç içe birim, klasör ve izinler; işaret kutuları ve arama.",
@@ -1216,7 +1225,7 @@ const sections: Section[] = [
             "Sayfanın önünde açılan, odağı içinde tutan pencere.",
             "Dialog, DialogBody",
             OverlaysPage,
-            ["Diyalog", "Uzun form"],
+            ["Diyalog", "Uzun form", "İç içe katmanlar"],
           ),
           part(
             "message-dialog",

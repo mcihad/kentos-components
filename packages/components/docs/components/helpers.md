@@ -92,6 +92,19 @@ out of full screen keeps its state. Not covered: a page that only imitates
 full screen with a fixed element (MapLibre on iPhones); keep that element's
 `z-index` under 50.
 
+## `lib/layers` — `stopSubmitAtEdge`, `keepOpenOnToast`, `isInToast`, `toasterSelector`
+
+What every layer of the kit shares (`Dialog`, `AlertDialog`, `Sheet`,
+`Drawer`, `ActionSheet`, `Popover`); use it in a layer of your own.
+React passes the events of a portal to the components around it in the React
+tree, so a form inside a dialog opened from inside another form would submit
+that form too and close or save the layer below:
+`onSubmit={stopSubmitAtEdge(onSubmit)}` on the content runs the handler and
+stops the submit at the layer's edge. Toasts stand above every layer:
+`onInteractOutside={keepOpenOnToast(onInteractOutside)}` keeps the layer open
+when a toast is pressed or takes the focus. `isInToast(target)` tells whether
+an element is inside the toaster (`toasterSelector`).
+
 ## `lib/swipe-dismiss` — `attachSwipeDismiss`
 
 `attachSwipeDismiss(panel, { side, overlay, onDismiss })` adds swipe-to-close

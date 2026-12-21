@@ -4,6 +4,12 @@ All overlays trap focus, close on Escape and portal to `<body>`, or into the
 element shown full screen (a report, a map): the browser draws nothing
 outside it ([`lib/fullscreen`](helpers.md)).
 
+Layers stack without touching each other: Escape and a press outside close
+only the top one, and submitting a form in the top layer never submits a form
+of a layer or a page below it, although React passes the events of a portal
+to the components around it. A toast stands above every layer, and pressing
+it closes none of them ([`lib/layers`](helpers.md)).
+
 Exit animations hold their last frame until the element unmounts (a base
 rule in `tokens.css` sets `--tw-animation-fill-mode: forwards` on closed
 `animate-out` elements), so nothing flashes back on screen as it closes. A

@@ -23,7 +23,8 @@ import { ActionSheet, ActionSheetContent } from "./action-sheet";
 
 const triggerClass = cn(
   "flex h-[max(var(--control-h-md),2.5rem)] w-full min-w-0 items-center gap-2 rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 text-left text-base text-foreground outline-none md:text-sm transition-[color,box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md)",
-  "hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) data-[state=open]:border-(--input-border-focus)",
+  // The × and the joined buttons stand on the field: hovering them is hovering the field.
+  "hover:border-(--input-border-hover) group-hover/picker-field:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) data-[state=open]:border-(--input-border-focus)",
   "disabled:cursor-not-allowed disabled:bg-(--surface-muted) disabled:opacity-70",
   "aria-invalid:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
 );
@@ -179,7 +180,7 @@ export function PickerField({
     </button>
   );
   const wrapClass = cn(
-    "relative w-full min-w-0",
+    "group/picker-field relative w-full min-w-0",
     input && inputWrapClass,
     input && open && "border-(--input-border-focus)",
     input &&
@@ -205,12 +206,14 @@ export function PickerField({
       <XIcon aria-hidden />
     </button>
   ) : null;
-  // Joined segments at the end: a hairline before each, full height, the field's own hover.
+  // Joined segments at the end: a hairline before each, full height inside the field's border, so the
+  // colour of a hovered one never covers the border, and the field's own hover.
   const joinedActions = joined ? (
-    // Beside a typed field the segments take their own room in the row, so they cover no text.
+    // Beside a typed field the segments take their own room in the row, so they cover no text; on the
+    // field button they stand inside its border.
     <div
       data-slot="picker-field-actions"
-      className={cn("flex", input ? "shrink-0 self-stretch" : "absolute inset-y-0 right-0")}
+      className={cn("flex", input ? "shrink-0 self-stretch" : "absolute inset-y-px right-px")}
     >
       {actions.slice(0, 2).map((a) => (
         <button
@@ -220,7 +223,7 @@ export function PickerField({
           title={a.label}
           disabled={disabled || a.disabled}
           onClick={a.onClick}
-          className="grid w-10 place-items-center border-(--input-border) border-l text-muted-foreground outline-none transition-colors duration-(--duration-fast) last:rounded-r-md hover:bg-(--surface-hover) hover:text-foreground focus-visible:bg-(--surface-hover) focus-visible:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50 md:w-9 [&>svg]:size-4"
+          className="grid w-10 place-items-center border-(--input-border) border-l text-muted-foreground outline-none transition-colors duration-(--duration-fast) last:rounded-r-[calc(var(--radius-md)-1px)] hover:bg-(--surface-hover) hover:text-foreground focus-visible:bg-(--surface-hover) focus-visible:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50 md:w-9 [&>svg]:size-4"
         >
           <a.icon aria-hidden />
         </button>

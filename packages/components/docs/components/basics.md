@@ -20,7 +20,9 @@ Rounded toggles above a list. `FilterChipGroup` is a Radix ToggleGroup
 (`type="multiple" | "single"`, one tab stop, arrow keys); `FilterChipItem`
 takes `value`, `icon`, `count`. A standalone `FilterChip` is a toggle
 button (`selected`, `aria-pressed`); with `menu` it shows a caret and is a
-dropdown trigger (`selected` tints it). Selected chips use the accent and
+dropdown trigger (`selected` tints it); with `toggle={false}` it opens
+something else, such as a panel, without `aria-pressed` (`selected` tints it,
+as `AdvancedFilterButton` does). Selected chips use the accent and
 swap the icon for a check. `joined` draws a chip as a square segment of a
 joined `FilterBar`: no border or corners of its own, the bar draws the frame
 and the lines between segments, the focus ring is drawn inside.
@@ -41,7 +43,11 @@ and the search.
 `joined` draws the search field and the chips as one control instead of
 apart: one frame like a field's, square chips divided by hairlines, the
 chips beside the field from `md` and in a sideways-scrolling row under it on
-phones. In a narrow row the field narrows to 10rem before the chips scroll.
+phones. From `md` the bar keeps one row: in a narrow row the field narrows to
+10rem, then the facets scroll, before "Filtreleri temizle" and `children`
+leave the row; only a frame below 20rem lets them wrap. `trailing` holds
+chips after the facets, such as `AdvancedFilterButton`: with `joined` they
+are segments at the end of the frame that never scroll away with the facets.
 "Filtreleri temizle", `children` and `summary` stay outside the frame.
 
 ```tsx
@@ -78,6 +84,107 @@ segment of a joined bar). Helpers:
 `isFilterActive(value)` (empty strings, lists and `false` do not filter),
 `activeFilterCount(facets, values)`, `filterValueLabel(facet, value,
 manyLabel?)`.
+
+## `common/filter-builder` — `FilterBuilder`, `FilterValueEditor`, types `FilterValueEditorProps`, `FilterBuilderLabels`
+
+The builder of an advanced filter: conditions of a field, a comparison and a
+value, joined in groups by "Tümü" (and) or "Herhangi biri" (or), groups
+inside groups up to `limits.maxDepth`. The data and its JSON are in
+`lib/filter`; the fields come from the list (`FilterField[]`). Use it inside
+`AdvancedFilterPanel`; alone only where a filter is edited in a form.
+
+| Prop                     | Type / values                                               | Notes                                                                |
+| ------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------- |
+| `fields`                 | `readonly FilterField[]`                                    | name, label, type, operators; choices, value list, records           |
+| `value`, `onValueChange` | `FilterGroup`, `(group) => void`                            | controlled; `emptyFilter()` to start                                 |
+| `limits`                 | `Partial<FilterLimits>`                                     | adding stops at `maxConditions`; "Grup ekle" goes at `maxDepth`      |
+| `errors`                 | `Record<conditionId, string>`                               | shown under the condition, which turns red                           |
+| `renderValue`            | `(props: FilterValueEditorProps) => ReactNode \| undefined` | the form's own component for a value; undefined: `FilterValueEditor` |
+| `labels`                 | `Partial<FilterBuilderLabels>`                              | Turkish by default ("Koşul ekle", "Tümü", "Herhangi biri", …)        |
+| `mobile`                 | `boolean`                                                   | forces the phone or desktop pickers                                  |
+
+```tsx
+<FilterBuilder
+  fields={fields}
+  value={draft}
+  onValueChange={setDraft}
+  renderValue={(p) => (p.field.type === "records" ? <Records {...p} /> : undefined)}
+/>;
+```
+
+`FilterValueEditor` draws a value by its type and operator: `Input` for a
+text, `NumberInput` (two for `between`), `DatePicker` or `DateRangePicker`
+(days as "2026-12-21"), `Segmented` Evet/Hayır, a `Select` or `MultiSelect`
+of the choices, and codes typed apart by commas for value lists and records,
+which an app replaces with its own pickers through `renderValue`. The layout
+follows the builder's width: on a phone the field and ×, then the
+comparison, then the value; wider the field and the comparison side by side;
+from 36rem one row, except `between`, whose two values keep the room under
+the field and the comparison. A new condition waits for its field; picking one sets
+the comparison its type needs most (`contains`, `in`, `equal`).
+
+## `common/advanced-filter` — `AdvancedFilterButton`, `AdvancedFilterPanel`
+
+The advanced filter of a list. `AdvancedFilterButton` is a chip for
+`FilterBar`'s `children` (or `EntitySelect`'s `filters`): "Gelişmiş filtre"
+with the number of conditions in force (`count`), `aria-haspopup="dialog"`.
+`AdvancedFilterPanel` holds a `FilterBuilder` with "Temizle" and "Uygula".
+On a desktop it opens 640px wide, so each condition stands on one row, with
+a header as high as the top bar beside it (`DrawerHeader bar`); its
+description is for screen readers on every screen.
+
+| Prop                                                                            | Notes                                                                                                                                      |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `open`, `onOpenChange`                                                          | the chip toggles it                                                                                                                        |
+| `fields`, `value`, `onValueChange`, `limits`, `errors`, `renderValue`, `labels` | passed to `FilterBuilder`                                                                                                                  |
+| `onApply`, `onClear`                                                            | "Uygula" gives the conditions to the list (returning false keeps the panel open, such as while a value is missing); "Temizle" removes them |
+| `applied`                                                                       | false notes "Uygulanmamış değişiklikler var." beside the buttons                                                                           |
+| `error`                                                                         | a message about the whole filter, such as one that is too long, above the buttons                                                          |
+| `templates`                                                                     | above the builder: the saved structures of the list and saving one                                                                         |
+| `closeOnApply`                                                                  | default: on phones only                                                                                                                    |
+| `sizeStorageKey`                                                                | remembers the width the user dragged it to (default `kentos-advanced-filter-size`)                                                         |
+| `title`, `description`, `applyLabel`, `clearLabel`, `pendingLabel`, `mobile`    | Turkish defaults; forced presentation                                                                                                      |
+
+```tsx
+<FilterBar joined search={search} onSearchChange={setSearch} facets={facets} values={values} onValuesChange={setValues}
+  trailing={<AdvancedFilterButton joined count={countConditions(parseFilter(applied))} aria-expanded={open} onClick={() => setOpen(!open)} />} />
+<AdvancedFilterPanel open={open} onOpenChange={setOpen} fields={fields} value={draft} onValueChange={setDraft}
+  applied={serializeFilter(draft) === applied} onApply={() => setApplied(serializeFilter(draft))} onClear={clear} />;
+```
+
+Desktop: a drawer from the right, 480px wide and resizable, without a
+backdrop; the page stays usable and a click on it keeps the panel open,
+"Uygula" changes the list and the panel stays open; the chip, × or Escape
+closes it. Phones: a sheet from the bottom with a backdrop, which "Uygula"
+closes. Rules: keep the applied filter in the address, send only
+`serializeFilter(draft)` (incomplete conditions are left out), and give the
+form's own components for value lists and records through `renderValue`.
+
+## `lib/filter` — `toWire`, `fromWire`, `parseFilter`, `serializeFilter`, `filterStructure`, `withKnownFields`, `countConditions`, `totalConditions`, `isConditionComplete`, `emptyFilter`, `newCondition`, `newGroup`, `defaultOperator`, `changeField`, `changeOperator`, `reshapeValue`, `valueShape`, `operatorLabel`, `isFilterOperator`, `isFilterGroup`, `updateNode`, `appendNode`, `toIsoDay`, `fromIsoDay`, `defaultFilterLimits`, types `FilterOperator`, `FilterFieldType`, `FilterField`, `FilterChoice`, `FilterLimits`, `FilterMatch`, `FilterCondition`, `FilterGroup`, `FilterNode`, `WireCondition`, `WireGroup`, `FilterValueShape`
+
+The advanced filter as data. A `FilterGroup` is being edited (each part has
+an `id` for the screen); the list receives a `WireGroup`:
+`{ match: "and" | "or", conditions: [{ field, operator, value }, { match, conditions }] }`.
+
+- `toWire(group)` leaves out conditions without a field or a value and the
+  groups they empty (null when nothing is complete); `serializeFilter` is its
+  JSON text, undefined when empty. `parseFilter(text)` and `fromWire(json)`
+  read it back, leaving out what is not a filter.
+- `filterStructure(group)` keeps every condition with a field, without its
+  value: the structure a template saves. `withKnownFields(group, fields)`
+  drops conditions whose field or operator a list no longer has.
+- `countConditions` counts the complete conditions (of a `FilterGroup` or a
+  `WireGroup`: the chip's number); `totalConditions` every one (the limit).
+- `valueShape(op)`: `none` (`isEmpty`, `isNotEmpty`), `range` (`between`,
+  `[from, to]`), `list` (`in`, `notIn`) or `one`. `changeOperator` reshapes
+  the value; `changeField` keeps operator and value on a field of the same
+  type; `newCondition(field?)` starts with `defaultOperator(field)`.
+- `operatorLabel(op, type)` names it in Turkish ("içerir", "şu günden önce").
+- `updateNode(group, id, change)` replaces or (null) removes a part anywhere;
+  `appendNode(group, groupId, node)` adds one.
+- Days travel as "2026-12-21": `toIsoDay(date)`, `fromIsoDay(text)`.
+- `defaultFilterLimits`: 3 levels of groups, 20 conditions, 50 values, 200
+  characters of text, 8000 characters of JSON.
 
 ## `common/tag-input` — `TagInput`
 

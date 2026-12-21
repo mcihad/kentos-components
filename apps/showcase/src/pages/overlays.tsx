@@ -1,3 +1,14 @@
+import {
+  Drawer,
+  DrawerBody,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@kentos/components/common/drawer";
 import { Field } from "@kentos/components/common/field";
 import { Kbd } from "@kentos/components/common/kbd";
 import { Button } from "@kentos/components/ui/button";
@@ -40,9 +51,101 @@ import {
   SheetTrigger,
 } from "@kentos/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@kentos/components/ui/tooltip";
-import { BugIcon, ChevronDownIcon, FolderIcon, SettingsIcon } from "lucide-react";
+import { BugIcon, ChevronDownIcon, FolderIcon, PlusIcon, SaveIcon, SettingsIcon } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Demo, Page } from "../demo";
+
+/**
+ * A drawer with a form, whose button opens a dialog with a form of its own over it. Adding a kind closes only the
+ * dialog, and the drawer's form is not submitted; a toast pressed while the dialog is open leaves it open.
+ */
+function NestedLayers() {
+  const [kinds, setKinds] = useState(["Müdürlük", "Şube"]);
+  const [submits, setSubmits] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  return (
+    <Drawer>
+      <DrawerTrigger asChild>
+        <Button variant="outline">Birim panelini aç</Button>
+      </DrawerTrigger>
+      <DrawerContent size="sm">
+        <form
+          className="flex min-h-0 flex-1 flex-col"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSubmits((count) => count + 1);
+          }}
+        >
+          <DrawerHeader>
+            <DrawerTitle>Birim</DrawerTitle>
+            <DrawerDescription>Türü listede yoksa diyalogla ekleyin.</DrawerDescription>
+          </DrawerHeader>
+          <DrawerBody className="grid content-start gap-(--form-gap) text-sm">
+            <p>Türler: {kinds.join(", ")}</p>
+            <p>Panelin formu {submits} kez gönderildi.</p>
+            <Dialog open={adding} onOpenChange={setAdding}>
+              <DialogTrigger asChild>
+                <Button type="button" variant="outline" className="justify-self-start">
+                  <PlusIcon />
+                  Tür ekle
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-sm">
+                <form
+                  className="grid gap-(--section-gap)"
+                  noValidate
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const kind = name.trim();
+                    if (!kind) return;
+                    setKinds((list) => [...list, kind]);
+                    setName("");
+                    setAdding(false);
+                  }}
+                >
+                  <DialogHeader>
+                    <DialogTitle>Tür ekle</DialogTitle>
+                    <DialogDescription>Eklenen tür paneldeki listeye girer.</DialogDescription>
+                  </DialogHeader>
+                  <Field label="Tür adı" htmlFor="nested-kind">
+                    <Input id="nested-kind" value={name} onChange={(event) => setName(event.target.value)} />
+                  </Field>
+                  <DialogFooter>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => toast.info("Tür adını yazıp Ekle'ye basın")}
+                    >
+                      Bildirim göster
+                    </Button>
+                    <Button type="submit">
+                      <PlusIcon />
+                      Ekle
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </DrawerBody>
+          <DrawerFooter>
+            <DrawerClose asChild>
+              <Button type="button" variant="outline">
+                Vazgeç
+              </Button>
+            </DrawerClose>
+            <Button type="submit">
+              <SaveIcon />
+              Kaydet
+            </Button>
+          </DrawerFooter>
+        </form>
+      </DrawerContent>
+    </Drawer>
+  );
+}
 
 /** Dialogs, sheets, popovers, menus, tooltips and the command palette. */
 export function OverlaysPage() {
@@ -140,6 +243,24 @@ export function OverlaysPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+      </Demo>
+      <Demo
+        title="İç içe katmanlar"
+        description="Bir katmanın içinden açılan katman yalnız kendisini kapatır: diyalogdaki form gönderilince yalnız diyalog kapanır, alttaki panelin formu gönderilmez. Escape de yalnız en üstteki katmanı kapatır. Bildirimler her katmanın üstünde durur; bir bildirime basmak alttaki diyaloğu kapatmaz."
+        code={`<Drawer>
+  <DrawerContent>
+    <form onSubmit={saveUnit}>
+      …
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent>
+          <form onSubmit={addKind}>…</form>
+        </DialogContent>
+      </Dialog>
+    </form>
+  </DrawerContent>
+</Drawer>`}
+      >
+        <NestedLayers />
       </Demo>
       <Demo
         title="Yan panel"

@@ -897,26 +897,200 @@ test.describe("DataTable", () => {
   });
 });
 
+test.describe("Layers", () => {
+  /** Opens the drawer of the demo and the dialog over it. */
+  async function openBoth(page: Page, isMobile: boolean) {
+    await openPage(page, "dialog");
+    const box = demo(page, "İç içe katmanlar");
+    await press(box.getByRole("button", { name: "Birim panelini aç" }), isMobile);
+    // Found by its slot: while the dialog is open over it, the drawer is aria-hidden.
+    const drawer = page.locator('[data-slot="drawer"]');
+    await press(drawer.getByRole("button", { name: "Tür ekle" }), isMobile);
+    const dialog = page.getByRole("dialog", { name: "Tür ekle" });
+    await expect(dialog).toBeVisible();
+    return { drawer, dialog };
+  }
+
+  test("a form in a dialog over a drawer submits only itself, and Escape closes only the top", async ({
+    page,
+    isMobile,
+  }) => {
+    const { drawer, dialog } = await openBoth(page, isMobile);
+    await dialog.getByLabel("Tür adı").fill("Daire");
+    await dialog.getByLabel("Tür adı").press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByText("Türler: Müdürlük, Şube, Daire")).toBeVisible();
+    await expect(drawer.getByText("Panelin formu 0 kez gönderildi.")).toBeVisible();
+
+    await press(drawer.getByRole("button", { name: "Tür ekle" }), isMobile);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByText("Panelin formu 0 kez gönderildi.")).toBeVisible();
+  });
+
+  test("a toast stands above a dialog, takes a press, and leaves the dialog open", async ({
+    page,
+    isMobile,
+  }) => {
+    const { drawer, dialog } = await openBoth(page, isMobile);
+    await press(dialog.getByRole("button", { name: "Bildirim göster" }), isMobile);
+    const toast = page.locator("[data-sonner-toast]", { hasText: "Tür adını yazıp" });
+    await expect(toast).toBeVisible();
+    // Nothing is drawn above the toast, and the modal dialog does not turn its presses off.
+    const box = await boxOf(toast);
+    const onTop = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-sonner-toast]") !== null,
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    );
+    expect(onTop).toBe(true);
+    await press(toast.getByRole("button", { name: "Bildirimi kapat" }), isMobile);
+    await expect(toast).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await expect(drawer).toBeVisible();
+  });
+});
+
+test.describe("Advanced filter", () => {
+  test("opens beside the list without a backdrop on desktop and as a sheet on phones, and Uygula filters the list", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "advanced-filter");
+    const box = demo(page, "Gelişmiş filtre");
+    const chip = box.getByRole("button", { name: /^Gelişmiş filtre/ });
+    await press(chip, isMobile);
+    const panel = page.getByRole("dialog", { name: "Gelişmiş filtre" });
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveAttribute("data-side", isMobile ? "bottom" : "right");
+    await expect(page.locator('[data-slot="drawer-overlay"]')).toHaveCount(isMobile ? 1 : 0);
+
+    await press(panel.getByRole("combobox", { name: "Alan" }), isMobile);
+    await press(page.getByRole("option", { name: "Başvuran", exact: true }), isMobile);
+    await panel.getByRole("textbox", { name: "Başvuran: değer" }).fill("kafe");
+    await expect(panel.getByText("Uygulanmamış değişiklikler var.")).toBeVisible();
+    if (!isMobile) {
+      // 640px wide, so the field, the comparison and the value stand on one row.
+      expect(Math.round((await boxOf(panel)).width)).toBe(640);
+      const field = await boxOf(panel.getByRole("combobox", { name: "Alan" }));
+      const value = await boxOf(panel.getByRole("textbox", { name: "Başvuran: değer" }));
+      expect(Math.abs(value.y - field.y)).toBeLessThanOrEqual(1);
+      expect(value.x).toBeGreaterThan(field.x + field.width);
+      // The header is as high as the top bar beside it, with the close button in its middle.
+      const header = await boxOf(panel.locator('[data-slot="drawer-header"]'));
+      const topBar = await page.evaluate(() =>
+        Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")),
+      );
+      expect(Math.round(header.height)).toBe(topBar);
+      const close = await boxOf(panel.getByRole("button", { name: "Kapat" }));
+      expect(Math.abs(close.y + close.height / 2 - (header.y + header.height / 2))).toBeLessThanOrEqual(1);
+      // A select inside it locks the page's scroll; the class of that lock keeps the panel where it is.
+      await expect(panel).toHaveClass(/right-scroll-bar-position/);
+    }
+    await press(panel.getByRole("button", { name: "Uygula" }), isMobile);
+
+    await expect(box.getByText("6 başvuru", { exact: true })).toBeVisible();
+    await expect(chip).toContainText("1");
+    if (isMobile) {
+      await expect(panel).toBeHidden();
+      return;
+    }
+    // The page stays usable: typing in its search leaves the panel open, and × closes it.
+    await box.getByRole("searchbox").click();
+    await page.keyboard.type("Ege");
+    await expect(box.getByText("6 başvuru", { exact: true })).toBeVisible();
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText("Uygulanmamış değişiklikler var.")).toBeHidden();
+    await panel.getByRole("button", { name: "Kapat" }).click();
+    await expect(panel).toBeHidden();
+  });
+
+  test("a picker of records keeps its filters beside the search, stays open under the advanced filter, and fills the screen", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "entity-select");
+    const box = demo(page, "Kayıt seçici: filtreler ve tam ekran");
+    await press(box.getByRole("button", { name: "Mükellef", exact: true }), isMobile);
+    const picker = page.getByRole("dialog", { name: "Mükellef seçin" });
+    await expect(picker).toBeVisible();
+
+    await press(picker.getByRole("button", { name: /^Gelişmiş filtre/ }), isMobile);
+    const panel = page.getByRole("dialog", { name: "Gelişmiş filtre" });
+    await expect(panel).toBeVisible();
+    await press(panel.getByRole("combobox", { name: "Alan" }), isMobile);
+    await press(page.getByRole("option", { name: "Ad soyad / unvan", exact: true }), isMobile);
+    await panel.getByRole("textbox", { name: "Ad soyad / unvan: değer" }).fill("Ege Yapı");
+    await press(panel.getByRole("button", { name: "Uygula" }), isMobile);
+    if (!isMobile) await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(picker).toBeVisible();
+    await expect(picker.getByRole("button", { name: /^Gelişmiş filtre/ })).toContainText("1");
+
+    if (!isMobile) {
+      const full = picker.getByRole("button", { name: "Tam ekran" });
+      await full.click();
+      await expect(picker).toHaveAttribute("data-full-screen", "");
+      const size = await boxOf(picker);
+      expect(size.width).toBeGreaterThan(1270);
+      await picker.getByRole("button", { name: "Tam ekrandan çık" }).click();
+      await expect(picker).not.toHaveAttribute("data-full-screen", "");
+    }
+  });
+});
+
 test.describe("Record pickers", () => {
-  test("KeyValueSelect adds a missing value from the search and picks it", async ({ page, isMobile }) => {
+  test("KeyValueSelect adds a missing value from the search in a dialog and picks it", async ({
+    page,
+    isMobile,
+  }) => {
     await openPage(page, "key-value-select");
     const box = demo(page, "Değer listesi");
-    await press(box.getByRole("button", { name: "Stok tipi", exact: true }), isMobile);
+    const field = box.getByRole("button", { name: "Stok tipi", exact: true });
+    await press(field, isMobile);
     const search = page.getByPlaceholder("Stok tipi ara");
     await search.fill("Mamul");
     await press(page.getByRole("option", { name: "“Mamul” ekle" }), isMobile);
+    const dialog = page.getByRole("dialog", { name: "Yeni stok tipi değeri" });
+    await expect(dialog.getByLabel("Ad", { exact: true })).toHaveValue("Mamul");
+    await expect(dialog.getByLabel("Kod", { exact: true })).toHaveValue("MAMUL");
+    await press(dialog.getByRole("button", { name: "Ekle", exact: true }), isMobile);
+    await expect(dialog).toBeHidden();
     await expect(box.getByText("Kayıtta saklanan: MAMUL")).toBeVisible();
-    await expect(box.getByRole("button", { name: "Stok tipi", exact: true })).toHaveText("Mamul");
+    await expect(field).toHaveText("Mamul");
+    if (!isMobile) await expect(field).toBeFocused();
   });
 
-  test("KeyValueSelect's + adds a value with a code suggested from its name", async ({ page, isMobile }) => {
+  test("KeyValueSelect's + adds a value in a dialog with a code suggested from its name", async ({
+    page,
+    isMobile,
+  }) => {
     await openPage(page, "key-value-select");
     const box = demo(page, "Değer listesi");
     await press(box.getByRole("button", { name: "Yeni değer ekle" }).first(), isMobile);
-    await page.getByLabel("Ad", { exact: true }).fill("Koli (12'li)");
-    await expect(page.getByLabel("Kod", { exact: true })).toHaveValue("KOLI_12_LI");
-    await press(page.getByRole("button", { name: "Ekle", exact: true }), isMobile);
+    const dialog = page.getByRole("dialog", { name: /^Yeni .* değeri$/ });
+    await dialog.getByLabel("Ad", { exact: true }).fill("Koli (12'li)");
+    await expect(dialog.getByLabel("Kod", { exact: true })).toHaveValue("KOLI_12_LI");
+    await press(dialog.getByRole("button", { name: "Ekle", exact: true }), isMobile);
+    await expect(dialog).toBeHidden();
     await expect(box.getByText("Kayıtta saklanan: KOLI_12_LI")).toBeVisible();
+  });
+
+  test("KeyValueSelect's + keeps the border of the field when it is hovered", async ({ page, isMobile }) => {
+    test.skip(isMobile, "A phone has no hover.");
+    await openPage(page, "key-value-select");
+    const box = demo(page, "Değer listesi");
+    const add = box.getByRole("button", { name: "Yeni değer ekle" }).first();
+    await add.hover();
+    const field = box.locator('[data-slot="key-value-select"]').first();
+    const [fieldBox, addBox] = [await field.boundingBox(), await add.boundingBox()];
+    if (!fieldBox || !addBox) throw new Error("The field is not drawn.");
+    // The + stands inside the border of the field on its top, right, and bottom.
+    expect(addBox.y).toBeGreaterThanOrEqual(fieldBox.y + 1);
+    expect(addBox.x + addBox.width).toBeLessThanOrEqual(fieldBox.x + fieldBox.width - 1);
+    expect(addBox.y + addBox.height).toBeLessThanOrEqual(fieldBox.y + fieldBox.height - 1);
   });
 
   test("EntitySelect picks a row: keyboard on desktop, a tap on phones", async ({ page, isMobile }) => {
@@ -1878,10 +2052,40 @@ test.describe("FilterBar joined", () => {
 });
 
 test.describe("FilterBar joined row", () => {
+  test("keeps one row on desktop: the field narrows and the facets scroll before the rest wraps", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Phones put the chips under the field.");
+    await openPage(page, "advanced-filter");
+    const card = demo(page, "Gelişmiş filtre");
+    await card.getByRole("button", { name: "Tür" }).click();
+    await page.getByRole("dialog", { name: "Tür" }).getByRole("option").first().click();
+    const clear = card.getByRole("button", { name: "Filtreleri temizle" });
+    await expect(clear).toBeVisible();
+
+    // A row narrower than the bar: "Filtreleri temizle" and the count stay beside the frame.
+    await card
+      .locator('[data-slot="filter-bar"]')
+      .first()
+      .evaluate((el) => {
+        (el as HTMLElement).style.width = "600px";
+      });
+    const group = await boxOf(card.locator('[data-slot="filter-bar-group"]').first());
+    const cleared = await boxOf(clear);
+    expect(Math.abs(cleared.y + cleared.height / 2 - (group.y + group.height / 2))).toBeLessThanOrEqual(1);
+    // The field gave its room first, down to 10rem, and the advanced filter stays whole at the end of the frame.
+    const field = await boxOf(card.getByRole("searchbox").first());
+    expect(field.width).toBeLessThan(200);
+    const chip = await boxOf(card.getByRole("button", { name: /^Gelişmiş filtre/ }));
+    expect(chip.x + chip.width).toBeLessThanOrEqual(group.x + group.width);
+    expect(chip.x).toBeGreaterThan(field.x + field.width);
+  });
+
   test("fades at its end only while chips are hidden there", async ({ page, isMobile }) => {
     test.skip(!isMobile, "On desktop the chips of the demo fit beside the field.");
     await openPage(page, "filter-bar");
-    const row = demo(page, "Süzgeç çubuğu: bitişik").getByRole("group", { name: "Filtreler" }).first();
+    const row = demo(page, "Süzgeç çubuğu: bitişik").locator('[data-slot="filter-bar-chips"]').first();
     await row.scrollIntoViewIfNeeded();
 
     await expect(row).toHaveClass(/fade-end/);
@@ -1899,7 +2103,7 @@ test.describe("FilterBar joined row", () => {
     await openPage(page, "filter-bar");
     const card = demo(page, "Süzgeç çubuğu: bitişik");
     // Found by its slot: an open sheet hides the page from role queries.
-    const row = card.locator('[data-slot="filter-bar-group"] > [role="group"]').first();
+    const row = card.locator('[data-slot="filter-bar-chips"]').first();
     await row.scrollIntoViewIfNeeded();
     const chip = row.locator('[data-slot="filter-facet"]', { hasText: "Grup" });
     // Measured where they are: boxOf would scroll the chip into view.
@@ -1910,7 +2114,7 @@ test.describe("FilterBar joined row", () => {
     };
     // Only the first 40px of the chip show, under the fade at the row's end.
     const left = await chip.evaluate((el) => {
-      const strip = el.closest('[role="group"]');
+      const strip = el.closest('[data-slot="filter-bar-chips"]');
       if (!(strip instanceof HTMLElement)) throw new Error("chip outside its row");
       strip.scrollLeft += el.getBoundingClientRect().left - strip.getBoundingClientRect().right + 40;
       return strip.scrollLeft;

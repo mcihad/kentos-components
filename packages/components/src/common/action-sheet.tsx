@@ -9,6 +9,7 @@ import {
   useRef,
 } from "react";
 import { usePortalContainer } from "../lib/fullscreen";
+import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
 import { cn } from "../lib/utils";
 
@@ -79,6 +80,8 @@ export function ActionSheetContent({
   className,
   bodyClassName,
   onOpenAutoFocus,
+  onSubmit,
+  onInteractOutside,
   onPointerDown: userPointerDown,
   onPointerMove: userPointerMove,
   onPointerUp: userPointerUp,
@@ -193,6 +196,8 @@ export function ActionSheetContent({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onSubmit={stopSubmitAtEdge(onSubmit)}
+        onInteractOutside={keepOpenOnToast(onInteractOutside)}
         className={cn(
           // Drag zones do not pan or scroll the page under the finger.
           "[&_[data-sheet-drag]]:touch-none",

@@ -58,7 +58,7 @@ describe("filterValueLabel", () => {
 });
 
 describe("FilterBar", () => {
-  const render = (joined: boolean) =>
+  const render = (joined: boolean, trailing?: string) =>
     renderToStaticMarkup(
       createElement(FilterBar, {
         joined,
@@ -69,6 +69,7 @@ describe("FilterBar", () => {
         facets: [status, locked],
         values: { status: "active" },
         onValuesChange: () => {},
+        trailing: trailing ? createElement("button", { type: "button" }, trailing) : undefined,
       }),
     );
   // The joined frame's own markup: from its opening tag to the </div> that closes it.
@@ -94,6 +95,19 @@ describe("FilterBar", () => {
     // The clear button follows the frame instead of sitting in it.
     expect(inside).not.toContain("Filtreleri temizle");
     expect(html.indexOf("Filtreleri temizle")).toBeGreaterThan(html.indexOf(inside) + inside.length);
+  });
+
+  it("keeps a trailing chip in the frame, after the facets and outside their scrolling row", () => {
+    const inside = frame(render(true, "Gelişmiş filtre"));
+    const facets = inside.indexOf('data-slot="filter-bar-chips"');
+    const trailing = inside.indexOf('data-slot="filter-bar-trailing"');
+    expect(facets).toBeGreaterThan(-1);
+    expect(trailing).toBeGreaterThan(facets);
+    expect(inside.indexOf("Kilitli")).toBeLessThan(trailing);
+    expect(inside.indexOf("Gelişmiş filtre")).toBeGreaterThan(trailing);
+    // Both stand in the one group of the filters.
+    expect(inside.match(/role="group"/g)).toHaveLength(1);
+    expect(inside.indexOf('role="group"')).toBeLessThan(facets);
   });
 
   it("keeps them apart by default", () => {

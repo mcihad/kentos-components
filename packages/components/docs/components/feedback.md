@@ -80,8 +80,15 @@ To tint a single toast under the plain tone:
 `toast.error("Ödeme alınamadı", { classNames: tintedToastClassNames })`.
 To tint one type for the whole application, such as every error:
 `<Toaster toastOptions={{ classNames: { error: tintedToastClassNames.error } }} />`.
-The close button is drawn at 20px; its area reaches the target of a mouse
-(24px) and of a finger (36px).
+The close button, "Bildirimi kapat", is drawn at 20px; its area reaches the
+target of a mouse (24px) and of a finger (36px). Screen readers name the list
+"Bildirimler".
+
+Toasts stand above everything. The toaster is drawn in a portal at the end of
+the body, or inside the element shown full screen, above every layer of the
+kit, and a toast takes presses even while a modal dialog turns the rest of the
+page off. A press on a toast never closes the dialog, sheet, drawer or popover
+below it ([`lib/layers`](helpers.md)).
 
 Mount once (see integration), then call from anywhere:
 

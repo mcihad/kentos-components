@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { usePortalContainer } from "../lib/fullscreen";
+import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
 import { attachSwipeDismiss } from "../lib/swipe-dismiss";
 import { useIsMobile } from "../lib/use-mobile";
@@ -134,6 +135,8 @@ export function DrawerContent({
   className,
   style,
   onOpenAutoFocus,
+  onSubmit,
+  onInteractOutside,
   children,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & {
@@ -311,8 +314,15 @@ export function DrawerContent({
           onOpenAutoFocus?.(e);
           if (effective === "bottom") focusSheetOnTouch(e, panel.current);
         }}
+        onSubmit={stopSubmitAtEdge(onSubmit)}
+        onInteractOutside={keepOpenOnToast(onInteractOutside)}
         className={cn(
-          "fixed z-50 flex flex-col bg-(--surface-card) text-foreground shadow-(--shadow-xl) outline-none",
+          "group/drawer fixed z-50 flex flex-col bg-(--surface-card) text-foreground shadow-(--shadow-xl) outline-none",
+          // A select or a menu inside a drawer beside the page hides the page's scrollbar while it is open, and the
+          // viewport widens by its width. The class of that lock (react-remove-scroll-bar, under Radix) moves the
+          // drawer in by the same width, so it stays where it was instead of jumping right and back. A modal drawer
+          // opens with the lock already on, so it does not move.
+          !modal && effective === "right" && "right-scroll-bar-position",
           // Side drawers slide with tw-animate (transform); bottom sheets use
           // the kit's sheet motion so a drag hands over to the close animation.
           // transition-none: the duration classes would otherwise make every
@@ -377,7 +387,10 @@ export function DrawerContent({
             aria-label={closeLabel}
             className={cn(
               "absolute right-3 grid size-10 place-items-center md:size-9 rounded-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
-              effective === "bottom" ? "top-3" : "top-[calc(0.75rem+env(safe-area-inset-top))]",
+              effective === "bottom"
+                ? "top-3"
+                : // Centred in a header as high as the top bar (DrawerHeader bar).
+                  "top-[calc(0.75rem+env(safe-area-inset-top))] group-has-[[data-slot=drawer-header][data-bar]]/drawer:top-[calc((var(--topbar-h)-2.5rem)/2+env(safe-area-inset-top))] md:group-has-[[data-slot=drawer-header][data-bar]]/drawer:top-[calc((var(--topbar-h)-2.25rem)/2+env(safe-area-inset-top))]",
             )}
           >
             <XIcon className="size-4" />
@@ -519,12 +532,27 @@ function ResizeHandle({
   );
 }
 
-/** Title and description at the top; leaves room for the close button. */
-export function DrawerHeader({ className, ...props }: ComponentProps<"div">) {
+/**
+ * Title and description at the top; leaves room for the close button. `bar`: one line as high as the top bar
+ * (`--topbar-h`), so a side panel beside the page lines up with it, such as the advanced filter; the title is cut
+ * short and the description is read only by screen readers.
+ */
+export function DrawerHeader({
+  className,
+  bar = false,
+  ...props
+}: ComponentProps<"div"> & { bar?: boolean }) {
   return (
     <div
       data-slot="drawer-header"
-      className={cn("grid shrink-0 grid-cols-1 gap-1 border-b px-(--panel-p) pt-4 pb-3.5 pr-14", className)}
+      data-bar={bar ? "" : undefined}
+      className={cn(
+        "grid shrink-0 grid-cols-1 gap-1 border-b px-(--panel-p) pr-14",
+        bar
+          ? "h-(--topbar-h) content-center py-0 [&_[data-slot=drawer-description]]:sr-only [&_[data-slot=drawer-title]]:truncate"
+          : "pt-4 pb-3.5",
+        className,
+      )}
       {...props}
     />
   );

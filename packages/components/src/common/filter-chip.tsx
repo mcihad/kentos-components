@@ -11,7 +11,9 @@ import { cn } from "../lib/utils";
  * FilterChipGroup is a Radix ToggleGroup (one tab stop, arrow keys between
  * chips): type="multiple" for independent filters, type="single" for one of
  * several. A lone FilterChip is a toggle button (aria-pressed); with
- * `menu` it shows a caret and is meant as the trigger of a dropdown. With
+ * `menu` it shows a caret and is meant as the trigger of a dropdown; with
+ * `toggle={false}` it opens something else, such as a panel, and `selected`
+ * only tints it. With
  * `joined` it is a square segment of a joined FilterBar, which draws the
  * frame and the lines between segments.
  *
@@ -92,6 +94,7 @@ export function FilterChip({
   icon,
   count,
   menu = false,
+  toggle = true,
   joined = false,
   className,
   children,
@@ -102,6 +105,8 @@ export function FilterChip({
   count?: ReactNode;
   /** Shows a caret: the chip opens a menu of options. */
   menu?: boolean;
+  /** false: the chip opens something, such as a panel, instead of switching a filter: no `aria-pressed`, `selected` tints it. */
+  toggle?: boolean;
   /** A square segment of a joined `FilterBar`, which draws the frame and the lines between segments. */
   joined?: boolean;
 }) {
@@ -109,9 +114,9 @@ export function FilterChip({
     <button
       type="button"
       data-slot="filter-chip"
-      aria-pressed={menu ? undefined : selected}
+      aria-pressed={menu || !toggle ? undefined : selected}
       data-state={menu && selected ? "on" : undefined}
-      data-selected={menu && selected ? "" : undefined}
+      data-selected={(menu || !toggle) && selected ? "" : undefined}
       className={cn(joined ? segmentClass : chipClass, className)}
       {...props}
     >

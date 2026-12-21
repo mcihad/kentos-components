@@ -28,6 +28,7 @@ Shared conventions:
 | Records list                       | `DataTable` (cards on phones) + `Pagination`                                                  |
 | A few records with their actions   | `RecordList` + `RecordRow` (keys, members, sessions)                                          |
 | Search and filters above a list    | `FilterBar` (facet chips; sheets on phones), in `DataTable`'s `toolbar`                       |
+| Conditions and groups on any field | `AdvancedFilterButton` in `FilterBar` + `AdvancedFilterPanel` (`FilterBuilder` inside)        |
 | Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …                             |
 | Form of many fields, columns       | `FormLayout` + `FormSection` (section menu, field search, density)                            |
 | Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                                               |
@@ -149,8 +150,8 @@ Shared conventions:
 - `common/color-picker` ColorPicker — a map layer's, tag's or category's colour: swatches, area, code.
 - `common/switch-list` SwitchList, SwitchRow — a settings screen; saves with a promise, turns back when it fails, nested settings.
 - `common/combobox` Combobox, MultiSelect, MultiSelectButton, ComboboxList — searchable pickers (sheet on phones); one line for toolbars; the bare option list for custom triggers (with an optional "“x” ekle" row).
-- `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place; optional category picker.
-- `common/entity-select` EntitySelect, EntityMultiSelect, EntityPicker — one or several records from another table: field + searchable table in a dialog (bottom sheet and phone list on phones), keyboard picking, check boxes and "Seç (n)" for several, browser or server search and paging.
+- `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place in a dialog; optional category picker.
+- `common/entity-select` EntitySelect, EntityMultiSelect, EntityPicker — one or several records from another table: field + searchable table in a dialog (bottom sheet and phone list on phones), keyboard picking, check boxes and "Seç (n)" for several, browser or server search and paging, the list's filters beside the search, full screen.
 - `common/foreign-select` ForeignSelect — a foreign key: stores the key, shows "{kod} – {ad}"; quick search, `resolve` for keys not loaded, "Tabloda ara" opens the table, `onCreate` for a missing record.
 - `lib/key-value` KeyValueItem, KeyValueSource, keyValueKey, keyValueProblem, memoryKeyValueSource… — key-value lists as data: items by category, key suggestion, add rules, an in-memory source.
 - `lib/foreign-key` ForeignKeyMeta, foreignAccessors, foreignLabel, filterRows, batchResolve… — foreign keys as data: key field and display template to picker accessors; many lookups in one request.
@@ -255,6 +256,8 @@ Shared conventions:
 - `common/relative-time` RelativeTime, useNow — "5 dk önce", live.
 - `common/filter-bar` FilterBar, FilterFacetChip, isFilterActive… — search + one chip per facet above a list, apart or `joined` as one control; dropdowns on desktop, sheets on phones.
 - `common/filter-chip` FilterChip, FilterChipGroup — toggle chips above a list.
+- `common/filter-builder` FilterBuilder, FilterValueEditor — the conditions of an advanced filter in groups of "Tümü" and "Herhangi biri", groups inside groups; each value with its form's component (`renderValue`).
+- `common/advanced-filter` AdvancedFilterButton, AdvancedFilterPanel — "Gelişmiş filtre" chip with the number in force, and its panel: from the right without a backdrop, the page usable; a sheet on phones.
 - `common/tag-input` TagInput — free-text tags.
 - `common/stepper` Stepper, Step — multi-step progress.
 - `common/wizard` Wizard, WizardStep, wizardNav… — multi-step form: stepper (compact header on phones), per-step validation, sticky Geri / İleri.
@@ -383,12 +386,14 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `lib/utils` cn — class merging.
 - `lib/format` formatNumber, formatDate, formatRelative… — tr-TR formatting.
 - `lib/search` foldText, matchesQuery, matchRanges — Turkish-aware filtering and match marking.
+- `lib/filter` toWire, parseFilter, serializeFilter, filterStructure, withKnownFields, countConditions… — the advanced filter as data and its JSON: complete conditions only, a template's structure without values.
 - `lib/theme` useAppearance, configureAppearance, onAppearanceChange, restoreAppearance… — appearance store ([theming.md](theming.md)).
 - `lib/use-mobile` useIsMobile — the phone/desktop switch (768px).
 - `lib/shortcut` useShortcuts, useShortcutFocus, formatShortcut… — keyboard shortcuts and their keycap texts.
 - `lib/sheet-viewport` followVisualViewport, focusSheetOnTouch — sheets above the keyboard.
 - `lib/fullscreen` usePortalContainer — overlays above an element shown full screen.
 - `lib/swipe-dismiss` attachSwipeDismiss — swipe to close side panels.
+- `lib/layers` stopSubmitAtEdge, keepOpenOnToast — a form in a layer never submits the one below, and a toast press never closes a layer.
 
 Tokens: [tokens.md](tokens.md). Appearance: [theming.md](theming.md).
 Wiring an app: [integration.md](integration.md). Design rules:

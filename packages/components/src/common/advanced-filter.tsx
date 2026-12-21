@@ -1,0 +1,195 @@
+import { SlidersHorizontalIcon } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import type { FilterField, FilterGroup, FilterLimits } from "../lib/filter";
+import { useIsMobile } from "../lib/use-mobile";
+import { cn } from "../lib/utils";
+import { Button } from "../ui/button";
+import {
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "./drawer";
+import { FilterBuilder, type FilterBuilderLabels, type FilterValueEditorProps } from "./filter-builder";
+import { FilterChip } from "./filter-chip";
+
+/**
+ * The advanced filter of a list: `AdvancedFilterButton`, a chip for
+ * `FilterBar` with the number of conditions in force, opens
+ * `AdvancedFilterPanel`, a `FilterBuilder` with "Uygula" and "Temizle". On
+ * desktop the panel slides in from the right without a backdrop and leaves
+ * the page usable: clicks on the page keep it open, "Uygula" changes the
+ * list, and the chip, × or Escape closes it. On phones it is a sheet from the
+ * bottom that closes on "Uygula". `templates` holds the saved structures of
+ * the list above the builder.
+ *
+ *   <FilterBar joined … trailing={
+ *     <AdvancedFilterButton joined count={countConditions(applied)} aria-expanded={open} onClick={() => setOpen(!open)} />
+ *   } />
+ *   <AdvancedFilterPanel open={open} onOpenChange={setOpen} fields={fields}
+ *     value={draft} onValueChange={setDraft} onApply={apply} onClear={clear} />
+ */
+
+/** The chip that opens the advanced filter; `count` is the number of its conditions in force. */
+export function AdvancedFilterButton({
+  count = 0,
+  label = "Gelişmiş filtre",
+  joined,
+  className,
+  ...props
+}: Omit<ComponentProps<"button">, "children"> & {
+  count?: number;
+  label?: string;
+  /** A square segment of a joined `FilterBar`. */
+  joined?: boolean;
+}) {
+  return (
+    <FilterChip
+      data-slot="advanced-filter-button"
+      icon={SlidersHorizontalIcon}
+      selected={count > 0}
+      count={count > 0 ? count : undefined}
+      joined={joined}
+      aria-haspopup="dialog"
+      // It opens a panel; it does not switch a filter. Conditions in force tint it.
+      toggle={false}
+      className={className}
+      {...props}
+    >
+      {label}
+    </FilterChip>
+  );
+}
+
+/** The panel of the advanced filter: a drawer from the right without a backdrop on desktop, a sheet on phones. */
+export function AdvancedFilterPanel({
+  open,
+  onOpenChange,
+  fields,
+  value,
+  onValueChange,
+  limits,
+  errors,
+  renderValue,
+  labels,
+  onApply,
+  onClear,
+  applied = true,
+  error,
+  templates,
+  title = "Gelişmiş filtre",
+  description = "Koşulları seçin ve listeyi “Uygula” ile süzün.",
+  applyLabel = "Uygula",
+  clearLabel = "Temizle",
+  pendingLabel = "Uygulanmamış değişiklikler var.",
+  closeOnApply,
+  sizeStorageKey = "kentos-advanced-filter-size",
+  mobile,
+  className,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  fields: readonly FilterField[];
+  /** The conditions being edited. */
+  value: FilterGroup;
+  onValueChange: (value: FilterGroup) => void;
+  limits?: Partial<FilterLimits>;
+  /** Messages by the `id` of a condition. */
+  errors?: Readonly<Record<string, string>>;
+  renderValue?: (props: FilterValueEditorProps) => ReactNode | undefined;
+  labels?: Partial<FilterBuilderLabels>;
+  /** "Uygula": the list takes the conditions. Returning false keeps the panel open, such as while a condition lacks its value. */
+  onApply: () => unknown;
+  /** "Temizle": no condition, and the list without the advanced filter. */
+  onClear: () => void;
+  /** Whether the list shows these conditions; false notes the changes not applied yet. */
+  applied?: boolean;
+  /** A message about the whole filter, such as one that is too long, above the buttons. */
+  error?: ReactNode;
+  /** Above the builder: the saved templates of the list and saving one. */
+  templates?: ReactNode;
+  title?: string;
+  description?: ReactNode;
+  applyLabel?: string;
+  clearLabel?: string;
+  pendingLabel?: string;
+  /** Closes the panel on "Uygula"; by default on phones only, where it covers the list. */
+  closeOnApply?: boolean;
+  /** localStorage key remembering the width the user gave the panel. */
+  sizeStorageKey?: string;
+  /** Forces the phone (true) or desktop (false) presentation. */
+  mobile?: boolean;
+  className?: string;
+}) {
+  const phone = useIsMobile(mobile);
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange} modal={phone}>
+      <DrawerContent
+        data-slot="advanced-filter"
+        side="right"
+        // Wide enough for each condition to stand on one row: the field, the comparison, and the value.
+        size="lg"
+        mobileSize="auto"
+        resizable
+        minSize={360}
+        sizeStorageKey={sizeStorageKey}
+        mobile={mobile}
+        // Desktop: the page stays usable beside the panel, so a click on it keeps the panel open.
+        onInteractOutside={(e) => {
+          if (!phone) e.preventDefault();
+        }}
+        className={className}
+      >
+        {/* Desktop: as high as the top bar beside it. The description is for screen readers on every screen. */}
+        <DrawerHeader bar={!phone}>
+          <DrawerTitle>{title}</DrawerTitle>
+          {description ? <DrawerDescription className="sr-only">{description}</DrawerDescription> : null}
+        </DrawerHeader>
+        <DrawerBody className="grid content-start gap-3">
+          {templates}
+          <FilterBuilder
+            fields={fields}
+            value={value}
+            onValueChange={onValueChange}
+            limits={limits}
+            errors={errors}
+            renderValue={renderValue}
+            labels={labels}
+            mobile={mobile}
+          />
+        </DrawerBody>
+        <DrawerFooter className="flex-row flex-wrap items-center sm:flex-row">
+          {error ? (
+            <p role="alert" className="basis-full text-destructive text-sm">
+              {error}
+            </p>
+          ) : null}
+          {applied ? null : (
+            <p
+              role="status"
+              className={cn("basis-full text-muted-foreground text-xs sm:mr-auto sm:basis-auto")}
+            >
+              {pendingLabel}
+            </p>
+          )}
+          <Button type="button" variant="ghost" className="max-sm:flex-1" onClick={onClear}>
+            {clearLabel}
+          </Button>
+          <Button
+            type="button"
+            className="max-sm:flex-1"
+            onClick={() => {
+              if (onApply() === false) return;
+              if (closeOnApply ?? phone) onOpenChange(false);
+            }}
+          >
+            {applyLabel}
+          </Button>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
+  );
+}

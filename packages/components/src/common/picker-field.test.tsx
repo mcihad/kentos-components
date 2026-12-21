@@ -56,7 +56,7 @@ describe("PickerField", () => {
     expect(html).toContain('aria-label="Dönem listesini aç"');
     expect(html).toContain("<input");
     // The wrapper takes the border of a field, not the button.
-    expect(html).toMatch(/data-slot="period-field" class="relative[^"]*border-\(--input-border\)/);
+    expect(html).toMatch(/data-slot="period-field" class="[^"]*\brelative\b[^"]*border-\(--input-border\)/);
     const marked = render({ input: <input />, invalid: true });
     expect(marked).toContain("border-destructive");
   });

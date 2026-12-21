@@ -1,4 +1,4 @@
-import { CheckIcon, SearchIcon } from "lucide-react";
+import { CheckIcon, Maximize2Icon, Minimize2Icon, SearchIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { filterRows } from "../lib/foreign-key";
 import { formatNumber } from "../lib/format";
@@ -20,9 +20,11 @@ import { PickerField } from "./picker-field";
  * click or Enter on a row picks it; the arrow keys move from the search into
  * the rows. Search and paging run in the browser, or on the server with
  * onSearchChange and pagination. EntityMultiSelect picks several: check
- * boxes, the picker stays open and "Seç (n)" confirms. EntityPicker is the
- * dialog alone, for
- * pickers with their own field (ForeignSelect's "Tabloda ara").
+ * boxes, the picker stays open and "Seç (n)" confirms. `filters` puts the
+ * list's basic filters and its advanced filter beside the search, at the top
+ * left; on desktop a button fills the screen with the dialog. EntityPicker is
+ * the dialog alone, for pickers with their own field (ForeignSelect's
+ * "Tabloda ara").
  *
  *   <EntitySelect
  *     value={owner} onValueChange={setOwner}
@@ -81,6 +83,14 @@ export type EntityPickerProps<T> = {
   onSearchChange?: (query: string) => void;
   /** Server paging: props of the pagination under the table. */
   pagination?: PaginationProps;
+  /** Beside the search, at the top left: the basic filters of the list and its advanced filter (`FilterBar`'s chips). */
+  filters?: ReactNode;
+  /** Desktop: a button in the header fills the screen with the dialog (default true). */
+  expandable?: boolean;
+  /** Opens filling the screen (desktop). */
+  defaultFullScreen?: boolean;
+  fullScreenLabel?: string;
+  exitFullScreenLabel?: string;
   /** Browser paging: rows per page (default 20). */
   pageSize?: number;
   loading?: boolean;
@@ -118,6 +128,11 @@ export function EntityPicker<T>({
   searchText,
   onSearchChange,
   pagination,
+  filters,
+  expandable = true,
+  defaultFullScreen = false,
+  fullScreenLabel = "Tam ekran",
+  exitFullScreenLabel = "Tam ekrandan çık",
   pageSize = 20,
   loading,
   error,
@@ -130,6 +145,7 @@ export function EntityPicker<T>({
   mobile,
 }: EntityPickerProps<T>) {
   const sheet = useIsMobile(mobile);
+  const [full, setFull] = useState(defaultFullScreen);
   const [query, setQuery] = useState("");
   const settled = useDebounced(query, 250);
   const server = !!onSearchChange;
@@ -288,7 +304,16 @@ export function EntityPicker<T>({
       pagination={server ? pagination : undefined}
       manual={server}
       columnsStorageKey={columnsStorageKey}
-      toolbar={sheet ? undefined : searchBox}
+      toolbar={
+        sheet ? undefined : filters ? (
+          <div data-slot="entity-picker-filters" className="flex min-w-0 flex-wrap items-center gap-2">
+            {searchBox}
+            {filters}
+          </div>
+        ) : (
+          searchBox
+        )
+      }
       empty={
         empty ?? (
           <p className="px-4 py-10 text-center text-muted-foreground text-sm">
@@ -333,9 +358,14 @@ export function EntityPicker<T>({
           onKeyDown={onKeyDown}
         >
           <div data-slot="entity-picker" className="flex min-h-0 flex-1 flex-col">
-            <div data-sheet-drag className="shrink-0 border-b px-4 pb-3">
+            <div data-sheet-drag className={cn("shrink-0 px-4", filters ? "pb-2" : "border-b pb-3")}>
               {searchBox}
             </div>
+            {filters ? (
+              <div data-slot="entity-picker-filters" className="shrink-0 border-b px-4 pb-3">
+                {filters}
+              </div>
+            ) : null}
             <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {table}
             </div>
@@ -378,11 +408,29 @@ export function EntityPicker<T>({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-slot="entity-picker"
-        className="h-[min(88svh,48rem)] gap-0 overflow-hidden p-0 sm:max-w-[min(64rem,calc(100vw-3rem))]"
+        data-full-screen={full ? "" : undefined}
+        className={cn(
+          "h-[min(88svh,48rem)] gap-0 overflow-hidden p-0 sm:max-w-[min(64rem,calc(100vw-3rem))]",
+          full && "h-dvh max-h-dvh w-screen max-w-none rounded-none border-0 sm:max-w-none",
+        )}
         onKeyDown={onKeyDown}
         {...(description ? {} : { "aria-describedby": undefined })}
       >
-        <div className="shrink-0 px-4 pt-4 pb-3 pr-12">
+        {expandable ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={full ? exitFullScreenLabel : fullScreenLabel}
+            title={full ? exitFullScreenLabel : fullScreenLabel}
+            aria-pressed={full}
+            onClick={() => setFull(!full)}
+            className="absolute top-2.5 right-11"
+          >
+            {full ? <Minimize2Icon aria-hidden /> : <Maximize2Icon aria-hidden />}
+          </Button>
+        ) : null}
+        <div className={cn("shrink-0 px-4 pt-4 pb-3", expandable ? "pr-24" : "pr-12")}>
           <DialogTitle className="font-semibold text-lg text-strong">{title}</DialogTitle>
           {description ? (
             <DialogDescription className="mt-1 text-muted-foreground text-sm">
@@ -467,6 +515,8 @@ export type EntitySelectProps<T> = Omit<
   placeholder?: string;
   /** Shows an × that empties the field and "Seçimi kaldır" in the dialog. */
   clearable?: boolean;
+  /** Called as the dialog opens and closes: load the rows only while it is open. */
+  onOpenChange?: (open: boolean) => void;
   disabled?: boolean;
   id?: string;
   className?: string;
@@ -484,6 +534,7 @@ export function EntitySelect<T>({
   placeholder = "Seçin",
   clearable = false,
   clearLabel = "Seçimi temizle",
+  onOpenChange,
   disabled,
   id,
   className,
@@ -491,7 +542,11 @@ export function EntitySelect<T>({
   getRowId,
   ...picker
 }: EntitySelectProps<T>) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const sheet = useIsMobile(mobile);
   const detail = value && getDetail ? getDetail(value) : null;
   return (
@@ -556,11 +611,15 @@ export type EntityMultiSelectProps<T> = Omit<
   getLabel: (row: T) => string;
   /** Names the field lists before "+n" (default 2). */
   maxLabels?: number;
+  /** What the field shows for the chosen records, in place of their first names and "+n", such as "3 kullanıcı seçili"; `null` keeps the names. */
+  summarize?: (rows: readonly T[]) => string | null;
   /** Heading of the dialog; the placeholder by default. */
   title?: string;
   placeholder?: string;
   /** Shows an × that empties the field. */
   clearable?: boolean;
+  /** Called as the dialog opens and closes: load the rows only while it is open. */
+  onOpenChange?: (open: boolean) => void;
   disabled?: boolean;
   id?: string;
   className?: string;
@@ -582,10 +641,12 @@ export function EntityMultiSelect<T>({
   onValueChange,
   getLabel,
   maxLabels = 2,
+  summarize,
   title,
   placeholder = "Seçin",
   clearable = false,
   clearLabel = "Seçimi temizle",
+  onOpenChange,
   disabled,
   id,
   className,
@@ -593,7 +654,11 @@ export function EntityMultiSelect<T>({
   getRowId,
   ...picker
 }: EntityMultiSelectProps<T>) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const sheet = useIsMobile(mobile);
   return (
     <>
@@ -601,7 +666,7 @@ export function EntityMultiSelect<T>({
         slot="entity-multi-select"
         open={open}
         onOpenChange={setOpen}
-        text={listLabel(value, getLabel, maxLabels)}
+        text={(value.length ? summarize?.(value) : null) ?? listLabel(value, getLabel, maxLabels)}
         placeholder={placeholder}
         sheetTitle={title ?? placeholder}
         trailing={<SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />}

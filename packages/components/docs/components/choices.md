@@ -244,15 +244,16 @@ Picks a value from a key-value list ("lookup"): birim tipi, stok tipi, evrak
 tipi. The list is chosen by `category` and read from a `KeyValueSource`
 (`lib/key-value`); the record stores the item's `key` ("KG"), the field shows
 its `label` ("Kilogram"). A missing value is added in place: the + joined to
-the field opens a short form (Ad, Kod suggested from the name), and a search
-that finds nothing offers "“Koli” ekle", which adds the value with the
-suggested code at once and picks it. Fields reading the same source and
+the field opens a dialog with a short form (Ad, Kod suggested from the name),
+and a search that finds nothing offers "“Koli” ekle", which opens the same
+dialog with the name filled in; "Ekle" adds the value and picks it. Fields reading the same source and
 category share one load and see each other's additions; a field that
 mounts later starts with the list already loaded, and an opening more than
 30 seconds after the load asks again (showing the old list meanwhile), so
 values other users added appear without a reload. Retired items
 (`active: false`) are not offered but still read on a record that has one.
-Phones: the list and the form open as bottom sheets.
+Phones: the list opens as a bottom sheet, and the dialog is centred as on
+every screen.
 
 ```tsx
 const lists = memoryKeyValueSource(seed); // in an app: { list, create } calling the API
@@ -373,9 +374,13 @@ typing stops) and `pagination`.
 | `onSearchChange`, `pagination`, `loading`, `error`      | server search and paging; `pageSize` (default 20) for browser paging                  |
 | `title`, `description`, `placeholder`, `itemLabel`      | dialog heading (the placeholder by default), field text, noun for counts ("mükellef") |
 | `clearable`, `clearLabel`, `empty`, `columnsStorageKey` | × and "Seçimi temizle"; no-match content; remembered hidden columns                   |
+| `filters`                                               | beside the search, top left: the list's basic filters and its advanced filter         |
+| `expandable`, `defaultFullScreen`                       | desktop button that fills the screen with the dialog (on by default); open full       |
+| `onOpenChange`                                          | told as the dialog opens and closes: load the rows only while it is open              |
 
 `EntityMultiSelect` picks several records: `value` and `onValueChange` are
-`T[]`, and the field lists the first `maxLabels` (default 2) names, then "+n".
+`T[]`, and the field lists the first `maxLabels` (default 2) names, then "+n";
+`summarize(rows)` replaces that text when it returns one, such as "3 kullanıcı seçili" while the names are unknown; `null` keeps the names.
 In the table a check box column leads, a click on a row (or Enter on it)
 checks it too, and the picker stays open; the checks survive searching and
 paging. "Seç (n)" confirms, "Temizle" unchecks all, Vazgeç keeps the old
@@ -396,6 +401,13 @@ row with a check at the end instead of the chevron.
   clearable
 />;
 ```
+
+`filters` takes chips: a `FilterFacetChip` per basic filter of the list and
+an `AdvancedFilterButton` whose `AdvancedFilterPanel` opens over the picker,
+which stays open; a picker inside that filter opens over both, and confirming
+the top one closes only it. On phones the chips sit under the search. The
+full-screen button (`fullScreenLabel` "Tam ekran", `exitFullScreenLabel`
+"Tam ekrandan çık") sits beside ×, with `aria-pressed`.
 
 `EntityPicker` is the dialog alone (`open`, `onOpenChange`, `selectedId`,
 `onPick`, `onClear`, and the table props above; `multiple` with

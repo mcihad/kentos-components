@@ -1,5 +1,6 @@
 import * as React from "react"
 import { usePortalContainer } from "../lib/fullscreen"
+import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers"
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport"
 import { cn } from "../lib/utils"
 import { XIcon } from "lucide-react"
@@ -65,6 +66,8 @@ function DialogContent({
   showCloseButton = true,
   ref,
   onOpenAutoFocus,
+  onSubmit,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -92,6 +95,8 @@ function DialogContent({
           onOpenAutoFocus?.(e)
           focusSheetOnTouch(e, panel.current)
         }}
+        onSubmit={stopSubmitAtEdge(onSubmit)}
+        onInteractOutside={keepOpenOnToast(onInteractOutside)}
         className={cn(
           "fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-(--section-gap) overflow-y-auto overscroll-contain rounded-xl border bg-card p-(--panel-p) shadow-(--shadow-xl) transition-[top,max-height] duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
           // Centred in, and no taller than, what the keyboard leaves visible.

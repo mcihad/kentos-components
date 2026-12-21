@@ -1,9 +1,21 @@
+import { AdvancedFilterButton, AdvancedFilterPanel } from "@kentos/components/common/advanced-filter";
 import type { DataColumn } from "@kentos/components/common/data-table";
 import { dialogs } from "@kentos/components/common/dialog-host";
 import { EntityMultiSelect, EntitySelect } from "@kentos/components/common/entity-select";
 import { Field } from "@kentos/components/common/field";
+import { FilterFacetChip } from "@kentos/components/common/filter-bar";
 import { ForeignSelect } from "@kentos/components/common/foreign-select";
 import { KeyValueSelect } from "@kentos/components/common/key-value-select";
+import {
+  countConditions,
+  emptyFilter,
+  type FilterField,
+  type FilterGroup,
+  newCondition,
+  toWire,
+  type WireCondition,
+  type WireGroup,
+} from "@kentos/components/lib/filter";
 import { batchResolve, filterRows, foreignAccessors } from "@kentos/components/lib/foreign-key";
 import {
   type KeyValueCategory,
@@ -12,6 +24,7 @@ import {
   memoryKeyValueSource,
 } from "@kentos/components/lib/key-value";
 import { formatMoney } from "@kentos/components/lib/money";
+import { foldText } from "@kentos/components/lib/search";
 import { Badge } from "@kentos/components/ui/badge";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -57,7 +70,7 @@ function KeyValueDemo() {
   return (
     <Demo
       title="Değer listesi"
-      description="KeyValueSelect kategoriye göre bir anahtar–değer listesinden seçer: birim tipi, stok tipi gibi. Kayıt değerin kodunu (KG) saklar, alan adını (Kilogram) gösterir. Aradığınız değer yoksa alana bitişik + ile ad ve kod girip ekleyin; kod addan önerilir. Ya da arayıp “Koli” ekle satırını seçin, değer önerilen kodla hemen eklenir ve seçilir. Kullanımdan kalkmış değerler önerilmez ama eski kayıtta görünmeye devam eder. Liste bir KeyValueSource'tan gelir: burada bellekte tutulur, uygulamada API'dir. Aynı kaynağı ve kategoriyi okuyan alanlar listeyi bir kez yükler ve birbirinin eklediğini görür."
+      description="KeyValueSelect kategoriye göre bir anahtar–değer listesinden seçer: birim tipi, stok tipi gibi. Kayıt değerin kodunu (KG) saklar, alan adını (Kilogram) gösterir. Aradığınız değer yoksa alana bitişik + bir pencere açar: ad ve kod girip ekleyin; kod addan önerilir. Ya da arayıp “Koli” ekle satırını seçin; aynı pencere ad dolu olarak açılır, Ekle değeri ekler ve seçer. Kullanımdan kalkmış değerler önerilmez ama eski kayıtta görünmeye devam eder. Liste bir KeyValueSource'tan gelir: burada bellekte tutulur, uygulamada API'dir. Aynı kaynağı ve kategoriyi okuyan alanlar listeyi bir kez yükler ve birbirinin eklediğini görür."
       className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
       code={`const lists = memoryKeyValueSource(seed); // uygulamada: { list, create } bir API'ye
 
@@ -457,6 +470,123 @@ function EntityMultiDemo() {
   );
 }
 
+const taxpayerFields: FilterField[] = [
+  { name: "name", label: "Ad soyad / unvan", type: "text", operators: ["contains", "startsWith", "equal"] },
+  { name: "taxId", label: "TCKN / VKN", type: "text", operators: ["startsWith", "equal"] },
+  {
+    name: "debt",
+    label: "Borç (kuruş)",
+    type: "number",
+    integer: true,
+    operators: ["greaterThan", "lessThan", "between", "equal"],
+  },
+];
+
+// The picker's rows narrowed in the browser, as a server would narrow them by the JSON.
+function taxpayerMatches(row: Taxpayer, node: WireGroup | WireCondition): boolean {
+  if ("conditions" in node) {
+    const results = node.conditions.map((child) => taxpayerMatches(row, child));
+    return node.match === "and" ? results.every(Boolean) : results.some(Boolean);
+  }
+  const value = row[node.field as "name" | "taxId" | "debt"];
+  if (typeof value === "number") {
+    const [from, to] = Array.isArray(node.value) ? (node.value as number[]) : [];
+    const given = Number(node.value);
+    if (node.operator === "between") return value >= (from ?? 0) && value <= (to ?? 0);
+    if (node.operator === "greaterThan") return value > given;
+    if (node.operator === "lessThan") return value < given;
+    return value === given;
+  }
+  const [text, given] = [foldText(value), foldText(String(node.value ?? ""))];
+  if (node.operator === "contains") return text.includes(given);
+  if (node.operator === "startsWith") return text.startsWith(given);
+  return text === given;
+}
+
+function EntityFilterDemo() {
+  const [payer, setPayer] = useState<Taxpayer | null>(null);
+  const [kind, setKind] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<FilterGroup>(() => ({ ...emptyFilter(), conditions: [newCondition()] }));
+  const [applied, setApplied] = useState<WireGroup | null>(null);
+  const rows = taxpayers.filter(
+    (row) => (!kind || row.kind === kind) && (!applied || taxpayerMatches(row, applied)),
+  );
+  return (
+    <Demo
+      title="Kayıt seçici: filtreler ve tam ekran"
+      description="filters, aramanın yanına, pencerenin sol üstüne listenin temel filtrelerini ve “Gelişmiş filtre” çipini koyar; telefonda aramanın altında durur. Gelişmiş filtre seçicinin üstünde açılır, seçici açık kalır; filtrenin içinden bir başka seçici de açılabilir: üst üste açılan pencereler birbirini kapatmaz. Masaüstünde başlıktaki düğme pencereyi tam ekrana getirir."
+      className="grid w-full max-w-md"
+      code={`<EntitySelect
+  value={payer}
+  onValueChange={setPayer}
+  rows={rows}
+  columns={taxpayerColumns}
+  getRowId={(t) => t.id}
+  getLabel={(t) => t.name}
+  title="Mükellef seçin"
+  filters={
+    <>
+      <FilterFacetChip facet={kindFacet} value={kind} onValueChange={setKind} />
+      <AdvancedFilterButton count={countConditions(applied)} onClick={() => setOpen(!open)} />
+    </>
+  }
+/>`}
+    >
+      <Field label="Mükellef" htmlFor="es-filtered">
+        <EntitySelect
+          id="es-filtered"
+          value={payer}
+          onValueChange={setPayer}
+          rows={rows}
+          columns={taxpayerColumns}
+          getRowId={(t) => t.id}
+          getLabel={(t) => t.name}
+          getDetail={(t) => t.taxId}
+          title="Mükellef seçin"
+          placeholder="Mükellef seçin"
+          itemLabel="mükellef"
+          searchPlaceholder="Ad, TCKN/VKN ya da mahalle"
+          clearable
+          filters={
+            <>
+              <FilterFacetChip
+                facet={{
+                  id: "kind",
+                  label: "Tür",
+                  options: [
+                    { value: "Gerçek", label: "Gerçek kişi" },
+                    { value: "Tüzel", label: "Tüzel kişi" },
+                  ],
+                }}
+                value={kind}
+                onValueChange={(value) => setKind(typeof value === "string" ? value : null)}
+              />
+              <AdvancedFilterButton
+                count={applied ? countConditions(applied) : 0}
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+              />
+              <AdvancedFilterPanel
+                open={open}
+                onOpenChange={setOpen}
+                fields={taxpayerFields}
+                value={draft}
+                onValueChange={setDraft}
+                onApply={() => setApplied(toWire(draft))}
+                onClear={() => {
+                  setDraft({ ...emptyFilter(), conditions: [newCondition()] });
+                  setApplied(null);
+                }}
+              />
+            </>
+          }
+        />
+      </Field>
+    </Demo>
+  );
+}
+
 type Staff = { id: string; name: string; unitId: string };
 
 const staff: Staff[] = [
@@ -533,6 +663,7 @@ export function RecordPickersPage() {
       <KeyValueCategoryDemo />
       <EntityDemo />
       <EntityMultiDemo />
+      <EntityFilterDemo />
       <ForeignDemo />
       <BatchDemo />
     </Page>
