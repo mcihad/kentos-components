@@ -3252,6 +3252,37 @@ test.describe("design tools", () => {
     await expect(page.locator('[data-slot="toolbox-drag"]')).toHaveCount(0);
   });
 
+  test("a tool that asks first opens its question and is not armed", async ({ page, isMobile }) => {
+    await openPage(page, "toolbox");
+    const tool = page.getByRole("button", { name: "Tablo", exact: true });
+    await press(tool, isMobile);
+    await expect(tool).toHaveAttribute("aria-pressed", "false");
+    const picker = page.getByRole("group", { name: "Tablonun boyutu" });
+    await expect(picker).toBeVisible();
+    await picker.getByRole("button", { name: "3 sütun, 2 satır" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
+    await expect(picker.getByRole("button", { name: "4 sütun, 3 satır" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("4 sütun ve 3 satırlık bir tablo eklendi.")).toBeVisible();
+    await expect(picker).toBeHidden();
+  });
+
+  test("a panel of the toolbar takes one choice and closes, and the colour is under its icon", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "toolbox");
+    const bar = page.getByRole("toolbar", { name: "Biçim" });
+    await press(bar.getByRole("button", { name: "Hizalama" }), isMobile);
+    await press(page.getByRole("button", { name: "Alt sağ" }), isMobile);
+    await expect(page.locator('[data-slot="alignment-pad"]')).toHaveCount(0);
+    await press(bar.getByRole("button", { name: "Yazı rengi" }), isMobile);
+    await press(page.locator('[data-slot="color-swatches"] label').nth(3), isMobile);
+    // The sheet of a phone lies over the bar, which is hidden from a role while it is open.
+    await expect(page.locator('[data-slot="toolbar-mark"]')).toHaveAttribute("style", /background/);
+  });
+
   test("code keeps its colours under the letters while it is typed", async ({ page }) => {
     await openPage(page, "code-field");
     const field = page.getByRole("textbox", { name: "SQL ifadesi" });

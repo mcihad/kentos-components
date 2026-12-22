@@ -1,5 +1,8 @@
 import { CodeField } from "@kentos/components/common/code-field";
+import { ColorPalette } from "@kentos/components/common/color-picker";
+import { GridSizePicker } from "@kentos/components/common/grid-size-picker";
 import {
+  AlignmentPad,
   InspectorAlign,
   type InspectorAlignment,
   InspectorBorders,
@@ -20,11 +23,14 @@ import {
 } from "@kentos/components/common/inspector-fields";
 import { type InspectorProperty, ObjectInspector } from "@kentos/components/common/object-inspector";
 import { RULER_SIZE, Ruler } from "@kentos/components/common/ruler";
+import { Toolbar, ToolbarPanel, ToolbarSeparator } from "@kentos/components/common/toolbar";
 import { Toolbox, type ToolboxGroup } from "@kentos/components/common/toolbox";
 import { DockLayout } from "@kentos/components/layout/dock-layout";
 import { useDock } from "@kentos/components/lib/dock";
 import { Button } from "@kentos/components/ui/button";
 import {
+  AlignLeftIcon,
+  BaselineIcon,
   BoxIcon,
   CircleIcon,
   ImageIcon,
@@ -36,6 +42,7 @@ import {
   SigmaIcon,
   SlidersHorizontalIcon,
   SquareIcon,
+  TableIcon,
   TriangleAlertIcon,
   TypeIcon,
   ZoomInIcon,
@@ -69,12 +76,40 @@ const tools: ToolboxGroup[] = [
 function ToolboxDemo() {
   const [armed, setArmed] = useState<string | null>(null);
   const [last, setLast] = useState("Henüz bir araç kullanılmadı.");
+  const groups = useMemo<ToolboxGroup[]>(
+    () =>
+      tools.map((group) =>
+        group.id === "basic"
+          ? {
+              ...group,
+              items: [
+                ...group.items,
+                {
+                  id: "table",
+                  label: "Tablo",
+                  icon: TableIcon,
+                  panel: (close) => (
+                    <GridSizePicker
+                      label="Tablonun boyutu"
+                      onPick={({ rows, columns }) => {
+                        close();
+                        setLast(`${columns} sütun ve ${rows} satırlık bir tablo eklendi.`);
+                      }}
+                    />
+                  ),
+                },
+              ],
+            }
+          : group,
+      ),
+    [],
+  );
   return (
     <div className="grid w-full gap-4 md:grid-cols-[16rem_1fr]">
       <div className="rounded-md border">
         <Toolbox
           label="Araç kutusu"
-          groups={tools}
+          groups={groups}
           armed={armed}
           onArmedChange={setArmed}
           onAdd={(tool) => setLast(`${tool.label} eklendi.`)}
@@ -89,6 +124,44 @@ function ToolboxDemo() {
           ? `Elde: ${tools.flatMap((group) => group.items).find((tool) => tool.id === armed)?.label}`
           : last}
       </p>
+    </div>
+  );
+}
+
+function ToolbarPanelDemo() {
+  const [color, setColor] = useState<string | null>(null);
+  const [place, setPlace] = useState<InspectorAlignment>({ vertical: "middle", horizontal: "left" });
+  return (
+    <div className="flex w-full flex-wrap items-center gap-6">
+      <Toolbar aria-label="Biçim">
+        <ToolbarPanel icon={BaselineIcon} label="Yazı rengi" mark={color} contentClassName="p-0">
+          <ColorPalette value={color} onValueChange={setColor} />
+        </ToolbarPanel>
+        <ToolbarSeparator />
+        <ToolbarPanel icon={AlignLeftIcon} label="Hizalama">
+          {(close) => (
+            <AlignmentPad
+              value={place}
+              onValueChange={(next) => {
+                setPlace(next);
+                close();
+              }}
+            />
+          )}
+        </ToolbarPanel>
+      </Toolbar>
+      <div
+        className="flex h-20 w-60 rounded-md border p-2 text-sm"
+        style={{
+          color: color ?? undefined,
+          alignItems: { top: "flex-start", middle: "center", bottom: "flex-end" }[place.vertical],
+          justifyContent: { left: "flex-start", center: "center", right: "flex-end", justify: "flex-start" }[
+            place.horizontal
+          ],
+        }}
+      >
+        Tahakkuk listesi
+      </div>
     </div>
   );
 }
@@ -461,7 +534,7 @@ export function DesignToolsPage() {
       </Demo>
       <Demo
         title="Araç kutusu"
-        description="Bir basış aracı ele alır, çift basış ya da Enter ekler, araç kutudan sürüklenerek de çıkarılır. Dokunmatik ekranda önce araca, sonra çizime basılır."
+        description="Bir basış aracı ele alır, çift basış ya da Enter ekler, araç kutudan sürüklenerek de çıkarılır. Dokunmatik ekranda önce araca, sonra çizime basılır. Tablo gibi önce bir şey soran araç, sorusunu yanında açar."
         code={`<Toolbox
   label="Araç kutusu"
   groups={[{ id: "basic", label: "Genel", items: [{ id: "text", label: "Yazı", icon: TypeIcon }] }]}
@@ -472,6 +545,18 @@ export function DesignToolsPage() {
 />`}
       >
         <ToolboxDemo />
+      </Demo>
+      <Demo
+        title="Panel açan düğmeler"
+        description="Araç çubuğunda bir palet, bir resim ya da birkaç alan açan düğme; simgesinin altındaki çizgi seçili rengi gösterir."
+        code={`<ToolbarPanel icon={BaselineIcon} label="Yazı rengi" mark={color}>
+  <ColorPalette value={color} onValueChange={setColor} />
+</ToolbarPanel>
+<ToolbarPanel icon={AlignLeftIcon} label="Hizalama">
+  {(close) => <AlignmentPad value={place} onValueChange={(next) => { setPlace(next); close(); }} />}
+</ToolbarPanel>`}
+      >
+        <ToolbarPanelDemo />
       </Demo>
       <Demo
         title="Cetvel"

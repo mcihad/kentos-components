@@ -801,9 +801,9 @@ const sections: Section[] = [
             "toolbox",
             "Araç kutusu",
             "Bir çizime konabilecek araçlar: bas, çift bas ya da sürükle.",
-            "Toolbox, araç, palet, sürükle bırak",
+            "Toolbox, GridSizePicker, ToolbarPanel, AlignmentPad, araç, palet, sürükle bırak, tablo boyutu, renk, hizalama",
             DesignToolsPage,
-            ["Araç kutusu"],
+            ["Araç kutusu", "Panel açan düğmeler"],
           ),
           part(
             "ruler",

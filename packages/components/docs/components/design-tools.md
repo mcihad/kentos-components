@@ -111,6 +111,7 @@ differ), `readOnly`, `placeholder`.
 | `InspectorBorders`    | `InspectorEdge[]`     | each edge and all of them                                                                                                   |
 | `InspectorPadding`    | `InspectorBox`        | the four together or apart; `unit`, `units`                                                                                 |
 | `InspectorAlign`      | `InspectorAlignment`  | twelve places in a box                                                                                                      |
+| `AlignmentPad`        | `InspectorAlignment`  | the box of `InspectorAlign` alone, for the panel of a toolbar                                                               |
 | `InspectorFlags`      | `string[]`            | several of `options`                                                                                                        |
 | `InspectorWindow`     | —                     | `text` and `onOpen`: what needs a window                                                                                    |
 | `InspectorPanelField` | —                     | the shell of the ones that open a small panel (a sheet on phones): `text`, `leading`, `title`, children                     |
@@ -129,10 +130,19 @@ or Enter adds it (`onAdd`); with a mouse or a pen it is dragged out of the box
 (`onDrag(item, { phase, x, y, altKey })`, in window coordinates, `phase` is
 `move`, `end` or `cancel`). One tab stop, arrow keys walk. `groups` hold items
 (`id`, `label`, `icon`, `description`, `keywords`, `disabled`), `query` narrows
-them.
+them. A tool that has to ask something first brings a `panel`: `(close) => …`,
+opened beside it by a press in place of arming it; such a tool can still be
+dragged.
 
 Phones: a finger scrolls the box, so a tool is armed and then placed. Rules:
 never make the drag the only way.
+
+## `common/grid-size-picker` — `GridSizePicker`, type `GridSize`
+
+How large a new table is, pointed at in a picture of it: `onPick({ rows,
+columns })`, `label`, `maxRows` and `maxColumns` (8), `start` (what it shows
+first), `describe` (the size in words). One tab stop; the arrow keys change the
+size, Enter takes it. Put it into the `panel` of a tool or a `ToolbarPanel`.
 
 ## `common/ruler` — `Ruler`, `RULER_SIZE`, type `RulerSegment`
 

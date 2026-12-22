@@ -1,16 +1,19 @@
-import { type ComponentType, type KeyboardEvent, useMemo, useRef, useState } from "react";
+import { type ComponentType, type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePortalContainer } from "../lib/fullscreen";
 import { startPointerDrag } from "../lib/pointer-drag";
 import { matchesQuery } from "../lib/search";
 import { cn } from "../lib/utils";
+import { Popover, PopoverAnchor, PopoverContent } from "../ui/popover";
 
 /*
  * The box of things that can be put on a drawing: the controls of a form, the
  * symbols of a plan. A press arms a tool, so the next press on the drawing puts
  * it there; a double press (or Enter) adds it where the application thinks
- * best; and a tool can be dragged out of the box to its place. One tab stop:
- * the arrow keys walk through the tools.
+ * best; and a tool can be dragged out of the box to its place. A tool that has
+ * to ask something first, such as a table how large it is, brings a `panel`: a
+ * press opens it beside the tool. One tab stop: the arrow keys walk through
+ * the tools.
  *
  *   <Toolbox label="Araç kutusu" groups={groups} armed={tool} onArmedChange={setTool} onAdd={add}
  *     onDrag={(tool, step) => (step.phase === "end" ? drop(tool, step.x, step.y) : preview(step))} />
@@ -24,6 +27,8 @@ export type ToolboxItem = {
   description?: string;
   /** Extra words the search matches. */
   keywords?: readonly string[];
+  /** What it asks before it is used; a press opens this and arms nothing. It can still be dragged. */
+  panel?: (close: () => void) => ReactNode;
   disabled?: boolean;
 };
 
@@ -79,6 +84,7 @@ export function Toolbox({
   const stop = flat.some((item) => item.id === focused) ? focused : flat[0]?.id;
   const box = useRef<HTMLDivElement>(null);
   const [dragged, setDragged] = useState<{ item: ToolboxItem; x: number; y: number } | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
   const container = usePortalContainer();
 
   const go = (index: number) => {
@@ -88,7 +94,16 @@ export function Toolbox({
     box.current?.querySelector<HTMLElement>(`[data-tool="${CSS.escape(next.id)}"]`)?.focus();
   };
 
+  const arm = (item: ToolboxItem) => onArmedChange?.(armed === item.id ? null : item.id);
+  const use = (item: ToolboxItem, how: (item: ToolboxItem) => void) => {
+    if (!item.panel) return how(item);
+    onArmedChange?.(null);
+    setAsking(item.id);
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    // What a panel is asked goes to the panel, which stands in the page elsewhere and in React here.
+    if (!(e.target instanceof Element) || !box.current?.contains(e.target)) return;
     const at = flat.findIndex((item) => item.id === stop);
     const item = flat[at];
     if (!item) return;
@@ -108,10 +123,10 @@ export function Toolbox({
         go(flat.length - 1);
         break;
       case "Enter":
-        if (!item.disabled) onAdd(item);
+        if (!item.disabled) use(item, onAdd);
         break;
       case " ":
-        if (!item.disabled) onArmedChange?.(armed === item.id ? null : item.id);
+        if (!item.disabled) use(item, arm);
         break;
       default:
         return;
@@ -136,62 +151,79 @@ export function Toolbox({
         <div key={group.id} role="group" aria-label={group.label} data-slot="toolbox-group">
           <div className="px-1.5 pt-1 pb-0.5 font-medium text-muted-foreground text-xs">{group.label}</div>
           <div className="grid grid-cols-2 gap-px @3xs:grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))]">
-            {group.items.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                data-tool={item.id}
-                aria-pressed={armed === item.id}
-                disabled={item.disabled}
-                title={item.description ?? item.label}
-                tabIndex={item.id === stop ? 0 : -1}
-                onFocus={() => setFocused(item.id)}
-                onPointerDown={(e) => {
-                  // A finger that moves here scrolls the box; a tool goes out with a mouse or a pen.
-                  if (e.button !== 0 || !onDrag || e.pointerType === "touch") return;
-                  startPointerDrag(e, {
-                    cursor: "grabbing",
-                    onStart: () => onArmedChange?.(null),
-                    onMove: ({ x, y, altKey }) => {
-                      setDragged({ item, x, y });
-                      onDrag(item, { phase: "move", x, y, altKey });
-                    },
-                    onEnd: ({ x, y, altKey }) => {
-                      setDragged(null);
-                      onDrag(item, { phase: "end", x, y, altKey });
-                    },
-                    onCancel: () => {
-                      setDragged(null);
-                      onDrag(item, { phase: "cancel", x: 0, y: 0, altKey: false });
-                    },
-                  });
-                }}
-                onClick={(e) => {
-                  // The second click of a double one, and a press of Enter, are not a second arming.
-                  if (e.detail > 1 || e.detail === 0) return;
-                  onArmedChange?.(armed === item.id ? null : item.id);
-                }}
-                onDoubleClick={() => {
-                  onArmedChange?.(null);
-                  onAdd(item);
-                }}
-                className={cn(
-                  "flex min-h-(--control-h-sm) min-w-0 cursor-pointer items-center gap-2 rounded-sm px-1.5 py-0.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) max-md:min-h-10",
-                  "hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50",
-                  armed === item.id &&
-                    "bg-(--surface-brand-subtle) font-medium text-(--text-brand) hover:bg-(--surface-brand-subtle)",
-                )}
-              >
-                <item.icon
+            {group.items.map((item) => {
+              const tool = (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-tool={item.id}
+                  aria-pressed={armed === item.id}
+                  disabled={item.disabled}
+                  title={item.description ?? item.label}
+                  tabIndex={item.id === stop ? 0 : -1}
+                  onFocus={() => setFocused(item.id)}
+                  onPointerDown={(e) => {
+                    // A finger that moves here scrolls the box; a tool goes out with a mouse or a pen.
+                    if (e.button !== 0 || !onDrag || e.pointerType === "touch") return;
+                    startPointerDrag(e, {
+                      cursor: "grabbing",
+                      onStart: () => onArmedChange?.(null),
+                      onMove: ({ x, y, altKey }) => {
+                        setDragged({ item, x, y });
+                        onDrag(item, { phase: "move", x, y, altKey });
+                      },
+                      onEnd: ({ x, y, altKey }) => {
+                        setDragged(null);
+                        onDrag(item, { phase: "end", x, y, altKey });
+                      },
+                      onCancel: () => {
+                        setDragged(null);
+                        onDrag(item, { phase: "cancel", x: 0, y: 0, altKey: false });
+                      },
+                    });
+                  }}
+                  onClick={(e) => {
+                    // The second click of a double one, and a press of Enter, are not a second arming.
+                    if (e.detail > 1 || e.detail === 0) return;
+                    use(item, arm);
+                  }}
+                  onDoubleClick={() => {
+                    if (item.panel) return;
+                    onArmedChange?.(null);
+                    onAdd(item);
+                  }}
                   className={cn(
-                    "size-4 shrink-0 text-muted-foreground",
-                    armed === item.id && "text-(--text-brand)",
+                    "flex min-h-(--control-h-sm) min-w-0 cursor-pointer items-center gap-2 rounded-sm px-1.5 py-0.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) max-md:min-h-10",
+                    "hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50",
+                    armed === item.id &&
+                      "bg-(--surface-brand-subtle) font-medium text-(--text-brand) hover:bg-(--surface-brand-subtle)",
                   )}
-                />
-                {/* Two lines before a name is cut: tools of one family begin with the same words. */}
-                <span className="wrap-anywhere line-clamp-2 leading-tight">{item.label}</span>
-              </button>
-            ))}
+                >
+                  <item.icon
+                    className={cn(
+                      "size-4 shrink-0 text-muted-foreground",
+                      armed === item.id && "text-(--text-brand)",
+                    )}
+                  />
+                  {/* Two lines before a name is cut: tools of one family begin with the same words. */}
+                  <span className="wrap-anywhere line-clamp-2 leading-tight">{item.label}</span>
+                </button>
+              );
+              return item.panel ? (
+                <Popover
+                  key={item.id}
+                  open={asking === item.id}
+                  onOpenChange={(open) => setAsking(open ? item.id : null)}
+                >
+                  <PopoverAnchor asChild>{tool}</PopoverAnchor>
+                  <PopoverContent side="right" align="start" aria-label={item.label} className="w-auto p-3">
+                    {item.panel(() => setAsking(null))}
+                  </PopoverContent>
+                </Popover>
+              ) : (
+                tool
+              );
+            })}
           </div>
         </div>
       ))}

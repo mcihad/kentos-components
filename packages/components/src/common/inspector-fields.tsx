@@ -1119,6 +1119,53 @@ const alignIcons = {
   justify: AlignJustifyIcon,
 } as const;
 
+/** The box itself, with a button for each place a text can stand in it: for a cell, or for the panel of a toolbar. */
+export function AlignmentPad({
+  value,
+  onValueChange,
+  labels: ownLabels,
+  className,
+}: {
+  value: InspectorAlignment | undefined;
+  onValueChange: (value: InspectorAlignment) => void;
+  labels?: Partial<Record<InspectorAlignment["vertical"] | InspectorAlignment["horizontal"], string>>;
+  className?: string;
+}) {
+  const common = useInspectorCellLabels();
+  const labels: InspectorCellLabels = { ...common, ...ownLabels };
+  return (
+    <div data-slot="alignment-pad" className={cn("grid w-fit grid-cols-4 gap-1", className)}>
+      {(["top", "middle", "bottom"] as const).flatMap((vertical) =>
+        (["left", "center", "right", "justify"] as const).map((horizontal) => (
+          <IconToggle
+            key={`${vertical}-${horizontal}`}
+            icon={({ className: size }) => {
+              const Line = alignIcons[horizontal];
+              return (
+                <span
+                  className={cn(
+                    "flex size-6 justify-center",
+                    vertical === "top" ? "items-start" : vertical === "middle" ? "items-center" : "items-end",
+                  )}
+                >
+                  <Line className={cn(size, "size-3.5")} />
+                </span>
+              );
+            }}
+            label={alignmentWords({ vertical, horizontal }, labels)}
+            pressed={value?.vertical === vertical && value.horizontal === horizontal}
+            onPress={() => onValueChange({ vertical, horizontal })}
+            className="border"
+          />
+        )),
+      )}
+    </div>
+  );
+}
+
+const alignmentWords = (one: InspectorAlignment, labels: InspectorCellLabels) =>
+  `${labels[one.vertical]} ${labels[one.horizontal].toLocaleLowerCase(labels.locale)}`;
+
 /** Where a text stands in its box, picked from a picture of the box. */
 export function InspectorAlign({
   value,
@@ -1142,8 +1189,6 @@ export function InspectorAlign({
   const common = useInspectorCellLabels();
   const labels: InspectorCellLabels = { ...common, ...ownLabels };
   const shown = mixed ? undefined : value;
-  const words = (one: InspectorAlignment) =>
-    `${labels[one.vertical]} ${labels[one.horizontal].toLocaleLowerCase(labels.locale)}`;
   const Icon = alignIcons[shown?.horizontal ?? "left"];
   return (
     <InspectorPanelField
@@ -1152,38 +1197,9 @@ export function InspectorAlign({
       className={className}
       aria-label={aria["aria-label"]}
       leading={shown ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null}
-      text={mixed ? empty(labels.mixed) : shown ? words(shown) : empty(noneLabel)}
+      text={mixed ? empty(labels.mixed) : shown ? alignmentWords(shown, labels) : empty(noneLabel)}
     >
-      <div className="grid w-fit grid-cols-4 gap-1">
-        {(["top", "middle", "bottom"] as const).flatMap((vertical) =>
-          (["left", "center", "right", "justify"] as const).map((horizontal) => (
-            <IconToggle
-              key={`${vertical}-${horizontal}`}
-              icon={({ className: size }) => {
-                const Line = alignIcons[horizontal];
-                return (
-                  <span
-                    className={cn(
-                      "flex size-6 justify-center",
-                      vertical === "top"
-                        ? "items-start"
-                        : vertical === "middle"
-                          ? "items-center"
-                          : "items-end",
-                    )}
-                  >
-                    <Line className={cn(size, "size-3.5")} />
-                  </span>
-                );
-              }}
-              label={words({ vertical, horizontal })}
-              pressed={shown?.vertical === vertical && shown.horizontal === horizontal}
-              onPress={() => onValueChange({ vertical, horizontal })}
-              className="border"
-            />
-          )),
-        )}
-      </div>
+      <AlignmentPad value={shown} onValueChange={onValueChange} labels={ownLabels} />
       {nullable ? (
         <div className="mt-2 flex">
           <PanelButton pressed={!mixed && !value} onPress={() => onValueChange(undefined)}>

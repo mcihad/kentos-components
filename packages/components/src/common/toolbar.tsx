@@ -7,11 +7,15 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
+  useState,
 } from "react";
+import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { ActionMenu, type MenuEntry } from "./action-menu";
+import { ActionSheet, ActionSheetContent, ActionSheetTrigger } from "./action-sheet";
 
 /*
  * A row of controls: one tab stop, arrow keys move between the controls.
@@ -293,6 +297,102 @@ export function ToolbarMenu({
         {children}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/**
+ * A button that opens a small panel of its own: a palette, a picture to pick
+ * from, a few fields. On phones the panel is a bottom sheet. `mark` draws a
+ * colour under the icon, as the letter and the bucket of a text editor carry
+ * theirs. With a function as its children the panel can close itself.
+ */
+export function ToolbarPanel({
+  icon: PanelIcon,
+  label,
+  showLabel = false,
+  mark,
+  tone = "neutral",
+  align = "start",
+  disabled = false,
+  hidden = false,
+  className,
+  contentClassName,
+  children,
+}: {
+  icon?: Icon;
+  label: string;
+  showLabel?: boolean;
+  /** A colour under the icon; null draws an empty line, for none. */
+  mark?: string | null;
+  tone?: ToolbarTone;
+  align?: "start" | "center" | "end";
+  disabled?: boolean;
+  hidden?: boolean;
+  className?: string;
+  contentClassName?: string;
+  children: ReactNode | ((close: () => void) => ReactNode);
+}) {
+  const size = useContext(SizeContext);
+  const framed = useContext(FramedContext);
+  const [open, setOpen] = useState(false);
+  const sheet = useIsMobile();
+  if (hidden) return null;
+  const iconOnly = !!PanelIcon && !showLabel;
+  const content = typeof children === "function" ? children(() => setOpen(false)) : children;
+  const button = (
+    <ToolbarPrimitive.Button
+      data-slot="toolbar-panel"
+      data-tone={tone}
+      aria-label={iconOnly ? label : undefined}
+      disabled={disabled}
+      className={cn(controlClass(size, framed, tone), className)}
+    >
+      {PanelIcon ? (
+        mark === undefined ? (
+          <PanelIcon />
+        ) : (
+          <span className="flex flex-col items-center gap-px">
+            <PanelIcon className="size-3.5" />
+            <span
+              aria-hidden
+              data-slot="toolbar-mark"
+              style={mark === null ? undefined : { background: mark }}
+              className={cn(
+                "h-0.75 w-4 rounded-full",
+                mark === null ? "border border-(--border-strong) border-dashed" : "ring-1 ring-foreground/15",
+              )}
+            />
+          </span>
+        )
+      ) : null}
+      {iconOnly ? null : (
+        <>
+          {label}
+          <ChevronDownIcon className="-mr-0.5 size-3.5 opacity-60" />
+        </>
+      )}
+    </ToolbarPrimitive.Button>
+  );
+  if (sheet)
+    return (
+      <ActionSheet open={open} onOpenChange={setOpen}>
+        <ActionSheetTrigger asChild>{button}</ActionSheetTrigger>
+        <ActionSheetContent title={label}>{content}</ActionSheetContent>
+      </ActionSheet>
+    );
+  const trigger = <PopoverTrigger asChild>{button}</PopoverTrigger>;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      {withTooltip(trigger, label, iconOnly)}
+      <PopoverContent
+        align={align}
+        sideOffset={6}
+        aria-label={label}
+        className={cn("w-auto p-3", contentClassName)}
+      >
+        {content}
+      </PopoverContent>
+    </Popover>
   );
 }
 

@@ -251,7 +251,7 @@ Shared conventions:
 - `layout/page` PageWrapper, PageAction, PageActionMenu, PageActionToolbar… — page header, body, footer; actions become FAB + sheet on phones.
 - `common/action-sheet` ActionSheet… — bottom sheet of actions.
 - `common/fab` Fab, useHideOnScroll, hiddenAfterScroll — floating action button.
-- `common/toolbar` Toolbar, ToolbarButton, ToolbarMenu… — one-tab-stop toolbar; scrolls inside on phones.
+- `common/toolbar` Toolbar, ToolbarButton, ToolbarMenu, ToolbarPanel… — one-tab-stop toolbar; scrolls inside on phones.
 
 ## Content layout — [components/content.md](components/content.md)
 
@@ -344,8 +344,9 @@ Shared conventions:
 
 - `layout/dock-layout` DockLayout, DockPanel — tabbed panels around a drawing: fold, resize, remembered; over it in a narrow window, from below on phones.
 - `common/object-inspector` ObjectInspector, InspectorProperty… — the properties of what is selected: categories, favourites, search, parts, explanation.
-- `common/inspector-fields` InspectorText, InspectorNumber, InspectorColor, InspectorFont… — its cells: frameless controls named by their row.
-- `common/toolbox` Toolbox — tools to press, double press or drag onto a drawing.
+- `common/inspector-fields` InspectorText, InspectorNumber, InspectorColor, InspectorFont, AlignmentPad… — its cells: frameless controls named by their row.
+- `common/toolbox` Toolbox — tools to press, double press or drag onto a drawing; one may ask something first.
+- `common/grid-size-picker` GridSizePicker — how many columns and rows a new table has, pointed at.
 - `common/ruler` Ruler — a ruler at any zoom, in stretches that each begin at zero.
 - `common/code-field` CodeField — a field for a formula, SQL or JSON, coloured as it is typed, problems underlined.
 - `lib/dock` useDock… — which panels stand around a work area.
