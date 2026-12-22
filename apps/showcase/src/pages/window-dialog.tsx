@@ -54,8 +54,8 @@ function FormWindowDemo() {
   return (
     <Demo
       title="Form penceresi"
-      description="Yoğun veri girişi için: başlık tek ve alçak bir satırdır, gövde kayar, düğmeler altta kalır. Masaüstünde başlıktan taşınır, kenar ve köşelerinden boyutlanır, düğmeyle ya da başlığa çift tıklamayla ekranı kaplar; ekranın kenarlarında ince bir boşluk hep kalır ve pencere ekranın dışına çıkmaz. Yanına tıklamak kapatmaz. Telefonda altta, içeriği kadar yer tutar."
-      code={`<WindowDialog open={open} onOpenChange={setOpen} size="lg" variant="brand" busy={saving}>
+      description="Yoğun veri girişi için: başlık tek ve alçak bir satırdır, gövde kayar, düğmeler altta kalır. Masaüstünde başlıktan taşınır, kenar ve köşelerinden boyutlanır, düğmeyle ya da başlığa çift tıklamayla ekranı kaplar; ekranın kenarlarında ince bir boşluk hep kalır ve pencere ekranın dışına çıkmaz. sizeStorageKey verilen boyutu ve tam ekranı hatırlar: pencere bir dahaki sefere ortada, bıraktığınız boyutta açılır; bir kenarına çift tıklamak kendi boyutuna döndürür. Yanına tıklamak kapatmaz. Telefonda altta, içeriği kadar yer tutar."
+      code={`<WindowDialog open={open} onOpenChange={setOpen} size="lg" variant="brand" busy={saving} sizeStorageKey="parsel-formu">
   <WindowDialogForm onSubmit={save}>
     <WindowDialogHeader icon={MapPinPlusIcon} title="Parsel ekle" description="Tapudaki bilgiler" />
     <WindowDialogBody className="grid content-start gap-(--section-gap)">
@@ -72,7 +72,14 @@ function FormWindowDemo() {
         <PlusIcon />
         Parsel ekle
       </Button>
-      <WindowDialog open={open} onOpenChange={setOpen} size="lg" variant="brand" busy={saving}>
+      <WindowDialog
+        open={open}
+        onOpenChange={setOpen}
+        size="lg"
+        variant="brand"
+        busy={saving}
+        sizeStorageKey="kentos-showcase-window"
+      >
         <WindowDialogForm onSubmit={save}>
           <WindowDialogHeader icon={MapPinPlusIcon} title="Parsel ekle" description="Tapudaki bilgiler" />
           <WindowDialogBody className="grid content-start gap-(--section-gap)">

@@ -287,7 +287,7 @@ export function TabsPage() {
       <Demo
         title="Eşit genişlik ve dikey"
         description="fullWidth sekmeleri satıra eşit dağıtır (telefonda iki-üç seçenek için). orientation=&quot;vertical&quot; ayar sayfalarında soldaki bölüm listesidir."
-        className="grid w-full gap-8 md:grid-cols-2"
+        className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-8"
         code={`<TabsList fullWidth>…</TabsList>
 
 <Tabs orientation="vertical" defaultValue="general">

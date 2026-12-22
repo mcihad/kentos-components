@@ -51,7 +51,7 @@ export function Citation({
   className?: string;
 }) {
   const classes = cn(
-    "relative mx-0.5 inline-grid h-4.5 min-w-4.5 place-items-center rounded-sm bg-brand-subtle px-1 align-[0.15em] font-medium text-2xs text-brand-ink tabular leading-none no-underline outline-none after:absolute after:-inset-3 after:content-[''] focus-visible:shadow-(--focus-shadow) md:pointer-fine:after:hidden",
+    "relative ms-0.5 inline-grid h-4.5 min-w-4.5 place-items-center rounded-sm bg-brand-subtle px-1 align-[0.15em] font-medium text-2xs text-brand-ink tabular leading-none no-underline outline-none after:absolute after:-inset-3 after:content-[''] focus-visible:shadow-(--focus-shadow) md:pointer-fine:after:hidden",
     source.href && "hover:bg-(--surface-selected)",
     className,
   );
@@ -137,7 +137,8 @@ export function SourceList({
         />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ol className="grid gap-2 md:grid-cols-2">
+        {/* Two side by side where the message is wide enough for both. */}
+        <ol className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(15rem,calc(100%/3+1px))),1fr))] gap-2">
           {sources.map((source, i) => {
             const host = sourceHost(source.href);
             const body = (
@@ -163,7 +164,7 @@ export function SourceList({
                 ) : null}
               </>
             );
-            const box = "grid h-full gap-1.5 rounded-lg border bg-card p-3";
+            const box = "grid h-full content-start gap-1.5 rounded-lg border bg-card p-3";
             return (
               <li key={source.id} data-slot="source-list-item">
                 {source.href ? (

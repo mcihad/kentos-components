@@ -9,6 +9,7 @@ import {
   RotateCcwIcon,
 } from "lucide-react";
 import {
+  type CSSProperties,
   Fragment,
   type MouseEvent,
   type ReactNode,
@@ -20,6 +21,7 @@ import {
   useState,
 } from "react";
 import { formatNumber } from "../lib/format";
+import { compareText } from "../lib/search";
 import type { TableFileValue } from "../lib/table-file";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
@@ -81,6 +83,8 @@ export type DataColumn<T> = {
   align?: "start" | "center" | "end";
   /** CSS width, e.g. "8rem" or "20%". */
   width?: string;
+  /** The least room its long texts get when the table is narrow (default "12rem"), such as more for a name that people pick by. */
+  minWidth?: string;
   /** Whether the user may hide it (default true). */
   hideable?: boolean;
   /** Hidden until the user shows it. */
@@ -193,7 +197,7 @@ function compare(a: SortValue, b: SortValue): number {
   }
   if (typeof a === "number" && typeof b === "number") return a - b;
   if (typeof a === "boolean" && typeof b === "boolean") return Number(a) - Number(b);
-  return String(a).localeCompare(String(b), "tr", { numeric: true, sensitivity: "base" });
+  return compareText(String(a), String(b));
 }
 
 function isEmpty(v: SortValue): boolean {
@@ -459,6 +463,9 @@ export function DataTable<T>({
   // What stands under the rows: a pager or the count of the rows, or the button that adds rows, in the middle.
   let footer: ReactNode = null;
   let more: ReactNode = null;
+  // In a narrow card, or with large text, the words of the button take two lines.
+  const moreClass =
+    "h-auto min-h-[max(var(--control-h-md),2.5rem)] shrink whitespace-normal text-balance py-1 md:h-auto md:min-h-(--control-h-md)";
   const turns =
     !!pagination &&
     (pagination.page > 1 ||
@@ -469,7 +476,7 @@ export function DataTable<T>({
     const rest = sorted.length - shown.length;
     more =
       rest > 0 ? (
-        <Button variant="ghost" onClick={() => setPhoneCount((n) => n + size)}>
+        <Button variant="ghost" className={moreClass} onClick={() => setPhoneCount((n) => n + size)}>
           <ChevronDownIcon />
           {formatNumber(Math.min(size, rest))} {noun} daha göster
         </Button>
@@ -504,7 +511,13 @@ export function DataTable<T>({
     );
   } else if (onLoadMore && shown.length > 0) {
     more = (
-      <Button variant="ghost" loading={loadingMore} loadingText="Yükleniyor…" onClick={onLoadMore}>
+      <Button
+        variant="ghost"
+        className={moreClass}
+        loading={loadingMore}
+        loadingText="Yükleniyor…"
+        onClick={onLoadMore}
+      >
         <ChevronDownIcon />
         Daha fazla {noun} göster
       </Button>
@@ -772,11 +785,14 @@ const headCell = cn(thClass, "border-(--border-default) border-b bg-(--table-hea
 // column starts close after it and, in a table that scrolls sideways, stays in place beside it.
 const indicatorWidth = "w-7 min-w-7 pointer-coarse:w-9 pointer-coarse:min-w-9";
 const afterIndicator = "left-7 pointer-coarse:left-9";
+// The shadow of a column that stays in place, once the others slide under it (data-slid on the box that scrolls).
+const slidEdge =
+  "[[data-slid]>table>*>tr>&]:shadow-[inset_-1px_0_0_var(--border-default),6px_0_8px_-6px_rgb(0_0_0/0.18)]";
 // A cell is one line. No cell asks for more than 28rem, though its column grows with the room there is;
 // what is still too long ends in "…".
 const oneLine = "max-w-md truncate";
-// In a narrow table the columns of long texts give way first, down to 12rem; then the table scrolls sideways.
-const longText = "grid grid-cols-[minmax(12rem,max-content)] *:min-w-0";
+// In a narrow table the columns of long texts give way first, down to their minWidth; then the table scrolls sideways.
+const longText = "grid grid-cols-[minmax(var(--cell-min,12rem),max-content)] *:min-w-0";
 const isLongText = (value: SortValue) =>
   typeof value === "string" && (value.length > 40 || (value.length > 26 && value.includes(" ")));
 const rowLink =
@@ -860,7 +876,6 @@ function WideTable<T>({
   // The rows scroll inside the table: the header row stays at the top.
   const scrollsY = !!maxHeight || fill;
   const [wide, setWide] = useState(false);
-  const [slid, setSlid] = useState(false);
   // Freezing only matters (and only costs a row tint under the frozen cell) when the table overflows.
   useLayoutEffect(() => {
     const node = box.current;
@@ -875,13 +890,7 @@ function WideTable<T>({
   const frozen = freezeFirstColumn && wide;
   // The first column stays in place after the indicator column, which stays too; the edge's shadow is its.
   const sticky = (first: boolean) =>
-    first && frozen
-      ? cn(
-          "sticky z-[1] transition-shadow duration-(--duration-fast)",
-          indicator ? afterIndicator : "left-0",
-          slid && "shadow-[inset_-1px_0_0_var(--border-default),6px_0_8px_-6px_rgb(0_0_0/0.18)]",
-        )
-      : undefined;
+    first && frozen ? cn("sticky z-[1]", indicator ? afterIndicator : "left-0", slidEdge) : undefined;
   const opens = !!onRowClick || !!renderLink;
   // The content of a cell; the first column carries the row's link and its place in a tree.
   const cell = (c: DataColumn<T>, row: T, first: boolean) => {
@@ -904,10 +913,35 @@ function WideTable<T>({
       ) : (
         inner
       );
-    return long ? <div className={longText}>{placed}</div> : placed;
+    return long ? (
+      <div className={longText} style={{ "--cell-min": c.minWidth } as CSSProperties}>
+        {placed}
+      </div>
+    ) : (
+      placed
+    );
   };
   // The indicator column: no text of its own, no room around it.
   const indicatorCell = cn(indicatorWidth, "p-0 text-center", frozen && "sticky left-0 z-[1]");
+  // The classes of a cell are those of its column: worked out once, not again in every row.
+  const cellClasses = columns.map((c, index) =>
+    cn(
+      bodyCell,
+      alignClass[c.align ?? "start"],
+      // Buttons stand side by side, uncut.
+      c.mobile === "actions" ? "whitespace-nowrap" : !c.wrap && oneLine,
+      // The first column names the row.
+      index === 0 && "font-medium text-strong",
+      index === 0 && indicator && "pl-2",
+      c.align === "end" && "tabular",
+      // A frozen cell is opaque, so it follows the row's hover and focus itself.
+      index === 0 &&
+        frozen &&
+        "bg-card group-hover/row:bg-(--table-row-hover) group-focus-visible/row:bg-(--table-row-hover) group-data-current/row:bg-(--surface-selected)!",
+      sticky(index === 0),
+      c.className,
+    ),
+  );
   // With a width for every column, the room that is left goes to the one that names the row, not to all.
   const widths = columns.every((c) => c.width) ? columns.map((c, i) => (i ? c.width : undefined)) : null;
 
@@ -921,10 +955,8 @@ function WideTable<T>({
           fill && "min-h-0 flex-1",
         )}
         style={maxHeight && !fill ? { maxHeight } : undefined}
-        onScroll={(e) => {
-          const next = e.currentTarget.scrollLeft > 0;
-          if (next !== slid) setSlid(next);
-        }}
+        // On the element, not in the state: a scroll that begins should not draw every row again.
+        onScroll={(e) => e.currentTarget.toggleAttribute("data-slid", e.currentTarget.scrollLeft > 0)}
       >
         <table
           className="w-full border-separate border-spacing-0 text-sm"
@@ -1096,25 +1128,7 @@ function WideTable<T>({
                         </td>
                       ) : null}
                       {columns.map((c, index) => (
-                        <td
-                          key={c.id}
-                          className={cn(
-                            bodyCell,
-                            alignClass[c.align ?? "start"],
-                            // Buttons stand side by side, uncut.
-                            c.mobile === "actions" ? "whitespace-nowrap" : !c.wrap && oneLine,
-                            // The first column names the row.
-                            index === 0 && "font-medium text-strong",
-                            index === 0 && indicator && "pl-2",
-                            c.align === "end" && "tabular",
-                            // A frozen cell is opaque, so it follows the row's hover and focus itself.
-                            index === 0 &&
-                              frozen &&
-                              "bg-card group-hover/row:bg-(--table-row-hover) group-focus-visible/row:bg-(--table-row-hover) group-data-current/row:bg-(--surface-selected)!",
-                            sticky(index === 0),
-                            c.className,
-                          )}
-                        >
+                        <td key={c.id} className={cellClasses[index]}>
                           {cell(c, row, index === 0)}
                         </td>
                       ))}
@@ -1434,7 +1448,7 @@ function MobileList<T>({
                       type="button"
                       aria-expanded={expanded}
                       onClick={() => toggle(id)}
-                      className="relative z-[1] -my-1 inline-flex min-h-8 items-center gap-1 justify-self-start rounded-md text-brand-ink text-sm outline-none focus-visible:shadow-(--focus-shadow)"
+                      className="relative z-[1] -my-1 inline-flex min-h-8 items-center gap-1 justify-self-start rounded-md text-brand-ink text-sm outline-none after:absolute after:-inset-x-2 after:-inset-y-1 after:content-[''] focus-visible:shadow-(--focus-shadow)"
                     >
                       <ChevronDownIcon
                         aria-hidden

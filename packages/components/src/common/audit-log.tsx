@@ -454,7 +454,7 @@ function RevertDialog({
                 ) : null}
                 <label
                   htmlFor={acceptId}
-                  className="mt-1 flex min-h-10 items-center gap-2.5 font-medium md:min-h-8"
+                  className="mt-1 flex min-h-10 items-center gap-2.5 font-medium md:min-h-[max(var(--control-h-sm),2rem)]"
                 >
                   <Checkbox
                     id={acceptId}
@@ -504,7 +504,7 @@ function ChangeSummary({
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
       {state ? (
-        <span className="inline-flex min-w-0 items-center gap-1">
+        <span className="inline-flex min-w-0 flex-wrap items-center gap-1">
           <Badge variant="neutral" size="sm">
             {valueText(state, state.before, labels, timeZone)}
           </Badge>
@@ -572,7 +572,7 @@ function Row({
             </span>
           </span>
         </span>
-        <span className="grid min-w-0 flex-1 gap-1.5">
+        <span className="grid min-w-0 flex-1 grid-cols-1 gap-1.5">
           <span className="flex min-w-0 items-baseline gap-2">
             <span className="truncate font-semibold text-sm text-strong">
               {entry.actor?.name ?? labels.system}
@@ -616,17 +616,20 @@ function Row({
         </span>
       </Body>
       {canRevert ? (
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={`${labels.revert}: ${entry.id}`}
-          onClick={(e) => onRevert(entry, e.currentTarget)}
-          // Always there for touch; a pointer reveals it on its row.
-          className="absolute right-3 bottom-2.5 z-[3] pointer-fine:opacity-0 pointer-fine:focus-visible:opacity-100 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-[[aria-current=true]]/row:opacity-100"
-        >
-          <Undo2Icon />
-          {labels.revert}
-        </Button>
+        // On the middle of the last line, whatever the button's height, so that it stays clear of the line above.
+        <span className="absolute right-3 bottom-3 z-[3] flex h-6 items-center">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`${labels.revert}: ${entry.id}`}
+            onClick={(e) => onRevert(entry, e.currentTarget)}
+            // Always there for touch; a pointer reveals it on its row.
+            className="pointer-fine:opacity-0 pointer-fine:focus-visible:opacity-100 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-[[aria-current=true]]/row:opacity-100"
+          >
+            <Undo2Icon />
+            {labels.revert}
+          </Button>
+        </span>
       ) : null}
     </li>
   );

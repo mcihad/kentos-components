@@ -103,9 +103,13 @@ export type MenuEntry =
       type: "checkbox";
       label: string;
       icon?: Icon;
+      /** What the choice does, as the second line of an item. */
+      description?: string;
       checked: boolean;
       onCheckedChange: (checked: boolean) => void;
       disabled?: boolean;
+      /** Closes the menu, for a choice that stands alone; otherwise it stays open, so several change in a row. */
+      closes?: boolean;
     }
   | {
       type: "radio";
@@ -146,6 +150,17 @@ type Parts = typeof dropdownParts | typeof contextParts;
 
 const labelClass = "font-normal text-muted-foreground text-xs";
 
+/** The label, over its second line where the menu shows them. */
+function textOf(e: { label: string; description?: string }, descriptions: boolean): ReactNode {
+  if (!descriptions || !e.description) return e.label;
+  return (
+    <span className="grid min-w-0">
+      {e.label}
+      <span className="text-muted-foreground text-xs">{e.description}</span>
+    </span>
+  );
+}
+
 function renderFloating(entries: readonly MenuEntry[], P: Parts, descriptions = false): ReactNode {
   return entries.map((e, i) => {
     const key = i;
@@ -165,14 +180,16 @@ function renderFloating(entries: readonly MenuEntry[], P: Parts, descriptions = 
             checked={e.checked}
             disabled={e.disabled}
             onCheckedChange={(v) => e.onCheckedChange(v === true)}
-            onSelect={(ev) => ev.preventDefault()}
+            onSelect={(ev) => {
+              if (!e.closes) ev.preventDefault();
+            }}
             // With an icon the check stands at the end, so the icons of the menu stay in one column.
             className={
               e.icon ? "pr-8 pl-2 [&>span:first-child]:right-2 [&>span:first-child]:left-auto" : undefined
             }
           >
             {e.icon ? <e.icon /> : null}
-            {e.label}
+            {textOf(e, descriptions)}
           </P.CheckboxItem>
         );
       case "radio":
@@ -208,14 +225,7 @@ function renderFloating(entries: readonly MenuEntry[], P: Parts, descriptions = 
         const content = (
           <>
             {e.media ?? (e.icon ? <e.icon /> : null)}
-            {descriptions && e.description ? (
-              <span className="grid min-w-0">
-                {e.label}
-                <span className="text-muted-foreground text-xs">{e.description}</span>
-              </span>
-            ) : (
-              e.label
-            )}
+            {textOf(e, descriptions)}
             {e.shortcut ? <P.Shortcut>{e.shortcut}</P.Shortcut> : null}
             {e.checked ? <CheckIcon aria-hidden className="ml-auto text-brand-ink" /> : null}
           </>
@@ -253,9 +263,10 @@ function renderSheet(entries: readonly MenuEntry[], title?: string): ReactNode {
             key={key}
             icon={e.icon}
             label={e.label}
+            description={e.description}
             checked={e.checked}
             disabled={e.disabled}
-            keepOpen
+            keepOpen={!e.closes}
             onClick={() => e.onCheckedChange(!e.checked)}
           />
         );

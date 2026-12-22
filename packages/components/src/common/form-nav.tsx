@@ -66,7 +66,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
 }
 
 const rowClass =
-  "relative flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) md:min-h-8 md:pointer-coarse:min-h-10";
+  "relative flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) md:min-h-[max(var(--control-h-sm),2rem)] md:pointer-coarse:min-h-10";
 
 /**
  * A form's sections and the search over its fields; inside a FormLayout.

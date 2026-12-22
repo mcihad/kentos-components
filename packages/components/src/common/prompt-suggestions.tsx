@@ -21,8 +21,8 @@ function normalise(item: string | PromptSuggestion): PromptSuggestion {
 
 /**
  * Prompts to start from: `chips` under the input (one scrolling row on
- * phones, wrapped on wide screens) or `cards` on an empty chat (one column
- * on phones, two from `md`). Selecting one calls `onSelect` with it.
+ * phones, wrapped on wide screens) or `cards` on an empty chat (two side by
+ * side where there is room). Selecting one calls `onSelect` with it.
  */
 export function PromptSuggestions({
   suggestions,
@@ -46,7 +46,8 @@ export function PromptSuggestions({
       aria-label={label}
       className={cn(
         cards
-          ? "grid gap-2 md:grid-cols-2"
+          ? // Two side by side where both have the room.
+            "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(15rem,calc(100%/3+1px))),1fr))] gap-2"
           : "-m-0.5 flex gap-2 overflow-x-auto p-0.5 scrollbar-none fade-end md:m-0 md:flex-wrap md:overflow-visible md:p-0 md:[mask-image:none]!",
         className,
       )}

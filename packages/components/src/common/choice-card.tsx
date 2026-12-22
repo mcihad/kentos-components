@@ -141,27 +141,35 @@ export function SwitchCard({
   );
 }
 
+// Three never stand two and one: the last card would look like one that is left over.
+const columnClass = {
+  1: "",
+  2: "@sm/cards:grid-cols-2",
+  3: "@xl/cards:grid-cols-3",
+  4: "@sm/cards:grid-cols-2 @3xl/cards:grid-cols-4",
+} as const;
+
 /**
- * A radio group laid out as cards. `columns` sets the grid from the sm
- * breakpoint up; phones always stack. Arrow keys move between the cards.
+ * A radio group laid out as cards, `columns` of them side by side where the
+ * group itself has the room (a drawer is narrow on a wide screen), stacked
+ * where it has not. Arrow keys move between the cards.
  */
 export function RadioCardGroup({
   columns = 1,
   className,
+  children,
   ...props
 }: ComponentProps<typeof RadioGroup> & { columns?: 1 | 2 | 3 | 4 }) {
   return (
     <RadioGroup
       data-slot="radio-card-group"
-      className={cn(
-        "grid gap-2.5",
-        columns === 2 && "sm:grid-cols-2",
-        columns === 3 && "sm:grid-cols-3",
-        columns === 4 && "sm:grid-cols-2 lg:grid-cols-4",
-        className,
-      )}
+      className={cn("@container/cards block w-full min-w-0", className)}
       {...props}
-    />
+    >
+      <div data-slot="radio-card-grid" className={cn("grid gap-2.5", columnClass[columns])}>
+        {children}
+      </div>
+    </RadioGroup>
   );
 }
 

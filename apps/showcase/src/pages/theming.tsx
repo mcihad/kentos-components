@@ -29,7 +29,7 @@ export function ThemingPage() {
       <Demo
         title="Görünüm paneli"
         description="AppearancePanel bütün seçimleri sunar; bir yan panele, diyaloğa ya da ayar sayfasına koyun."
-        className="grid gap-6 lg:grid-cols-[22rem_1fr]"
+        className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]"
         code={`import { AppearancePanel } from "@kentos/components/common/appearance-panel";
 
 <Sheet open={open} onOpenChange={setOpen}>
@@ -42,7 +42,7 @@ export function ThemingPage() {
         <AppearancePanel className="card p-4" />
         <div className="grid content-start gap-3 text-sm">
           <p className="font-semibold">Geçerli seçimler</p>
-          <pre className="rounded-md bg-sunken p-3 font-mono text-xs">
+          <pre className="whitespace-pre-wrap rounded-md bg-sunken p-3 font-mono text-xs wrap-anywhere">
             {JSON.stringify({ ...appearance, resolved }, null, 2)}
           </pre>
           <div>

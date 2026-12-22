@@ -9,12 +9,14 @@ import {
   emptyFilter,
   type FilterField,
   type FilterGroup,
+  fromWire,
   newCondition,
   parseFilter,
   serializeFilter,
   toWire,
   type WireCondition,
   type WireGroup,
+  withoutValues,
 } from "@kentos/components/lib/filter";
 import { formatMoney } from "@kentos/components/lib/money";
 import { foldText } from "@kentos/components/lib/search";
@@ -249,11 +251,14 @@ const columns: DataColumn<Licence>[] = [
   },
 ];
 
-function AdvancedFilterDemo() {
+/** The list with its filters; `structure` are the fields of a form that is filled in again and again. */
+function LicenceList({ caption, structure }: { caption: string; structure?: WireGroup }) {
   const [search, setSearch] = useState("");
   const [facets, setFacets] = useState<FilterValues>({});
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<FilterGroup>(() => ({ ...emptyFilter(), conditions: [newCondition()] }));
+  const [draft, setDraft] = useState<FilterGroup>(() =>
+    structure ? fromWire(structure) : { ...emptyFilter(), conditions: [newCondition()] },
+  );
   const [applied, setApplied] = useState<string | undefined>(undefined);
   const rows = useMemo(() => {
     const wire = applied ? (JSON.parse(applied) as WireGroup) : null;
@@ -270,25 +275,7 @@ function AdvancedFilterDemo() {
   ];
 
   return (
-    <Demo
-      title="Gelişmiş filtre"
-      description="Temel filtrelerin yanında her listede “Gelişmiş filtre” çipi durur ve uygulanan koşulların sayısını gösterir. Masaüstünde panel sağdan karartmasız açılır: sayfa kullanılabilir kalır, sayfaya tıklamak paneli kapatmaz, “Uygula” listeyi değiştirir ve panel açık kalır; çip, × ya da Esc kapatır. Panel her koşulu tek satırda gösterecek genişlikte açılır ve başlığı üst çubukla aynı yüksekliktedir; kenarından daraltılınca değer alt satıra iner ve panel genişliğini hatırlar. Telefonda alttan açılan sayfadır ve “Uygula” ile kapanır. Eksik koşullar gönderilmez."
-      className="grid w-full gap-3"
-      code={`<FilterBar joined search={search} onSearchChange={setSearch} facets={facets} values={values} onValuesChange={setValues}
-  trailing={<AdvancedFilterButton joined count={countConditions(applied)} aria-expanded={open} onClick={() => setOpen(!open)} />}
-/>
-<AdvancedFilterPanel
-  open={open}
-  onOpenChange={setOpen}
-  fields={fields}
-  value={draft}
-  onValueChange={setDraft}
-  renderValue={renderValue}
-  applied={serializeFilter(draft) === applied}
-  onApply={() => setApplied(serializeFilter(draft))}
-  onClear={() => { setDraft(emptyFilter()); setApplied(undefined); }}
-/>`}
-    >
+    <>
       <FilterBar
         joined
         search={search}
@@ -308,7 +295,7 @@ function AdvancedFilterDemo() {
         }
       />
       <DataTable
-        caption="Ruhsat başvuruları"
+        caption={caption}
         columns={columns}
         rows={rows}
         getRowId={(row) => row.no}
@@ -321,14 +308,75 @@ function AdvancedFilterDemo() {
         fields={fields}
         value={draft}
         onValueChange={setDraft}
+        view={structure ? "form" : "builder"}
         renderValue={renderValue}
         applied={serializeFilter(draft) === applied}
+        found={`${rows.length} başvuru`}
         onApply={() => setApplied(serializeFilter(draft))}
         onClear={() => {
-          setDraft({ ...emptyFilter(), conditions: [newCondition()] });
+          setDraft(structure ? withoutValues(draft) : { ...emptyFilter(), conditions: [newCondition()] });
           setApplied(undefined);
         }}
       />
+    </>
+  );
+}
+
+function AdvancedFilterDemo() {
+  return (
+    <Demo
+      title="Gelişmiş filtre"
+      description="Temel filtrelerin yanında her listede “Gelişmiş filtre” çipi durur ve uygulanan koşulların sayısını gösterir. Masaüstünde panel sağdan karartmasız açılır: sayfa kullanılabilir kalır, sayfaya tıklamak paneli kapatmaz, “Uygula” listeyi değiştirir, panel açık kalır ve altında kaç kayıt bulunduğunu söyler; çip, × ya da Esc kapatır. Panel her koşulu tek satırda gösterecek genişlikte açılır ve başlığı üst çubukla aynı yüksekliktedir; kenarından daraltılınca değer alt satıra iner ve panel genişliğini hatırlar. Telefonda alttan açılan sayfadır ve “Uygula” ile kapanır. Eksik koşullar gönderilmez."
+      className="grid w-full gap-3"
+      code={`<FilterBar joined search={search} onSearchChange={setSearch} facets={facets} values={values} onValuesChange={setValues}
+  trailing={<AdvancedFilterButton joined count={countConditions(applied)} aria-expanded={open} onClick={() => setOpen(!open)} />}
+/>
+<AdvancedFilterPanel
+  open={open}
+  onOpenChange={setOpen}
+  fields={fields}
+  value={draft}
+  onValueChange={setDraft}
+  renderValue={renderValue}
+  applied={serializeFilter(draft) === applied}
+  found={\`\${rows.length} başvuru\`}
+  onApply={() => setApplied(serializeFilter(draft))}
+  onClear={() => { setDraft(emptyFilter()); setApplied(undefined); }}
+/>`}
+    >
+      <LicenceList caption="Ruhsat başvuruları" />
+    </Demo>
+  );
+}
+
+// What a person chose once with the builder: the fields and their comparisons, without values.
+const dailyForm: WireGroup = {
+  match: "and",
+  conditions: [
+    { field: "applicant", operator: "contains" },
+    { field: "neighbourhood", operator: "in" },
+    { field: "appliedOn", operator: "between" },
+    { field: "area", operator: "greaterThanOrEqual" },
+    { field: "inspected", operator: "equal" },
+    { field: "inspector", operator: "in" },
+  ],
+};
+
+function FilterFormDemo() {
+  return (
+    <Demo
+      title="Filtre formu"
+      description="Bir kez hazırlanan ve her gün doldurulan filtre: panel view=“form” ile yalnız alanların adını ve değerini gösterir, alan ve karşılaştırma seçtirmez. Beklenenden başka bir karşılaştırma, adın yanında sönük yazar. Boş bırakılan alan süzmez, Enter uygular, “Temizle” değerleri boşaltır ve form kalır. Görünümü uygulamanın formlarıyla aynıdır (FormViewProvider). Panelin dışında, bir sayfada FilterForm tek başına kullanılır."
+      className="grid w-full gap-3"
+      code={`const structure = filterStructure(draft); // alanlar ve karşılaştırmalar, değersiz: şablona kaydedilir
+const form = fromWire(structure);         // doldurulacak form
+const filled = fillFilter(form, parseFilter(applied)); // yürürlükteki filtrenin değerleriyle; uymazsa null
+
+<AdvancedFilterPanel view="form" fields={fields} value={draft} onValueChange={setDraft} renderValue={renderValue}
+  onApply={() => setApplied(serializeFilter(draft))}
+  onClear={() => { setDraft(withoutValues(draft)); setApplied(undefined); }} … />`}
+    >
+      <LicenceList caption="Ruhsat başvuruları: form ile" structure={dailyForm} />
     </Demo>
   );
 }
@@ -375,6 +423,7 @@ export function AdvancedFilterPage() {
       description="Koşullar, “Tümü” ve “Herhangi biri” grupları, iç içe gruplar; listeye JSON olarak giden filtre ve onu düzenleyen panel."
     >
       <AdvancedFilterDemo />
+      <FilterFormDemo />
       <FilterBuilderDemo />
     </Page>
   );

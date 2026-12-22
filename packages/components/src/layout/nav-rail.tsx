@@ -521,7 +521,7 @@ function TabBody({ entry }: { entry: NavRailEntry }) {
   const Icon = entry.icon;
   return (
     <>
-      <span className="relative grid h-7 w-14 place-items-center rounded-full transition-colors duration-(--duration-fast) group-data-current/tab:bg-brand-subtle">
+      <span className="relative grid h-7 w-14 max-w-full place-items-center rounded-full transition-colors duration-(--duration-fast) group-data-current/tab:bg-brand-subtle">
         <Icon className="size-5" />
         <Count entry={entry} />
       </span>

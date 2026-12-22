@@ -1,6 +1,6 @@
 {
   "name": "@mcihad/kentos-components",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "KentOS design system: tokens, themes and React components (shadcn/Radix, Tailwind CSS v4)",
   "keywords": [
     "kentos",
@@ -12,7 +12,7 @@
     "echarts",
     "turkish"
   ],
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mcihad/kentos-components.git",

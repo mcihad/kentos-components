@@ -228,17 +228,11 @@ export function SidebarProvider({
       <TooltipProvider delayDuration={0}>
         <div
           data-slot="sidebar-wrapper"
-          className={cn(
-            "flex min-h-svh w-full",
-            // The width that the sidebar takes beside the page now, inherited by what is inside: AppShellMain gives the
-            // page the width that a collapsed rail gave up.
-            isMobile
-              ? "[--sidebar-current-w:0px]"
-              : collapsed
-                ? "[--sidebar-current-w:var(--sidebar-w-collapsed)]"
-                : "[--sidebar-current-w:var(--sidebar-w)]",
-            className,
-          )}
+          // What the sidebar is beside the page now, for the styles of what stands in the frame: AppShellMain gives the
+          // page the width that a collapsed rail gave up. An attribute, not a variable: a variable that changes on the
+          // frame restyles every element of the page, just when the sidebar should start to move.
+          data-sidebar={isMobile ? "drawer" : collapsed ? "collapsed" : "expanded"}
+          className={cn("flex min-h-svh w-full", className)}
           {...props}
         >
           {children}
@@ -290,7 +284,11 @@ export function Sidebar({
       aria-label={label}
       className={cn(
         "on-dark sticky top-0 flex h-svh shrink-0 flex-col overflow-hidden border-(--sidebar-border) border-r bg-(--sidebar-bg) text-(--sidebar-fg) transition-[width] duration-(--duration-panel) ease-(--ease-entrance) print:hidden",
-        collapsed ? "w-(--sidebar-w-collapsed)" : "w-(--sidebar-w)",
+        // What is inside has its new width at once, while the rail glides to it: the icons stand in their place from the
+        // start, and no label is cut anew in every frame. At rest neither limit has an effect.
+        collapsed
+          ? "w-(--sidebar-w-collapsed) *:max-w-(--sidebar-w-collapsed)"
+          : "w-(--sidebar-w) *:min-w-[calc(var(--sidebar-w)-var(--border-w))]",
         // Server rendering cannot know the viewport and draws the rail; on a
         // phone CSS hides it until hydration replaces it with the drawer.
         responsive && "max-md:hidden",
@@ -496,7 +494,7 @@ export function SidebarSearch({
             input.current?.focus();
           }}
           aria-label="Aramayı temizle"
-          className="absolute top-[calc(50%+0.25rem)] right-2.5 grid size-10 -translate-y-1/2 md:right-3.5 md:size-7 place-items-center rounded-sm text-(--sidebar-fg-muted) hover:text-(--sidebar-item-active-fg)"
+          className="absolute top-[calc(50%+0.25rem)] right-2.5 grid size-10 -translate-y-1/2 place-items-center rounded-sm text-(--sidebar-fg-muted) after:absolute after:content-[''] hover:text-(--sidebar-item-active-fg) md:right-3.5 md:size-7 md:pointer-coarse:after:-inset-1.5"
         >
           <XIcon className="size-3.5" />
         </button>
@@ -614,7 +612,9 @@ export function SidebarGroup({
             aria-expanded={showItems}
             className={cn(
               labelClass,
-              "flex h-full flex-1 items-center gap-1 rounded-sm text-left outline-none hover:text-(--sidebar-fg) focus-visible:shadow-(--focus-shadow)",
+              "relative flex h-full flex-1 items-center gap-1 rounded-sm text-left outline-none after:absolute after:inset-x-0 after:content-[''] hover:text-(--sidebar-fg) focus-visible:shadow-(--focus-shadow)",
+              // 36px for a finger on a tablet: over the space before the group and the gap to its first item.
+              "md:pointer-coarse:after:-top-1.5 md:pointer-coarse:after:-bottom-0.5",
             )}
           >
             {label}
@@ -641,7 +641,7 @@ export function SidebarGroup({
       role="group"
       aria-label={label}
       hidden={hidden}
-      className={cn("grid gap-0.5", className)}
+      className={cn("grid grid-cols-1 gap-0.5", className)}
       {...props}
     >
       {heading}

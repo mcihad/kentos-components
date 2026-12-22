@@ -56,7 +56,7 @@ const api = useMemo(() => createPortalApi(), []); // your adapter, see ReportVie
 | `fitOnNarrow`                                        | default `true`                                             | on phones asks the service to lay HTML out for the screen (retried without it when the service refuses)                        |
 | `loadDocument`                                       | `(url) => Promise<string>`                                 | reads the HTML for search and outline; `fetch` with cookies by default                                                         |
 | `labels`, `formLabels`                               | `Partial<ReportViewerLabels>`, `Partial<ReportFormLabels>` | Turkish defaults in `reportViewerLabels` and `reportFormLabels`                                                                |
-| `mobile`                                             | `boolean`                                                  | forces the phone or desktop layout                                                                                             |
+| `mobile`                                             | `boolean`                                                  | forces the phone or desktop layout; a viewer under 44rem takes the phone's                                                     |
 | `onRun`, `onError`, `onPageChange`, `onValuesChange` | callbacks                                                  | `onError` gets a `ReportViewerError`                                                                                           |
 
 The document is the service's HTML artifact in a sandboxed `iframe`, paged by

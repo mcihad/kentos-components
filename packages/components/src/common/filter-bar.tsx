@@ -495,7 +495,7 @@ export function FilterBar({
                   // at their end while chips are hidden there, so the last one
                   // is clear once scrolled to.
                   className={cn(
-                    "flex min-w-0 scroll-ps-1 scroll-pe-8 items-stretch divide-x divide-(--input-border) overflow-x-auto scrollbar-none",
+                    "flex min-w-0 scroll-ps-1 scroll-pe-8 items-stretch divide-x divide-(--input-border) overflow-x-auto overflow-y-hidden scrollbar-none",
                     strip.hidden && "fade-end",
                   )}
                 >

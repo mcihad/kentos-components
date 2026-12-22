@@ -199,6 +199,9 @@ export function echartsTheme(t: ChartTheme) {
       outerBoundsContain: "axisLabel",
     },
     line: { lineStyle: { width: 2 }, symbol: "circle", symbolSize: 8, showSymbol: false },
+    // An average line stands at once, as the grid does: with every new option or look ECharts would draw it from
+    // nothing again. It still glides with the axis.
+    markLine: { animationDuration: 0 },
     bar: { itemStyle: { borderRadius: [4, 4, 0, 0] }, barMaxWidth: 28 },
     pie: { itemStyle: gap, label: { color: t.text } },
     sunburst: { itemStyle: gap },

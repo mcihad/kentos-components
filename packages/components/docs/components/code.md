@@ -74,6 +74,13 @@ heights current, so rows may wrap or grow), `scrollToIndex(index, align)`
 and `reset()` (forget measurements after the row content changes, e.g. a
 filter or wrapping).
 
+A row is measured before the browser paints it, and what is on the screen
+stays where it is: when a row above turns out higher or lower than `estimate`,
+the box scrolls by the difference. A box at its end stays at its end,
+`scrollToIndex` holds its row while those around it are measured, and
+`reset()` keeps the row at the top. The list is drawn again when half of
+`overscan` is used up, not at each step of a scroll.
+
 Type: `VirtualItem` (`{ index, start, size }`).
 
 ## `lib/use-scrolls` — `useScrolls`, `overflows`
@@ -81,7 +88,8 @@ Type: `VirtualItem` (`{ index, start, size }`).
 Whether a box's content overflows it. A scrollable region must take focus
 for a keyboard to scroll it (WCAG 2.1.1), but a box that fits should not be a
 tab stop: `CodeBlock`, Markdown tables, the Markdown editor preview and
-`ScrollArea` use it.
+`ScrollArea` use it. With `"x"` only the width counts, as for `Toolbar`, whose
+box scrolls sideways alone.
 
 ```tsx
 const { ref, scrolls } = useScrolls();

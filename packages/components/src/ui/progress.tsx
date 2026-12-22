@@ -24,7 +24,7 @@ function Progress({
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
         className={cn(
-          "h-full w-full flex-1 rounded-full bg-primary will-change-transform",
+          "h-full w-full flex-1 rounded-full bg-primary",
           indeterminate
             ? "kentos-indeterminate w-2/5"
             : "transition-transform duration-(--duration-panel) ease-(--ease-out)",

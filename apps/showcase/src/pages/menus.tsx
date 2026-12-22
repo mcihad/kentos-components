@@ -61,6 +61,7 @@ function useEntries(subject: string): MenuEntry[] {
       type: "checkbox",
       label: "Bildirimleri sustur",
       icon: BellOffIcon,
+      description: "Yalnız sizin için",
       checked: muted,
       onCheckedChange: setMuted,
     },

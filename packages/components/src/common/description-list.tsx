@@ -6,16 +6,27 @@ import { cn } from "../lib/utils";
  * panel of an issue. Empty values show a dash.
  *
  * Layouts:
- *   rows    label column and value column; stacks on phones. `divided`
- *           draws a rule between rows. `labelWidth` sets the label column.
+ *   rows    label column and value column; the value goes under its label
+ *           where less than 14rem is left for it (phones, small drawers).
+ *           `divided` draws a rule between rows. `labelWidth` sets the
+ *           label column.
  *   inline  label on the left, value pushed right: narrow side panels.
- *   grid    label above value in 2–4 columns: headline figures, summaries.
+ *   grid    label above value in up to 2–4 columns: headline figures, summaries.
  *
  *   <DescriptionList layout="rows" divided>
  *     <DescriptionItem label="Proje">e-Belediye</DescriptionItem>
  *     <DescriptionItem label="DSN" mono>https://…</DescriptionItem>
  *   </DescriptionList>
  */
+
+// As many columns as fit, by the width of the list itself: in a drawer or beside another card it is narrow on a wide
+// screen. Never more than the number: each is wider than the share it would have with one column more.
+const gridColumns = {
+  2: "grid-cols-[repeat(auto-fill,minmax(min(100%,max(12rem,calc(100%/3+1px))),1fr))]",
+  3: "grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,calc(100%/4+1px))),1fr))]",
+  4: "grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,calc(100%/5+1px))),1fr))]",
+} as const;
+
 export function DescriptionList({
   layout = "rows",
   divided = false,
@@ -27,7 +38,7 @@ export function DescriptionList({
 }: ComponentProps<"dl"> & {
   layout?: "rows" | "inline" | "grid";
   divided?: boolean;
-  /** Columns of the grid layout from sm up (phones: two, or one when 2). */
+  /** The most columns of the grid layout; fewer where the list itself is narrow (a phone: two, or one when 2). */
   columns?: 2 | 3 | 4;
   /** Width of the label column in the rows layout. */
   labelWidth?: string;
@@ -38,13 +49,10 @@ export function DescriptionList({
       data-layout={layout}
       style={{ "--dl-label": labelWidth, ...style } as CSSProperties}
       className={cn(
-        "group/dl text-sm",
+        "group/dl min-w-0 text-sm",
         layout === "rows" && (divided ? "divide-y" : "grid gap-3 sm:gap-2"),
         layout === "inline" && (divided ? "divide-y" : "grid gap-2.5"),
-        layout === "grid" && "grid gap-x-6 gap-y-4",
-        layout === "grid" && columns === 2 && "grid-cols-1 sm:grid-cols-2",
-        layout === "grid" && columns === 3 && "grid-cols-2 sm:grid-cols-3",
-        layout === "grid" && columns === 4 && "grid-cols-2 sm:grid-cols-4",
+        layout === "grid" && ["grid gap-x-6 gap-y-4", gridColumns[columns]],
         className,
       )}
       {...props}
@@ -74,7 +82,7 @@ export function DescriptionItem({
       data-slot="description-item"
       className={cn(
         // rows
-        "group-data-[layout=rows]/dl:grid group-data-[layout=rows]/dl:gap-0.5 group-data-[layout=rows]/dl:sm:grid-cols-[var(--dl-label)_minmax(0,1fr)] group-data-[layout=rows]/dl:sm:gap-x-5",
+        "group-data-[layout=rows]/dl:flex group-data-[layout=rows]/dl:flex-wrap group-data-[layout=rows]/dl:gap-x-5 group-data-[layout=rows]/dl:gap-y-0.5",
         "group-data-[layout=rows]/dl:in-[.divide-y]:py-2.5",
         // inline
         "group-data-[layout=inline]/dl:flex group-data-[layout=inline]/dl:items-baseline group-data-[layout=inline]/dl:justify-between group-data-[layout=inline]/dl:gap-4",
@@ -85,12 +93,21 @@ export function DescriptionItem({
       )}
       {...props}
     >
-      <dt className="text-muted-foreground group-data-[layout=grid]/dl:text-xs group-data-[layout=inline]/dl:shrink-0">
+      <dt
+        className={cn(
+          "text-muted-foreground group-data-[layout=grid]/dl:text-xs group-data-[layout=inline]/dl:shrink-0",
+          // The label keeps its column; on a line of its own it has the whole line.
+          "group-data-[layout=rows]/dl:min-w-0 group-data-[layout=rows]/dl:max-w-full group-data-[layout=rows]/dl:grow group-data-[layout=rows]/dl:shrink-0 group-data-[layout=rows]/dl:basis-(--dl-label)",
+        )}
+      >
         {label}
       </dt>
       <dd
         className={cn(
           "min-w-0 break-words text-foreground group-data-[layout=inline]/dl:text-right",
+          // With less than 14rem beside the label it goes under it. An address without a space does not make the list
+          // wider (wrap-anywhere).
+          "group-data-[layout=rows]/dl:wrap-anywhere group-data-[layout=rows]/dl:grow-999 group-data-[layout=rows]/dl:basis-56",
           mono && "font-mono text-[0.92em]",
         )}
       >

@@ -102,12 +102,13 @@ const entries: MenuEntry[] = [
 Entries: items (`label`, `icon` or `media` for an avatar, `description` for
 the sheet, `shortcut` for desktop, `variant: "destructive"`, `disabled`,
 `checked` for the one in use now, `onSelect`, `renderLink`), `separator`,
-`label`, `checkbox`, `radio` (with `options`, each of which may be
-`disabled`) and `submenu` (`items`). A `checkbox` with an icon has its check at the
-end, so the icons of a menu stay in one column. On
+`label`, `checkbox` (`checked`, `onCheckedChange`, a `description` that
+says what the choice does, and `closes` for one that stands alone; with an icon
+its check is at the end, so the icons of a menu stay in one column), `radio`
+(with `options`, each of which may be `disabled`) and `submenu` (`items`). On
 phones shortcuts are left out, submenus become titled groups, checkboxes
-and radio options show a check and keep the sheet open, and a heading equal
-to the sheet title is dropped. An entry that opens a page is a link, so it
+and radio options show a check and keep the sheet open (not one with
+`closes`), and a heading equal to the sheet title is dropped. An entry that opens a page is a link, so it
 also opens in a new tab: `renderLink: (props) => <Link to="/hesap" {...props} />`
 (`MenuLinkProps`). Props: `title` (sheet heading), `description`, `align`
 (dropdown), `showDescriptions` (second lines in the dropdown too), `mobile`
@@ -175,4 +176,7 @@ closed. `placeTourCard(target, card, screen, { side })` is the placement.
 ## `ui/command` — `Command`, `CommandDialog`, `CommandInput`, `CommandList`, `CommandEmpty`, `CommandGroup`, `CommandItem`, `CommandShortcut`, `CommandSeparator`
 
 cmdk based. `CommandDialog` takes `open`, `onOpenChange`, `title`
-(default "Komut paleti"), `description`, `showCloseButton`.
+(default "Komut paleti", also the name of its search), `description`,
+`showCloseButton`. `label` of `Command` names the search for screen readers
+(default "Ara") and that of `CommandList` the list (default "Seçenekler"):
+cmdk ignores a placeholder and an `aria-label` of `CommandInput`.

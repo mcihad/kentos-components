@@ -119,7 +119,7 @@ export function LegalPage() {
       <Demo
         title="Etiketin yanında"
         description="inline, bir alanın etiketinin ya da bir değerin yanında durur: telefonda metnin hemen ardında yalnızca simgesi görünür, masaüstünde alçak bir çip olur. Dokunma alanı parmağa göredir, ekran okuyucu ikisinde de aynı adı okur."
-        className="grid gap-4 sm:grid-cols-2"
+        className="grid gap-4 lg:grid-cols-2"
         code={`<Field
   label="Vergi sınıfı"
   htmlFor="sinif"
@@ -238,8 +238,8 @@ export function LegalPage() {
 />`}
       >
         <div className="grid max-w-sm gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="legal-tckn">T.C. kimlik numarası</Label>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+            <Label htmlFor="legal-tckn">T.C. kimlik no</Label>
             <KvkkChip
               notice="Bu formda T.C. kimlik numarası ve adres işleniyor."
               summary="Başvuru sahibinin kimliğini doğrulamak ve tebligat yapmak için toplanır."

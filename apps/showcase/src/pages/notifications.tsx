@@ -143,7 +143,7 @@ export function NotificationsPage() {
       <Demo
         title="Boş ve yükleniyor"
         description="Bildirim yokken 'Bildirim yok' durumu görünür. loading açıkken satır biçiminde iskeletler gelir, böylece liste yüklenince sayfa kaymaz; ekran okuyucu 'Bildirimler yükleniyor' diye duyurur."
-        className="grid w-full gap-4 md:grid-cols-2"
+        className="grid w-full items-stretch gap-4 md:grid-cols-2"
         code={`<NotificationList items={[]} />
 <NotificationList items={[]} loading />`}
       >

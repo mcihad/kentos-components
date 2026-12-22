@@ -1,5 +1,5 @@
 // Rules that every layer of the kit shares: Dialog, AlertDialog, Sheet,
-// Drawer and ActionSheet.
+// Drawer and ActionSheet, and for a submit the panel of a SidePanelArea too.
 //
 // React passes the events of a portal to the components around it in the
 // React tree, not in the page. A form inside a dialog that was opened from

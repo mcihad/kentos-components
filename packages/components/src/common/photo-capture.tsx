@@ -208,7 +208,8 @@ export function PhotoCapture({
       </div>
 
       {value.length > 0 || busy > 0 ? (
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+        // Three to a row on a phone, five at most, by the width of the form, which may stand in a drawer.
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(5rem,calc(100%/6+1px)),1fr))] gap-2">
           {value.map((photo, i) => (
             <li
               key={photo.id}

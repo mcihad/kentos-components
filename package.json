@@ -1,6 +1,7 @@
 {
   "name": "kentos-components",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "pnpm -C apps/showcase dev",

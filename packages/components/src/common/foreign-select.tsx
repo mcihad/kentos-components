@@ -69,6 +69,8 @@ export type ForeignSelectProps<T> = {
   clearable?: boolean;
   clearLabel?: string;
   browseLabel?: string;
+  /** Desktop: remembers under this key the size the user gave the window of the table. */
+  sizeStorageKey?: string;
   disabled?: boolean;
   id?: string;
   className?: string;
@@ -147,6 +149,7 @@ export function ForeignSelect<T>({
   clearable = false,
   clearLabel = "Seçimi temizle",
   browseLabel = "Tabloda ara",
+  sizeStorageKey,
   disabled,
   id,
   className,
@@ -359,6 +362,7 @@ export function ForeignSelect<T>({
           }
           itemLabel={itemLabel}
           onClear={clearable ? () => onValueChange(null, null) : undefined}
+          sizeStorageKey={sizeStorageKey}
           mobile={mobile}
         />
       ) : null}

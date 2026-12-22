@@ -237,11 +237,14 @@ export function LogViewer({
   return (
     <div
       data-slot="log-viewer"
-      className={cn("relative grid min-w-0 overflow-hidden rounded-lg border bg-(--code-bg)", className)}
+      className={cn(
+        "relative grid min-w-0 grid-cols-1 overflow-hidden rounded-lg border bg-(--code-bg)",
+        className,
+      )}
       {...props}
     >
       {toolbar ? (
-        <div className="grid gap-2 border-b p-2">
+        <div className="grid grid-cols-1 gap-2 border-b p-2">
           {/* Search on the left, view buttons pinned right; level chips below. */}
           <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
             <SearchInput
@@ -249,7 +252,7 @@ export function LogViewer({
               onValueChange={setQuery}
               placeholder="Günlükte ara"
               aria-label="Günlükte ara"
-              className="min-w-40 flex-1 sm:max-w-64 md:min-w-0"
+              className="min-w-24 flex-1 sm:max-w-64 md:min-w-0"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -258,14 +261,14 @@ export function LogViewer({
               }}
             />
             {folded ? (
-              <div className="flex items-center gap-0.5 text-muted-foreground text-xs">
+              <div className="flex items-center gap-0.5 text-muted-foreground text-xs max-md:order-last max-md:w-full">
                 <span aria-live="polite" className="tabular mr-1">
                   {hits.length ? `${hit + 1}/${formatNumber(hits.length)}` : "Eşleşme yok"}
                 </span>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7 max-md:size-9"
+                  className="touch-area relative size-7 max-md:size-9"
                   aria-label="Önceki eşleşme"
                   disabled={!hits.length}
                   onClick={() => goTo(hit - 1)}
@@ -275,7 +278,7 @@ export function LogViewer({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7 max-md:size-9"
+                  className="touch-area relative size-7 max-md:size-9"
                   aria-label="Sonraki eşleşme"
                   disabled={!hits.length}
                   onClick={() => goTo(hit + 1)}
@@ -288,7 +291,7 @@ export function LogViewer({
             <Button
               variant="ghost"
               size="icon"
-              className="size-7 text-muted-foreground max-md:size-9 aria-pressed:bg-(--surface-active) aria-pressed:text-foreground"
+              className="touch-area relative size-7 text-muted-foreground max-md:size-9 aria-pressed:bg-(--surface-active) aria-pressed:text-foreground"
               aria-label="Satırları kaydır"
               aria-pressed={wrap}
               title="Satırları kaydır"

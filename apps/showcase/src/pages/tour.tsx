@@ -72,9 +72,9 @@ export function TourPage() {
           </Button>
           {finished ? <span className="text-muted-foreground text-sm">Tur tamamlandı.</span> : null}
         </div>
-        <div className="grid gap-3 rounded-lg border p-3 md:p-4">
+        <div className="grid grid-cols-1 gap-3 rounded-lg border p-3 md:p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <div data-tour="ara" className="min-w-0 flex-1 basis-56">
+            <div data-tour="ara" className="min-w-0 flex-1 basis-48">
               <SearchInput
                 value={query}
                 onValueChange={setQuery}

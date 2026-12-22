@@ -89,6 +89,11 @@ pnpm test:a11y             # axe (WCAG 2 A/AA) on every page; known findings liv
 pnpm test:interactions     # touch, keyboard, drag and drop, sheets in a real browser
 ```
 
+Two more specs run with `pnpm test:e2e`: `speed.spec.ts` counts the elements
+that an interaction styles again on a large page, and `room.spec.ts` looks for
+text and controls that are cut off, covered or broken in the middle of a word,
+on a desktop, on a tablet beside the menu, and on a phone with the largest text.
+
 Each commit runs the fast part of `pnpm check` over what it carries
 (`scripts/pre-commit.mjs`): Biome and kit-lint on the staged files and
 docs-check, in about a second. Never skip it with `--no-verify`: fix what it

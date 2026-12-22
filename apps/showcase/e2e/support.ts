@@ -38,13 +38,32 @@ export async function freezeTime(page: Page): Promise<void> {
 }
 
 /**
+ * Waits until the browser has drawn the page twice, so parts that measure themselves have done so. A frozen clock holds
+ * `requestAnimationFrame`, but not a ResizeObserver.
+ */
+const drawn = (page: Page) =>
+  page.evaluate(async () => {
+    for (let i = 0; i < 2; i++)
+      await new Promise<void>((done) => {
+        const observer = new ResizeObserver(() => {
+          observer.disconnect();
+          done();
+        });
+        observer.observe(document.body);
+      });
+  });
+
+/**
  * Lets a frozen page run for a moment (effects, animation frames for charts
  * and popper positions, the first upload steps), then stands it still again,
  * and loads every picture and font. No polling in here: with the clock paused
- * the page's own timers and frames do not run.
+ * the page's own timers and frames do not run. Not a round time: the timers of
+ * the examples end at round ones, now a little before and now a little after.
  */
-export async function settle(page: Page, runMs = 3000): Promise<void> {
-  await page.clock.runFor(runMs);
+export async function settle(page: Page, runMs = 3100): Promise<void> {
+  await drawn(page);
+  // In steps: React draws between two of them, as it does between the timers of a page whose clock runs.
+  for (let left = runMs; left > 0; left -= 100) await page.clock.runFor(Math.min(100, left));
   await page.evaluate(async () => {
     for (const img of document.querySelectorAll<HTMLImageElement>("img[loading=lazy]")) img.loading = "eager";
     await Promise.all(
@@ -59,6 +78,7 @@ export async function settle(page: Page, runMs = 3000): Promise<void> {
     );
     await document.fonts.ready;
   });
+  await drawn(page);
 }
 
 /**

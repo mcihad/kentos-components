@@ -12,7 +12,7 @@ import { SearchInput } from "./input-group";
 import type { PaginationProps } from "./pagination";
 import { PickerField } from "./picker-field";
 import { SidePanelArea } from "./side-panel";
-import { WindowDialog, WindowDialogFooter, WindowDialogHeader } from "./window-dialog";
+import { WindowDialog, WindowDialogFooter, WindowDialogHeader, type WindowDialogSize } from "./window-dialog";
 
 /*
  * Picks a record from another table: the field shows the chosen record; a tap
@@ -25,7 +25,8 @@ import { WindowDialog, WindowDialogFooter, WindowDialogHeader } from "./window-d
  * list's basic filters and its advanced filter beside the search, at the top
  * left; on desktop the advanced filter opens inside the dialog, at the right
  * of the table, and the dialog is a window that moves, resizes and fills the
- * screen (WindowDialog). EntityPicker is
+ * screen (WindowDialog). With `sizeStorageKey` it remembers its size, the
+ * share of the advanced filter and whether that was open. EntityPicker is
  * the dialog alone, for pickers with their own field (ForeignSelect's
  * "Tabloda ara").
  *
@@ -88,6 +89,8 @@ export type EntityPickerProps<T> = {
   pagination?: PaginationProps;
   /** Beside the search, at the top left: the basic filters of the list and its advanced filter (`FilterBar`'s chips). */
   filters?: ReactNode;
+  /** Desktop: the width the dialog opens with (default `lg`); `xl` for a table of many columns. */
+  size?: WindowDialogSize;
   /** Desktop: a button in the header fills the screen with the dialog (default true). */
   expandable?: boolean;
   /** Opens filling the screen (desktop). */
@@ -109,6 +112,11 @@ export type EntityPickerProps<T> = {
   clearLabel?: string;
   /** localStorage key remembering the columns the user hid. */
   columnsStorageKey?: string;
+  /**
+   * Desktop: remembers under this key the size the user gave the dialog, the share of the advanced filter in it and,
+   * with `useSidePanelOpen`, whether that was open.
+   */
+  sizeStorageKey?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 };
@@ -132,6 +140,7 @@ export function EntityPicker<T>({
   onSearchChange,
   pagination,
   filters,
+  size = "lg",
   expandable = true,
   defaultFullScreen = false,
   fullScreenLabel = "Tam ekran",
@@ -145,6 +154,7 @@ export function EntityPicker<T>({
   onClear,
   clearLabel = "Seçimi temizle",
   columnsStorageKey,
+  sizeStorageKey,
   mobile,
 }: EntityPickerProps<T>) {
   const sheet = useIsMobile(mobile);
@@ -208,8 +218,11 @@ export function EntityPicker<T>({
   // the platform's own pickers.
   // biome-ignore lint/correctness/useExhaustiveDependencies: toggle only reads the setter and getRowId.
   const shownColumns = useMemo((): readonly DataColumn<T>[] => {
+    // People pick by the first column, so its long names give way last.
+    const [name, ...others] = columns;
+    const named = name ? [{ minWidth: "18rem", ...name }, ...others] : columns;
     if (!multiple) {
-      if (!sheet) return columns;
+      if (!sheet) return named;
       const mark: DataColumn<T> = {
         id: "__chosen",
         header: "Seçili",
@@ -222,7 +235,7 @@ export function EntityPicker<T>({
       };
       return [...columns, mark];
     }
-    const named = columns.map((c, i) =>
+    const strong = named.map((c, i) =>
       i === 0 ? { ...c, className: cn("font-medium text-strong", c.className) } : c,
     );
     const check: DataColumn<T> = {
@@ -241,7 +254,7 @@ export function EntityPicker<T>({
         />
       ),
     };
-    return [check, ...named];
+    return [check, ...strong];
   }, [multiple, sheet, selectedId, columns, draft, getRowId]);
 
   // Arrow keys walk from the search into the rows and back; Enter in the search picks the first row
@@ -282,7 +295,17 @@ export function EntityPicker<T>({
       // A phone keyboard would cover the list it is meant to narrow.
       autoFocus={!sheet}
       enterKeyHint="search"
+      className={filters ? "min-w-0 flex-[1_1_14rem]" : undefined}
     />
+  );
+  // The filters stand beside the search while there is room for both, and under it together.
+  const controls = filters ? (
+    <div data-slot="entity-picker-filters" className="flex min-w-0 flex-wrap items-center gap-2">
+      {searchBox}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">{filters}</div>
+    </div>
+  ) : (
+    searchBox
   );
 
   const table = (
@@ -308,16 +331,7 @@ export function EntityPicker<T>({
       columnsStorageKey={columnsStorageKey}
       // The rows are for picking, not for taking away.
       exportable={false}
-      toolbar={
-        sheet ? undefined : filters ? (
-          <div data-slot="entity-picker-filters" className="flex min-w-0 flex-wrap items-center gap-2">
-            {searchBox}
-            {filters}
-          </div>
-        ) : (
-          searchBox
-        )
-      }
+      toolbar={sheet ? undefined : controls}
       empty={
         empty ?? (
           <p className="px-4 py-10 text-center text-muted-foreground text-sm">
@@ -327,6 +341,7 @@ export function EntityPicker<T>({
       }
       fill={!sheet}
       mobileChevron={false}
+      mobileSkipEmpty
       mobile={sheet}
       className="rounded-none border-0 bg-transparent shadow-none"
     />
@@ -342,13 +357,10 @@ export function EntityPicker<T>({
     <span className="min-w-0 truncate text-muted-foreground text-sm">
       Seçili: <span className="font-medium text-foreground">{selectedLabel(columns, selected)}</span>
     </span>
-  ) : (
-    <span className="text-muted-foreground text-sm max-md:hidden">
-      {loading
-        ? "Yükleniyor…"
-        : `${formatNumber(server ? (pagination?.total ?? rows.length) : shown.length)} ${itemLabel}`}
-    </span>
-  );
+  ) : loading ? (
+    // The table counts its rows itself.
+    <span className="text-muted-foreground text-sm max-md:hidden">Yükleniyor…</span>
+  ) : null;
 
   if (sheet) {
     return (
@@ -362,14 +374,9 @@ export function EntityPicker<T>({
           onKeyDown={onKeyDown}
         >
           <div data-slot="entity-picker" className="flex min-h-0 flex-1 flex-col">
-            <div data-sheet-drag className={cn("shrink-0 px-4", filters ? "pb-2" : "border-b pb-3")}>
-              {searchBox}
+            <div data-sheet-drag className="shrink-0 border-b px-4 pb-3">
+              {controls}
             </div>
-            {filters ? (
-              <div data-slot="entity-picker-filters" className="shrink-0 border-b px-4 pb-3">
-                {filters}
-              </div>
-            ) : null}
             <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {table}
             </div>
@@ -412,13 +419,14 @@ export function EntityPicker<T>({
     <WindowDialog
       open={open}
       onOpenChange={onOpenChange}
-      size="lg"
+      size={size}
       expandable={expandable}
       defaultFullScreen={defaultFullScreen}
       // Nothing is typed here that a click beside it could throw away.
       dismissOnOutside
       minWidth={filters ? 640 : 420}
       minHeight={320}
+      sizeStorageKey={sizeStorageKey}
       mobile={mobile}
       data-slot="entity-picker"
       className="h-[min(88svh,48rem)]"
@@ -437,7 +445,7 @@ export function EntityPicker<T>({
         exitFullScreenLabel={exitFullScreenLabel}
       />
       {/* The advanced filter among `filters` opens here, at the right of the table, and narrows it. */}
-      <SidePanelArea className="flex-1">
+      <SidePanelArea sizeStorageKey={sizeStorageKey} className="flex-1">
         <div ref={body} className="h-full min-h-0">
           {table}
         </div>

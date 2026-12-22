@@ -93,6 +93,7 @@ export function Tour({
     if (!open || !step) return;
     let target: Element | null = null;
     let frame = 0;
+    let appear = 0;
     const started = performance.now();
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -112,17 +113,17 @@ export function Tour({
       const height = window.innerHeight;
       if (phone) {
         panel.dataset.dock = box && box.top + box.height / 2 > height * 0.55 ? "top" : "bottom";
-        panel.style.left = "";
-        panel.style.top = "";
+        panel.style.translate = "";
       } else {
         const size = { width: panel.offsetWidth, height: panel.offsetHeight };
         const screen = { width: document.documentElement.clientWidth, height };
         const { left, top } = placeTourCard(box, size, screen, { side: step.side, gap: halo + 10 });
         panel.dataset.dock = "free";
-        panel.style.left = `${left}px`;
-        panel.style.top = `${top}px`;
+        panel.style.translate = `${Math.round(left)}px ${Math.round(top)}px`;
       }
-      panel.dataset.ready = "true";
+      // Shown a frame after its first placing: it fades in there and glides from there on, not in from the corner.
+      if (!panel.dataset.ready)
+        appear = requestAnimationFrame(() => panel.setAttribute("data-ready", "true"));
     };
 
     const resize = new ResizeObserver(place);
@@ -149,6 +150,7 @@ export function Tour({
     window.addEventListener("resize", place);
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(appear);
       resize.disconnect();
       window.removeEventListener("scroll", place, { capture: true });
       window.removeEventListener("resize", place);
@@ -206,7 +208,7 @@ export function Tour({
           }}
           className={cn(
             "fixed z-50 grid w-80 max-w-[calc(100vw-1.5rem)] gap-3 rounded-lg border bg-popover p-4 text-popover-foreground opacity-0 shadow-(--shadow-xl) outline-none data-ready:opacity-100",
-            "transition-[left,top,opacity] duration-(--duration-base) ease-(--ease-out)",
+            "data-ready:transition-[translate,opacity] data-ready:duration-(--duration-base) data-ready:ease-(--ease-out) data-[dock=free]:top-0 data-[dock=free]:left-0",
             "data-[dock=bottom]:inset-x-3 data-[dock=bottom]:bottom-[max(0.75rem,env(safe-area-inset-bottom))] data-[dock=bottom]:w-auto",
             "data-[dock=top]:inset-x-3 data-[dock=top]:top-[max(0.75rem,env(safe-area-inset-top))] data-[dock=top]:w-auto",
           )}
@@ -234,7 +236,7 @@ export function Tour({
           </div>
           <DialogPrimitive.Close
             aria-label={closeLabel}
-            className="absolute top-2 right-2 grid size-10 place-items-center rounded-md text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:size-8 [&>svg]:size-4"
+            className="absolute top-2 right-2 grid size-10 place-items-center rounded-md text-muted-foreground outline-none after:absolute after:content-[''] hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:size-8 md:pointer-coarse:after:-inset-1 [&>svg]:size-4"
           >
             <XIcon aria-hidden />
           </DialogPrimitive.Close>

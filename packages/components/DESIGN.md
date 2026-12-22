@@ -46,10 +46,10 @@ enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
   `md:h-[max(var(--control-h-sm),2rem)]` to keep a smaller desktop size.
   `xs` / `icon-xs` (24px) are not standalone touch targets. Small
   visuals (the × of a chip, a clear button, a tab) extend their hit area to
-  40px, not their look: `relative after:absolute after:content-['']
-  max-md:after:-inset-N md:pointer-coarse:after:-inset-M` (N, M from the
-  visible size at each width; the parent must not clip it, e.g.
-  `overflow-visible`). Keep 8px between targets.
+  40px, not their look: `relative touch-area` measures it from the visible
+  size; where it may grow one way only, `relative after:absolute
+  after:content-[''] after:inset-x-0 md:pointer-coarse:after:-inset-y-N`. The
+  parent must not clip it (`overflow-visible`). Keep 8px between targets.
 - **M3 No hover-only affordances.** Anything revealed on hover is always
   visible on touch: hide it only with `pointer-fine:opacity-0` plus a
   `group-hover`/`focus-within` reveal. Tooltips never carry essential text;
@@ -63,6 +63,10 @@ enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
   a form's `WindowDialog` too, side panels become sheets, tables become lists (`DataTable` `mobile`
   roles), page actions become a FAB with a sheet (`PageWrapper`), split
   views stack (`Resizable`). Use these components instead of re-solving it.
+  A part that can stand beside a menu or in a drawer goes by its own width,
+  not by the screen's: an upright tablet leaves it 480px. Container queries
+  (`@container/pages`, `@md/pages:`) do it, or `useIsNarrow` where the parts
+  differ.
 - **M6 Viewport.** Use `svh`/`dvh`, never `vh` or `h-screen`. Fixed bottom
   elements add `env(safe-area-inset-bottom)` (and top ones the top inset;
   apps set `viewport-fit=cover` so the insets are real).
@@ -76,10 +80,12 @@ enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
   Destructive actions are never the easiest tap.
 - **M9 Gestures are extras.** Swipe to close, long-press menus and pull
   handles always have a button equivalent.
-- **M10 Cheap on phones.** Animate `transform` and `opacity` only; respect
-  `prefers-reduced-motion` (the duration tokens do); virtualise long lists
-  (`VirtualList`, `LogViewer`); no layout shift when data arrives
-  (`Skeleton` shaped like the content).
+- **M10 Cheap on phones.** Animate `transform` and `opacity` only: the GPU
+  moves the picture that is there, and nothing is laid out or painted again (a
+  bar fills by `translate`, not by `width`). `will-change` stands on what
+  moves, while it moves. Respect `prefers-reduced-motion` (the duration tokens
+  do); virtualise long lists (`VirtualList`, `LogViewer`); no layout shift
+  when data arrives (`Skeleton` shaped like the content).
 
 Check every change at **360×800**, **390×844**, **768** and **1280** wide, in
 light and dark mode, with the showcase's "Görünüm" panel at `larger` text

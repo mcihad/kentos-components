@@ -15,9 +15,11 @@
  * scales them, on top of the user's.
  */
 @layer components {
-  /* A field on its own: label, control and message under one another. */
+  /* A field on its own: label, control and message under one another. Made
+     taller by a neighbour with a message, it keeps them together at the top. */
   [data-slot="field"] {
     display: grid;
+    align-content: start;
     gap: var(--field-gap);
   }
   [data-slot="field-label"] {
@@ -386,9 +388,14 @@
     --focus-shadow: var(--form-box-focus);
     --radius-md: var(--form-box-radius);
   }
-  /* The boxes of a code, or beside a slider, keep their frame: nothing else shows where to type. */
+  /* The boxes of a code, of a range, or beside a slider keep their frame: nothing else shows where to type. */
   .form-grid[data-variant="ruled"]
-    :is([data-slot="otp-input"], [data-slot="range-input"], [data-slot="slider-input"]) {
+    :is(
+      [data-slot="otp-input"],
+      [data-slot="range-input"],
+      [data-slot="filter-range"],
+      [data-slot="slider-input"]
+    ) {
     --input-border: var(--form-box-border);
     --input-border-hover: var(--form-box-border-hover);
     --input-border-focus: var(--form-box-border-focus);
@@ -618,8 +625,10 @@
   }
   /* Cards and rows to choose from are cells. */
   .form-grid[data-variant="ruled"] [data-slot="radio-card-group"] {
-    gap: 1px;
     overflow: clip;
+  }
+  .form-grid[data-variant="ruled"] [data-slot="radio-card-grid"] {
+    gap: 1px;
   }
   .form-grid[data-variant="ruled"]
     :is([data-slot="radio-card"], [data-slot="checkbox-card"], [data-slot="switch-card"]) {

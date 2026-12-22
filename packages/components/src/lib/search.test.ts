@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foldText, matchesQuery, matchRange, matchRanges } from "./search";
+import { compareText, foldText, matchesQuery, matchRange, matchRanges } from "./search";
 
 describe("foldText", () => {
   it("folds Turkish letters and dotted capitals", () => {
@@ -7,6 +7,29 @@ describe("foldText", () => {
     expect(foldText("İZLEME")).toBe("izleme");
     expect(foldText("IŞIK")).toBe("isik");
     expect(foldText("Çağrı")).toHaveLength("Çağrı".length);
+  });
+});
+
+describe("compareText", () => {
+  it("sorts by the Turkish alphabet, without regard to case", () => {
+    expect(["Zeytin", "şeker", "Çınar", "incir", "Ilıca", "cami", "Su"].sort(compareText)).toEqual([
+      "cami",
+      "Çınar",
+      "Ilıca",
+      "incir",
+      "Su",
+      "şeker",
+      "Zeytin",
+    ]);
+    expect(compareText("Ruhsat", "ruhsat")).toBe(0);
+  });
+
+  it("sorts numbers in a text by their value", () => {
+    expect(["Cadde 10", "Cadde 9", "Cadde 100"].sort(compareText)).toEqual([
+      "Cadde 9",
+      "Cadde 10",
+      "Cadde 100",
+    ]);
   });
 });
 

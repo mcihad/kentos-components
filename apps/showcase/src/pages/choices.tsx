@@ -185,37 +185,44 @@ export function ChoicesPage() {
 
       <Demo
         title="Onay kutusu kartları"
-        description="Birden çok seçilebilen seçenekler. Izgara içinde dizilir."
-        className="grid w-full gap-2.5 sm:grid-cols-3"
-        code={`<CheckboxCard
-  icon={MailIcon}
-  title="E-posta"
-  description="Her yeni hata için"
-  checked={channels.mail}
-  onCheckedChange={(v) => setChannels({ ...channels, mail: v === true })}
-/>`}
+        description="Birden çok seçilebilen seçenekler. Izgara içinde dizilir; ızgara, bulunduğu kutu yeterince genişse yan yana durur."
+        className="@container block"
+        code={`<div className="@container">
+  <div className="grid gap-2.5 @xl:grid-cols-3">
+    <CheckboxCard
+      icon={MailIcon}
+      title="E-posta"
+      description="Her yeni hata için"
+      checked={channels.mail}
+      onCheckedChange={(v) => setChannels({ ...channels, mail: v === true })}
+    />
+    …
+  </div>
+</div>`}
       >
-        <CheckboxCard
-          icon={MailIcon}
-          title="E-posta"
-          description="Her yeni hata için bir ileti."
-          checked={channels.mail}
-          onCheckedChange={(v) => setChannels({ ...channels, mail: v === true })}
-        />
-        <CheckboxCard
-          icon={MessageCircleIcon}
-          title="SMS"
-          description="Yalnız kritik hatalarda."
-          checked={channels.sms}
-          onCheckedChange={(v) => setChannels({ ...channels, sms: v === true })}
-        />
-        <CheckboxCard
-          icon={SmartphoneIcon}
-          title="Mobil bildirim"
-          description="Uygulama yüklü telefonlara."
-          checked={channels.push}
-          onCheckedChange={(v) => setChannels({ ...channels, push: v === true })}
-        />
+        <div className="grid gap-2.5 @xl:grid-cols-3">
+          <CheckboxCard
+            icon={MailIcon}
+            title="E-posta"
+            description="Her yeni hata için bir ileti."
+            checked={channels.mail}
+            onCheckedChange={(v) => setChannels({ ...channels, mail: v === true })}
+          />
+          <CheckboxCard
+            icon={MessageCircleIcon}
+            title="SMS"
+            description="Yalnız kritik hatalarda."
+            checked={channels.sms}
+            onCheckedChange={(v) => setChannels({ ...channels, sms: v === true })}
+          />
+          <CheckboxCard
+            icon={SmartphoneIcon}
+            title="Mobil bildirim"
+            description="Uygulama yüklü telefonlara."
+            checked={channels.push}
+            onCheckedChange={(v) => setChannels({ ...channels, push: v === true })}
+          />
+        </div>
       </Demo>
 
       <CheckboxGroupDemo />

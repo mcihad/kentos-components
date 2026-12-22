@@ -108,12 +108,13 @@ export function Meter({
           aria-valuetext={spoken}
           className={cn("overflow-hidden rounded-full bg-(--surface-active)", heights[size])}
         >
+          {/* As long as the track and slid out of it on the left: a transform moves on the GPU, a width does not. */}
           <div
             className={cn(
-              "h-full rounded-full transition-[width,background-color] duration-(--duration-base) ease-(--ease-out)",
+              "h-full w-full rounded-full transition-[transform,background-color] duration-(--duration-base) ease-(--ease-out)",
               barTone[tone],
             )}
-            style={{ width: `${clampNumber(ratio, 0, 1) * 100}%` }}
+            style={{ transform: `translate3d(${(clampNumber(ratio, 0, 1) - 1) * 100}%, 0, 0)` }}
           />
         </div>
         {mark === null ? null : (

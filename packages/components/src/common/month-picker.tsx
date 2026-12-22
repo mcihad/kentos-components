@@ -325,7 +325,7 @@ function Header({
   children: ReactNode;
 }) {
   return (
-    <div className="mb-1 flex min-h-10 items-center justify-between md:min-h-8">
+    <div className="mb-1 flex min-h-10 items-center justify-between md:min-h-[max(var(--control-h-sm),2rem)]">
       <TurnButton label={previous} onClick={onPrevious}>
         <ChevronLeftIcon aria-hidden />
       </TurnButton>
