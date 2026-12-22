@@ -15,7 +15,9 @@ import { Popover, PopoverAnchor, PopoverContent } from "../ui/popover";
  * to ask something first, such as a table how large it is, brings a `panel`: a
  * press opens it beside the tool. One tab stop: the arrow keys walk through
  * the tools. With `foldable` groups the ones used every day stand open and the
- * rest are a press away; a search looks into all of them.
+ * rest are a press away; a search looks into all of them. Names longer than
+ * those of tools, such as the columns of a table, stand one under the other
+ * with `layout="list"`; without `onArmedChange` a press arms nothing.
  *
  *   <Toolbox label="Araç kutusu" groups={groups} armed={tool} onArmedChange={setTool} onAdd={add}
  *     onDrag={(tool, step) => (step.phase === "end" ? drop(tool, step.x, step.y) : preview(step))} />
@@ -66,6 +68,7 @@ function readOpen(key: string | undefined): string[] {
 export function Toolbox({
   groups,
   label,
+  layout = "grid",
   armed = null,
   onArmedChange,
   onAdd,
@@ -78,6 +81,8 @@ export function Toolbox({
   groups: readonly ToolboxGroup[];
   /** Accessible name of the box. */
   label: string;
+  /** Side by side as far as there is room, or one under the other. */
+  layout?: "grid" | "list";
   /** The tool the next press on the drawing uses. */
   armed?: string | null;
   onArmedChange?: (id: string | null) => void;
@@ -206,14 +211,21 @@ export function Toolbox({
           ) : (
             <div className="px-1.5 pt-1 pb-0.5 font-medium text-muted-foreground text-xs">{group.label}</div>
           )}
-          <div className="grid grid-cols-2 gap-px @3xs:grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))]">
+          <div
+            className={cn(
+              "grid gap-px",
+              layout === "list"
+                ? "grid-cols-1"
+                : "grid-cols-2 @3xs:grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))]",
+            )}
+          >
             {(isOpen(group) ? group.items : []).map((item) => {
               const tool = (
                 <button
                   key={item.id}
                   type="button"
                   data-tool={item.id}
-                  aria-pressed={armed === item.id}
+                  aria-pressed={onArmedChange ? armed === item.id : undefined}
                   disabled={item.disabled}
                   title={item.description ?? item.label}
                   tabIndex={item.id === stop ? 0 : -1}

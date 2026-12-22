@@ -47,7 +47,9 @@ import {
   BaselineIcon,
   BoldIcon,
   BoxIcon,
+  CalendarIcon,
   CircleIcon,
+  HashIcon,
   ImageIcon,
   LayersIcon,
   ListTreeIcon,
@@ -140,6 +142,43 @@ function ToolboxDemo() {
         {armed
           ? `Elde: ${tools.flatMap((group) => group.items).find((tool) => tool.id === armed)?.label}`
           : last}
+      </p>
+    </div>
+  );
+}
+
+const columns: ToolboxGroup[] = [
+  {
+    id: "rows",
+    label: "Tahsilatlar",
+    items: [
+      { id: "person", label: "Mükellefin adı ve soyadı", icon: TypeIcon },
+      { id: "day", label: "Ödeme günü", icon: CalendarIcon },
+      { id: "amount", label: "Tahsil edilen tutar", icon: HashIcon, keywords: ["para"] },
+    ],
+  },
+  {
+    id: "page",
+    label: "Sayfa",
+    foldable: true,
+    items: [{ id: "number", label: "Sayfa numarası", icon: HashIcon }],
+  },
+];
+
+function FieldsDemo() {
+  const [taken, setTaken] = useState<string[]>([]);
+  return (
+    <div className="grid w-full gap-4 md:grid-cols-[16rem_1fr]">
+      <div className="rounded-md border">
+        <Toolbox
+          layout="list"
+          label="Alanlar"
+          groups={columns}
+          onAdd={(field) => setTaken((now) => [...now, field.label])}
+        />
+      </div>
+      <p className="self-center text-muted-foreground text-sm">
+        {taken.length === 0 ? "Bir ada iki kez basın." : taken.join(", ")}
       </p>
     </div>
   );
@@ -618,7 +657,7 @@ export function DesignToolsPage() {
     <Page title="Tasarım araçları" description="Bir çizimin, formun ya da raporun çevresinde duran parçalar.">
       <Demo
         title="Yerleşen paneller"
-        description="Her kenar bir seferde bir paneli gösterir, simgelerine kadar katlanır ve kenarından genişletilir; düzen tarayıcıda kalır. Dar pencerede paneller çizimin üzerine gelir, telefonda alttaki çubuktan açılır."
+        description="Her kenar bir seferde bir paneli gösterir, simgelerine kadar katlanır ve kenarından genişletilir; bir panel sekmesinden tutularak ya da sağ tıkla başka kenara taşınır. Düzen tarayıcıda kalır. Dar pencerede paneller çizimin üzerine gelir, telefonda alttaki çubuktan açılır."
         code={`const dock = useDock({ storageKey: "plan.panels", panels: places, defaultShown: { left: "tools" } });
 
 <DockLayout
@@ -670,6 +709,19 @@ export function DesignToolsPage() {
 />`}
       >
         <ToolboxDemo />
+      </Demo>
+      <Demo
+        title="Uzun adlar"
+        description="Bir tablonun sütunları ya da bir raporun alanları alt alta durur. Bir basış burada hiçbir şeyi ele almaz: alan sürüklenir ya da iki kez basılır."
+        code={`<Toolbox
+  layout="list"
+  label="Alanlar"
+  groups={[{ id: "rows", label: "Tahsilatlar", items: [{ id: "day", label: "Ödeme günü", icon: CalendarIcon }] }]}
+  onAdd={(field) => insert(field.id)}
+  onDrag={(field, step) => step.phase === "end" && drop(field.id, step.x, step.y)}
+/>`}
+      >
+        <FieldsDemo />
       </Demo>
       <Demo
         title="Panel açan düğmeler"

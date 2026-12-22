@@ -2282,6 +2282,8 @@ test.describe("ColorPicker", () => {
     await press(panel.locator("label", { has: page.getByRole("radio", { name: "Kırmızı" }) }), isMobile);
     await expect(field).toContainText("Kırmızı");
 
+    // Any other colour is a press away.
+    await press(panel.getByRole("button", { name: "Başka renk…" }), isMobile);
     const code = panel.getByRole("textbox", { name: "Renk kodu" });
     await code.fill("0A0B0C");
     await expect(field).toContainText("#0A0B0C");
@@ -2299,9 +2301,25 @@ test.describe("ColorPicker", () => {
     await expect(panel).toBeVisible();
   });
 
+  test("is never higher than the room there is", async ({ page, isMobile }) => {
+    test.skip(isMobile, "on a phone it is a sheet");
+    await page.setViewportSize({ width: 1280, height: 460 });
+    const { panel } = await open(page, isMobile);
+    const inWindow = async () => {
+      const box = await boxOf(panel);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(460);
+    };
+    await inWindow();
+    await panel.getByRole("button", { name: "Başka renk…" }).click();
+    await panel.getByRole("textbox", { name: "Renk kodu" }).fill("0A0B0C");
+    await inWindow();
+  });
+
   test("the hue of a grey is kept", async ({ page, isMobile }) => {
     test.skip(isMobile, "a keyboard is the desktop behaviour");
     const { panel } = await open(page, isMobile);
+    await panel.getByRole("button", { name: "Başka renk…" }).click();
     await panel.getByRole("textbox", { name: "Renk kodu" }).fill("808080");
     const hue = panel.getByRole("slider", { name: "Renk tonu" });
     await expect(hue).toHaveAttribute("aria-valuenow", /^180/);
@@ -3171,6 +3189,34 @@ test.describe("design tools", () => {
     await expect(left).toContainText("Üstte duran önce.");
   });
 
+  test("a panel goes to another side by its tab and by its menu, and back", async ({ page, isMobile }) => {
+    test.skip(isMobile, "On a phone the panels come from below.");
+    await openPage(page, "dock-layout");
+    const dock = page.locator('[data-slot="dock"]');
+    const at = (side: string) => dock.locator(`[data-slot="dock-panel"][data-side="${side}"]`);
+    const whole = await boxOf(dock);
+    const tab = at("left").getByRole("tab", { name: "Katmanlar" });
+    const start = within(await boxOf(tab), 0.5, 0.5);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(whole.x + whole.width * 0.9, whole.y + whole.height / 2, { steps: 6 });
+    await expect(dock.locator('[data-slot="dock-zones"] [data-side="right"]')).toBeVisible();
+    await page.mouse.up();
+    await expect(at("right")).toContainText("Üstte duran önce.");
+    await expect(at("right").getByRole("tab", { name: "Katmanlar" })).toBeFocused();
+    await expect(at("left").getByRole("tab", { name: "Katmanlar" })).toHaveCount(0);
+
+    // The keyboard has the menu of the tab.
+    await at("right").getByRole("tab", { name: "Katmanlar" }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Alta taşı" }).click();
+    await expect(at("bottom")).toContainText("Üstte duran önce.");
+    await expect(at("right")).toContainText("Özellikler");
+    await at("bottom").getByRole("tab", { name: "Katmanlar" }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Panelleri ilk yerlerine al" }).click();
+    await expect(at("left").getByRole("tab", { name: "Katmanlar" })).toBeVisible();
+    await expect(at("bottom")).toHaveCount(0);
+  });
+
   test("on a phone one panel lies over the drawing and Escape or its button puts it away", async ({
     page,
     isMobile,
@@ -3250,6 +3296,22 @@ test.describe("design tools", () => {
       page.getByText(`Resim, ${Math.round(to.x)} × ${Math.round(to.y)} noktasına bırakıldı.`),
     ).toBeVisible();
     await expect(page.locator('[data-slot="toolbox-drag"]')).toHaveCount(0);
+  });
+
+  test("long names stand one under the other, and a press arms none of them", async ({ page, isMobile }) => {
+    await openPage(page, "toolbox");
+    const fields = page.getByRole("toolbar", { name: "Alanlar" });
+    const amount = fields.getByRole("button", { name: "Tahsil edilen tutar" });
+    const places = await fields
+      .locator("[data-tool]")
+      .evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ x, y }) => ({ x, y })));
+    expect(new Set(places.map(({ x }) => Math.round(x))).size).toBe(1);
+    expect(places.map(({ y }) => y)).toEqual(places.map(({ y }) => y).sort((a, b) => a - b));
+    await press(amount, isMobile);
+    await expect(amount).not.toHaveAttribute("aria-pressed");
+    await amount.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Tahsil edilen tutar", { exact: true })).toHaveCount(2);
   });
 
   test("a tool that asks first opens its question and is not armed", async ({ page, isMobile }) => {

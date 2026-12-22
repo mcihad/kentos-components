@@ -6,11 +6,13 @@ them. The drawing itself is the application's.
 
 Showcase: "Tasarım yüzeyi" in the menu.
 
-## `layout/dock-layout` — `DockLayout`, type `DockPanel`
+## `layout/dock-layout` — `DockLayout`, types `DockPanel`, `DockMoveLabels`
 
 Panels around a work area. A side shows one panel at a time under a row of
 tabs, folds to a rail of its icons, and is resized at its edge (pointer, arrow
-keys, double click resets). Give it the state of `useDock`.
+keys, double click resets). A tab that is dragged to another side takes its panel
+there, and the menu of the tab (right click, menu key) does the same without a
+drag and puts everything back. Give it the state of `useDock`.
 
 | Prop                       | Type / values                                                       | Notes                                                                       |
 | -------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -19,6 +21,7 @@ keys, double click resets). Give it the state of `useDock`.
 | `label`                    | `string`                                                            | names the rails and the phone bar                                           |
 | `status`                   | `ReactNode`                                                         | at the end of the bar along the bottom, whose start opens the bottom panels |
 | `foldLabel`, `resizeLabel` | `string`                                                            | "Paneli gizle", "Paneli boyutlandır"                                        |
+| `moveLabels`               | `DockMoveLabels`: `left`, `right`, `bottom`, `reset`                | "Sola taşı" …, "Panelleri ilk yerlerine al"                                 |
 
 ```tsx
 const places = [
@@ -39,13 +42,15 @@ them. Rules:
 give it a height; declare `places` and `defaultShown` outside the component, so
 they stay the same between renders.
 
-## `lib/dock` — `useDock`, `readDock`, `showPanel`, `foldSide`, `dockSizes`, types `Dock`, `DockPlace`, `DockSide`, `DockState`
+## `lib/dock` — `useDock`, `readDock`, `showPanel`, `movePanel`, `placesOf`, `foldSide`, `dockSizes`, types `Dock`, `DockPlace`, `DockSide`, `DockState`
 
 The state behind `DockLayout`: `useDock({ panels, defaultShown, storageKey })`
-gives `isShown(id)`, `show(id)`, `hide(id)`, `toggle(id)`, `resize(side, size)`
-and `reset()`, for the menu and the shortcuts of the application. `readDock`,
-`showPanel` and `foldSide` are its pure steps; `dockSizes` how large a side
-starts and how small it may be.
+gives `isShown(id)`, `show(id)`, `hide(id)`, `toggle(id)`, `resize(side, size)`,
+`move(id, side)` and `reset()`, for the menu and the shortcuts of the
+application; its `panels` say where each one stands now. `readDock`, `showPanel`,
+`movePanel` and `foldSide` are its pure steps, `placesOf` the panels with the
+sides somebody gave them, and `dockSizes` how large a side starts and how small
+it may be.
 
 ## `common/object-inspector` — `ObjectInspector`, `useInspectorLabel`, `useInspectorCellLabels`, `inspectorCellLabels`, types `InspectorProperty`, `InspectorMarker`, `InspectorCellLabels`, `ObjectInspectorHandle`
 
@@ -136,7 +141,9 @@ them. A tool that has to ask something first brings a `panel`: `(close) => …`,
 opened beside it by a press in place of arming it; such a tool can still be
 dragged. A `foldable` group begins closed under its heading, for what is rarely
 used (`storageKey` remembers which are open, a search looks into all of them); a
-group without a `label` has no heading.
+group without a `label` has no heading. `layout="list"` puts long names one under
+the other, such as the columns of a table; without `onArmedChange` a press arms
+nothing.
 
 Phones: a finger scrolls the box, so a tool is armed and then placed. Rules:
 never make the drag the only way.

@@ -4,8 +4,9 @@ import { useCallback, useMemo, useState } from "react";
  * Which panels stand around a work area and how large they are: the state
  * behind `DockLayout`, for an application whose menu and shortcuts open a panel
  * as well. A side shows one of its panels or none, and comes back with the one
- * it had. In a narrow window the panels lie over the work area, one at a time,
- * and what was open there is not remembered.
+ * it had. A panel can be put on another side, and stays there. In a narrow
+ * window the panels lie over the work area, one at a time, and what was open
+ * there is not remembered.
  */
 
 export type DockSide = "left" | "right" | "bottom";
@@ -18,6 +19,8 @@ export type DockState = {
   last: Record<DockSide, string | null>;
   /** The width of the sides and the height of the bottom, in pixels. */
   size: Record<DockSide, number>;
+  /** The side somebody gave a panel, for those that are not where the application put them. */
+  moved: Readonly<Record<string, DockSide>>;
 };
 
 /** How large a side starts out and how small it may be made, in pixels. */
@@ -32,6 +35,10 @@ export type DockPlace = { id: string; side: DockSide };
 
 const sides: readonly DockSide[] = ["left", "right", "bottom"];
 
+/** Where the panels stand now: at home, or where somebody put them. */
+export const placesOf = (panels: readonly DockPlace[], moved: DockState["moved"]): DockPlace[] =>
+  panels.map(({ id, side }) => ({ id, side: moved[id] ?? side }));
+
 /** The state a browser kept, made to fit the panels there are today; the defaults for what is missing. */
 export function readDock(
   text: string | null,
@@ -45,15 +52,23 @@ export function readDock(
   } catch {
     // Unreadable: the defaults.
   }
+  const moved = Object.fromEntries(
+    panels.flatMap(({ id, side }) => {
+      const to = sides.find((one) => one === kept.moved?.[id]);
+      return to && to !== side ? [[id, to]] : [];
+    }),
+  );
+  const places = placesOf(panels, moved);
   const known = (side: DockSide, id: unknown): string | null =>
-    typeof id === "string" && panels.some((panel) => panel.id === id && panel.side === side) ? id : null;
+    typeof id === "string" && places.some((panel) => panel.id === id && panel.side === side) ? id : null;
   const state: DockState = {
     shown: { left: null, right: null, bottom: null },
     last: { left: null, right: null, bottom: null },
     size: { left: dockSizes.left.start, right: dockSizes.right.start, bottom: dockSizes.bottom.start },
+    moved,
   };
   for (const side of sides) {
-    const first = panels.find((panel) => panel.side === side)?.id ?? null;
+    const first = places.find((panel) => panel.side === side)?.id ?? null;
     const given = kept.shown?.[side];
     state.shown[side] =
       given === undefined ? known(side, defaults[side]) : given === null ? null : known(side, given);
@@ -75,6 +90,26 @@ export function showPanel(state: DockState, panel: DockPlace): DockState {
   };
 }
 
+/** The state after a panel was put on another side: it shows there, and its old side shows the next one it has. */
+export function movePanel(
+  state: DockState,
+  panels: readonly DockPlace[],
+  id: string,
+  side: DockSide,
+): DockState {
+  const from = placesOf(panels, state.moved).find((panel) => panel.id === id)?.side;
+  if (!from || from === side) return state;
+  const { [id]: _, ...others } = state.moved;
+  const isHome = panels.some((panel) => panel.id === id && panel.side === side);
+  const moved = isHome ? others : { ...others, [id]: side };
+  const next = placesOf(panels, moved).find((panel) => panel.side === from)?.id ?? null;
+  const without = (shown: DockState["shown"]) => ({
+    ...shown,
+    [from]: shown[from] === id ? next : shown[from],
+  });
+  return showPanel({ ...state, moved, shown: without(state.shown), last: without(state.last) }, { id, side });
+}
+
 /** The state after a side was folded away. */
 export function foldSide(state: DockState, side: DockSide): DockState {
   return { ...state, shown: { ...state.shown, [side]: null } };
@@ -82,6 +117,7 @@ export function foldSide(state: DockState, side: DockSide): DockState {
 
 /** What `useDock` gives: hand it to `DockLayout`, and use it for the menu of the application. */
 export type Dock = {
+  /** Every panel, with the side it stands on now. */
   panels: readonly DockPlace[];
   state: DockState;
   /** The window is too narrow for panels beside the work area; the layout says so. */
@@ -94,6 +130,8 @@ export type Dock = {
   hide: (id: string) => void;
   toggle: (id: string) => void;
   resize: (side: DockSide, size: number) => void;
+  /** Puts a panel on another side and shows it there. */
+  move: (id: string, side: DockSide) => void;
   /** Back to how the panels stood at first. */
   reset: () => void;
 };
@@ -118,7 +156,7 @@ function write(key: string | undefined, state: DockState) {
 
 /** The panels around a work area: which are open, how large, remembered under `storageKey`. */
 export function useDock({
-  panels,
+  panels: home,
   defaultShown = {},
   storageKey,
 }: {
@@ -127,9 +165,10 @@ export function useDock({
   defaultShown?: Partial<Record<DockSide, string | null>>;
   storageKey?: string;
 }): Dock {
-  const [state, setState] = useState(() => readDock(read(storageKey), panels, defaultShown));
+  const [state, setState] = useState(() => readDock(read(storageKey), home, defaultShown));
   const [narrow, setNarrow] = useState(false);
   const [over, setOver] = useState<string | null>(null);
+  const panels = useMemo(() => placesOf(home, state.moved), [home, state.moved]);
 
   const change = useCallback(
     (next: (state: DockState) => DockState) =>
@@ -182,11 +221,12 @@ export function useDock({
           ...current,
           size: { ...current.size, [side]: Math.max(dockSizes[side].min, Math.round(size)) },
         })),
+      move: (id: string, side: DockSide) => change((current) => movePanel(current, home, id, side)),
       reset: () => {
         setOver(null);
-        change(() => readDock(null, panels, defaultShown));
+        change(() => readDock(null, home, defaultShown));
       },
     }),
-    [change, defaultShown, hide, isShown, narrow, over, panels, show, state],
+    [change, defaultShown, hide, home, isShown, narrow, over, panels, show, state],
   );
 }

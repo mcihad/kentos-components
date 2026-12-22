@@ -1,14 +1,25 @@
-import { ChevronDownIcon, PanelLeftCloseIcon, PanelRightCloseIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  PanelBottomIcon,
+  PanelLeftCloseIcon,
+  PanelLeftIcon,
+  PanelRightCloseIcon,
+  PanelRightIcon,
+  RotateCcwIcon,
+} from "lucide-react";
 import {
   type ComponentProps,
   type ComponentType,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
   useId,
   useRef,
   useState,
 } from "react";
+import { ActionContextMenu, type MenuEntry } from "../common/action-menu";
 import { type Dock, type DockSide, dockSizes } from "../lib/dock";
 import { startPointerDrag } from "../lib/pointer-drag";
 import { cn } from "../lib/utils";
@@ -18,8 +29,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
  * A work area with panels around it: a drawing between its tools and the
  * properties of what is selected, a map between its layers and its results.
  * Each side shows one panel at a time under a row of tabs, folds away to a
- * narrow bar of its icons, and is made wider at its edge; `useDock` keeps all of
- * that in the browser and lets the application's own menu open a panel.
+ * narrow bar of its icons, and is made wider at its edge. A panel goes to
+ * another side by dragging its tab there, or by the menu of the tab; `useDock`
+ * keeps all of that in the browser and lets the application's own menu open a
+ * panel.
  *
  * In a narrow window the panels lie over the work area, one at a time and
  * without a backdrop, so what is under them can still be used; on a phone they
@@ -48,6 +61,20 @@ export type DockPanel = {
 /** Below this width the panels come from the bottom. */
 const PHONE = 600;
 
+/** What the menu of a tab offers. */
+export type DockMoveLabels = Record<DockSide | "reset", string>;
+const moveWords: DockMoveLabels = {
+  left: "Sola taşı",
+  right: "Sağa taşı",
+  bottom: "Alta taşı",
+  reset: "Panelleri ilk yerlerine al",
+};
+const sides = [
+  { side: "left", icon: PanelLeftIcon },
+  { side: "right", icon: PanelRightIcon },
+  { side: "bottom", icon: PanelBottomIcon },
+] as const;
+
 /** Panels around a work area: tabs, folding, resizing; sheets over it in a narrow window. */
 export function DockLayout({
   dock,
@@ -57,6 +84,7 @@ export function DockLayout({
   narrowBelow = 900,
   foldLabel = "Paneli gizle",
   resizeLabel = "Paneli boyutlandır",
+  moveLabels = moveWords,
   className,
   children,
   ...props
@@ -71,9 +99,11 @@ export function DockLayout({
   narrowBelow?: number;
   foldLabel?: string;
   resizeLabel?: string;
+  moveLabels?: DockMoveLabels;
   children: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const [carried, setCarried] = useState<Carried | null>(null);
   const [width, setWidth] = useState<number | null>(null);
   const { setNarrow } = dock;
   useEffect(() => {
@@ -96,7 +126,15 @@ export function DockLayout({
   const over = dock.narrow ? (panels.find((panel) => panel.id === dock.over) ?? null) : null;
   const overSide = dock.panels.find((place) => place.id === over?.id)?.side ?? "right";
   const bottom = at("bottom");
-  const shared = { dock, foldLabel, resizeLabel };
+  const move = (id: string, side: DockSide) => {
+    dock.move(id, side);
+    // Its tab is another one now; the menu gives the focus back to what is gone.
+    setTimeout(() =>
+      root.current?.querySelector<HTMLElement>(`[data-dock-tab="${CSS.escape(id)}"]`)?.focus(),
+    );
+  };
+  const mover: Mover = { dock, labels: moveLabels, root, move, carry: setCarried };
+  const shared = { dock, foldLabel, resizeLabel, mover };
 
   return (
     <div
@@ -138,10 +176,12 @@ export function DockLayout({
               onShow={dock.show}
               onFold={() => dock.hide(over.id)}
               foldLabel={foldLabel}
+              mover={phone ? undefined : mover}
             />
             <PanelBody panel={over} />
           </section>
         ) : null}
+        {carried ? <Zones carried={carried} /> : null}
       </div>
       {phone ? (
         <PhoneBar
@@ -155,20 +195,23 @@ export function DockLayout({
           className="flex h-[max(var(--control-h-sm),1.75rem)] shrink-0 items-center gap-1 border-t bg-(--surface-muted) px-1.5 text-muted-foreground text-xs"
         >
           {bottom.map((panel) => (
-            <button
-              key={panel.id}
-              type="button"
-              aria-pressed={dock.isShown(panel.id)}
-              onClick={() => dock.toggle(panel.id)}
-              className={cn(
-                "flex h-full items-center gap-1.5 rounded-sm px-2 outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
-                dock.isShown(panel.id) && "text-(--text-brand)",
-              )}
-            >
-              <panel.icon className="size-3.5" />
-              {panel.title}
-              {panel.badge}
-            </button>
+            <Movable key={panel.id} panel={panel} side="bottom" mover={mover}>
+              <button
+                type="button"
+                data-dock-tab={panel.id}
+                onPointerDown={(e) => carry(e, panel, "bottom", mover)}
+                aria-pressed={dock.isShown(panel.id)}
+                onClick={() => dock.toggle(panel.id)}
+                className={cn(
+                  "flex h-full items-center gap-1.5 rounded-sm px-2 outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
+                  dock.isShown(panel.id) && "text-(--text-brand)",
+                )}
+              >
+                <panel.icon className="size-3.5" />
+                {panel.title}
+                {panel.badge}
+              </button>
+            </Movable>
           ))}
           <div className="flex h-full min-w-0 flex-1 items-center justify-end gap-3">{status}</div>
         </div>
@@ -177,7 +220,7 @@ export function DockLayout({
   );
 }
 
-type Shared = { dock: Dock; foldLabel: string; resizeLabel: string };
+type Shared = { dock: Dock; foldLabel: string; resizeLabel: string; mover: Mover };
 
 function Side({
   side,
@@ -186,12 +229,15 @@ function Side({
   dock,
   foldLabel,
   resizeLabel,
+  mover,
 }: Shared & { side: DockSide; panels: readonly DockPanel[]; label: string }) {
   if (panels.length === 0) return null;
   const shown = dock.narrow ? undefined : panels.find((panel) => panel.id === dock.state.shown[side]);
   if (!shown) {
     // The bottom folds into the bar that is there anyway.
-    return side === "bottom" ? null : <Rail side={side} panels={panels} dock={dock} label={label} />;
+    return side === "bottom" ? null : (
+      <Rail side={side} panels={panels} dock={dock} label={label} mover={mover} />
+    );
   }
 
   const size = dock.state.size[side];
@@ -216,6 +262,7 @@ function Side({
           onShow={dock.show}
           onFold={() => dock.hide(shown.id)}
           foldLabel={foldLabel}
+          mover={mover}
         />
         <PanelBody panel={shown} />
       </section>
@@ -242,6 +289,7 @@ function PanelHeader({
   onShow,
   onFold,
   foldLabel,
+  mover,
 }: {
   panels: readonly DockPanel[];
   shown: DockPanel;
@@ -249,6 +297,8 @@ function PanelHeader({
   onShow: (id: string) => void;
   onFold: () => void;
   foldLabel: string;
+  /** Without it the panel stays where it is, as on a phone. */
+  mover?: Mover;
 }) {
   const base = useId();
   const tabs = useRef<HTMLDivElement>(null);
@@ -284,6 +334,8 @@ function PanelHeader({
               aria-selected={current}
               aria-label={written ? undefined : panel.title}
               tabIndex={current ? 0 : -1}
+              data-dock-tab={panel.id}
+              onPointerDown={(e) => mover && carry(e, panel, side, mover)}
               onClick={() => onShow(panel.id)}
               className={cn(
                 "relative flex min-w-0 items-center gap-1.5 px-2 text-muted-foreground text-sm outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow) pointer-coarse:min-w-10 pointer-coarse:justify-center",
@@ -299,13 +351,17 @@ function PanelHeader({
               {panel.badge}
             </button>
           );
-          return written ? (
-            tab
-          ) : (
-            <Tooltip key={panel.id}>
-              <TooltipTrigger asChild>{tab}</TooltipTrigger>
-              <TooltipContent>{panel.title}</TooltipContent>
-            </Tooltip>
+          return (
+            <Movable key={panel.id} panel={panel} side={side} mover={mover}>
+              {written ? (
+                tab
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger asChild>{tab}</TooltipTrigger>
+                  <TooltipContent>{panel.title}</TooltipContent>
+                </Tooltip>
+              )}
+            </Movable>
           );
         })}
       </div>
@@ -329,11 +385,13 @@ function Rail({
   panels,
   dock,
   label,
+  mover,
 }: {
   side: "left" | "right";
   panels: readonly DockPanel[];
   dock: Dock;
   label: string;
+  mover: Mover;
 }) {
   return (
     <div
@@ -348,24 +406,125 @@ function Rail({
       )}
     >
       {panels.map((panel) => (
-        <Tooltip key={panel.id}>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              aria-label={panel.title}
-              aria-pressed={dock.isShown(panel.id)}
-              onClick={() => dock.toggle(panel.id)}
-              className={cn(
-                "relative grid size-7 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) pointer-coarse:my-1.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
-                dock.isShown(panel.id) && "bg-(--surface-brand-subtle) text-(--text-brand)",
-              )}
-            >
-              <panel.icon className="size-4" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side={side === "left" ? "right" : "left"}>{panel.title}</TooltipContent>
-        </Tooltip>
+        <Movable key={panel.id} panel={panel} side={side} mover={mover}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                data-dock-tab={panel.id}
+                onPointerDown={(e) => carry(e, panel, side, mover)}
+                aria-label={panel.title}
+                aria-pressed={dock.isShown(panel.id)}
+                onClick={() => dock.toggle(panel.id)}
+                className={cn(
+                  "relative grid size-7 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) pointer-coarse:my-1.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+                  dock.isShown(panel.id) && "bg-(--surface-brand-subtle) text-(--text-brand)",
+                )}
+              >
+                <panel.icon className="size-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side={side === "left" ? "right" : "left"}>{panel.title}</TooltipContent>
+          </Tooltip>
+        </Movable>
       ))}
+    </div>
+  );
+}
+
+/** What it takes to put a panel on another side. */
+type Mover = {
+  dock: Dock;
+  labels: DockMoveLabels;
+  root: RefObject<HTMLDivElement | null>;
+  move: (id: string, side: DockSide) => void;
+  carry: (carried: Carried | null) => void;
+};
+
+/** A panel in the hand: where it is, and the side it would go to. */
+type Carried = { panel: DockPanel; x: number; y: number; to: DockSide | null };
+
+/** The menu of a tab: the other sides, and everything back to where it was. */
+function Movable({
+  panel,
+  side,
+  mover,
+  children,
+}: {
+  panel: DockPanel;
+  side: DockSide;
+  mover?: Mover;
+  children: ReactNode;
+}) {
+  if (!mover) return children;
+  const entries: MenuEntry[] = [
+    ...sides
+      .filter((one) => one.side !== side)
+      .map((one) => ({
+        label: mover.labels[one.side],
+        icon: one.icon,
+        onSelect: () => mover.move(panel.id, one.side),
+      })),
+    { type: "separator" },
+    { label: mover.labels.reset, icon: RotateCcwIcon, onSelect: mover.dock.reset },
+  ];
+  return (
+    <ActionContextMenu title={panel.title} entries={entries} className="contents">
+      {children}
+    </ActionContextMenu>
+  );
+}
+
+/** The side a point of the window lies on: the outer quarters of the work area, and its lower third. */
+function sideAt(root: HTMLElement | null, x: number, y: number): DockSide | null {
+  const box = root?.getBoundingClientRect();
+  if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) return null;
+  const across = (x - box.left) / box.width;
+  return across < 0.25 ? "left" : across > 0.75 ? "right" : y > box.top + box.height * 0.66 ? "bottom" : null;
+}
+
+/** A tab is dragged to another side with a mouse or a pen; under a finger its bar scrolls and its menu opens. */
+function carry(e: PointerEvent, panel: DockPanel, from: DockSide, { root, move, carry: show }: Mover) {
+  if (e.button !== 0 || e.pointerType === "touch") return;
+  const at = (x: number, y: number) => {
+    const to = sideAt(root.current, x, y);
+    return to === from ? null : to;
+  };
+  startPointerDrag(e, {
+    threshold: 8,
+    cursor: "grabbing",
+    onMove: ({ x, y }) => show({ panel, x, y, to: at(x, y) }),
+    onEnd: ({ x, y }) => {
+      show(null);
+      const to = at(x, y);
+      if (to) move(panel.id, to);
+    },
+    onCancel: () => show(null),
+  });
+}
+
+/** Where the panel in the hand would go, and its name beside the pointer. */
+function Zones({ carried: { panel, x, y, to } }: { carried: Carried }) {
+  return (
+    <div aria-hidden data-slot="dock-zones" className="pointer-events-none absolute inset-0 z-30">
+      {to ? (
+        <div
+          data-side={to}
+          className={cn(
+            "absolute rounded-md border-2 border-(--border-brand) bg-(--surface-brand-subtle) opacity-60",
+            to === "bottom" ? "inset-x-1 bottom-1 h-1/3" : "inset-y-1 w-1/4",
+            to === "left" && "left-1",
+            to === "right" && "right-1",
+          )}
+        />
+      ) : null}
+      <div
+        style={{ left: x + 12, top: y + 12 }}
+        className="fixed flex items-center gap-2 rounded-md border bg-popover px-2 py-1 text-popover-foreground text-sm shadow-(--shadow-lg)"
+      >
+        <panel.icon className="size-4 text-muted-foreground" />
+        {panel.title}
+      </div>
     </div>
   );
 }
