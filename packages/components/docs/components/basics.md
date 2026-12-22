@@ -285,7 +285,7 @@ count)` (back only); `clampStep`; `settleCheck(result)` turns a
 `WizardCheck` into a `WizardOutcome`; `runCheck(check, failedMessage)` runs a
 `WizardCheckFn` (sync results stay sync).
 
-## `common/tree-view` — `TreeView`, `TreeNode`, `TreeCheckState`, `filterTree`
+## `common/tree-view` — `TreeView`, `TreeNode`, `TreeCheckState`, `TreeSelectKeys`, `filterTree`
 
 WAI-ARIA tree from `nodes` (`id`, `label`, `text` for type-ahead and search
 when `label` is not a string, `code` an identifier shown in mono beside the
@@ -296,6 +296,13 @@ loaded on demand, `disabled`). Expanded and selected are controlled
 then enter), Left (close, then parent), Home/End, `*` (open all siblings),
 type-ahead, Enter/Space to select. Clicking a branch row selects it and
 toggles it.
+
+For a tree beside a drawing or a map, which shows what is selected there:
+`selected` takes several ids (the first is scrolled into sight), `onSelect`
+gets the keys that were held (`TreeSelectKeys`), `toggleOnSelect={false}`
+leaves a branch as it is when it is chosen, `onActivate` hears a double press,
+`onItemContextMenu` comes before the menu of an `ActionContextMenu` around the
+tree, and `dense` sets the rows as low as a small control.
 
 | Prop                                             | Notes                                                                                                                                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

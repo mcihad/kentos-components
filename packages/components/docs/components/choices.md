@@ -76,7 +76,7 @@ spinner and takes no more changes; when the promise fails it turns back and
 says `errorLabel`. Set `checked` before the promise resolves. `children` show
 while the row is on; `aside` stands before the switch.
 
-## `common/color-picker` — `ColorPicker`
+## `common/color-picker` — `ColorPicker`, `ColorPalette`
 
 A colour a person gives something of their own: a map layer, a tag, a
 category. Ready colours, and any other from an area, a hue bar, its code or
@@ -96,6 +96,9 @@ from here.
 | `clearable`, `doneLabel` | an ×; the button that closes the sheet on phones ("Tamam")                         |
 
 Text on a chosen colour: `textOn(color)` (`lib/color`), never a fixed white.
+
+`ColorPalette` is what it opens, without the field: for a picker with a frame of
+its own, as `InspectorColor` is.
 
 ## `lib/color` — `parseColor`, `hexToHsv`, `hsvToHex`, `contrastRatio`, `textOn`, `colorSwatches`, types `ColorSwatch`, `Hsv`
 

@@ -2,8 +2,10 @@ import { ChevronRightIcon } from "lucide-react";
 import {
   type ComponentType,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -27,6 +29,11 @@ import { MarkedText } from "./marked-text";
  * `checkable` puts a check box on every item instead of selecting one: the
  * checked leaves are the value, a branch shows whether all, some or none of
  * its leaves are checked. `query` filters the tree (see filterTree).
+ *
+ * For a tree that shows what is selected elsewhere, on a map or a drawing,
+ * `selected` may hold several ids (the first has the tab stop and is scrolled
+ * into sight), `onSelect` hears which keys were held, `toggleOnSelect={false}`
+ * keeps a branch as it is when it is chosen, and `dense` sets the rows closer.
  *
  *   <TreeView
  *     label="Kaynak dosyalar"
@@ -56,6 +63,11 @@ export type TreeNode = {
   /** Cannot be selected or checked; a disabled branch also locks the check boxes below it. */
   disabled?: boolean;
 };
+
+/** The keys that were held when an item was chosen: Ctrl (or ⌘) and Shift add to what is selected elsewhere. */
+export type TreeSelectKeys = { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean };
+
+const noKeys: TreeSelectKeys = { ctrlKey: false, metaKey: false, shiftKey: false };
 
 /** The check box of an item: checked, not, or "mixed" for a branch with some leaves checked. */
 export type TreeCheckState = boolean | "mixed";
@@ -233,7 +245,7 @@ function CheckMark({
   );
 }
 
-/** An ARIA tree: expandable items, single selection or check boxes, and a search filter. */
+/** An ARIA tree: expandable items, selection or check boxes, and a search filter. */
 export function TreeView({
   nodes,
   label,
@@ -243,6 +255,10 @@ export function TreeView({
   selected: selectedProp,
   defaultSelected = null,
   onSelect,
+  onActivate,
+  onItemContextMenu,
+  toggleOnSelect = true,
+  dense = false,
   checkable = false,
   checked: checkedProp,
   defaultChecked = [],
@@ -257,9 +273,18 @@ export function TreeView({
   expanded?: string[];
   defaultExpanded?: string[];
   onExpandedChange?: (expanded: string[]) => void;
-  selected?: string | null;
+  /** The selected item; several when the tree shows what is selected elsewhere. */
+  selected?: string | readonly string[] | null;
   defaultSelected?: string | null;
-  onSelect?: (node: TreeNode) => void;
+  onSelect?: (node: TreeNode, keys: TreeSelectKeys) => void;
+  /** A double press on an item: open it, rename it. */
+  onActivate?: (node: TreeNode) => void;
+  /** Before a menu opens on an item: select it. The menu itself is around the tree (`ActionContextMenu`). */
+  onItemContextMenu?: (node: TreeNode, event: MouseEvent) => void;
+  /** Choosing a branch opens or closes it too (default true). */
+  toggleOnSelect?: boolean;
+  /** Rows as low as a small control, for a panel beside a drawing. */
+  dense?: boolean;
   /** A check box on every item; checking replaces selecting. */
   checkable?: boolean;
   /** Ids of the checked leaves (with `checkable`). */
@@ -273,7 +298,7 @@ export function TreeView({
   className?: string;
 }) {
   const [expandedState, setExpandedState] = useState(defaultExpanded);
-  const [selectedState, setSelectedState] = useState(defaultSelected);
+  const [selectedState, setSelectedState] = useState<string | readonly string[] | null>(defaultSelected);
   const [checkedState, setCheckedState] = useState(defaultChecked);
   // Branches opened or closed during a search, for that query only: the
   // tree's own expanded state is back when the search is cleared.
@@ -289,7 +314,10 @@ export function TreeView({
       ? searchExpanded.ids
       : search.open
     : (expandedProp ?? expandedState);
-  const selected = checkable ? null : selectedProp !== undefined ? selectedProp : selectedState;
+  const chosen = checkable ? null : selectedProp !== undefined ? selectedProp : selectedState;
+  const chosenKey = typeof chosen === "string" ? chosen : (chosen ?? []).join("\n");
+  const selection = useMemo(() => new Set(chosenKey ? chosenKey.split("\n") : []), [chosenKey]);
+  const selected = typeof chosen === "string" ? chosen : (chosen?.[0] ?? null);
   const checkedList = checkedProp ?? checkedState;
   const expanded = useMemo(() => new Set(expandedList), [expandedList]);
   const visible = useMemo(() => flatten(shown, expanded), [shown, expanded]);
@@ -301,6 +329,14 @@ export function TreeView({
   const [focused, setFocused] = useState<string | null>(null);
   const rows = useRef(new Map<string, HTMLElement>());
   const typed = useRef({ text: "", at: 0 });
+  // Selected elsewhere: brought into sight, unless the tree has the focus and the person is walking in it.
+  const several = Array.isArray(selectedProp);
+  useEffect(() => {
+    if (!several || !selected) return;
+    const row = rows.current.get(selected);
+    if (row && !row.closest('[data-slot="tree-view"]')?.contains(document.activeElement))
+      row.firstElementChild?.scrollIntoView({ block: "nearest" });
+  }, [several, selected]);
 
   // The tab stop: the focused item, else the selected one, else the first.
   const tabStop =
@@ -325,10 +361,10 @@ export function TreeView({
     setExpanded(open ? [...expandedList, id] : expandedList.filter((e) => e !== id));
   };
 
-  const select = (node: TreeNode) => {
+  const select = (node: TreeNode, keys: TreeSelectKeys = noKeys) => {
     if (node.disabled) return;
     if (selectedProp === undefined) setSelectedState(node.id);
-    onSelect?.(node);
+    onSelect?.(node, keys);
   };
 
   const toggleCheck = (node: TreeNode) => {
@@ -384,13 +420,13 @@ export function TreeView({
         break;
       case "Enter":
         // With check boxes Enter opens a branch and checks a leaf.
-        if (!checkable) select(node);
+        if (!checkable) select(node, e);
         else if (branch) toggle(node.id);
         else toggleCheck(node);
         break;
       case " ":
         if (checkable) toggleCheck(node);
-        else select(node);
+        else select(node, e);
         break;
       case "*": {
         const siblings = visible.filter((v) => v.parent === parent && v.branch).map((v) => v.node.id);
@@ -423,7 +459,7 @@ export function TreeView({
     list.map((node, i) => {
       const branch = isBranch(node);
       const open = expanded.has(node.id);
-      const isSelected = selected === node.id;
+      const isSelected = selection.has(node.id);
       const check = checks?.get(node.id);
       const disabled = check ? check.disabled : node.disabled;
       // A locked branch with check boxes still opens: only its box is out of use.
@@ -456,7 +492,9 @@ export function TreeView({
           {/* biome-ignore lint/a11y/noStaticElementInteractions: the row is the treeitem's visual; keyboard handling lives on the tree. */}
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the tree. */}
           <div
-            onClick={() => {
+            onContextMenu={onItemContextMenu && ((e) => onItemContextMenu(node, e))}
+            onDoubleClick={onActivate && (() => onActivate(node))}
+            onClick={(e) => {
               focusItem(node.id);
               // A branch row opens or closes; a leaf row with a check box checks it.
               if (checkable) {
@@ -464,12 +502,13 @@ export function TreeView({
                 else toggleCheck(node);
                 return;
               }
-              select(node);
-              if (branch) toggle(node.id);
+              select(node, e);
+              if (branch && toggleOnSelect) toggle(node.id);
             }}
             style={{ paddingLeft: `calc(${level - 1} * 1.25rem + 0.25rem)` }}
             className={cn(
-              "group/tree-row flex min-h-10 cursor-pointer select-none items-center gap-1.5 rounded-md pr-2 text-sm md:min-h-[max(var(--control-h-sm),2rem)] transition-colors duration-(--duration-fast)",
+              "group/tree-row flex min-h-10 cursor-pointer select-none items-center gap-1.5 rounded-md pr-2 text-sm transition-colors duration-(--duration-fast)",
+              dense ? "md:min-h-(--control-h-sm)" : "md:min-h-[max(var(--control-h-sm),2rem)]",
               // Room for the check box's touch area beside the chevron (8px).
               checkable && "max-md:gap-2 md:pointer-coarse:gap-2",
               // The item that has the focus holds the rows below it too, so only its own row, its child, shows it.
@@ -528,7 +567,12 @@ export function TreeView({
               />
             ) : null}
             {/* The aside drops under the label when both do not fit (a long badge on a phone). */}
-            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-1">
+            <span
+              className={cn(
+                "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1",
+                dense ? "max-md:py-1" : "py-1",
+              )}
+            >
               {node.code ? (
                 // Label and code: two lines on a phone, one from md.
                 <span
@@ -569,7 +613,7 @@ export function TreeView({
     <div
       role="tree"
       aria-label={label}
-      aria-multiselectable={checkable || undefined}
+      aria-multiselectable={checkable || several || undefined}
       data-slot="tree-view"
       onKeyDown={onKeyDown}
       className={cn("grid grid-cols-1 gap-px", className)}

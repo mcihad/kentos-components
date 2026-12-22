@@ -1,0 +1,494 @@
+import { CodeField } from "@kentos/components/common/code-field";
+import {
+  InspectorAlign,
+  type InspectorAlignment,
+  InspectorBorders,
+  type InspectorBox,
+  InspectorChoice,
+  InspectorColor,
+  type InspectorColorValue,
+  type InspectorEdge,
+  InspectorFlags,
+  InspectorFont,
+  type InspectorFontValue,
+  InspectorNumber,
+  InspectorPadding,
+  InspectorSelect,
+  InspectorSwitch,
+  InspectorText,
+  InspectorWindow,
+} from "@kentos/components/common/inspector-fields";
+import { type InspectorProperty, ObjectInspector } from "@kentos/components/common/object-inspector";
+import { RULER_SIZE, Ruler } from "@kentos/components/common/ruler";
+import { Toolbox, type ToolboxGroup } from "@kentos/components/common/toolbox";
+import { DockLayout } from "@kentos/components/layout/dock-layout";
+import { useDock } from "@kentos/components/lib/dock";
+import { Button } from "@kentos/components/ui/button";
+import {
+  BoxIcon,
+  CircleIcon,
+  ImageIcon,
+  LayersIcon,
+  ListTreeIcon,
+  MinusIcon,
+  RotateCcwIcon,
+  ShapesIcon,
+  SigmaIcon,
+  SlidersHorizontalIcon,
+  SquareIcon,
+  TriangleAlertIcon,
+  TypeIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Demo, Page } from "../demo";
+
+const tools: ToolboxGroup[] = [
+  {
+    id: "basic",
+    label: "Genel",
+    items: [
+      { id: "text", label: "Yazı", icon: TypeIcon, description: "Tek ya da çok satırlı yazı" },
+      { id: "picture", label: "Resim", icon: ImageIcon, keywords: ["logo", "görsel"] },
+      { id: "line", label: "Çizgi", icon: MinusIcon },
+    ],
+  },
+  {
+    id: "shapes",
+    label: "Şekiller",
+    items: [
+      { id: "box", label: "Kutu", icon: SquareIcon },
+      { id: "circle", label: "Daire", icon: CircleIcon },
+      { id: "solid", label: "Kap", icon: BoxIcon, disabled: true },
+    ],
+  },
+];
+
+function ToolboxDemo() {
+  const [armed, setArmed] = useState<string | null>(null);
+  const [last, setLast] = useState("Henüz bir araç kullanılmadı.");
+  return (
+    <div className="grid w-full gap-4 md:grid-cols-[16rem_1fr]">
+      <div className="rounded-md border">
+        <Toolbox
+          label="Araç kutusu"
+          groups={tools}
+          armed={armed}
+          onArmedChange={setArmed}
+          onAdd={(tool) => setLast(`${tool.label} eklendi.`)}
+          onDrag={(tool, step) => {
+            if (step.phase === "end")
+              setLast(`${tool.label}, ${Math.round(step.x)} × ${Math.round(step.y)} noktasına bırakıldı.`);
+          }}
+        />
+      </div>
+      <p className="self-center text-muted-foreground text-sm">
+        {armed
+          ? `Elde: ${tools.flatMap((group) => group.items).find((tool) => tool.id === armed)?.label}`
+          : last}
+      </p>
+    </div>
+  );
+}
+
+function RulerDemo() {
+  const [zoom, setZoom] = useState(1);
+  const millimetre = (96 / 25.4) * zoom;
+  const bands = [18, 32, 14];
+  let top = 0;
+  const segments = bands.map((height) => {
+    const segment = { start: top, length: height * millimetre };
+    top += height * millimetre + 8;
+    return segment;
+  });
+  return (
+    <div className="grid w-full gap-3">
+      <div className="flex gap-1">
+        <Button size="icon-sm" variant="outline" aria-label="Uzaklaştır" onClick={() => setZoom(zoom / 1.25)}>
+          <ZoomOutIcon />
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="outline"
+          aria-label="Yakınlaştır"
+          onClick={() => setZoom(zoom * 1.25)}
+        >
+          <ZoomInIcon />
+        </Button>
+      </div>
+      <section
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a box that scrolls has to be reached with the keyboard.
+        tabIndex={0}
+        aria-label="Cetvelli çizim"
+        className="max-w-full overflow-auto rounded-md border"
+      >
+        <div className="flex">
+          <div className="shrink-0 border-r border-b bg-(--surface-muted)" style={{ width: RULER_SIZE }} />
+          <Ruler
+            segments={[{ start: 0, length: 120 * millimetre }]}
+            length={120 * millimetre}
+            pixelsPerUnit={millimetre}
+            highlight={[20 * millimetre, 52 * millimetre]}
+          />
+        </div>
+        <div className="flex">
+          <Ruler orientation="vertical" segments={segments} length={top} pixelsPerUnit={millimetre} />
+          <div className="relative" style={{ width: 120 * millimetre, height: top }}>
+            {segments.map((segment) => (
+              <div
+                key={segment.start}
+                className="absolute inset-x-0 border border-dashed bg-(--surface-card)"
+                style={{ top: segment.start, height: segment.length }}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const groups = [
+  { id: "data", label: "Veri" },
+  { id: "look", label: "Görünüm" },
+  { id: "layout", label: "Yerleşim" },
+];
+const units = { mm: 1, cm: 10, in: 25.4 };
+
+function useSampleProperties(): InspectorProperty[] {
+  const [text, setText] = useState("Tahakkuk listesi");
+  const [format, setFormat] = useState("");
+  const [x, setX] = useState<number | undefined>(12.5);
+  const [visible, setVisible] = useState(true);
+  const [line, setLine] = useState<string | undefined>();
+  const [color, setColor] = useState<InspectorColorValue | undefined>();
+  const [font, setFont] = useState<InspectorFontValue | undefined>();
+  const [edges, setEdges] = useState<InspectorEdge[]>(["bottom"]);
+  const [padding, setPadding] = useState<InspectorBox | undefined>();
+  const [align, setAlign] = useState<InspectorAlignment | undefined>();
+  const [pages, setPages] = useState<string[]>(["first"]);
+  const [margin, setMargin] = useState<number | undefined>(15);
+  const [formula, setFormula] = useState(false);
+  return [
+    {
+      id: "text",
+      label: "Metin",
+      group: "data",
+      favorite: true,
+      modified: true,
+      description: "Kontrolün üzerine yazılan. Satır eklemek için Enter, yazmak için Ctrl+Enter.",
+      editor: () => <InspectorText multiline value={text} onValueChange={setText} />,
+      marker: {
+        icon: SigmaIcon,
+        label: "Formül",
+        active: formula,
+        onSelect: () => setFormula(!formula),
+      },
+      menu: () => [{ label: "Varsayılana dön", icon: RotateCcwIcon, onSelect: () => setText("") }],
+    },
+    {
+      id: "format",
+      label: "Biçim",
+      group: "data",
+      keywords: ["format"],
+      modified: format !== "",
+      description: "Sayının ya da tarihin nasıl yazılacağı.",
+      editor: () => (
+        <InspectorChoice
+          mono
+          value={format}
+          onValueChange={setFormat}
+          placeholder="Yok"
+          options={[
+            { value: "N2", label: "1.234,56" },
+            { value: "dd.MM.yyyy", label: "22.12.2026" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "items",
+      label: "Süzgeçler",
+      group: "data",
+      editor: () => <InspectorWindow text="3 öge" onOpen={() => toast("Pencere açılır")} />,
+    },
+    {
+      id: "font",
+      label: "Yazı tipi",
+      group: "look",
+      modified: !!font,
+      editor: () => (
+        <InspectorFont
+          value={font}
+          onValueChange={setFont}
+          fallback={{ family: "Arial", size: 9 }}
+          families={["Arial", "Calibri", "Times New Roman", "Verdana"]}
+        />
+      ),
+    },
+    {
+      id: "color",
+      label: "Yazı rengi",
+      group: "look",
+      modified: !!color,
+      editor: () => <InspectorColor value={color} onValueChange={setColor} />,
+    },
+    {
+      id: "align",
+      label: "Hizalama",
+      group: "look",
+      modified: !!align,
+      editor: () => <InspectorAlign value={align} onValueChange={setAlign} />,
+    },
+    {
+      id: "edges",
+      label: "Kenarlıklar",
+      group: "look",
+      modified: edges.length > 0,
+      editor: () => <InspectorBorders value={edges} onValueChange={setEdges} />,
+    },
+    {
+      id: "line",
+      label: "Çizgi stili",
+      group: "look",
+      modified: !!line,
+      editor: () => (
+        <InspectorSelect
+          value={line}
+          onValueChange={setLine}
+          noneLabel="Devralınan"
+          options={[
+            { value: "solid", label: "Düz" },
+            { value: "dash", label: "Kesik" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "padding",
+      label: "İç boşluk",
+      group: "look",
+      modified: !!padding,
+      editor: () => <InspectorPadding value={padding} onValueChange={setPadding} unit="mm" units={units} />,
+    },
+    {
+      id: "x",
+      label: "X",
+      group: "layout",
+      modified: x !== undefined,
+      description: "Sol kenardan uzaklık. “2 cm” ya da “210/2” de yazılabilir.",
+      editor: () => <InspectorNumber value={x} unit="mm" units={units} step={0.5} onValueChange={setX} />,
+    },
+    {
+      id: "visible",
+      label: "Görünür",
+      group: "layout",
+      editor: () => <InspectorSwitch value={visible} onValueChange={setVisible} />,
+    },
+    {
+      id: "pages",
+      label: "Sayfalar",
+      group: "layout",
+      modified: true,
+      editor: () => (
+        <InspectorFlags
+          value={pages}
+          onValueChange={setPages}
+          options={[
+            { value: "first", label: "İlk" },
+            { value: "middle", label: "Ortadakiler" },
+            { value: "last", label: "Son" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "margins",
+      label: "Kenar boşlukları",
+      group: "layout",
+      modified: margin !== 15,
+      editor: () => <span className="px-2 text-muted-foreground">{margin} mm</span>,
+      children: [
+        {
+          id: "margins.left",
+          label: "Sol",
+          modified: margin !== 15,
+          editor: () => <InspectorNumber value={margin} unit="mm" units={units} onValueChange={setMargin} />,
+        },
+      ],
+    },
+  ];
+}
+
+function InspectorDemo() {
+  const properties = useSampleProperties();
+  return (
+    <div className="flex h-[36rem] w-full max-w-sm overflow-hidden rounded-md border">
+      <ObjectInspector label="Özellikler" groups={groups} properties={properties} />
+    </div>
+  );
+}
+
+function CodeFieldDemo() {
+  const [sql, setSql] = useState(
+    "SELECT ad, tutar -- yalnız ödenenler\nFROM tahakkuk\nWHERE donem = 2026 AND durum = 'odendi'",
+  );
+  const problems = useMemo(() => {
+    const at = sql.indexOf("tahakuk");
+    return at < 0 ? [] : [{ start: at, length: 7, message: "Böyle bir tablo yok." }];
+  }, [sql]);
+  return (
+    <div className="grid w-full gap-2">
+      <CodeField
+        label="SQL ifadesi"
+        language="sql"
+        lineNumbers
+        value={sql}
+        onValueChange={setSql}
+        problems={problems}
+      />
+      <p className="text-muted-foreground text-sm">
+        {problems[0]?.message ?? "“tahakuk” yazın: yanlış ad kırmızı çizgiyle gösterilir."}
+      </p>
+    </div>
+  );
+}
+
+const places = [
+  { id: "tools", side: "left" },
+  { id: "tree", side: "left" },
+  { id: "layers", side: "left" },
+  { id: "properties", side: "right" },
+  { id: "problems", side: "bottom" },
+] as const;
+const shown = { left: "tools", right: "properties" } as const;
+
+function DockDemo() {
+  const dock = useDock({ panels: places, defaultShown: shown });
+  const properties = useSampleProperties();
+  const note = (text: string) => <p className="p-3 text-muted-foreground text-sm">{text}</p>;
+  return (
+    <div className="flex h-[32rem] w-full overflow-hidden rounded-md border">
+      <DockLayout
+        dock={dock}
+        label="Paneller"
+        status={<span className="truncate">Kaydedildi</span>}
+        panels={[
+          {
+            id: "tools",
+            title: "Araçlar",
+            icon: ShapesIcon,
+            content: (
+              <Toolbox
+                label="Araçlar"
+                groups={tools}
+                onAdd={() => {}}
+                className="min-h-0 flex-1 overflow-y-auto"
+              />
+            ),
+          },
+          { id: "tree", title: "Gezgin", icon: ListTreeIcon, content: note("Çizimdeki her şeyin ağacı.") },
+          { id: "layers", title: "Katmanlar", icon: LayersIcon, content: note("Üstte duran önce.") },
+          {
+            id: "properties",
+            title: "Özellikler",
+            icon: SlidersHorizontalIcon,
+            content: <ObjectInspector label="Özellikler" groups={groups} properties={properties} />,
+          },
+          {
+            id: "problems",
+            title: "Sorunlar",
+            icon: TriangleAlertIcon,
+            badge: <span className="tabular">2</span>,
+            content: note("İki uyarı var."),
+          },
+        ]}
+      >
+        <div className="grid flex-1 place-items-center bg-(--surface-sunken) text-muted-foreground text-sm">
+          Çizim alanı
+        </div>
+      </DockLayout>
+    </div>
+  );
+}
+
+/** DockLayout, Toolbox, Ruler, ObjectInspector with its cells, and CodeField. */
+export function DesignToolsPage() {
+  return (
+    <Page title="Tasarım araçları" description="Bir çizimin, formun ya da raporun çevresinde duran parçalar.">
+      <Demo
+        title="Yerleşen paneller"
+        description="Her kenar bir seferde bir paneli gösterir, simgelerine kadar katlanır ve kenarından genişletilir; düzen tarayıcıda kalır. Dar pencerede paneller çizimin üzerine gelir, telefonda alttaki çubuktan açılır."
+        code={`const dock = useDock({ storageKey: "plan.panels", panels: places, defaultShown: { left: "tools" } });
+
+<DockLayout
+  dock={dock}
+  label="Paneller"
+  status="Kaydedildi"
+  panels={[
+    { id: "tools", title: "Araçlar", icon: ShapesIcon, content: <Toolbox … /> },
+    { id: "properties", title: "Özellikler", icon: SlidersHorizontalIcon, content: <ObjectInspector … /> },
+  ]}
+>
+  …çizim…
+</DockLayout>`}
+      >
+        <DockDemo />
+      </Demo>
+      <Demo
+        title="Nesne gözlemcisi"
+        description="Seçili olanın özellikleri: kategoriler ya da alfabetik sıra, sık kullanılanlar, arama, alt özellikler ve altta açıklama. Tab hücreden hücreye, Ctrl ile yukarı ve aşağı oklar satırdan satıra gider."
+        code={`<ObjectInspector
+  label="Özellikler"
+  storageKey="plan.inspector"
+  groups={[{ id: "layout", label: "Yerleşim" }]}
+  properties={[
+    {
+      id: "x",
+      label: "X",
+      group: "layout",
+      modified: true,
+      description: "Sol kenardan uzaklık.",
+      editor: () => <InspectorNumber value={x} unit="mm" units={{ cm: 10 }} onValueChange={setX} />,
+      menu: () => [{ label: "Varsayılana dön", icon: RotateCcwIcon, onSelect: reset }],
+    },
+  ]}
+/>`}
+      >
+        <InspectorDemo />
+      </Demo>
+      <Demo
+        title="Araç kutusu"
+        description="Bir basış aracı ele alır, çift basış ya da Enter ekler, araç kutudan sürüklenerek de çıkarılır. Dokunmatik ekranda önce araca, sonra çizime basılır."
+        code={`<Toolbox
+  label="Araç kutusu"
+  groups={[{ id: "basic", label: "Genel", items: [{ id: "text", label: "Yazı", icon: TypeIcon }] }]}
+  armed={armed}
+  onArmedChange={setArmed}
+  onAdd={(tool) => add(tool.id)}
+  onDrag={(tool, step) => step.phase === "end" && drop(tool.id, step.x, step.y)}
+/>`}
+      >
+        <ToolboxDemo />
+      </Demo>
+      <Demo
+        title="Cetvel"
+        description="Yakınlaştırmaya uyan çizgiler ve sayılar; her parça kendi sıfırından başlar, eldeki nesnenin yeri gölgelenir."
+        code={`<Ruler segments={[{ start: 0, length: 454 }]} length={454} pixelsPerUnit={3.78 * zoom} highlight={[76, 196]} />
+<Ruler orientation="vertical" segments={bands} length={height} pixelsPerUnit={3.78 * zoom} />`}
+      >
+        <RulerDemo />
+      </Demo>
+      <Demo
+        title="Kod kutusu"
+        description="Yazılırken renklenen çok satırlı alan: formül, SQL, JSON. Yanlış yerin altı çizilir."
+        code={`<CodeField label="SQL ifadesi" language="sql" lineNumbers value={sql} onValueChange={setSql}
+  problems={[{ start: 41, length: 7, message: "Böyle bir tablo yok." }]} />`}
+      >
+        <CodeFieldDemo />
+      </Demo>
+    </Page>
+  );
+}

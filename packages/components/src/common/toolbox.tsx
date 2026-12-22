@@ -1,0 +1,213 @@
+import { type ComponentType, type KeyboardEvent, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { usePortalContainer } from "../lib/fullscreen";
+import { startPointerDrag } from "../lib/pointer-drag";
+import { matchesQuery } from "../lib/search";
+import { cn } from "../lib/utils";
+
+/*
+ * The box of things that can be put on a drawing: the controls of a form, the
+ * symbols of a plan. A press arms a tool, so the next press on the drawing puts
+ * it there; a double press (or Enter) adds it where the application thinks
+ * best; and a tool can be dragged out of the box to its place. One tab stop:
+ * the arrow keys walk through the tools.
+ *
+ *   <Toolbox label="Araç kutusu" groups={groups} armed={tool} onArmedChange={setTool} onAdd={add}
+ *     onDrag={(tool, step) => (step.phase === "end" ? drop(tool, step.x, step.y) : preview(step))} />
+ */
+
+export type ToolboxItem = {
+  id: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  /** What it is for, as its tooltip. */
+  description?: string;
+  /** Extra words the search matches. */
+  keywords?: readonly string[];
+  disabled?: boolean;
+};
+
+export type ToolboxGroup = { id: string; label: string; items: readonly ToolboxItem[] };
+
+/** Where a tool that is being dragged out of the box is, from the corner of the window. */
+export type ToolboxDrag = {
+  phase: "move" | "end" | "cancel";
+  x: number;
+  y: number;
+  /** Alt is held: put it down without lining it up. */
+  altKey: boolean;
+};
+
+/** A box of tools in groups: press to arm, double press to add, drag to place. */
+export function Toolbox({
+  groups,
+  label,
+  armed = null,
+  onArmedChange,
+  onAdd,
+  onDrag,
+  query = "",
+  emptyText = "Eşleşen araç yok.",
+  className,
+}: {
+  groups: readonly ToolboxGroup[];
+  /** Accessible name of the box. */
+  label: string;
+  /** The tool the next press on the drawing uses. */
+  armed?: string | null;
+  onArmedChange?: (id: string | null) => void;
+  /** A double press or Enter. */
+  onAdd: (item: ToolboxItem) => void;
+  onDrag?: (item: ToolboxItem, step: ToolboxDrag) => void;
+  /** Shows only the tools that match. */
+  query?: string;
+  emptyText?: string;
+  className?: string;
+}) {
+  const shown = useMemo(
+    () =>
+      groups
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((item) => matchesQuery(query, item.label, item.keywords)),
+        }))
+        .filter((group) => group.items.length > 0),
+    [groups, query],
+  );
+  const flat = shown.flatMap((group) => group.items);
+  const [focused, setFocused] = useState<string | null>(null);
+  const stop = flat.some((item) => item.id === focused) ? focused : flat[0]?.id;
+  const box = useRef<HTMLDivElement>(null);
+  const [dragged, setDragged] = useState<{ item: ToolboxItem; x: number; y: number } | null>(null);
+  const container = usePortalContainer();
+
+  const go = (index: number) => {
+    const next = flat[Math.max(0, Math.min(flat.length - 1, index))];
+    if (!next) return;
+    setFocused(next.id);
+    box.current?.querySelector<HTMLElement>(`[data-tool="${CSS.escape(next.id)}"]`)?.focus();
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const at = flat.findIndex((item) => item.id === stop);
+    const item = flat[at];
+    if (!item) return;
+    switch (e.key) {
+      case "ArrowDown":
+      case "ArrowRight":
+        go(at + 1);
+        break;
+      case "ArrowUp":
+      case "ArrowLeft":
+        go(at - 1);
+        break;
+      case "Home":
+        go(0);
+        break;
+      case "End":
+        go(flat.length - 1);
+        break;
+      case "Enter":
+        if (!item.disabled) onAdd(item);
+        break;
+      case " ":
+        if (!item.disabled) onArmedChange?.(armed === item.id ? null : item.id);
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+  };
+
+  if (flat.length === 0)
+    return <p className="px-3 py-6 text-center text-muted-foreground text-sm">{emptyText}</p>;
+
+  return (
+    <div
+      ref={box}
+      role="toolbar"
+      aria-label={label}
+      data-slot="toolbox"
+      onKeyDown={onKeyDown}
+      className={cn("@container flex flex-col gap-2 p-2", className)}
+    >
+      {shown.map((group) => (
+        // biome-ignore lint/a11y/useSemanticElements: a <fieldset> is for the fields of a form.
+        <div key={group.id} role="group" aria-label={group.label} data-slot="toolbox-group">
+          <div className="px-1.5 pt-1 pb-0.5 font-medium text-muted-foreground text-xs">{group.label}</div>
+          <div className="grid grid-cols-2 gap-px @3xs:grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))]">
+            {group.items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-tool={item.id}
+                aria-pressed={armed === item.id}
+                disabled={item.disabled}
+                title={item.description ?? item.label}
+                tabIndex={item.id === stop ? 0 : -1}
+                onFocus={() => setFocused(item.id)}
+                onPointerDown={(e) => {
+                  // A finger that moves here scrolls the box; a tool goes out with a mouse or a pen.
+                  if (e.button !== 0 || !onDrag || e.pointerType === "touch") return;
+                  startPointerDrag(e, {
+                    cursor: "grabbing",
+                    onStart: () => onArmedChange?.(null),
+                    onMove: ({ x, y, altKey }) => {
+                      setDragged({ item, x, y });
+                      onDrag(item, { phase: "move", x, y, altKey });
+                    },
+                    onEnd: ({ x, y, altKey }) => {
+                      setDragged(null);
+                      onDrag(item, { phase: "end", x, y, altKey });
+                    },
+                    onCancel: () => {
+                      setDragged(null);
+                      onDrag(item, { phase: "cancel", x: 0, y: 0, altKey: false });
+                    },
+                  });
+                }}
+                onClick={(e) => {
+                  // The second click of a double one, and a press of Enter, are not a second arming.
+                  if (e.detail > 1 || e.detail === 0) return;
+                  onArmedChange?.(armed === item.id ? null : item.id);
+                }}
+                onDoubleClick={() => {
+                  onArmedChange?.(null);
+                  onAdd(item);
+                }}
+                className={cn(
+                  "flex h-(--control-h-sm) min-w-0 cursor-pointer items-center gap-2 rounded-sm px-1.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) max-md:h-10",
+                  "hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50",
+                  armed === item.id &&
+                    "bg-(--surface-brand-subtle) font-medium text-(--text-brand) hover:bg-(--surface-brand-subtle)",
+                )}
+              >
+                <item.icon
+                  className={cn(
+                    "size-4 shrink-0 text-muted-foreground",
+                    armed === item.id && "text-(--text-brand)",
+                  )}
+                />
+                <span className="truncate">{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      {dragged
+        ? createPortal(
+            <div
+              aria-hidden
+              data-slot="toolbox-drag"
+              style={{ left: dragged.x + 12, top: dragged.y + 12 }}
+              className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-md border bg-popover px-2 py-1 text-popover-foreground text-sm shadow-(--shadow-lg)"
+            >
+              <dragged.item.icon className="size-4 text-muted-foreground" />
+              {dragged.item.label}
+            </div>,
+            container ?? document.body,
+          )
+        : null}
+    </div>
+  );
+}

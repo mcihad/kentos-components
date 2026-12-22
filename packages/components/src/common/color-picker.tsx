@@ -97,17 +97,47 @@ export function ColorPicker({
       sheetProps={{ cancelLabel: doneLabel }}
       popoverProps={{ "aria-label": placeholder }}
     >
-      <div className="grid w-full gap-3 p-3 md:w-64">
-        <Swatches
-          label="Hazır renkler"
-          value={color}
-          onValueChange={onValueChange}
-          swatches={swatches}
-          autoFocus={!sheet}
-        />
-        {custom ? <CustomColor value={color} onValueChange={onValueChange} /> : null}
-      </div>
+      <ColorPalette
+        value={color}
+        onValueChange={onValueChange}
+        swatches={swatches}
+        custom={custom}
+        autoFocus={!sheet}
+      />
     </PickerField>
+  );
+}
+
+/** What a colour is chosen from, without the field: for a picker with a frame of its own. */
+export function ColorPalette({
+  value,
+  onValueChange,
+  swatches = colorSwatches,
+  custom = true,
+  autoFocus = false,
+  className,
+}: {
+  /** "#rrggbb", or null. */
+  value: string | null;
+  onValueChange: (value: string) => void;
+  swatches?: readonly ColorSwatch[];
+  /** Whether other colours than the ready ones may be chosen. */
+  custom?: boolean;
+  /** Moves the focus to the chosen swatch when it opens. */
+  autoFocus?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cn("grid w-full gap-3 p-3 md:w-64", className)}>
+      <Swatches
+        label="Hazır renkler"
+        value={value}
+        onValueChange={onValueChange}
+        swatches={swatches}
+        autoFocus={autoFocus}
+      />
+      {custom ? <CustomColor value={value} onValueChange={onValueChange} /> : null}
+    </div>
   );
 }
 

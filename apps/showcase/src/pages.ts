@@ -9,6 +9,7 @@ import {
   CodeXmlIcon,
   Columns3Icon,
   CompassIcon,
+  DraftingCompassIcon,
   FileChartColumnIcon,
   HardHatIcon,
   IdCardIcon,
@@ -73,6 +74,7 @@ const ContentPage = area(() => import("./pages/content"), "ContentPage");
 const DataPage = area(() => import("./pages/data"), "DataPage");
 const DataTablePage = area(() => import("./pages/data-table"), "DataTablePage");
 const DatesPage = area(() => import("./pages/dates"), "DatesPage");
+const DesignToolsPage = area(() => import("./pages/design-tools"), "DesignToolsPage");
 const DialogsPage = area(() => import("./pages/dialogs"), "DialogsPage");
 const DrawerPage = area(() => import("./pages/drawer"), "DrawerPage");
 const FeedbackPage = area(() => import("./pages/feedback"), "FeedbackPage");
@@ -772,6 +774,52 @@ const sections: Section[] = [
             "ResizablePanelGroup, ResizablePanel, ResizableHandle, bölünmüş, split",
             PanelsPage,
             ["Boyutlandırılabilir paneller"],
+          ),
+        ],
+      },
+      {
+        label: "Tasarım yüzeyi",
+        icon: DraftingCompassIcon,
+        pages: [
+          part(
+            "dock-layout",
+            "Yerleşen paneller",
+            "Bir çizimin çevresindeki sekmeli, katlanan paneller; dar pencerede çizimin üzerine gelir.",
+            "DockLayout, DockPanel, useDock, panel, sekme, tasarımcı, IDE",
+            DesignToolsPage,
+            ["Yerleşen paneller"],
+          ),
+          part(
+            "object-inspector",
+            "Nesne gözlemcisi",
+            "Seçili olanın özelliklerini ad ve hücre olarak gösterir ve değiştirir.",
+            "ObjectInspector, InspectorText, InspectorNumber, InspectorSelect, InspectorColor, InspectorFont, InspectorPadding, InspectorBorders, InspectorAlign, InspectorFlags, InspectorChoice, özellik, property grid",
+            DesignToolsPage,
+            ["Nesne gözlemcisi"],
+          ),
+          part(
+            "toolbox",
+            "Araç kutusu",
+            "Bir çizime konabilecek araçlar: bas, çift bas ya da sürükle.",
+            "Toolbox, araç, palet, sürükle bırak",
+            DesignToolsPage,
+            ["Araç kutusu"],
+          ),
+          part(
+            "ruler",
+            "Cetvel",
+            "Bir çizimin kenarındaki ölçü.",
+            "Ruler, cetvel, milimetre",
+            DesignToolsPage,
+            ["Cetvel"],
+          ),
+          part(
+            "code-field",
+            "Kod kutusu",
+            "Formül, SQL ve JSON için renkli yazma alanı.",
+            "CodeField, kod, SQL, JSON, ifade, formül",
+            DesignToolsPage,
+            ["Kod kutusu"],
           ),
         ],
       },
@@ -1523,6 +1571,7 @@ export const movedPages: Record<string, string> = {
   code: "code-block",
   markdown: "markdown-viewer",
   panels: "resizable",
+  "design-tools": "dock-layout",
   data: "stat-strip",
   reports: "report-viewer",
   audit: "audit-log",

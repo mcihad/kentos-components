@@ -3147,3 +3147,127 @@ test.describe("Toaster", () => {
     expect(area.height).toBeGreaterThanOrEqual(least);
   });
 });
+
+test.describe("design tools", () => {
+  test("a side is made wider at its edge, folds, and comes back with its panel", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "On a phone the panels come from below.");
+    await openPage(page, "dock-layout");
+    const dock = page.locator('[data-slot="dock"]');
+    const left = dock.locator('[data-slot="dock-panel"][data-side="left"]');
+    const before = await boxOf(left);
+    const edge = dock.getByRole("separator").first();
+    const grip = await boxOf(edge);
+    await mousePath(page, line(within(grip, 0.5, 0.5), { x: grip.x + 60, y: grip.y + grip.height / 2 }));
+    expect((await boxOf(left)).width).toBeCloseTo(before.width + 60, -1);
+
+    await left.getByRole("tab", { name: "Katmanlar" }).click();
+    await expect(left).toContainText("Üstte duran önce.");
+    await left.getByRole("button", { name: "Paneli gizle" }).click();
+    await expect(left).toBeHidden();
+    await dock.getByRole("button", { name: "Katmanlar" }).click();
+    await expect(left).toContainText("Üstte duran önce.");
+  });
+
+  test("on a phone one panel lies over the drawing and Escape or its button puts it away", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Beside the drawing on a desktop.");
+    await openPage(page, "dock-layout");
+    const dock = page.locator('[data-slot="dock"]');
+    await dock.scrollIntoViewIfNeeded();
+    const tools = dock.getByRole("button", { name: "Araçlar" });
+    await tools.tap();
+    await expect(dock.locator('[data-slot="dock-over"]')).toContainText("Şekiller");
+    await dock.getByRole("button", { name: "Özellikler" }).tap();
+    await expect(dock.locator('[data-slot="dock-over"]')).toHaveCount(1);
+    await dock.getByRole("button", { name: "Paneli gizle" }).tap();
+    await expect(dock.locator('[data-slot="dock-over"]')).toHaveCount(0);
+  });
+
+  test("a cell reads a sum and another unit, and the arrows step", async ({ page }) => {
+    await openPage(page, "object-inspector");
+    const x = page.getByRole("textbox", { name: "X", exact: true });
+    await x.fill("2 cm");
+    await x.press("Enter");
+    await expect(x).toHaveValue("20");
+    await x.press("ArrowUp");
+    await expect(x).toHaveValue("20,5");
+    await x.press("Shift+ArrowDown");
+    await expect(x).toHaveValue("15,5");
+    await x.fill("210/4");
+    await x.press("Enter");
+    await expect(x).toHaveValue("52,5");
+    await x.fill("9");
+    await x.press("Escape");
+    await expect(x).toHaveValue("52,5");
+  });
+
+  test("a list narrows with what is typed and takes the option in hand", async ({ page }) => {
+    await openPage(page, "object-inspector");
+    const format = page.getByRole("combobox", { name: "Biçim" });
+    await format.focus();
+    await format.press("ArrowDown");
+    await expect(page.getByRole("option")).toHaveCount(2);
+    await format.pressSequentially("dd");
+    await expect(page.getByRole("option")).toHaveCount(1);
+    await format.press("ArrowDown");
+    await format.press("Enter");
+    await expect(format).toHaveValue("dd.MM.yyyy");
+    await expect(page.getByRole("option")).toHaveCount(0);
+  });
+
+  test("Ctrl with an arrow goes to the next row, and a search opens what it finds", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "There is no such key.");
+    await openPage(page, "object-inspector");
+    await page.getByRole("textbox", { name: "Metin" }).focus();
+    await page.keyboard.press("Control+ArrowDown");
+    await expect(page.getByRole("combobox", { name: "Biçim" })).toBeFocused();
+    await page.getByRole("searchbox", { name: "Özellik ara" }).fill("sol");
+    await expect(page.locator("[data-property]")).toHaveCount(2);
+    await expect(page.getByRole("textbox", { name: "Sol" })).toBeVisible();
+  });
+
+  test("a tool is armed, added and dragged out of its box", async ({ page, isMobile }) => {
+    await openPage(page, "toolbox");
+    const tool = page.getByRole("button", { name: "Resim" });
+    await press(tool, isMobile);
+    await expect(tool).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Elde: Resim")).toBeVisible();
+    await tool.focus();
+    await page.keyboard.press("Enter");
+    if (isMobile) return;
+    const box = await boxOf(tool);
+    const to = { x: box.x + 420, y: box.y + 40 };
+    await mousePath(page, line(within(box, 0.5, 0.5), to));
+    await expect(
+      page.getByText(`Resim, ${Math.round(to.x)} × ${Math.round(to.y)} noktasına bırakıldı.`),
+    ).toBeVisible();
+    await expect(page.locator('[data-slot="toolbox-drag"]')).toHaveCount(0);
+  });
+
+  test("code keeps its colours under the letters while it is typed", async ({ page }) => {
+    await openPage(page, "code-field");
+    const field = page.getByRole("textbox", { name: "SQL ifadesi" });
+    await field.fill("select tahakuk");
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByText("Böyle bir tablo yok.")).toBeVisible();
+    // The two layers are the same size, so every letter is over its colour.
+    const layers = await field.evaluate((area) => {
+      const under = area.previousElementSibling as HTMLElement;
+      return [area.getBoundingClientRect(), under.getBoundingClientRect()].map((box) => [
+        box.x,
+        box.y,
+        box.width,
+        box.height,
+      ]);
+    });
+    expect(layers[0]).toEqual(layers[1]);
+  });
+});

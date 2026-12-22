@@ -34,6 +34,9 @@ Shared conventions:
 | Form field                         | `Field` around `Input` / `Select` / `Combobox` / `DatePicker` / …                             |
 | Form of many fields, columns       | `FormLayout` + `FormSection` (section menu, field search, density)                            |
 | Crowded form in a window           | `FormTabs` in a `WindowDialog` (its parts as tabs, each counts its errors)                    |
+| Properties of what is selected     | `ObjectInspector` with the `Inspector…` fields                                                |
+| Panels around a drawing or a map   | `DockLayout` + `useDock`; tools: `Toolbox`; scale: `Ruler`                                    |
+| Write a formula, SQL or JSON       | `CodeField`; to show it: `CodeBlock`                                                          |
 | Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                                               |
 | Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)                          |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
@@ -154,7 +157,7 @@ Shared conventions:
 - `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
 - `common/checkbox-group` CheckboxGroup — several choices in sight: plain rows, a bordered list or chips; groups, select all, a limit.
 - `common/rating` Rating — stars or faces to give a score, or to show one.
-- `common/color-picker` ColorPicker — a map layer's, tag's or category's colour: swatches, area, code.
+- `common/color-picker` ColorPicker, ColorPalette — a map layer's, tag's or category's colour: swatches, area, code.
 - `common/switch-list` SwitchList, SwitchRow — a settings screen; saves with a promise, turns back when it fails, nested settings.
 - `common/combobox` Combobox, MultiSelect, MultiSelectButton, ComboboxList — searchable pickers (sheet on phones); one line for toolbars; the bare option list for custom triggers (with an optional "“x” ekle" row).
 - `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place in a dialog; optional category picker.
@@ -270,7 +273,7 @@ Shared conventions:
 - `common/tag-input` TagInput — free-text tags.
 - `common/stepper` Stepper, Step — multi-step progress.
 - `common/wizard` Wizard, WizardStep, wizardNav… — multi-step form: stepper (compact header on phones), per-step validation, sticky Geri / İleri.
-- `common/tree-view` TreeView, filterTree — ARIA tree: single selection or check boxes (tri-state branches), search filter with marked words.
+- `common/tree-view` TreeView, filterTree — ARIA tree: selection (several, for what is selected elsewhere) or check boxes (tri-state branches), search filter with marked words.
 - `common/marked-text` MarkedText — a text with the words of a search marked, for cells and rows that a search narrowed.
 
 ## Files and images — [components/files.md](components/files.md)
@@ -336,6 +339,19 @@ Shared conventions:
 - `common/resizable` ResizablePanelGroup, ResizablePanel, ResizableHandle — split views (stacked on phones).
 - `common/side-panel` SidePanelArea, SidePanel — a panel inside a dialog or a part of the page that narrows what stands beside it, with a splitter.
 - `common/virtual-list` VirtualList — windowed list.
+
+## Design surfaces — [components/design-tools.md](components/design-tools.md)
+
+- `layout/dock-layout` DockLayout, DockPanel — tabbed panels around a drawing: fold, resize, remembered; over it in a narrow window, from below on phones.
+- `common/object-inspector` ObjectInspector, InspectorProperty… — the properties of what is selected: categories, favourites, search, parts, explanation.
+- `common/inspector-fields` InspectorText, InspectorNumber, InspectorColor, InspectorFont… — its cells: frameless controls named by their row.
+- `common/toolbox` Toolbox — tools to press, double press or drag onto a drawing.
+- `common/ruler` Ruler — a ruler at any zoom, in stretches that each begin at zero.
+- `common/code-field` CodeField — a field for a formula, SQL or JSON, coloured as it is typed, problems underlined.
+- `lib/dock` useDock… — which panels stand around a work area.
+- `lib/inspector` inspectorSections, readCellNumber… — the inspector's order, search and numbers.
+- `lib/ruler` rulerTicks — the marks of a ruler.
+- `lib/pointer-drag` startPointerDrag — a drag with threshold, one call per frame, keys and Escape.
 
 ## Module launcher — [components/launcher.md](components/launcher.md)
 
