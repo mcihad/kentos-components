@@ -21,6 +21,31 @@ test("every control fits into the cells of a ruled form", async ({ page }) => {
   }
 });
 
+test("what stands after a label stays in its cell in every layout", async ({ page, isMobile }) => {
+  await openPage(page, "form-fields");
+  const part = demo(page, "Bütün alanlar bir formda");
+  const form = part.locator("form").last();
+  const choose = (setting: string, option: string) =>
+    part.getByRole("radiogroup", { name: setting }).getByText(option, { exact: true }).click();
+  for (const variant of ["Sade", "Çizgili"]) {
+    await choose("Görünüm", variant);
+    // A phone has one column with the labels above.
+    for (const labels of isMobile ? [""] : ["Üstte", "Solda", "Sağa yaslı"]) {
+      if (labels) await choose("Etiketler", labels);
+      for (const columns of isMobile ? [""] : ["1", "2", "3", "4"]) {
+        if (columns) await choose("Kolon sayısı", columns);
+        const problems = await form.evaluate(findCellProblems);
+        expect
+          .soft(
+            problems.filter((problem) => problem.includes("after the label")),
+            `${variant}, ${labels}, ${columns}`,
+          )
+          .toEqual([]);
+      }
+    }
+  }
+});
+
 test("the focus of every control shows in a ruled form", async ({ page, isMobile }) => {
   test.skip(isMobile, "a phone has no focus of a keyboard");
   await openPage(page, "form-fields");

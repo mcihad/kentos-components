@@ -112,6 +112,8 @@
   }
   .form-grid > [data-slot="field"] > [data-slot="field-label"] {
     padding-block-end: var(--form-gap-label);
+    /* What stands after the label follows the room there (`tight` in tokens.css). */
+    container: field-label / inline-size;
   }
   .form-grid > [data-slot="field"]:not([data-check]) > [data-slot="field-control"] {
     display: grid;
@@ -119,6 +121,7 @@
     gap: var(--field-gap);
   }
   .form-grid > [data-slot="field"][data-check] > [data-slot="field-control"] {
+    container: field-check / inline-size;
     min-height: max(var(--control-h-md), 2.5rem);
   }
   .form-grid > [data-slot="field"] > [data-slot="field-message"] {

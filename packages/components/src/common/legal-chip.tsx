@@ -287,10 +287,13 @@ function LegalPanel({
   );
 }
 
-// Beside a label: on a phone an icon right after the text, whose hit area is a finger's, and on a desktop a low chip.
-// form.css takes the margin away where the labels stand at the end of their column.
+// Beside a label: a low chip, and only an icon right after the text where there is no room (`tight` in tokens.css), whose
+// hit area is a finger's on a phone. form.css takes the margin away where the labels stand at the end of their column.
 const inlineClass =
-  "mr-(--label-action-mr,auto) h-5 w-5 justify-center rounded-full border-transparent bg-transparent p-0 text-(--tone-fg) hover:border-transparent aria-expanded:border-transparent aria-expanded:bg-(--tone-bg) max-md:after:-inset-2.5 md:-my-1 md:mr-0 md:h-5.5 md:w-auto md:border-(--tone-border) md:bg-(--tone-bg) md:px-2 md:text-2xs md:hover:border-(--tone-fg)/40";
+  "-my-1 h-5.5 px-2 text-2xs after:inset-x-0 after:-inset-y-1 tight:my-0 tight:mr-(--label-action-mr,auto) tight:size-5 tight:justify-center tight:border-transparent tight:bg-transparent tight:p-0 tight:text-(--tone-fg) tight:after:-inset-1 tight:hover:border-transparent tight:aria-expanded:border-transparent tight:aria-expanded:bg-(--tone-bg) tight:max-md:after:-inset-2.5";
+// Without `inline`: a taller hit area on phones and touch screens without a taller chip (32px + 8, 28px + 12).
+const blockClass =
+  "h-8 px-2.5 text-xs after:inset-x-0 after:-inset-y-1 md:h-7 md:pointer-coarse:after:-inset-y-1.5 md:pointer-fine:after:hidden";
 
 /** Stops clicks inside the chip and its panel (a portal) from reaching a clickable row. */
 const contain = (e: MouseEvent) => e.stopPropagation();
@@ -353,9 +356,9 @@ export function LegalChip({
   onOpenChange?: (open: boolean) => void;
   /** Force the bottom sheet (true) or the popover (false). */
   mobile?: boolean;
-  /** Beside the label of a field or a value: only an icon on phones, and a low chip on desktop. */
+  /** Beside the label of a field or a value: a low chip, and only an icon on phones and where the label leaves no room. */
   inline?: boolean;
-  /** The icon of an `inline` chip on phones. */
+  /** The icon of an `inline` chip without room. */
   icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   /** Extra panel sections, shown above the articles. */
   details?: ReactNode;
@@ -388,32 +391,27 @@ export function LegalChip({
       }}
       className={cn(
         tone[level],
-        "relative inline-flex h-8 max-w-full shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 font-medium text-xs outline-none md:h-7",
+        "relative inline-flex max-w-full shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border font-medium outline-none after:absolute",
         "border-(--tone-border) bg-(--tone-bg) text-(--tone-fg) transition-[border-color,box-shadow] duration-(--duration-fast)",
         "hover:border-(--tone-fg)/40 focus-visible:shadow-(--focus-shadow) aria-expanded:border-(--tone-fg)/50",
-        // A taller hit area on phones and touch screens without a taller chip (32px + 8, 28px + 12).
-        "after:absolute after:inset-x-0 after:-inset-y-1 md:pointer-coarse:after:-inset-y-1.5 md:pointer-fine:after:hidden",
         level === "critical" &&
           "border-transparent bg-(--danger-bg) text-(--danger-fg) hover:border-transparent aria-expanded:border-transparent",
-        inline && inlineClass,
-        inline &&
-          level === "critical" &&
-          "md:border-transparent md:bg-(--danger-bg) md:text-(--danger-fg) md:hover:border-transparent",
+        inline ? inlineClass : blockClass,
         className,
       )}
       {...props}
     >
-      {inline ? <Icon aria-hidden className="size-4 shrink-0 md:hidden" /> : null}
-      <SeverityMeter severity={level} className={inline ? "max-md:hidden" : undefined} />
-      <span className={cn("truncate font-semibold", inline && "max-md:sr-only")}>{name}</span>
+      {inline ? <Icon aria-hidden className="hidden size-4 shrink-0 tight:block" /> : null}
+      <SeverityMeter severity={level} className={inline ? "tight:hidden" : undefined} />
+      <span className={cn("truncate font-semibold", inline && "tight:sr-only")}>{name}</span>
       {refs ? (
         <>
           <span
             aria-hidden
-            className={cn("h-3 w-px shrink-0 bg-current opacity-30", inline && "max-md:hidden")}
+            className={cn("h-3 w-px shrink-0 bg-current opacity-30", inline && "tight:hidden")}
           />
           {/* The leading space keeps "KVKK m. 6" apart in the accessible name; flex layout drops it on screen. */}
-          <span className={cn("shrink-0 tabular", inline && "max-md:sr-only")}>{` ${refs}`}</span>
+          <span className={cn("shrink-0 tabular", inline && "tight:sr-only")}>{` ${refs}`}</span>
         </>
       ) : null}
       {/* The name is the visible text plus the severity, so speech and voice control match the label. */}

@@ -26,6 +26,8 @@ import {
   SearchInput,
 } from "@kentos/components/common/input-group";
 import { KeyValueSelect } from "@kentos/components/common/key-value-select";
+import { KvkkChip } from "@kentos/components/common/kvkk-chip";
+import { LegalChip } from "@kentos/components/common/legal-chip";
 import { MarkdownEditor } from "@kentos/components/common/markdown-editor";
 import { MonthPicker, YearPicker } from "@kentos/components/common/month-picker";
 import { OtpInput } from "@kentos/components/common/otp-input";
@@ -151,10 +153,62 @@ type Item = {
   check?: boolean;
   /** Without a label: a card or a control with labels of its own. */
   bare?: boolean;
+  /** What stands after the label. */
+  action?: ReactElement;
   draw: (look: Look) => ReactElement;
 };
 
+/** A field to type a line into. */
+function Line({ look, sample, ...wiring }: { look: Look; sample: string }) {
+  return (
+    <Held look={look} empty="" sample={sample} {...wiring}>
+      {(value, set, wired) => <Input value={value} onChange={(e) => set(e.target.value)} {...wired} />}
+    </Held>
+  );
+}
+
+const tax = (
+  <LegalChip
+    inline
+    law="1319 sayılı Emlak Vergisi Kanunu"
+    label="Emlak V. K."
+    kind="Kanun"
+    articles={[{ article: "29" }, { article: "33" }]}
+    maxArticles={1}
+  />
+);
+const privacy = (
+  <KvkkChip
+    inline
+    notice="T.C. kimlik numarası yalnızca işin gerektirdiği yerde kullanılır."
+    basis={["5/2-ç", "12"]}
+    maxArticles={1}
+  />
+);
+
 const groups: { title: string; items: Item[] }[] = [
+  {
+    title: "Etiketin yanında çip",
+    items: [
+      { label: "Vergi sınıfı", action: tax, draw: (look) => <Line look={look} sample="Birinci sınıf" /> },
+      {
+        label: "T.C. kimlik numarası",
+        action: privacy,
+        draw: (look) => <Line look={look} sample="10000000146" />,
+      },
+      {
+        label: "Yapı kullanma izin belgesinin tarihi ve sayısı",
+        action: tax,
+        draw: (look) => <Line look={look} sample="21.12.2026 / 118" />,
+      },
+      {
+        label: "Yapı kullanma izni var",
+        check: true,
+        action: tax,
+        draw: (look) => <Checkbox defaultChecked={look === "filled"} disabled={look === "disabled"} />,
+      },
+    ],
+  },
   {
     title: "Metin",
     items: [
@@ -1034,18 +1088,25 @@ export function FormFieldsPage() {
           <Fragment key={look}>
             {groups.map((group) => (
               <FormGroup key={group.title} title={group.title}>
-                {group.items.map(({ label, span, group: several, check, bare, draw }) => {
+                {group.items.map(({ label, span, group: several, check, bare, action, draw }) => {
                   const error = look === "wrong" ? "Bu alanı düzeltin." : undefined;
                   if (bare) return <Fragment key={label}>{draw(look)}</Fragment>;
                   if (check) {
                     return (
-                      <CheckField key={label} label={label} span={span} error={error}>
+                      <CheckField key={label} label={label} span={span} error={error} action={action}>
                         {draw(look)}
                       </CheckField>
                     );
                   }
                   return (
-                    <Field key={label} label={label} span={span} group={several} error={error}>
+                    <Field
+                      key={label}
+                      label={label}
+                      span={span}
+                      group={several}
+                      error={error}
+                      action={action}
+                    >
                       {draw(look)}
                     </Field>
                   );

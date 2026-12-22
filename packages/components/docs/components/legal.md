@@ -26,7 +26,7 @@ phones (dragging its header down closes it).
 | `details`     | `ReactNode`                           | extra panel sections above the articles                  |
 | `open`, …     | `open`, `defaultOpen`, `onOpenChange` | optional control                                         |
 | `mobile`      | `boolean`                             | force the sheet (true) or the popover (false)            |
-| `inline`      | `boolean`                             | beside a label or a value: only an icon on phones        |
+| `inline`      | `boolean`                             | beside a label or a value: only an icon without room     |
 | `icon`        | icon component                        | icon of an `inline` chip: `ScaleIcon`, `ShieldUserIcon`  |
 
 Levels: `low` "Düşük" neutral, `medium` "Orta" info, `high` "Yüksek"
@@ -54,12 +54,14 @@ name is its visible text plus the level.
 ```
 
 `inline` is for a place beside the label of a field (`action` of `Field`) or
-after a value: on a phone the chip is a bare icon in the colour of its level,
-right after the text and with a finger's hit area, and on desktop a low chip
-that keeps the row of labels in line. A screen reader hears the same name on
-both. The meter has no room beside the icon, so on a phone the level in words
-stands in the panel; use the full chip where people must see the level before
-they open it.
+after a value: a low chip that keeps the row of labels in line. On a phone,
+in a narrow column of labels (`labels="start"` and `"end"` of a form) and
+after the label of a check box in a narrow cell, it is a bare icon in the
+colour of its level, right after the text, so it never leaves its cell. On a
+phone the icon has a finger's hit area. A screen reader hears the same name
+everywhere. The meter has no room beside the icon, so there the level in
+words stands in the panel; use the full chip where people must see the level
+before they open it.
 
 Clicks on the chip and inside its panel do not reach a clickable row
 (`DataTable` `onRowClick`). Rules: pass the official article text (or the

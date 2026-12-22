@@ -1,4 +1,16 @@
 @custom-variant dark (&:is(.dark *));
+/* No room for the text of a chip beside a label: on a phone, in a narrow column of labels, and after a check box. */
+@custom-variant tight {
+  @media (width < 48rem) {
+    @slot;
+  }
+  @container field-label (width < 15rem) {
+    @slot;
+  }
+  @container field-check (width < 20rem) {
+    @slot;
+  }
+}
 
 /*
  * KentOS design system (the "KentOS Yönetim" kit).

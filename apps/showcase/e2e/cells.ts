@@ -5,6 +5,7 @@
  * - A control fills its cell, or it keeps clear of the lines: a gap of a few pixels looks like a mistake.
  * - What fills a cell has square corners: a round frame on the lines is a frame in a frame.
  * - The label beside a control is level with its first line: its text, its first box to tick, its slider.
+ * - A label and what stands after it, such as a chip, stay in their cell, apart from each other.
  */
 export function findCellProblems(form: Element): string[] {
   const problems: string[] = [];
@@ -37,6 +38,15 @@ export function findCellProblems(form: Element): string[] {
         'input:not([type="hidden"]), textarea, [role="slider"], [role="radio"], [role="checkbox"], [role="combobox"], button, img, svg',
       ),
     ].find((element) => shown(element) && element.getBoundingClientRect().width > 8);
+
+    const row = field.hasAttribute("data-check") ? cell : field.querySelector('[data-slot="field-label"]');
+    const after = row && !row.classList.contains("sr-only") ? row.lastElementChild : null;
+    if (row && after && !after.contains(label) && !after.contains(first ?? null) && shown(after)) {
+      const [around, chip, text] = [row, after, label].map((part) => part.getBoundingClientRect());
+      const out = Math.max(around.left - text.left, chip.right - around.right, text.right - chip.left);
+      if (out > 0.5)
+        problems.push(`${name}: what stands after the label is ${Math.round(out)}px out of its place`);
+    }
 
     const control = [...cell.children].find(shown);
     if (control && !field.hasAttribute("data-check")) {
