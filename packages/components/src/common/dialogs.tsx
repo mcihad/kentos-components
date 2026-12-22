@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -170,7 +171,7 @@ export function MessageDialog({
   title,
   description,
   children,
-  okLabel = "Tamam",
+  okLabel: ownOkLabel,
   onOk,
 }: Controlled & {
   tone?: DialogTone;
@@ -181,6 +182,8 @@ export function MessageDialog({
   okLabel?: string;
   onOk?: () => void;
 }) {
+  const say = useKitWords();
+  const okLabel = ownOkLabel ?? say("Tamam");
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -219,15 +222,15 @@ export function ConfirmDialog({
   title,
   description,
   children,
-  confirmLabel = "Onayla",
+  confirmLabel: ownConfirmLabel,
   pendingLabel,
-  cancelLabel = "Vazgeç",
+  cancelLabel: ownCancelLabel,
   confirmText,
   confirmTextLabel,
   confirmDisabled = false,
   onConfirm,
   onCancel,
-  errorFallback = "İşlem tamamlanamadı. Yeniden deneyin.",
+  errorFallback: ownErrorFallback,
 }: Controlled & {
   /** danger makes the confirm button destructive. */
   tone?: DialogTone;
@@ -248,6 +251,10 @@ export function ConfirmDialog({
   onCancel?: () => void;
   errorFallback?: string;
 }) {
+  const say = useKitWords();
+  const confirmLabel = ownConfirmLabel ?? say("Onayla");
+  const cancelLabel = ownCancelLabel ?? say("Vazgeç");
+  const errorFallback = ownErrorFallback ?? say("İşlem tamamlanamadı. Yeniden deneyin.");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [typed, setTyped] = useState("");
@@ -361,12 +368,12 @@ export function InputDialog({
   type = "text",
   required = true,
   maxLength,
-  submitLabel = "Kaydet",
+  submitLabel: ownSubmitLabel,
   pendingLabel,
-  cancelLabel = "Vazgeç",
+  cancelLabel: ownCancelLabel,
   validate,
   onSubmit,
-  errorFallback = "Kaydedilemedi. Yeniden deneyin.",
+  errorFallback: ownErrorFallback,
 }: Controlled & {
   title: ReactNode;
   description?: ReactNode;
@@ -386,6 +393,10 @@ export function InputDialog({
   onSubmit: (value: string) => unknown | Promise<unknown>;
   errorFallback?: string;
 }) {
+  const say = useKitWords();
+  const submitLabel = ownSubmitLabel ?? say("Kaydet");
+  const cancelLabel = ownCancelLabel ?? say("Vazgeç");
+  const errorFallback = ownErrorFallback ?? say("Kaydedilemedi. Yeniden deneyin.");
   const [value, setValue] = useState(defaultValue);
   const [error, setError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
@@ -409,7 +420,7 @@ export function InputDialog({
     e?.preventDefault();
     if (pending) return;
     const v = value.trim();
-    const problem = required && !v ? `${label} boş bırakılamaz.` : validate?.(v);
+    const problem = required && !v ? say("{0} boş bırakılamaz.", label) : validate?.(v);
     if (problem) {
       setError(problem);
       field.current?.focus();
@@ -505,10 +516,10 @@ export function InputDialog({
  */
 export function BusyDialog({
   open,
-  title = "İşleniyor…",
+  title: ownTitle,
   description,
   onCancel,
-  cancelLabel = "İptal et",
+  cancelLabel: ownCancelLabel,
 }: {
   open: boolean;
   title?: ReactNode;
@@ -516,6 +527,9 @@ export function BusyDialog({
   onCancel?: () => void;
   cancelLabel?: string;
 }) {
+  const say = useKitWords();
+  const title = ownTitle ?? say("İşleniyor…");
+  const cancelLabel = ownCancelLabel ?? say("İptal et");
   return (
     <AlertDialog open={open} onOpenChange={(next) => (!next ? onCancel?.() : undefined)}>
       <AlertDialogContent
@@ -528,7 +542,7 @@ export function BusyDialog({
         <HoldWhileClosing open={open}>
           <div className="grid justify-items-center gap-3 py-2 text-center">
             <span className="grid size-12 place-items-center rounded-full bg-brand-subtle text-brand-ink">
-              <Spinner className="size-6" label="Çalışıyor" />
+              <Spinner className="size-6" label={say("Çalışıyor")} />
             </span>
             <AlertDialogTitle className="text-md">{title}</AlertDialogTitle>
             {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
@@ -577,9 +591,9 @@ export function ProgressDialog({
   steps,
   done = false,
   doneTitle,
-  doneLabel = "Kapat",
+  doneLabel: ownDoneLabel,
   onCancel,
-  cancelLabel = "İptal et",
+  cancelLabel: ownCancelLabel,
 }: Controlled & {
   title: ReactNode;
   description?: ReactNode;
@@ -595,6 +609,9 @@ export function ProgressDialog({
   onCancel?: () => void;
   cancelLabel?: string;
 }) {
+  const say = useKitWords();
+  const doneLabel = ownDoneLabel ?? say("Kapat");
+  const cancelLabel = ownCancelLabel ?? say("İptal et");
   const percent = value === null ? null : Math.round((Math.min(value, max) / max) * 100);
   return (
     <AlertDialog open={open} onOpenChange={(next) => (done ? onOpenChange(next) : undefined)}>
@@ -626,7 +643,7 @@ export function ProgressDialog({
             <Progress
               value={done ? max : value}
               max={max}
-              aria-label="İlerleme"
+              aria-label={say("İlerleme")}
               indicatorClassName={done ? "bg-(--status-success-fg)" : undefined}
             />
           </div>
@@ -684,6 +701,7 @@ export function LoadingDialog({
   className?: string;
   children?: ReactNode;
 }) {
+  const say = useKitWords();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn("sm:max-w-lg", className)} aria-busy={loading}>
@@ -693,7 +711,7 @@ export function LoadingDialog({
             {description ? <DialogDescription>{description}</DialogDescription> : null}
           </div>
           {loading ? (
-            <div className="grid gap-2.5" role="status" aria-label="Yükleniyor">
+            <div className="grid gap-2.5" role="status" aria-label={say("Yükleniyor")}>
               {Array.from({ length: lines }, (_, i) => (
                 <Skeleton
                   // biome-ignore lint/suspicious/noArrayIndexKey: placeholders.
@@ -728,7 +746,7 @@ export function CountdownDialog({
   tone = "warning",
   title,
   description,
-  confirmLabel = "Devam et",
+  confirmLabel: ownConfirmLabel,
   cancelLabel,
   onConfirm,
   onCancel,
@@ -746,6 +764,8 @@ export function CountdownDialog({
   onCancel?: () => void;
   onElapsed: () => void;
 }) {
+  const say = useKitWords();
+  const confirmLabel = ownConfirmLabel ?? say("Devam et");
   const [remaining, setRemaining] = useState(seconds);
   // Callbacks in refs: a parent re-render must not restart the countdown.
   const elapsed = useRef(onElapsed);

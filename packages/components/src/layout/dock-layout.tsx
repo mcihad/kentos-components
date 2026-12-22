@@ -23,6 +23,7 @@ import { ActionContextMenu, type MenuEntry } from "../common/action-menu";
 import { type Dock, type DockSide, dockSizes } from "../lib/dock";
 import { startPointerDrag } from "../lib/pointer-drag";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 /*
@@ -63,12 +64,6 @@ const PHONE = 600;
 
 /** What the menu of a tab offers. */
 export type DockMoveLabels = Record<DockSide | "reset", string>;
-const moveWords: DockMoveLabels = {
-  left: "Sola taşı",
-  right: "Sağa taşı",
-  bottom: "Alta taşı",
-  reset: "Panelleri ilk yerlerine al",
-};
 const sides = [
   { side: "left", icon: PanelLeftIcon },
   { side: "right", icon: PanelRightIcon },
@@ -82,9 +77,9 @@ export function DockLayout({
   label,
   status,
   narrowBelow = 900,
-  foldLabel = "Paneli gizle",
-  resizeLabel = "Paneli boyutlandır",
-  moveLabels = moveWords,
+  foldLabel: ownFoldLabel,
+  resizeLabel: ownResizeLabel,
+  moveLabels: ownMoveLabels,
   className,
   children,
   ...props
@@ -102,6 +97,15 @@ export function DockLayout({
   moveLabels?: DockMoveLabels;
   children: ReactNode;
 }) {
+  const say = useKitWords();
+  const moveLabels = ownMoveLabels ?? {
+    left: say("Sola taşı"),
+    right: say("Sağa taşı"),
+    bottom: say("Alta taşı"),
+    reset: say("Panelleri ilk yerlerine al"),
+  };
+  const foldLabel = ownFoldLabel ?? say("Paneli gizle");
+  const resizeLabel = ownResizeLabel ?? say("Paneli boyutlandır");
   const root = useRef<HTMLDivElement>(null);
   const [carried, setCarried] = useState<Carried | null>(null);
   const [width, setWidth] = useState<number | null>(null);

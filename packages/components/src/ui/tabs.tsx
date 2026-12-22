@@ -3,6 +3,7 @@ import { cva } from "class-variance-authority";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { Slot, Tabs as TabsPrimitive } from "radix-ui";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Skeleton } from "./skeleton";
 
 /*
@@ -471,8 +472,9 @@ function TabsTrigger({
 }
 
 function TabsSkeleton() {
+  const say = useKitWords();
   return (
-    <div className="grid gap-2.5 py-2" role="status" aria-label="Yükleniyor">
+    <div className="grid gap-2.5 py-2" role="status" aria-label={say("Yükleniyor")}>
       <Skeleton className="h-4 w-1/3" />
       <Skeleton className="h-4 w-full" />
       <Skeleton className="h-4 w-5/6" />

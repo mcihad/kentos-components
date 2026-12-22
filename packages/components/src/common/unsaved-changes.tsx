@@ -1,6 +1,7 @@
 import { TriangleAlertIcon } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createLeaveGate, guardUnload, runSave } from "../lib/dirty";
+import { useKitWords } from "../lib/words";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -135,14 +136,22 @@ export function UnsavedChangesDialog({
   onOpenChange,
   onLeave,
   onSave,
-  title = "Kaydedilmemiş değişiklikler var",
-  description = "Sayfadan çıkarsanız yaptığınız değişiklikler kaybolur.",
-  stayLabel = "Sayfada kal",
-  leaveLabel = "Çık",
-  saveLabel = "Kaydet ve çık",
-  pendingLabel = "Kaydediliyor…",
-  errorFallback = "Kaydedilemedi. Yeniden deneyin.",
+  title: ownTitle,
+  description: ownDescription,
+  stayLabel: ownStayLabel,
+  leaveLabel: ownLeaveLabel,
+  saveLabel: ownSaveLabel,
+  pendingLabel: ownPendingLabel,
+  errorFallback: ownErrorFallback,
 }: UnsavedChangesDialogProps) {
+  const say = useKitWords();
+  const title = ownTitle ?? say("Kaydedilmemiş değişiklikler var");
+  const description = ownDescription ?? say("Sayfadan çıkarsanız yaptığınız değişiklikler kaybolur.");
+  const stayLabel = ownStayLabel ?? say("Sayfada kal");
+  const leaveLabel = ownLeaveLabel ?? say("Çık");
+  const saveLabel = ownSaveLabel ?? say("Kaydet ve çık");
+  const pendingLabel = ownPendingLabel ?? say("Kaydediliyor…");
+  const errorFallback = ownErrorFallback ?? say("Kaydedilemedi. Yeniden deneyin.");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 
