@@ -127,11 +127,21 @@ export function CodeField({
   );
   const wrong = invalid ?? problems.length > 0;
 
+  // What waits for the next frame is about the text as it was: whatever is done meanwhile takes its place.
+  const frame = useRef(0);
+  const later = (run: () => void) => {
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(run);
+  };
+  const putAway = () => {
+    cancelAnimationFrame(frame.current);
+    setOffered(null);
+  };
   const replaceRange = (from: number, to: number, text: string, caret = text.length) => {
     onValueChange(value.slice(0, from) + text + value.slice(to));
-    setOffered(null);
+    putAway();
     // After the new text is in the field.
-    requestAnimationFrame(() => {
+    later(() => {
       field.current?.focus();
       field.current?.setSelectionRange(from + caret, from + caret);
     });
@@ -154,7 +164,10 @@ export function CodeField({
     );
   };
   const take = (item: CodeCompletion | undefined) => {
-    if (item && offered) replaceRange(offered.from, offered.to, item.insert, item.caret);
+    if (!item || !offered) return;
+    // The list is a frame behind the letters: whoever types fast and presses Enter means the word as it is now.
+    const caret = field.current?.selectionStart ?? offered.to;
+    replaceRange(offered.from, caret < offered.from ? offered.to : caret, item.insert, item.caret);
   };
   /** Whether the list has a use for the key. */
   const choose = (e: KeyboardEvent<HTMLTextAreaElement>): boolean => {
@@ -163,7 +176,7 @@ export function CodeField({
     if (e.key === "ArrowDown") setAt((now) => (now + 1) % length);
     else if (e.key === "ArrowUp") setAt((now) => (now - 1 + length) % length);
     else if ((e.key === "Enter" || e.key === "Tab") && !e.shiftKey) take(offered.items[at]);
-    else if (e.key === "Escape") setOffered(null);
+    else if (e.key === "Escape") putAway();
     else return false;
     e.preventDefault();
     e.stopPropagation();
@@ -256,7 +269,7 @@ export function CodeField({
             // The letters the list is measured by are drawn after this.
             if (complete) {
               const { value: next, selectionStart } = e.target;
-              requestAnimationFrame(() => offer(next, selectionStart, false));
+              later(() => offer(next, selectionStart, false));
             }
           }}
           onKeyDown={(e) => {
@@ -264,12 +277,13 @@ export function CodeField({
             if ((e.ctrlKey || e.metaKey) && (e.key === "]" || e.key === "[")) indent(e, e.key === "[");
             if (e.ctrlKey && e.key === " " && complete) {
               e.preventDefault();
+              cancelAnimationFrame(frame.current);
               offer(value, e.currentTarget.selectionStart, true);
             }
             onKeyDown?.(e);
           }}
           onBlur={(e) => {
-            setOffered(null);
+            putAway();
             onBlur?.(e);
           }}
           className={cn(
@@ -280,7 +294,7 @@ export function CodeField({
         />
       </div>
       {offered ? (
-        <Popover open onOpenChange={(open) => !open && setOffered(null)}>
+        <Popover open onOpenChange={(open) => !open && putAway()}>
           <PopoverAnchor virtualRef={{ current: { getBoundingClientRect: () => offered.box } }} />
           <PopoverContent
             align="start"

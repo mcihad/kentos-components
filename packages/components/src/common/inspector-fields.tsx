@@ -60,11 +60,14 @@ type FieldBase = {
   className?: string;
 };
 
-const cellClass =
-  "h-(--control-h-sm) w-full min-w-0 rounded-sm bg-transparent px-2 text-base text-foreground outline-none transition-[box-shadow,background-color] duration-(--duration-fast) placeholder:text-subtle max-md:h-10 md:text-sm hover:bg-(--surface-hover) focus-visible:bg-(--input-bg) focus-visible:shadow-[inset_var(--focus-shadow)] read-only:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60";
+const cellBase =
+  "h-(--control-h-sm) w-full min-w-0 rounded-sm bg-transparent px-2 text-base text-foreground outline-none transition-[box-shadow,background-color] duration-(--duration-fast) placeholder:text-subtle max-md:h-10 md:text-sm hover:bg-(--surface-hover) focus-visible:bg-(--input-bg) focus-visible:shadow-[inset_var(--focus-shadow)] disabled:cursor-not-allowed disabled:opacity-60";
 
+const cellClass = cn(cellBase, "read-only:text-muted-foreground");
+
+// A button matches `:read-only` always, so what somebody chose would look switched off.
 const cellButtonClass = cn(
-  cellClass,
+  cellBase,
   "flex cursor-pointer items-center gap-2 text-left data-[state=open]:bg-(--input-bg) data-[state=open]:shadow-[inset_var(--focus-shadow)]",
 );
 

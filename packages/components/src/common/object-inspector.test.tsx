@@ -91,6 +91,17 @@ describe("the cells", () => {
     expect(mixed).not.toContain('value="Ad"');
   });
 
+  it("keep the colour of what cannot be changed for the fields that are written in", () => {
+    // A button matches `:read-only` always: a chosen value would look switched off.
+    const chosen = renderToStaticMarkup(
+      <InspectorSelect value="a" options={[{ value: "a", label: "A" }]} onValueChange={() => {}} />,
+    );
+    expect(chosen).not.toContain("read-only:");
+    expect(renderToStaticMarkup(<InspectorText value="Ad" onValueChange={() => {}} />)).toContain(
+      "read-only:",
+    );
+  });
+
   it("name a colour, its opacity, and having none", () => {
     const cell = (value: { color: string; opacity: number } | undefined) =>
       renderToStaticMarkup(<InspectorColor value={value} onValueChange={() => {}} />);
