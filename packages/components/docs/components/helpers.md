@@ -34,7 +34,11 @@ Type: `DateFormatOptions` (`{ timeZone?: string }`).
 `matchesQuery(query, label, keywords?)`, `matchRange(text, query)` — for
 client-side filters such as the sidebar search. `matchRanges(text, query)`
 gives every occurrence of every query word, merged, as `[start, end)` pairs
-to mark (TreeView's search).
+to mark (TreeView's search). `compareText(a, b)` is the order of two texts in
+Turkish, for `sort`: numbers by their value ("Kat 2" before "Kat 10"), small
+and capital letters alike. It keeps its collator, where `a.localeCompare(b,
+"tr", …)` makes a new one for each pair: a thousand rows take 4 ms instead of
+80 on a slow computer. `DataTable` sorts with it.
 
 ## `lib/theme`
 
@@ -47,7 +51,7 @@ the user makes, and `restoreAppearance(value)` applies one kept elsewhere
 
 Also `MonoChoice` and `TextSize`.
 
-## `lib/use-mobile` — `useIsMobile`, `mobileQuery`
+## `lib/use-mobile` — `useIsMobile`, `useIsNarrow`, `mobileQuery`
 
 `useIsMobile(force?)` is true below the `md` breakpoint (768px), updated
 live; `mobileQuery` is the media query (`(max-width: 767px)`). This is the
@@ -56,6 +60,18 @@ kit's single phone/desktop switch: adaptive components (`ActionMenu`,
 read it. Under server rendering it is `false` (desktop markup) until
 hydration. Prefer CSS breakpoints (`md:`) for layout; use the hook only when
 the component tree differs (popover vs bottom sheet).
+
+`useIsNarrow(box, rem, force?)` is for a part that can be narrow on a wide
+screen, such as a list and a record side by side: true on a phone, and while
+the element in the ref `box` is narrower than `rem`. The box gets its width
+from its place, not from its content. `ReportViewer` (44) and `Stepper` use it.
+Where only the layout differs, take a container query (`@container`, `@md:`).
+
+```tsx
+const box = useRef<HTMLDivElement>(null);
+const narrow = useIsNarrow(box, 44);
+return <div ref={box}>{narrow ? <ListWithDrawer /> : <ListBesideRecord />}</div>;
+```
 
 ## `lib/size-memory` — `SizeMemoryProvider`, `useSavedSize`, `browserSizeMemory`, `toSavedSize`, types `SizeMemory`, `SavedSize`, `SavedSizeAccess`
 

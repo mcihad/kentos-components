@@ -34,6 +34,9 @@ for (const id of pageIds) {
       // Two sections can share a heading; keep every snapshot name unique.
       for (let n = 2; used.has(file); n++) file = `${base}-${n}`;
       used.add(file);
+      // From the top of the screen: what sticks to its foot, such as the buttons of a long form, stands in the same place
+      // in every run.
+      await section.evaluate((element) => element.scrollIntoView({ block: "start", behavior: "instant" }));
       await expect.soft(section, file).toHaveScreenshot(`${file}.png`, { stylePath });
     }
   });

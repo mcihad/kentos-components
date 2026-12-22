@@ -124,7 +124,8 @@ export function SidePanelArea({
         onSizesSettle={keepShare}
         className={cn("min-h-0 min-w-0", className)}
       >
-        <ResizablePanel minSize={30} className="min-w-60 overflow-hidden">
+        {/* Least widths that no area is too narrow for: together they are never wider than it. */}
+        <ResizablePanel minSize={30} className="min-w-[min(15rem,40%)] overflow-hidden">
           {children}
         </ResizablePanel>
         {claims > 0 ? <ResizableHandle withGrip label={handleLabel} /> : null}
@@ -133,7 +134,7 @@ export function SidePanelArea({
             defaultSize={defaultSize}
             minSize={least}
             maxSize={most}
-            className={cn("min-w-80 overflow-hidden", panelClassName)}
+            className={cn("min-w-[min(20rem,59%)] overflow-hidden", panelClassName)}
           >
             <div ref={setHost} className="h-full" />
           </ResizablePanel>

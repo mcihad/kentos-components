@@ -2,7 +2,7 @@ import { Markdown } from "@kentos/components/common/markdown";
 import { MarkdownEditor } from "@kentos/components/common/markdown-editor";
 import { MarkdownViewer } from "@kentos/components/common/markdown-viewer";
 import { useState } from "react";
-import { Demo, Page } from "../demo";
+import { Demo, Page, PartList } from "../demo";
 import sample from "./markdown-sample.md?raw";
 
 const draft = `## Haftalık özet
@@ -111,23 +111,12 @@ export function MarkdownPage() {
           <Markdown source={report} variant="compact" headingOffset={2} idPrefix="rapor-" />
         </div>
       </Demo>
-      <section className="grid gap-3">
-        <h2 className="font-semibold text-lg">Parçalar</h2>
-        <div className="card divide-y">
-          {parts.map(([name, text]) => (
-            <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4">
-              <code className="font-medium text-sm">{name}</code>
-              <p className="text-muted-foreground text-sm">{text}</p>
-            </div>
-          ))}
-        </div>
-        <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
-          İçe aktarma: <code>@kentos/components/common/markdown</code>,{" "}
-          <code>@kentos/components/common/markdown-viewer</code>,{" "}
-          <code>@kentos/components/common/markdown-editor</code> ve{" "}
-          <code>@kentos/components/lib/markdown</code>. Dipnotlar ve ham HTML desteklenmez.
-        </p>
-      </section>
+      <PartList parts={parts}>
+        İçe aktarma: <code>@kentos/components/common/markdown</code>,{" "}
+        <code>@kentos/components/common/markdown-viewer</code>,{" "}
+        <code>@kentos/components/common/markdown-editor</code> ve <code>@kentos/components/lib/markdown</code>
+        . Dipnotlar ve ham HTML desteklenmez.
+      </PartList>
     </Page>
   );
 }

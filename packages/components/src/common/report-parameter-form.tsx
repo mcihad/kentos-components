@@ -533,7 +533,7 @@ function ReportField({ field, state, labels, sheet, notes }: FieldProps & { note
               type="button"
               size="xs"
               variant="outline"
-              className="max-md:h-8"
+              className="touch-area relative max-md:h-8"
               disabled={!field.enabled}
               onClick={() => state.applyPreset(field.name, preset)}
             >
@@ -941,7 +941,7 @@ function CheckList({
           <label
             key={key}
             htmlFor={box}
-            className="flex min-h-10 cursor-pointer items-center gap-2.5 border-b px-3 py-1.5 text-sm last:border-b-0 hover:bg-(--surface-hover) md:min-h-9"
+            className="flex min-h-10 cursor-pointer items-center gap-2.5 border-b px-3 py-1.5 text-sm last:border-b-0 hover:bg-(--surface-hover) md:min-h-[max(2.25rem,var(--touch-min))]"
           >
             <Checkbox
               id={box}
@@ -1186,7 +1186,7 @@ function TreeField({
                 <div
                   key={key}
                   data-slot="report-tree-row"
-                  className="flex min-h-10 items-center gap-1 pr-2 md:min-h-8"
+                  className="flex min-h-10 items-center gap-1 pr-2 md:min-h-[max(var(--control-h-sm),2rem)]"
                   style={{ paddingLeft: `${0.25 + node.depth * 1.25}rem` }}
                 >
                   {node.hasChildren && !query.trim() ? (

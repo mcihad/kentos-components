@@ -113,7 +113,7 @@ export function DebtList({
   }
 
   return (
-    <div data-slot="debt-list" className={cn("grid gap-4", className)} {...props}>
+    <div data-slot="debt-list" className={cn("grid min-w-0 grid-cols-1 gap-4", className)} {...props}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex min-h-10 items-center gap-2.5 font-medium text-sm md:min-h-0">
           <Checkbox
@@ -149,7 +149,7 @@ export function DebtList({
           list.filter((i) => !i.paid).map((i) => i.id),
         ).total;
         return (
-          <section key={category} aria-label={category || undefined} className="grid gap-2">
+          <section key={category} aria-label={category || undefined} className="grid grid-cols-1 gap-2">
             {category ? (
               <h3 className="flex items-baseline justify-between gap-3 font-semibold text-sm text-strong">
                 {category}
@@ -171,7 +171,8 @@ export function DebtList({
                     data-slot="debt-item"
                     data-state={item.paid ? "paid" : picked ? "picked" : undefined}
                     className={cn(
-                      "relative flex items-start gap-3 px-3 py-3 transition-colors duration-(--duration-fast) first:rounded-t-lg last:rounded-b-lg md:px-4",
+                      // The amount goes under the text where both have too little room: a phone with large text.
+                      "relative flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-3 transition-colors duration-(--duration-fast) first:rounded-t-lg last:rounded-b-lg md:px-4",
                       picked && "bg-brand-subtle",
                       !item.paid && !picked && "pointer-fine:hover:bg-(--surface-hover)",
                     )}
@@ -194,7 +195,7 @@ export function DebtList({
                     <label
                       htmlFor={item.paid ? undefined : id}
                       className={cn(
-                        "grid min-w-0 flex-1 gap-1",
+                        "grid min-w-0 flex-1 basis-28 grid-cols-1 gap-1",
                         // The whole row picks the item.
                         !item.paid && "cursor-pointer before:absolute before:inset-0 before:content-['']",
                       )}
@@ -230,7 +231,7 @@ export function DebtList({
                         </span>
                       ) : null}
                     </label>
-                    <span className="grid shrink-0 justify-items-end gap-1 text-end">
+                    <span className="ms-auto grid shrink-0 justify-items-end gap-1 text-end">
                       <span
                         className={cn(
                           "font-semibold text-sm tabular",

@@ -13,6 +13,7 @@ import {
   formatPercent,
   formatRelative,
 } from "@kentos/components/lib/format";
+import { useScrolls } from "@kentos/components/lib/use-scrolls";
 import { Alert, AlertDescription } from "@kentos/components/ui/alert";
 import { Avatar, AvatarFallback } from "@kentos/components/ui/avatar";
 import { Badge } from "@kentos/components/ui/badge";
@@ -52,6 +53,7 @@ const people: AvatarPerson[] = [
 
 /** Numbers, tables, charts, avatars and copyable values. */
 export function DataPage() {
+  const wide = useScrolls();
   return (
     <Page
       title="Veri gösterimi"
@@ -95,39 +97,50 @@ export function DataPage() {
       </Demo>
       <Demo
         title="Tablo"
-        description="table.ts tasarım sisteminin tablo sınıflarını verir: etiket gibi duran başlık (zeminsiz, küçük büyük harfler, altında belirgin çizgi), yoğunluğa uyan satır yüksekliği, sakin üzerine gelme. Sütun seçici, sıralama ve sayfalama gerekiyorsa DataTable kullanın."
+        description="table.ts tasarım sisteminin tablo sınıflarını verir: etiket gibi duran başlık (hafif zemin, küçük ve soluk yazı, altında belirgin çizgi), yoğunluğa uyan satır yüksekliği, sakin üzerine gelme. Dar ekranda tablo kendi kutusunda yana kayar; useScrolls kutuyu yalnızca kayarken klavyeye açar. Sütun seçici, sıralama ve sayfalama gerekiyorsa DataTable kullanın."
         className="block p-0"
         code={`import { tdClass, thClass, theadClass, trClass } from "@kentos/components/common/table";
+import { useScrolls } from "@kentos/components/lib/use-scrolls";
 
-<table className="w-full text-sm">
-  <thead className={theadClass}><tr><th className={thClass}>Hata</th></tr></thead>
-  <tbody className="divide-y"><tr className={trClass}><td className={tdClass}>…</td></tr></tbody>
-</table>`}
+const { ref, scrolls } = useScrolls();
+
+<div ref={ref} tabIndex={scrolls ? 0 : undefined} className="overflow-x-auto">
+  <table className="w-full text-sm">
+    <thead className={theadClass}><tr><th className={thClass}>Hata</th></tr></thead>
+    <tbody className="divide-y"><tr className={trClass}><td className={tdClass}>…</td></tr></tbody>
+  </table>
+</div>`}
       >
-        <table className="w-full text-sm">
-          <thead className={theadClass}>
-            <tr>
-              <th className={thClass}>Hata</th>
-              <th className={`${thClass} text-right`}>Olay</th>
-              <th className={`${thClass} text-right`}>Kullanıcı</th>
-              <th className={thClass}>Durum</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {rows.map((r) => (
-              <tr key={r.id} className={trClass}>
-                <td className={tdClass}>
-                  <span className="font-mono text-muted-foreground text-xs">{r.id}</span> {r.title}
-                </td>
-                <td className={`${tdClass} text-right tabular`}>{formatNumber(r.events)}</td>
-                <td className={`${tdClass} text-right tabular`}>{formatNumber(r.users)}</td>
-                <td className={tdClass}>
-                  <Badge variant={r.status === "Açık" ? "secondary" : "outline"}>{r.status}</Badge>
-                </td>
+        <div
+          ref={wide.ref}
+          tabIndex={wide.scrolls ? 0 : undefined}
+          className="overflow-x-auto outline-none focus-visible:shadow-[inset_var(--focus-shadow)]"
+        >
+          <table className="w-full text-sm">
+            <thead className={theadClass}>
+              <tr>
+                <th className={thClass}>Hata</th>
+                <th className={`${thClass} text-right`}>Olay</th>
+                <th className={`${thClass} text-right`}>Kullanıcı</th>
+                <th className={thClass}>Durum</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y">
+              {rows.map((r) => (
+                <tr key={r.id} className={trClass}>
+                  <td className={tdClass}>
+                    <span className="font-mono text-muted-foreground text-xs">{r.id}</span> {r.title}
+                  </td>
+                  <td className={`${tdClass} text-right tabular`}>{formatNumber(r.events)}</td>
+                  <td className={`${tdClass} text-right tabular`}>{formatNumber(r.users)}</td>
+                  <td className={tdClass}>
+                    <Badge variant={r.status === "Açık" ? "secondary" : "outline"}>{r.status}</Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Demo>
       <Demo
         title="Kayıt satırları"

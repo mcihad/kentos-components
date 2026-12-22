@@ -34,6 +34,17 @@ export function foldText(text: string): string {
   return out;
 }
 
+// Kept: `localeCompare` with options builds a collator for every pair, which is most of the time of a long sort.
+const collator = new Intl.Collator("tr", { numeric: true, sensitivity: "base" });
+
+/**
+ * The order of two texts in a list, for `sort`: the Turkish alphabet, without regard to case, and numbers in them by
+ * their value ("Cadde 9" before "Cadde 10").
+ */
+export function compareText(a: string, b: string): number {
+  return collator.compare(a, b);
+}
+
 /** Whether the query occurs in the label or one of the keywords; an empty query matches everything. */
 export function matchesQuery(query: string, label: string, keywords: readonly string[] = []): boolean {
   const q = foldText(query.trim());

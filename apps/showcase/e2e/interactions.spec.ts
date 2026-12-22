@@ -67,7 +67,7 @@ test.describe("ImageViewer", () => {
   const open = async (page: Page) => {
     await openPage(page, "image-viewer");
     const opener = demo(page, "Galeri ve görüntüleyici").getByRole("button", {
-      name: "Görüntüleyiciyi 3. fotoğrafta aç",
+      name: "3. fotoğrafı aç",
     });
     await opener.scrollIntoViewIfNeeded();
     await opener.click();
@@ -1079,6 +1079,8 @@ test.describe("Layers", () => {
 
     await press(drawer.getByRole("button", { name: "Tür ekle" }), isMobile);
     await expect(dialog).toBeVisible();
+    // The dialog is drawn a moment before it takes the keys from the drawer, together with the presses.
+    await expect(drawer).toHaveCSS("pointer-events", "none");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(drawer).toBeVisible();
@@ -3336,5 +3338,126 @@ test.describe("Toaster", () => {
     const least = isMobile ? 36 : 24;
     expect(area.width).toBeGreaterThanOrEqual(least);
     expect(area.height).toBeGreaterThanOrEqual(least);
+  });
+});
+
+test.describe("Long lists", () => {
+  /**
+   * Scrolls a box up in small steps, and returns the farthest that a row on the screen was moved besides: more than 0
+   * when rows above it, which are measured only now, push it.
+   */
+  const farthestPush = (box: Locator, rows: string) =>
+    box.evaluate(async (element, rows) => {
+      const places = () => {
+        const frame = element.getBoundingClientRect();
+        const seen = new Map<string, number>();
+        for (const row of element.querySelectorAll(rows)) {
+          const { top, bottom } = row.getBoundingClientRect();
+          if (bottom > frame.top + 2 && top < frame.bottom - 2) seen.set(row.textContent ?? "", top);
+        }
+        return seen;
+      };
+      let farthest = 0;
+      for (let step = 0; step < 60; step++) {
+        const before = places();
+        const from = element.scrollTop;
+        element.scrollTop -= 37;
+        const scrolled = from - element.scrollTop;
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const after = places();
+        if (after.size === 0) return Number.POSITIVE_INFINITY;
+        const kept = [...after].find(([text]) => before.has(text));
+        if (kept) farthest = Math.max(farthest, Math.abs(kept[1] - (before.get(kept[0]) ?? 0) - scrolled));
+      }
+      return farthest;
+    }, rows);
+
+  test("lines on the screen stay in place while those above them are measured", async ({ page }) => {
+    await openPage(page, "log-viewer");
+    const example = demo(page, "Günlük görüntüleyici");
+    // Wrapped lines are higher than the list expects before it has drawn them.
+    await example.getByRole("button", { name: "Satırları kaydır" }).click();
+    const log = example.getByRole("log");
+    await expect(log.locator("[data-level]").first()).toBeVisible();
+    expect(await farthestPush(log, "[data-level]")).toBeLessThan(2);
+  });
+
+  test("a list that a filter made short shows its rows when it is long again", async ({ page, isMobile }) => {
+    await openPage(page, "log-viewer");
+    const example = demo(page, "Günlük görüntüleyici");
+    const log = example.getByRole("log");
+    const lines = log.locator("[data-level]");
+    await expect(lines.first()).toBeVisible();
+    // From the middle of the list, where the rows drawn last are far from those of the short one.
+    await log.evaluate((element) => {
+      element.scrollTop = element.scrollHeight / 2;
+    });
+    const levels = example.getByRole("button", { pressed: true });
+    while ((await levels.count()) > 0) await press(levels.first(), isMobile);
+    await expect(lines).toHaveCount(0);
+    for (const level of await example.locator('[data-slot="filter-chip"]').all())
+      await press(level, isMobile);
+    await expect(lines.first()).toBeVisible();
+    const [top, bottom] = await log.evaluate((element) => {
+      const frame = element.getBoundingClientRect();
+      const boxes = [...element.querySelectorAll("[data-level]")].map((line) => line.getBoundingClientRect());
+      return [
+        Math.min(...boxes.map((box) => box.top)) - frame.top,
+        frame.bottom - Math.max(...boxes.map((box) => box.bottom)),
+      ];
+    });
+    expect(top, "no empty place above the lines").toBeLessThan(12);
+    expect(bottom, "nor under them").toBeLessThan(12);
+  });
+
+  test("a row that the list was sent to stands there, and the rows around it do not move", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "virtual-list");
+    const example = demo(page, "Sanal liste");
+    const list = example.locator('[data-slot="virtual-list"]', {
+      has: page.getByRole("list", { name: "Hatalar (10.000)" }),
+    });
+    await press(example.getByRole("button", { name: "5.000. satır" }), isMobile);
+    const row = list.locator('li[aria-posinset="5000"]');
+    await expect(row).toBeVisible();
+    const [box, item] = [await boxOf(list), await row.boundingBox()];
+    if (!item) throw new Error("the row has no box");
+    expect(Math.abs(item.y + item.height / 2 - (box.y + box.height / 2))).toBeLessThan(2);
+    expect(await farthestPush(list, "li")).toBeLessThan(2);
+  });
+});
+
+test.describe("Fields with chips", () => {
+  test("one row of chips makes a field as high as the field beside it", async ({ page }) => {
+    await openPage(page, "assignee-picker");
+    const example = demo(page, "Personel ve birim seçici");
+    const height = async (label: string) =>
+      (
+        await boxOf(
+          example
+            .locator('[data-slot="field"]', { hasText: label })
+            .locator('[data-slot="field-control"] > *')
+            .first(),
+        )
+      ).height;
+    expect(await height("Havale")).toBe(await height("Sorumlu"));
+  });
+
+  test("a field for tags takes another line when the text needs it, not before", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a wide field has room beside its tags");
+    await openPage(page, "tag-input");
+    const input = demo(page, "Etiket alanı").getByRole("textbox").first();
+    const field = input.locator("xpath=..");
+    const rest = (await boxOf(field)).height;
+    expect(rest, "as high as an Input").toBe(40);
+    await input.tap();
+    await input.pressSequentially("yol bakım ve onarım");
+    await expect.poll(async () => (await boxOf(field)).height).toBeGreaterThan(rest);
+    expect(await input.evaluate((el) => el.scrollWidth - el.clientWidth), "all of the text shows").toBe(0);
   });
 });

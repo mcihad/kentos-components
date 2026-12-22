@@ -105,7 +105,7 @@ Enter is a new line and the button sends. Typing in an IME never sends.
 
 Prompts to start from. `variant="chips"` (default) is one scrolling row on
 phones and wraps from `md`, for under the input; `variant="cards"` is a
-grid (one column, two from `md`) for an empty chat. `suggestions` takes
+grid (two side by side where each has 15rem) for an empty chat. `suggestions` takes
 strings or `PromptSuggestion` (`label`, `description`, `icon`, `prompt` to
 send instead of the label); `onSelect` receives the suggestion.
 
@@ -151,7 +151,7 @@ asks for approval first.
 `ChatSource` is `{ id, title, href?, snippet?, meta? }`. `SourceList` folds
 the sources under "Kaynaklar · 3" (open with `defaultOpen`): numbered cards
 with title, `meta` or the site, and the passage used, linking to `href`
-(other sites open in a new tab). `Citation` is the small number in the text
+(other sites open in a new tab), two side by side where each has 15rem. `Citation` is the small number in the text
 (`index` from 1, `source`): a link when the source has an address, named
 "Kaynak 2: title" for screen readers, with a 40px hit area on touch.
 

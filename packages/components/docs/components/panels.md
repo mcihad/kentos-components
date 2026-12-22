@@ -8,7 +8,9 @@ Split views without a dependency. `ResizablePanelGroup` takes `direction`
 (`horizontal | vertical`), `storageKey` (sizes remembered in localStorage),
 `startSizes` (sizes to start with that the application remembers itself),
 `stackOnMobile` (default true: below md the panels stack and handles
-disappear), `onSizesChange` (every step) and `onSizesSettle` (the end of a
+disappear), `stackBelow` (rem: they stack on a wide screen too while the group
+is narrower, as beside a menu on a tablet; it carries `data-stacked` then, so
+write `h-96 data-stacked:h-auto`), `onSizesChange` (every step) and `onSizesSettle` (the end of a
 change). `ResizablePanel`: `defaultSize` (percent;
 panels without one share the rest), `minSize`, `maxSize`, `collapsible`
 (a drag past half the minimum, or Enter on a neighbouring handle, collapses

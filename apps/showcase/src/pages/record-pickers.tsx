@@ -654,7 +654,7 @@ const resolveBirim = useMemo(
       </p>
       <ul className="grid gap-2">
         {rows.map((r) => (
-          <li key={r.id} className="grid items-center gap-1 sm:grid-cols-[10rem_1fr] sm:gap-3">
+          <li key={r.id} className="grid items-center gap-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3">
             <span className="font-medium text-sm">{r.name}</span>
             <ForeignSelect
               value={r.unitId}

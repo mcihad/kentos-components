@@ -23,7 +23,7 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { Demo, Page } from "../demo";
+import { Demo, Page, PartList } from "../demo";
 
 const titles: Record<string, string> = {
   overview: "Genel bakış",
@@ -206,24 +206,13 @@ export function SidebarTreePage() {
       >
         <ExampleApp mobile />
       </Demo>
-      <section className="grid gap-3">
-        <h2 className="font-semibold text-lg">Parçalar</h2>
-        <div className="card divide-y">
-          {parts.map(([name, text]) => (
-            <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4">
-              <code className="font-medium text-sm">{name}</code>
-              <p className="text-muted-foreground text-sm">{text}</p>
-            </div>
-          ))}
-        </div>
-        <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
-          İçe aktarma: <code>@kentos/components/layout/sidebar</code>. Sağlayıcı, arama, alt bölüm ve çekmece{" "}
-          <a href="#sidebar" className="text-brand-ink underline underline-offset-4">
-            kenar çubuğu
-          </a>{" "}
-          ile ortaktır. Çizgi rengi <code>--sidebar-tree-line</code> tokenından gelir.
-        </p>
-      </section>
+      <PartList parts={parts}>
+        İçe aktarma: <code>@kentos/components/layout/sidebar</code>. Sağlayıcı, arama, alt bölüm ve çekmece{" "}
+        <a href="#sidebar" className="text-brand-ink underline underline-offset-4">
+          kenar çubuğu
+        </a>{" "}
+        ile ortaktır. Çizgi rengi <code>--sidebar-tree-line</code> tokenından gelir.
+      </PartList>
     </Page>
   );
 }

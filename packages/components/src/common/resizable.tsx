@@ -13,7 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useIsMobile } from "../lib/use-mobile";
+import { useIsNarrow } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 
 /*
@@ -25,7 +25,8 @@ import { cn } from "../lib/utils";
  * or restores a collapsible neighbour, a double click restores the
  * defaults. With `storageKey` the sizes are remembered per browser;
  * `startSizes` and `onSizesSettle` leave that to the application. On phones
- * the panels stack and the handles disappear (`stackOnMobile`).
+ * the panels stack and the handles disappear (`stackOnMobile`); with
+ * `stackBelow` also where the group itself has too little room.
  *
  * Panels and handles must be direct children of the group, alternating.
  *
@@ -98,6 +99,7 @@ export function ResizablePanelGroup({
   storageKey,
   startSizes,
   stackOnMobile = true,
+  stackBelow = 0,
   onSizesChange,
   onSizesSettle,
   className,
@@ -111,6 +113,11 @@ export function ResizablePanelGroup({
   startSizes?: readonly number[];
   /** Stacks the panels without handles below md (default true). */
   stackOnMobile?: boolean;
+  /**
+   * Stacks them on a wide screen too while the group is narrower than this, in rem: beside a menu on a tablet, in a
+   * drawer. The group carries `data-stacked` then, for a height that fits (`h-96 data-stacked:h-auto`).
+   */
+  stackBelow?: number;
   /** Told at every step of a change. */
   onSizesChange?: (sizes: number[]) => void;
   /** Told once a change is over: the handle was released, a key pressed, the defaults restored. */
@@ -119,9 +126,9 @@ export function ResizablePanelGroup({
   const items = Children.toArray(children);
   const panels = items.filter(isPanel);
   const count = panels.length;
-  const mobile = useIsMobile();
-  const stacked = stackOnMobile && mobile;
   const ref = useRef<HTMLDivElement>(null);
+  const narrow = useIsNarrow(ref, stackBelow);
+  const stacked = stackOnMobile && narrow;
 
   // Cheap to derive on every render.
   const limits = panels.map((p) => ({
@@ -275,6 +282,7 @@ export function ResizablePanelGroup({
         ref={ref}
         data-slot="resizable-group"
         data-direction={stacked ? "vertical" : direction}
+        data-stacked={stacked || undefined}
         className={cn(
           "flex min-h-0 min-w-0",
           stacked ? "flex-col" : direction === "horizontal" ? "flex-row" : "flex-col",

@@ -24,7 +24,8 @@ Mobile first (DESIGN.md §2): unprefixed classes are the phone; controls use
 `h-[max(var(--control-h-md),2.5rem)] md:h-(--control-h-md)`; hover reveals
 need `pointer-fine:`; `svh`/`dvh` and safe-area insets; menus and pickers
 switch to sheets through `useIsMobile()` from `../lib/use-mobile` (layout
-differences: CSS `md:`, not the hook).
+differences: CSS `md:`, not the hook). What can stand in a narrow box on a wide
+screen goes by its own width: a container query, or `useIsNarrow`.
 
 Tokens only (`kit-lint` enforces): `bg-card`, `bg-(--surface-muted)`,
 `text-muted-foreground`, `text-status-warning-fg`, `rounded-md`,

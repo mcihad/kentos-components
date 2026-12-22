@@ -58,6 +58,8 @@ export function CodeBlock({
   const marked = new Set(highlight);
   const head = filename ?? title;
   const last = startLine + lines.length - 1;
+  // Without a header the copy button lies over the end of the first two lines: they scroll out from under it.
+  const underButton = copy && !head && !actions;
 
   return (
     <figure
@@ -79,7 +81,7 @@ export function CodeBlock({
               aria-label="Satırları kaydır"
               title="Satırları kaydır"
               onClick={() => setWrapState((w) => !w)}
-              className="grid size-7 place-items-center rounded-sm max-md:size-9 text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) aria-pressed:bg-(--surface-active) aria-pressed:text-foreground"
+              className="touch-area relative grid size-7 place-items-center rounded-sm max-md:size-9 text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) aria-pressed:bg-(--surface-active) aria-pressed:text-foreground"
             >
               <WrapTextIcon className="size-4" />
             </button>
@@ -117,7 +119,8 @@ export function CodeBlock({
                   key={i}
                   data-highlighted={hl || undefined}
                   className={cn(
-                    "flex border-l-2 border-transparent pr-4",
+                    "flex border-l-2 border-transparent",
+                    underButton && i < 2 ? "pr-12" : "pr-4",
                     hl && "border-(--code-line-hl-border) bg-(--code-line-hl)",
                   )}
                 >

@@ -18,15 +18,18 @@ own props (`checked`/`onCheckedChange`, `value`, `disabled`, `id`,
   <RadioCard value="team" title="Ekip" description="Sınırsız proje" aside={<Badge>Önerilen</Badge>} />
 </RadioCardGroup>
 
-<div className="grid gap-2.5 sm:grid-cols-3">
-  <CheckboxCard icon={MailIcon} title="E-posta" description="Her yeni hata için" checked={mail} onCheckedChange={(v) => setMail(v === true)} />
+<div className="@container">
+  <div className="grid gap-2.5 @xl:grid-cols-3">
+    <CheckboxCard icon={MailIcon} title="E-posta" description="Her yeni hata için" checked={mail} onCheckedChange={(v) => setMail(v === true)} />
+  </div>
 </div>
 
 <SwitchCard title="Haftalık özet" description="Pazartesi sabahı" checked={weekly} onCheckedChange={setWeekly} />
 ```
 
-`RadioCardGroup` `columns` (1–4) applies from `sm` up; phones stack. Use
-`SwitchCard` for settings that apply at once, `CheckboxCard` inside forms.
+`RadioCardGroup` `columns` (1–4) counts where the group itself is wide enough:
+two from 24rem, three from 36rem, four from 48rem; below that the cards stack.
+Use `SwitchCard` for settings that apply at once, `CheckboxCard` inside forms.
 
 ## `common/checkbox-group` — `CheckboxGroup`, type `CheckboxOption`
 

@@ -6,12 +6,13 @@
 <StatStrip stats={[{ label: "Olay", value: formatCompact(48210), note: "kotanın %48'i" }]} />;
 ```
 
-A responsive grid of cards whose columns follow the count, so no row ends in a
-hole: two to a row on phones with an odd last card spanning the row; three
-stats go 2 → 3, four stay two by two until four fit (`lg`), five go
-2 → 3 + 2 → 5, six go 2 → 3 → 6. Seven or more fall back to 2 → 3 → 4 and
-may leave a short last row. Pass `className` only to add to the grid, not to
-set its columns.
+A grid of cards whose columns follow the count and the width of the strip
+itself (not of the screen), so no row ends in a hole: two to a row on phones
+with an odd last card spanning the row; three stats go 2 → 3, four stay two by
+two until four fit (42rem), five go 2 → 3 + 2 → 5 (56rem), six go 2 → 3 → 6.
+Seven or more fall back to 2 → 3 → 4 and may leave a short last row. The figure
+is larger in a card with the room for it. `className` goes on the box around
+the grid.
 
 A stat may carry a `trend` (`StatTrend`): the change since the period before
 under the value, an arrow for its `direction` (`up`, `down`, `flat`) and
@@ -156,7 +157,7 @@ const columns: DataColumn<Project>[] = [
 | `selectedRowId`                                   | The row that a panel beside the table shows: tinted, marked in the indicator column, and `aria-current`.                                                                                                                                                                                                                                                                                                                                                            |
 | `onRowClick`, `rowClassName`                      | Clickable rows (Enter works too). Links, buttons and fields in a cell act on their own, without opening the row.                                                                                                                                                                                                                                                                                                                                                    |
 | `renderLink`                                      | Rows that open a page: `(p, props) => <Link to={…} {...props} />` draws the first column (the title on phones) as a real link, and the whole row follows it, also into a new tab. Instead of `onRowClick`.                                                                                                                                                                                                                                                          |
-| `maxHeight`                                       | CSS max height ("28rem", "60svh"): rows scroll inside, the header row stays. Phones ignore it (the list scrolls with the page).                                                                                                                                                                                                                                                                                                                                     |
+| `maxHeight`                                       | CSS max height ("28.75rem", "60svh"): rows scroll inside, the header row stays. A height that ends in half a row shows that there are more. Phones ignore it (the list scrolls with the page).                                                                                                                                                                                                                                                                      |
 | `fill`                                            | The table fills its parent's height (the parent needs one); rows scroll between toolbar and footer under a fixed header row. Phones ignore it.                                                                                                                                                                                                                                                                                                                      |
 | `flush`                                           | No card frame of its own, for a table that fills a card or a panel edge to edge: with a frame of its own there, the line is doubled and the corners do not match. Its first column lines up with the card's title.                                                                                                                                                                                                                                                  |
 | `mobileChevron`                                   | Default `true`: a chevron ends a clickable phone row. `false` where a tap picks the row (a picker) instead of opening it.                                                                                                                                                                                                                                                                                                                                           |
@@ -336,14 +337,14 @@ changed cell is repeated in its label ("(değişti)") and in the count.
 `onPageSizeChange` (a "20 / sayfa" select, which adds a `pageSize` that is no
 choice, as from an address), `itemLabel`, `summary`, `disabled`, and
 either `total` (numbered: "21–40 / 245 hata", first/previous, page numbers
-with gaps, next/last; on phones "2 / 13") or `hasNextPage` (cursor APIs:
-previous/next only). With a single page the navigation is left out (and in
-cursor mode the "Sayfa 1" label too). `compact` gives the phone form at any
-width ("‹ 2 / 13 ›", no numbers or first/last) for a narrow box on a wide
-screen. `summary={false}` leaves out "21–40 / 245" while there are pages to
+with gaps, next/last) or `hasNextPage` (cursor APIs: previous/next only). It
+takes the width it is given and goes by that, not by the screen: under 52rem
+"2 / 13" stands for the numbers and the arrows lose their words, under 28rem
+first and last go too (`compact` asks for this shortest form in any room). With
+a single page the navigation is left out (and in cursor mode the "Sayfa 1"
+label too). `summary={false}` leaves out "21–40 / 245" while there are pages to
 turn, for a narrow list that counts its records elsewhere, as `DataTable` does
-on a phone. `pageWindow(page, pageCount)` returns
-the numbers and gaps shown.
+on a phone. `pageWindow(page, pageCount)` returns the numbers and gaps shown.
 
 Type: `PaginationProps`.
 
@@ -352,8 +353,10 @@ Type: `PaginationProps`.
 Class strings for native tables, matching `DataTable`: a header band of
 sentence-case labels (light fill, muted `text-xs`, a firm rule under it),
 16px cell inset, density-driven row height, quiet hover. Numbers:
-`text-right tabular whitespace-nowrap`. On phones, render a list instead
-of the table (`md:hidden` list + `hidden md:block` table).
+`text-right tabular whitespace-nowrap`. Put the table in a box of its own
+(`overflow-x-auto`, focusable with `useScrolls`), so that a narrow screen
+scrolls it instead of cutting it off; for more than a few columns render a
+list on phones (`md:hidden` list + `hidden md:block` table).
 
 ## `ui/avatar` — `Avatar`, `AvatarImage`, `AvatarFallback`, `AvatarStatusDot`, `AvatarBadge`, `AvatarGroup`, `AvatarGroupCount`
 

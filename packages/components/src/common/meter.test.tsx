@@ -18,8 +18,13 @@ describe("meterLevel", () => {
 describe("Meter", () => {
   it("fills no more than the bar, but writes what it is", () => {
     const html = renderToStaticMarkup(<Meter label="Ödenek" value={112} levels={levels} />);
-    expect(html).toContain("width:100%");
+    expect(html).toContain("translate3d(0%, 0, 0)");
     expect(html).toContain('aria-valuenow="100"');
     expect(html).toContain('aria-valuetext="%112, Aşıldı"');
+  });
+
+  it("shows as much of the bar as is used", () => {
+    expect(renderToStaticMarkup(<Meter label="Depo" value={25} />)).toContain("translate3d(-75%, 0, 0)");
+    expect(renderToStaticMarkup(<Meter label="Depo" value={-5} />)).toContain("translate3d(-100%, 0, 0)");
   });
 });

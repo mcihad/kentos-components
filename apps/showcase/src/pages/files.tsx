@@ -348,7 +348,7 @@ export function FilesPage() {
         description="Küçük resme dokunmak tam ekran görüntüleyiciyi o fotoğrafta açar. Telefonda sağa/sola kaydırın, çimdikleyin ya da çift dokunun; yakınlaşınca sürükleyerek gezin. Her hareketin düğmesi de var: yanlarda önceki/sonraki, üstte yakınlaştır, uzaklaştır ve kapat. Masaüstünde ← →, + −, 0 ve Esc çalışır. İkinci galeri en çok dört kutu gösterir, kalanı “+2” olarak sayar."
         className="grid w-full max-w-xl gap-5"
         code={`<ImageGallery images={photos} />
-<ImageGallery images={photos} maxVisible={4} className="grid-cols-4 sm:grid-cols-4 md:grid-cols-4" />
+<ImageGallery images={photos} maxVisible={4} className="grid-cols-4" />
 
 <ImageViewer
   images={photos}
@@ -361,7 +361,7 @@ export function FilesPage() {
 // photos: [{ src, alt: "Örnek fotoğraf 1", caption: "Cadde girişi · 12 Mart 2026" }, …]`}
       >
         <ImageGallery images={photos} />
-        <ImageGallery images={photos} maxVisible={4} className="grid-cols-4 sm:grid-cols-4 md:grid-cols-4" />
+        <ImageGallery images={photos} maxVisible={4} className="grid-cols-4" />
         <div>
           <Button
             variant="outline"
@@ -371,7 +371,7 @@ export function FilesPage() {
             }}
           >
             <ImagesIcon />
-            Görüntüleyiciyi 3. fotoğrafta aç
+            3. fotoğrafı aç
           </Button>
         </div>
         <ImageViewer

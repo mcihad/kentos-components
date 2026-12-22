@@ -9,7 +9,8 @@ function RadioGroup({
   return (
     <RadioGroupPrimitive.Root
       data-slot="radio-group"
-      className={cn("grid gap-3", className)}
+      // 40px from one to the next under a finger (DESIGN.md M2): --touch-min is 0 for a mouse
+      className={cn("grid gap-[max(0.75rem,calc(var(--touch-min)-1.375rem))]", className)}
       {...props}
     />
   )

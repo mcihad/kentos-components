@@ -77,7 +77,7 @@ export function Page({
         </>
       }
     >
-      <div className="grid gap-8 pt-2 md:gap-10">{children}</div>
+      <div className="grid grid-cols-1 gap-8 pt-2 md:gap-10">{children}</div>
     </PageWrapper>
   );
 }
@@ -91,6 +91,33 @@ function useOnPage(part: string) {
 /** Something on an area that is not a `Demo` but belongs to one page, named in its `demos`. */
 export function OnPage({ part, children }: { part: string; children: ReactNode }) {
   return useOnPage(part) ? children : null;
+}
+
+/** The parts of a component with what each one is for; under them, where they are imported from. */
+export function PartList({
+  parts,
+  children,
+}: {
+  parts: readonly (readonly [name: string, text: ReactNode])[];
+  children: ReactNode;
+}) {
+  return (
+    <section className="grid grid-cols-1 gap-3">
+      <h2 className="font-semibold text-lg">Parçalar</h2>
+      <div className="card @container divide-y">
+        {parts.map(([name, text]) => (
+          <div
+            key={name}
+            className="wrap-anywhere grid gap-1 px-4 py-3 text-sm @2xl:grid-cols-[16rem_minmax(0,1fr)] @2xl:gap-4"
+          >
+            <code className="font-medium">{name}</code>
+            <p className="text-muted-foreground">{text}</p>
+          </div>
+        ))}
+      </div>
+      <p className="wrap-anywhere text-muted-foreground text-sm">{children}</p>
+    </section>
+  );
 }
 
 /** One example: a live preview and the code that renders it. */
@@ -110,9 +137,12 @@ export function Demo({
   const [open, setOpen] = useState(false);
   const shown = useOnPage(title);
   const id = title.toLocaleLowerCase("tr").replace(/[^a-z0-9ğüşıöç]+/g, "-");
+  // Fields side by side start at one height, also when one of them has a message under it. One that is too wide
+  // for the card (large text on a phone) does not take the others with it.
+  const grid = className?.split(" ").includes("grid");
   if (!shown) return null;
   return (
-    <section id={id} className="grid scroll-mt-20 gap-3">
+    <section id={id} className="grid scroll-mt-20 grid-cols-1 gap-3">
       <div>
         <h2 className="font-semibold text-lg">{title}</h2>
         {description ? (
@@ -123,7 +153,15 @@ export function Demo({
       </div>
       {/* A site menu opens its panel in place, below the card's edge. */}
       <div className="card overflow-hidden has-[[data-slot=navigation-menu]]:overflow-visible">
-        <div className={cn("flex flex-wrap items-center gap-3 p-4 md:p-6", className)}>{children}</div>
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-3 p-4 md:p-6",
+            grid && "grid-cols-1 items-start",
+            className,
+          )}
+        >
+          {children}
+        </div>
         <div className="border-t">
           <button
             type="button"

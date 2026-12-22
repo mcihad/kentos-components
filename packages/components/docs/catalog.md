@@ -335,7 +335,7 @@ Shared conventions:
 
 ## Panels and long lists — [components/panels.md](components/panels.md)
 
-- `common/resizable` ResizablePanelGroup, ResizablePanel, ResizableHandle — split views (stacked on phones).
+- `common/resizable` ResizablePanelGroup, ResizablePanel, ResizableHandle — split views (stacked on phones, and in a narrow place with `stackBelow`).
 - `common/side-panel` SidePanelArea, SidePanel, useSidePanelOpen — a panel inside a dialog or a part of the page that narrows what stands beside it, with a splitter; its share and whether it was open can be remembered.
 - `common/virtual-list` VirtualList — windowed list.
 
@@ -399,10 +399,10 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 
 - `lib/utils` cn — class merging.
 - `lib/format` formatNumber, formatDate, formatRelative… — tr-TR formatting.
-- `lib/search` foldText, matchesQuery, matchRanges — Turkish-aware filtering and match marking.
+- `lib/search` foldText, matchesQuery, matchRanges, compareText — Turkish-aware filtering, match marking and sorting.
 - `lib/filter` toWire, parseFilter, serializeFilter, filterStructure, fillFilter, withKnownFields, countConditions… — the advanced filter as data and its JSON: complete conditions only, a template's structure without values, and the values of a filter put back into it.
 - `lib/theme` useAppearance, configureAppearance, onAppearanceChange, restoreAppearance… — appearance store ([theming.md](theming.md)).
-- `lib/use-mobile` useIsMobile — the phone/desktop switch (768px).
+- `lib/use-mobile` useIsMobile, useIsNarrow — the phone/desktop switch (768px); a box too narrow for a wide layout.
 - `lib/size-memory` SizeMemoryProvider, useSavedSize — the sizes people give to windows, drawers and panels: in the browser, or in the user's settings on the server.
 - `lib/shortcut` useShortcuts, useShortcutFocus, formatShortcut… — keyboard shortcuts and their keycap texts.
 - `lib/sheet-drag` useSheetDrag — pulls a bottom sheet down to close it.

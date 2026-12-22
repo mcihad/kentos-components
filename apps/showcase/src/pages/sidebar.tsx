@@ -40,7 +40,7 @@ import {
   UserIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { Demo, Page } from "../demo";
+import { Demo, Page, PartList } from "../demo";
 
 const organizations = ["Bursa Belediyesi", "Nilüfer Belediyesi", "KentOS Geliştirme"];
 
@@ -277,22 +277,11 @@ export function SidebarPage() {
       >
         <ExampleApp mobile />
       </Demo>
-      <section className="grid gap-3">
-        <h2 className="font-semibold text-lg">Parçalar</h2>
-        <div className="card divide-y">
-          {parts.map(([name, text]) => (
-            <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4">
-              <code className="font-medium text-sm">{name}</code>
-              <p className="text-muted-foreground text-sm">{text}</p>
-            </div>
-          ))}
-        </div>
-        <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
-          İçe aktarma: <code>@kentos/components/layout/sidebar</code>. Renkler <code>--sidebar-*</code>{" "}
-          tokenlarından gelir; ana renk ve koyu tema seçimlerine kendiliğinden uyar. Genişlikler{" "}
-          <code>--sidebar-w</code> ve <code>--sidebar-w-collapsed</code>, yoğunluk seçimine göre değişir.
-        </p>
-      </section>
+      <PartList parts={parts}>
+        İçe aktarma: <code>@kentos/components/layout/sidebar</code>. Renkler <code>--sidebar-*</code>{" "}
+        tokenlarından gelir; ana renk ve koyu tema seçimlerine kendiliğinden uyar. Genişlikler{" "}
+        <code>--sidebar-w</code> ve <code>--sidebar-w-collapsed</code>, yoğunluk seçimine göre değişir.
+      </PartList>
     </Page>
   );
 }

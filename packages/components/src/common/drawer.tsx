@@ -507,7 +507,7 @@ export function DrawerFooter({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="drawer-footer"
       className={cn(
-        "flex shrink-0 flex-col-reverse gap-2 border-t px-(--panel-p) py-3 sm:flex-row sm:justify-end",
+        "flex shrink-0 flex-col-reverse gap-2 border-t px-(--panel-p) py-3 sm:flex-row sm:flex-wrap sm:justify-end",
         className,
       )}
       {...props}

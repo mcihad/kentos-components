@@ -317,7 +317,7 @@ toast.promise(save(), {
       </Demo>
       <Demo
         title="Boş ve hata durumları"
-        className="grid w-full gap-4 md:grid-cols-2"
+        className="grid w-full items-stretch gap-4 md:grid-cols-2"
         code={`<EmptyState icon={SearchXIcon} title="Eşleşen hata yok" action={<Button size="sm">Filtreleri temizle</Button>}>
   Aramayı genişletin ya da başka bir dönem seçin.
 </EmptyState>
@@ -344,7 +344,7 @@ toast.promise(save(), {
       <Demo
         title="Başarı durumu"
         description="Bir akış bittiğinde formun yerine geçer (örneğin sihirbazın sonunda): ne olduğunu söyler, saklanacak numarayı kopyalama düğmesiyle verir ve sonraki adımı sunar. Takip no tek aralıklı yazıyla ve rakamlar hizalı gösterilir. Telefonda eylem düğmeleri tam genişlikte alt alta dizilir. Formun yerine geçerken autoFocus ile odağı başlığına alır (sihirbaz örneğinde olduğu gibi); sayfanın parçası olan bir durumda kapalı kalır, bu yüzden buradaki örnekler odağı çalmaz."
-        className="grid w-full gap-4 md:grid-cols-2"
+        className="grid w-full items-stretch gap-4 md:grid-cols-2"
         code={`<SuccessState
   title="Başvurunuz alındı"
   reference={{ label: "Takip no", value: "2026-000123" }}

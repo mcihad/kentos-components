@@ -6,8 +6,10 @@ import {
   createContext,
   type ReactElement,
   type ReactNode,
+  useCallback,
   useContext,
 } from "react";
+import { useScrolls } from "../lib/use-scrolls";
 import { cn } from "../lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
@@ -55,7 +57,9 @@ const collapseEmpty = "[&:not(:has(>:not([data-slot=toolbar-separator],:empty)))
 const frame = "rounded-md border border-(--border-default) bg-(--neutral-bg) p-0.5 shadow-(--shadow-xs)";
 
 // Below md the row is 6px taller than a touch target, so controls inside a
-// frame (1px border, 2px padding) still reach 36 / 40px (DESIGN.md M2).
+// frame (1px border, 2px padding) still reach 36 / 40px (DESIGN.md M2); an icon
+// alone is as wide. On a tablet the row stays as high as the buttons beside it,
+// and the hit area of a control reaches over the frame (controlClass).
 const heights: Record<Size, string> = {
   sm: "h-[max(var(--control-h-sm),2.625rem)] md:h-(--control-h-sm)",
   md: "h-[max(var(--control-h-md),2.875rem)] md:h-(--control-h-md)",
@@ -64,10 +68,12 @@ const heights: Record<Size, string> = {
 function controlClass(size: Size, framed: boolean, tone: ToolbarTone) {
   return cn(
     "inline-flex h-full shrink-0 items-center justify-center gap-1.5 font-semibold outline-none transition-colors duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
-    framed ? "rounded-[max(calc(var(--radius-md)-2px),0px)]" : "rounded-md",
+    framed
+      ? "relative rounded-[max(calc(var(--radius-md)-2px),0px)] after:absolute after:inset-x-0 after:content-[''] md:pointer-coarse:after:-inset-y-0.75"
+      : "rounded-md",
     size === "sm"
-      ? "min-w-[calc(var(--control-h-sm)-6px)] px-2 text-xs"
-      : "min-w-[calc(var(--control-h-md)-6px)] px-2.5 text-sm",
+      ? "min-w-[calc(max(var(--control-h-sm),2.625rem)-6px)] px-2 text-xs md:min-w-[calc(var(--control-h-sm)-6px)] md:pointer-coarse:min-w-(--control-h-sm)"
+      : "min-w-[calc(max(var(--control-h-md),2.875rem)-6px)] px-2.5 text-sm md:min-w-[calc(var(--control-h-md)-6px)] md:pointer-coarse:min-w-(--control-h-md)",
     tone === "neutral" &&
       cn(
         "hover:bg-(--surface-hover) hover:text-foreground data-[state=on]:bg-(--surface-selected) data-[state=open]:bg-(--surface-selected) data-[state=on]:text-strong data-[state=open]:text-strong",
@@ -97,6 +103,7 @@ export function Toolbar({
   framed = true,
   className,
   children,
+  ref,
   ...props
 }: ComponentProps<typeof ToolbarPrimitive.Root> & {
   /** sm: compact controls in content (default); md: a page's actions. */
@@ -104,16 +111,29 @@ export function Toolbar({
   /** One frame around every control (default); false: framed groups and standalone buttons side by side. */
   framed?: boolean;
 }) {
+  const { ref: watch, scrolls } = useScrolls("x");
+  const attach = useCallback(
+    (el: HTMLDivElement | null) => {
+      watch(el);
+      if (typeof ref === "function") ref(el);
+      else if (ref) ref.current = el;
+    },
+    [watch, ref],
+  );
   return (
     <SizeContext.Provider value={size}>
       <FramedContext.Provider value={framed}>
         <ToolbarPrimitive.Root
+          ref={attach}
           data-slot="toolbar"
           data-size={size}
           className={cn(
-            "inline-flex shrink-0 items-center",
-            // Phones: too many controls scroll inside the toolbar (DESIGN.md M7).
-            "max-md:scrollbar-none max-md:max-w-full max-md:shrink max-md:overflow-x-auto",
+            "inline-flex max-w-full shrink-0 items-center",
+            // Too many controls scroll inside the toolbar (DESIGN.md M7). On a wider screen only when they have to:
+            // a box that scrolls cuts the focus rings at its edge. Never up and down: the target of a finger reaches a
+            // little out of the frame.
+            "max-md:scrollbar-none max-md:shrink max-md:overflow-x-auto max-md:overflow-y-hidden",
+            scrolls && "scrollbar-none overflow-x-auto overflow-y-hidden",
             heights[size],
             framed ? cn(frame, "gap-0.5") : "gap-2",
             collapseEmpty,

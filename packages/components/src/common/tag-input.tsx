@@ -114,7 +114,7 @@ export function TagInput({
   };
 
   return (
-    <div className="grid gap-1.5">
+    <div className="grid min-w-0 grid-cols-1 gap-1.5">
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a click on the frame focuses the field inside; the field itself is the control. */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard users reach the field directly. */}
       <div
@@ -123,7 +123,7 @@ export function TagInput({
         aria-invalid={invalid || !!error || undefined}
         onClick={() => input.current?.focus()}
         className={cn(
-          "flex min-h-[max(var(--control-h-md),2.5rem)] w-full cursor-text flex-wrap items-center gap-1.5 rounded-md border border-(--input-border) bg-(--input-bg) px-1.5 py-1 md:min-h-(--control-h-md)",
+          "flex min-h-[max(var(--control-h-md),2.5rem)] w-full cursor-text flex-wrap items-center gap-1.5 rounded-md border border-(--input-border) bg-(--input-bg) px-1.5 py-[3px] md:min-h-(--control-h-md)",
           "transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-(--input-border-hover)",
           "has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
           "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:has-[input:focus-visible]:border-destructive aria-invalid:has-[input:focus-visible]:shadow-(--shadow-focus-danger)",
@@ -138,7 +138,8 @@ export function TagInput({
                 variant="secondary"
                 shape="square"
                 className={cn(
-                  "h-8 max-w-full overflow-visible pr-0.5 text-sm md:h-6 md:pointer-coarse:h-8",
+                  // One row of chips makes the field as high as an Input: 3px above and below them, and the border.
+                  "h-[calc(max(var(--control-h-md),2.5rem)-8px)] max-w-full overflow-visible bg-(--input-chip-bg) pr-0.5 text-sm md:h-[calc(var(--control-h-md)-8px)]",
                   armed && i === value.length - 1 && "bg-(--surface-active) shadow-(--focus-shadow)",
                 )}
               >
@@ -152,7 +153,7 @@ export function TagInput({
                       remove(i);
                     }}
                     // A 32px button with a 40px hit area on phones and touch screens (20px on a mouse).
-                    className="relative grid size-8 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:content-[''] hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) after:-inset-1 md:size-5 md:pointer-coarse:size-8 md:pointer-fine:after:hidden"
+                    className="relative grid size-8 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:content-[''] hover:bg-(--surface-active) hover:text-foreground focus-visible:shadow-(--focus-shadow) after:-inset-1 md:size-5 md:pointer-coarse:size-8 md:pointer-fine:after:hidden"
                   >
                     <XIcon className="size-3" />
                   </button>
@@ -192,7 +193,11 @@ export function TagInput({
             }}
             enterKeyHint="enter"
             autoComplete="off"
-            className="h-7 min-w-24 flex-1 bg-transparent px-1 text-base outline-none placeholder:text-subtle disabled:cursor-not-allowed md:text-sm"
+            className={cn(
+              "h-[calc(max(var(--control-h-md),2.5rem)-8px)] min-w-24 flex-1 bg-transparent px-1 text-base outline-none placeholder:text-subtle disabled:cursor-not-allowed md:h-[calc(var(--control-h-md)-8px)] md:text-sm",
+              // As long as what is typed: it takes a line of its own when the text needs one, not an empty one at rest.
+              "supports-[field-sizing:content]:field-sizing-content supports-[field-sizing:content]:min-w-12 supports-[field-sizing:content]:max-w-full supports-[field-sizing:content]:flex-auto",
+            )}
             {...props}
           />
         )}

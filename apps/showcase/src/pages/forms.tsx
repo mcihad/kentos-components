@@ -130,7 +130,8 @@ export function FormsPage() {
       <Demo
         title="Onay kutusu"
         description="Formla birlikte kaydedilen seçimler için; hemen etkili olan ayarlarda anahtar (Switch) kullanın. Bir kısmı seçiliyken çizgi gösterir."
-        className="grid gap-(--form-gap)"
+        // 40px from one box to the next under a finger (DESIGN.md M2), as in RadioGroup.
+        className="grid gap-[max(var(--form-gap),calc(var(--touch-min)-1.375rem))]"
         code={`<div className="flex items-center gap-2.5">
   <Checkbox id="mail" defaultChecked />
   <Label htmlFor="mail">Bağlantıyı e-postayla da gönder</Label>
@@ -191,7 +192,7 @@ export function FormsPage() {
   </div>
 </RadioGroup>`}
       >
-        <RadioGroup defaultValue="full" className="gap-2.5">
+        <RadioGroup defaultValue="full">
           {[
             ["full", "Tam adres"],
             ["anon", "Anonimleştirilmiş"],

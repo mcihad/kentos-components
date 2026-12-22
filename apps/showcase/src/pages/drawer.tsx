@@ -31,7 +31,7 @@ const logLines = [
 
 function IssueDetails() {
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 text-sm">
       <dt className="text-muted-foreground">Durum</dt>
       <dd>
         <Badge variant="danger" dot>
@@ -49,7 +49,7 @@ function IssueDetails() {
       <dt className="text-muted-foreground">Etkilenen müşteri</dt>
       <dd>Nilüfer Belediyesi, Osmangazi Belediyesi ve 4 kurum daha</dd>
       <dt className="text-muted-foreground">Kalıp</dt>
-      <dd className="font-mono text-xs leading-relaxed">
+      <dd className="wrap-anywhere font-mono text-xs leading-relaxed">
         java.lang.NullPointerException: Attempt to invoke virtual method 'String Card.getId()' on a null
         object reference
       </dd>
@@ -124,7 +124,7 @@ export function DrawerPage() {
               <DrawerTitle>Süzgeçler</DrawerTitle>
               <DrawerDescription>Hata listesini daraltın.</DrawerDescription>
             </DrawerHeader>
-            <DrawerBody className="grid content-start gap-(--form-gap)">
+            <DrawerBody className="grid content-start gap-[max(var(--form-gap),calc(var(--touch-min)-1.375rem))]">
               {["Çözülmedi", "Gerileme", "Bana atananlar", "Son 24 saat"].map((f, i) => (
                 <div key={f} className="flex items-center gap-2.5">
                   <Checkbox id={`f-${i}`} defaultChecked={i < 2} />

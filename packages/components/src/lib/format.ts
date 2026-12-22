@@ -7,6 +7,8 @@
 const numberFmt = new Intl.NumberFormat("tr-TR");
 const compactFmt = new Intl.NumberFormat("tr-TR", { notation: "compact", maximumFractionDigits: 1 });
 const percentFmt = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 1 });
+const wholeFmt = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
+const tenthFmt = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 
 /** Options of the date formatters. */
 export type DateFormatOptions = {
@@ -120,7 +122,7 @@ export function formatBytes(n: Numeric): string {
     v /= 1024;
     i++;
   }
-  return `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: v < 10 && i > 0 ? 1 : 0 }).format(v)} ${units[i]}`;
+  return `${(v < 10 && i > 0 ? tenthFmt : wholeFmt).format(v)} ${units[i]}`;
 }
 
 /** 3 sa 12 dk, 42 sn, 850 ms */

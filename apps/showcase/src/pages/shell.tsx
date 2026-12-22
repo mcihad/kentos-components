@@ -31,6 +31,7 @@ import {
   SidebarUser,
 } from "@kentos/components/layout/sidebar";
 import { foldText } from "@kentos/components/lib/search";
+import { useIsNarrow } from "@kentos/components/lib/use-mobile";
 import { Badge, BadgeAnchor } from "@kentos/components/ui/badge";
 import {
   BreadcrumbItem,
@@ -57,9 +58,9 @@ import {
   Trash2Icon,
   UserIcon,
 } from "lucide-react";
-import { type MouseEvent, useState } from "react";
+import { type ComponentProps, type MouseEvent, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Demo, Page } from "../demo";
+import { Demo, Page, PartList } from "../demo";
 
 const sections: { id: string; label: string; icon: LucideIcon; badge?: number }[] = [
   { id: "overview", label: "Genel bakış", icon: CompassIcon },
@@ -113,11 +114,22 @@ function Bell() {
   );
 }
 
+/** An application in a card. Beside the showcase's own menu a tablet has no room for a second one: it shows the phone's layout. */
+function ExampleShell(props: ComponentProps<typeof AppShell>) {
+  const box = useRef<HTMLDivElement>(null);
+  const narrow = useIsNarrow(box, 44);
+  return (
+    <div ref={box}>
+      <AppShell mobile={narrow} sidebarShortcut={null} {...props} />
+    </div>
+  );
+}
+
 /** Sidebar, app bar with search, page and status line: an admin application. */
 function SidebarExample({ parts }: { parts: Record<"sidebar" | "header" | "footer" | "banner", boolean> }) {
   const [section, setSection] = useState("issues");
   return (
-    <AppShell height="540px" sidebarShortcut={null}>
+    <ExampleShell height="540px">
       <AppShellSidebar label="Örnek menü" hidden={!parts.sidebar}>
         <SidebarHeader>
           <SidebarBrand
@@ -163,7 +175,7 @@ function SidebarExample({ parts }: { parts: Record<"sidebar" | "header" | "foote
         <span>İzci 1.4.0</span>
         <span>Bağlı · son olay 2 sn önce</span>
       </AppShellFooter>
-    </AppShell>
+    </ExampleShell>
   );
 }
 
@@ -171,7 +183,7 @@ function SidebarExample({ parts }: { parts: Record<"sidebar" | "header" | "foote
 function TopNavExample() {
   const [section, setSection] = useState("overview");
   return (
-    <AppShell height="480px" sidebarShortcut={null}>
+    <ExampleShell height="480px">
       <AppShellHeader>
         <AppShellMenuButton />
         <AppShellBrand logo={<Logo />} title="Kent Rehberi" href="#/shell" />
@@ -196,7 +208,7 @@ function TopNavExample() {
       <AppShellMain>
         <Content section={section} />
       </AppShellMain>
-    </AppShell>
+    </ExampleShell>
   );
 }
 
@@ -355,7 +367,7 @@ function BarExample() {
   const [section, setSection] = useState("issues");
   const current = sections.find((x) => x.id === section);
   return (
-    <AppShell height="440px" pageHeader="bar" sidebarShortcut={null}>
+    <ExampleShell height="440px" pageHeader="bar">
       <AppShellSidebar label="Örnek menü">
         <SidebarHeader>
           <SidebarBrand
@@ -404,7 +416,7 @@ function BarExample() {
       <AppShellMain>
         <BarPage section={section} />
       </AppShellMain>
-    </AppShell>
+    </ExampleShell>
   );
 }
 
@@ -486,7 +498,7 @@ function useOpenTabs() {
 function TabsExample({ corner = false }: { corner?: boolean }) {
   const { tabs, current, show, close, closeOthers, closeToRight, closeAll } = useOpenTabs();
   return (
-    <AppShell height="440px" pageHeader="tabs" sidebarShortcut={null}>
+    <ExampleShell height="440px" pageHeader="tabs">
       <AppShellSidebar label="Örnek menü">
         <SidebarHeader>
           <SidebarBrand
@@ -526,7 +538,7 @@ function TabsExample({ corner = false }: { corner?: boolean }) {
       <AppShellMain>
         <TabsPage section={current} />
       </AppShellMain>
-    </AppShell>
+    </ExampleShell>
   );
 }
 
@@ -820,21 +832,10 @@ export function ShellPage() {
         </div>
       </Demo>
 
-      <section className="grid gap-3">
-        <h2 className="font-semibold text-lg">Parçalar</h2>
-        <div className="card divide-y">
-          {parts.map(([name, text]) => (
-            <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[15rem_1fr] sm:gap-4">
-              <code className="font-medium text-sm">{name}</code>
-              <p className="text-muted-foreground text-sm">{text}</p>
-            </div>
-          ))}
-        </div>
-        <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
-          İçe aktarma: <code>@kentos/components/layout/app-shell</code>. Kabuk, kenar çubuğunun durumunu
-          (useSidebar) ve useAppShell ile hangi bölgelerin açık olduğunu paylaşır.
-        </p>
-      </section>
+      <PartList parts={parts}>
+        İçe aktarma: <code>@kentos/components/layout/app-shell</code>. Kabuk, kenar çubuğunun durumunu
+        (useSidebar) ve useAppShell ile hangi bölgelerin açık olduğunu paylaşır.
+      </PartList>
     </Page>
   );
 }

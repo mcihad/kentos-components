@@ -49,7 +49,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Demo, OnPage, Page } from "../demo";
+import { Demo, OnPage, Page, PartList } from "../demo";
 
 const projects = [
   { name: "e-Belediye", platform: ".NET", events: "12.480", errors: 14 },
@@ -218,9 +218,9 @@ const pageToolbarCode = `<Toolbar aria-label="Proje işlemleri" size="md" framed
 function ProjectList() {
   return (
     <div className="@container">
-      <div className="grid gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
         {projects.map((p) => (
-          <div key={p.name} className="card grid gap-2 p-4">
+          <div key={p.name} className="card grid grid-cols-1 gap-2 p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="truncate font-semibold">{p.name}</p>
               <Badge variant={p.errors > 10 ? "destructive" : "secondary"}>{p.errors} hata</Badge>
@@ -487,22 +487,11 @@ export function PageLayoutPage() {
         <Fab icon={EllipsisIcon} label="İşlemler" extended onClick={() => toast("İşlemler")} />
       </Demo>
       <OnPage part="Parçalar">
-        <section className="grid gap-3">
-          <h2 className="font-semibold text-lg">Parçalar</h2>
-          <div className="card divide-y">
-            {parts.map(([name, text]) => (
-              <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[16rem_1fr] sm:gap-4">
-                <code className="font-medium text-sm">{name}</code>
-                <p className="text-muted-foreground text-sm">{text}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
-            İçe aktarma: <code>@kentos/components/layout/page</code>,{" "}
-            <code>@kentos/components/common/action-sheet</code>, <code>common/fab</code>,{" "}
-            <code>common/toolbar</code>.
-          </p>
-        </section>
+        <PartList parts={parts}>
+          İçe aktarma: <code>@kentos/components/layout/page</code>,{" "}
+          <code>@kentos/components/common/action-sheet</code>, <code>common/fab</code>,{" "}
+          <code>common/toolbar</code>.
+        </PartList>
       </OnPage>
     </Page>
   );

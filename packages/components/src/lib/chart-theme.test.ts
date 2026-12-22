@@ -53,6 +53,10 @@ describe("echartsTheme", () => {
     expect(echartsTheme(theme).treemap.roam).toBe(false);
   });
 
+  it("does not draw an average line anew with every option", () => {
+    expect(echartsTheme(theme).markLine.animationDuration).toBe(0);
+  });
+
   it("stills the series that ignore the chart's animation switch", () => {
     expect(echartsTheme(theme)).not.toHaveProperty("effectScatter");
     const still = echartsTheme({ ...theme, reducedMotion: true });

@@ -11,19 +11,19 @@ const grid = (n: number) =>
 
 describe("StatStrip", () => {
   it("lets an odd last card take the phone row, so three leave no hole", () => {
-    expect(grid(3)).toContain("max-sm:[&>:last-child]:col-span-2");
-    expect(grid(3)).toContain("sm:grid-cols-3");
+    expect(grid(3)).toContain("@max-md/stats:[&>:last-child]:col-span-2");
+    expect(grid(3)).toContain("@md/stats:grid-cols-3");
   });
 
   it("keeps four two by two until all four fit, never three and one", () => {
-    expect(grid(4)).toContain("lg:grid-cols-4");
-    expect(grid(4)).not.toContain("sm:grid-cols-3");
+    expect(grid(4)).toContain("@2xl/stats:grid-cols-4");
+    expect(grid(4)).not.toContain("grid-cols-3");
   });
 
   it("gives one and two cards the whole width", () => {
     expect(grid(1)).toContain("grid-cols-1");
     expect(grid(2)).toContain("grid-cols-2");
-    expect(grid(2)).not.toMatch(/(sm|lg|xl):grid-cols/);
+    expect(grid(2)).not.toMatch(/\/stats:grid-cols/);
   });
 
   it("colours a change by its tone, not its direction, and names what it is compared with", () => {

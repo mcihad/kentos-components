@@ -66,6 +66,8 @@ function Textarea({
       }
       className={cn(
         "flex field-sizing-content min-h-(--textarea-min) w-full resize-none rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 py-2 text-base text-foreground leading-normal outline-none transition-[color,box-shadow,border-color] duration-(--duration-fast) placeholder:text-subtle hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--surface-muted) disabled:opacity-70 aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger) md:text-sm",
+        // The browser's own colour of an autofilled field cannot be replaced, only covered (styles/tokens.css).
+        "autofill:inset-shadow-[0_0_0_100rem_var(--input-bg)] aria-invalid:autofill:inset-shadow-[0_0_0_100rem_var(--input-bg-invalid)]",
         maxRows && "max-h-(--textarea-max) overflow-y-auto",
         className,
       )}

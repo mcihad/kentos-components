@@ -56,15 +56,34 @@ defaultAppearance
 ```
 
 The store lives outside React (`useSyncExternalStore`), so any component can
-read or change it; changes apply immediately to `<html>` and are written to
-`localStorage[storageKey]` as JSON. Invalid stored values fall back to the
-defaults. `mode: "system"` follows `prefers-color-scheme` live.
+read or change it; changes are written to `localStorage[storageKey]` as JSON
+and put on `<html>` in one step (see the next section). Invalid stored values
+fall back to the defaults. `mode: "system"` follows `prefers-color-scheme`
+live.
 
 Under server rendering (Next.js), `useAppearance()` returns
 `defaultAppearance` and `resolved: "light"`; hydration then switches to the
 browser's values. `theme-init.js` has already set the classes on `<html>`,
 so the page does not change; only components that print the appearance
 re-render.
+
+## How a change looks
+
+A new look restyles every element, so the page changes in one step. In a
+browser with view transitions a picture of the old page lies over the new one
+and fades out in `--duration-base`: work for the GPU, and the new page takes
+clicks meanwhile. Under `prefers-reduced-motion`, in other browsers and for
+`restoreAppearance` the new look is there at once.
+
+- The classes reach `<html>` with the browser's next frame, after
+  `setAppearance` has returned. `useAppearance()` changes together with them,
+  so a part that draws in colours of its own (a canvas, a chart) never shows
+  the new ones on the old page. Read the appearance there, or in
+  `onAppearanceChange`, which calls its listeners straight away; not from the
+  classes right after the call.
+- `data-appearance-change` stands on `<html>` meanwhile, and no element runs a
+  transition of its own. A page of a thousand rows would otherwise draw
+  thousands of them in every frame.
 
 ## Keeping it elsewhere
 

@@ -1,13 +1,15 @@
 import { CheckIcon, XIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useRef } from "react";
+import { useIsNarrow } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 
 /*
  * Steps of a multi-step flow: setup wizards, onboarding, an import. Each
  * step is complete, current, upcoming or failed. Horizontal steppers show
- * numbered circles joined by lines; on phones only the circles stay, with
- * the current step's title under them. Vertical steppers carry a
- * description and any content under the current step.
+ * numbered circles joined by lines; on phones, and where the titles have no
+ * room beside them, only the circles stay, with the current step's title under
+ * them. Vertical steppers carry a description and any content under the current
+ * step.
  *
  * Steps are links or buttons when given `href` or `onClick` (going back to
  * a finished step), otherwise plain text. The current step has
@@ -37,6 +39,7 @@ type StepProps = Omit<ComponentProps<"li">, "title" | "onClick"> & {
   index?: number;
   orientation?: "horizontal" | "vertical";
   last?: boolean;
+  titled?: boolean;
 };
 
 const stateLabel: Record<StepState, string> = {
@@ -66,15 +69,19 @@ export function Stepper({
     key?: string | null;
   }[];
   const currentStep = steps[current]?.props;
+  const box = useRef<HTMLOListElement>(null);
+  // Room for a circle, a title of two short words and a line between, for each step.
+  const circlesOnly = useIsNarrow(box, steps.length * 8.5) && orientation === "horizontal";
   return (
     <nav
       aria-label={label}
       data-slot="stepper"
       data-orientation={orientation}
-      className={className}
+      // As wide as its place, not as its titles: the width decides whether they show.
+      className={cn(orientation === "horizontal" && "w-full min-w-0", className)}
       {...props}
     >
-      <ol className={cn("flex", orientation === "horizontal" ? "items-start" : "flex-col")}>
+      <ol ref={box} className={cn("flex", orientation === "horizontal" ? "items-start" : "flex-col")}>
         {steps.map((step, i) => {
           const derived: StepState = i < current ? "complete" : i === current ? "current" : "upcoming";
           return (
@@ -85,13 +92,13 @@ export function Stepper({
               index={i}
               orientation={orientation}
               last={i === steps.length - 1}
+              titled={!circlesOnly}
             />
           );
         })}
       </ol>
-      {orientation === "horizontal" && currentStep ? (
-        // Phones show circles only; the current title goes underneath.
-        <p className="mt-3 text-center font-medium text-sm text-strong sm:hidden">
+      {circlesOnly && currentStep ? (
+        <p className="mt-3 text-center font-medium text-sm text-strong">
           <span className="text-muted-foreground">
             Adım {current + 1}/{steps.length}:{" "}
           </span>
@@ -120,6 +127,7 @@ export function Step({
   index = 0,
   orientation = "horizontal",
   last = false,
+  titled = true,
   className,
   children,
   ...props
@@ -143,7 +151,7 @@ export function Step({
     </span>
   );
   const text = (
-    <span className={cn("grid min-w-0 gap-0.5 pt-1.5", !vertical && "max-sm:sr-only")}>
+    <span className={cn("grid min-w-0 gap-0.5 pt-1.5", !titled && "sr-only")}>
       <span
         className={cn(
           "font-medium text-sm leading-snug",
@@ -166,18 +174,14 @@ export function Step({
   const headClass = cn(
     "relative flex min-w-0 gap-3 rounded-md outline-none",
     // A button centres its text by default, which would put a step's description in the middle of the line.
-    vertical
-      ? "items-start text-left"
-      : "flex-col items-center text-center sm:flex-row sm:items-start sm:text-left",
+    titled ? "items-start text-left" : "flex-col items-center",
   );
   const headEl = href ? (
     <a
       href={href}
       className={cn(
         headClass,
-        "focus-visible:shadow-(--focus-shadow) hover:[&>span:last-child>span:first-child]:underline",
-        // Phones: a 40px hit area around the 32px circle.
-        "max-md:after:absolute max-md:after:-inset-1",
+        "touch-area focus-visible:shadow-(--focus-shadow) hover:[&>span:last-child>span:first-child]:underline",
       )}
     >
       {head}
@@ -188,9 +192,7 @@ export function Step({
       onClick={onClick}
       className={cn(
         headClass,
-        "focus-visible:shadow-(--focus-shadow) hover:[&>span:last-child>span:first-child]:underline",
-        // Phones: a 40px hit area around the 32px circle.
-        "max-md:after:absolute max-md:after:-inset-1",
+        "touch-area focus-visible:shadow-(--focus-shadow) hover:[&>span:last-child>span:first-child]:underline",
       )}
     >
       {head}
@@ -222,8 +224,7 @@ export function Step({
             vertical
               ? // From the bottom of this circle to the top of the next one.
                 "absolute top-8 bottom-0 left-[calc(1rem-1px)] w-0.5"
-              : // Circle to circle on phones; after the title from sm up.
-                "mt-[0.9375rem] h-0.5 min-w-2 flex-1 self-start sm:ml-3 sm:min-w-4",
+              : cn("mt-[0.9375rem] h-0.5 flex-1 self-start", titled ? "ml-3 min-w-4" : "min-w-2"),
           )}
         />
       ) : null}
