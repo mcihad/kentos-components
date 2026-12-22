@@ -58,6 +58,10 @@ export type FilterValueEditorProps = {
   /** Values one condition may hold (`in`, `notIn`). */
   maxValues: number;
   maxTextLength: number;
+  /** A label above the editor names its field, as in `FilterForm`: no placeholder that only says "Değer". */
+  labelled?: boolean;
+  /** The id of the message about the value. */
+  "aria-describedby"?: string;
   /** Forces the phone (true) or desktop (false) presentation of pickers. */
   mobile?: boolean;
 };
@@ -161,10 +165,12 @@ export function FilterValueEditor({
   invalid,
   maxValues,
   maxTextLength,
+  labelled = false,
   mobile,
+  "aria-describedby": describedBy,
 }: FilterValueEditorProps) {
   const shape = valueShape(operator);
-  const invalidProps = { "aria-invalid": invalid || undefined };
+  const invalidProps = { "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
   if (shape === "none") return null;
 
   if (field.type === "number") {
@@ -173,13 +179,14 @@ export function FilterValueEditor({
     if (shape === "range") {
       const [from, to] = pair(value);
       return (
-        <div className="grid grid-cols-2 gap-2">
+        <div data-slot="filter-range" className="grid grid-cols-2 gap-2">
           <NumberInput
             id={id}
             aria-label={`${label}: en az`}
             placeholder="En az"
             value={number(from)}
             step={step}
+            steppers={false}
             onValueChange={(n) => onValueChange([n, to])}
             {...invalidProps}
           />
@@ -188,6 +195,7 @@ export function FilterValueEditor({
             placeholder="En çok"
             value={number(to)}
             step={step}
+            steppers={false}
             onValueChange={(n) => onValueChange([from, n])}
             {...invalidProps}
           />
@@ -199,7 +207,7 @@ export function FilterValueEditor({
         <NumberInput
           id={id}
           aria-label={label}
-          placeholder="Sayı"
+          placeholder={labelled ? undefined : "Sayı"}
           value={number(value)}
           step={step}
           onValueChange={(n) => onValueChange(n ?? undefined)}
@@ -304,7 +312,7 @@ export function FilterValueEditor({
     const [from, to] = pair(value);
     const text = (v: unknown) => (typeof v === "string" ? v : "");
     return (
-      <div className="grid grid-cols-2 gap-2">
+      <div data-slot="filter-range" className="grid grid-cols-2 gap-2">
         <Input
           id={id}
           aria-label={`${label}: başlangıç`}
@@ -328,7 +336,7 @@ export function FilterValueEditor({
     <Input
       id={id}
       aria-label={label}
-      placeholder="Değer"
+      placeholder={labelled ? undefined : "Değer"}
       value={typeof value === "string" ? value : value == null ? "" : String(value)}
       maxLength={maxTextLength}
       onChange={(e) => onValueChange(e.target.value)}

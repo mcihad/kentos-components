@@ -94,7 +94,7 @@ function AlertDismiss({
       data-slot="alert-dismiss"
       aria-label={label}
       className={cn(
-        "absolute top-1 right-1 grid size-10 place-items-center md:top-2 md:right-2 md:size-8 rounded-md text-current opacity-70 outline-none transition-opacity duration-(--duration-fast) hover:opacity-100 focus-visible:shadow-(--focus-shadow)",
+        "touch-area absolute top-1 right-1 grid size-10 place-items-center md:top-2 md:right-2 md:size-8 rounded-md text-current opacity-70 outline-none transition-opacity duration-(--duration-fast) hover:opacity-100 focus-visible:shadow-(--focus-shadow)",
         className
       )}
       {...props}

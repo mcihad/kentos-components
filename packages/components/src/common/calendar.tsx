@@ -284,7 +284,10 @@ export function Calendar(props: CalendarProps) {
         swipe.current = null;
       }}
       // Hidden, not removed, under the month and year views: the size stays.
-      className={cn("flex touch-pan-y flex-col gap-4 sm:flex-row sm:gap-6", view !== "days" && "invisible")}
+      className={cn(
+        "flex touch-pan-y flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-6",
+        view !== "days" && "invisible",
+      )}
     >
       {Array.from({ length: numberOfMonths }, (_, i) => {
         const shown = addMonths(month, i);
@@ -312,7 +315,8 @@ export function Calendar(props: CalendarProps) {
                     key={w}
                     scope="col"
                     abbr={weekdaysLong[wi]}
-                    className="size-10 p-0 text-center font-medium text-subtle text-xs md:size-9"
+                    // A day gives up some of its width where seven full ones do not fit: a phone with large text.
+                    className="h-10 w-10 min-w-7 p-0 text-center font-medium text-subtle text-xs md:h-9 md:w-9"
                   >
                     {w}
                   </th>
@@ -356,7 +360,7 @@ export function Calendar(props: CalendarProps) {
                           onFocus={() => setFocused(d)}
                           onPointerEnter={() => picking && setHover(d)}
                           className={cn(
-                            "relative grid size-10 place-items-center rounded-md text-sm tabular outline-none transition-colors duration-(--duration-fast) md:size-9",
+                            "relative grid h-10 w-full place-items-center rounded-md text-sm tabular outline-none transition-colors duration-(--duration-fast) md:h-9",
                             "hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:text-subtle disabled:line-through disabled:decoration-(--border-strong)",
                             outside && "text-subtle",
                             inside && "hover:bg-(--surface-selected)",
@@ -468,18 +472,21 @@ function CaptionButton({
       aria-pressed={open}
       onClick={onClick}
       className={cn(
-        "flex h-10 min-w-0 items-center gap-1 rounded-md px-2 font-semibold text-sm text-strong capitalize outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) md:h-8",
+        "touch-area relative flex h-10 min-w-0 items-center rounded-md px-1.5 font-semibold text-sm text-strong capitalize outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) md:h-8 md:px-2",
         open && "bg-(--surface-selected) text-(--text-brand) hover:bg-(--surface-selected)",
       )}
     >
-      <span className="truncate">{children}</span>
-      <ChevronDownIcon
-        aria-hidden
-        className={cn(
-          "size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast)",
-          open && "rotate-180 text-current",
-        )}
-      />
+      {/* One line high: where the arrow has no room beside the name (large text on a phone) it is out of sight below. */}
+      <span className="flex h-5 min-w-0 flex-wrap items-center justify-center gap-x-1 overflow-hidden">
+        <span className="line-clamp-1 break-all">{children}</span>
+        <ChevronDownIcon
+          aria-hidden
+          className={cn(
+            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast)",
+            open && "rotate-180 text-current",
+          )}
+        />
+      </span>
     </button>
   );
 }
@@ -505,7 +512,8 @@ function NavButton({
       aria-hidden={hidden || undefined}
       onClick={onClick}
       className={cn(
-        "grid size-10 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40 md:size-8 [&>svg]:size-4",
+        // Gives up some of its width before the name of the month does.
+        "touch-area relative grid h-10 w-10 min-w-7 shrink-[99] place-items-center rounded-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-40 md:h-8 md:w-8 [&>svg]:size-4",
         hidden && "invisible",
       )}
     >

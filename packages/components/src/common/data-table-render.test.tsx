@@ -106,9 +106,13 @@ describe("DataTable", () => {
       }).match(/<td[^>]*>.*?<\/td>/g) ?? [];
     const [, name, subject] = cells({});
     expect(name).toMatch(/class="[^"]*\btruncate\b/);
-    expect(name).not.toContain("minmax(12rem,max-content)");
-    expect(subject).toContain("minmax(12rem,max-content)");
+    const givesWay = "minmax(var(--cell-min,12rem),max-content)";
+    expect(name).not.toContain(givesWay);
+    expect(subject).toContain(givesWay);
     expect(subject).toContain(`<div class="truncate">${long}</div>`);
+    expect(subject).not.toContain("--cell-min:");
+    const [, , wider] = cells({ minWidth: "18rem" });
+    expect(wider).toContain("--cell-min:18rem");
     const [, , wrapped] = cells({ wrap: true });
     expect(wrapped).not.toContain("truncate");
     // Buttons are never cut.

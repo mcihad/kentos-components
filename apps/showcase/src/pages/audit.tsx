@@ -2,11 +2,11 @@ import { AuditList, type AuditRevertRequest, AuditViewer } from "@kentos/compone
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@kentos/components/common/drawer";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@kentos/components/common/resizable";
 import { type AuditEntry, diffRecords } from "@kentos/components/lib/audit";
-import { useIsMobile } from "@kentos/components/lib/use-mobile";
+import { useIsNarrow } from "@kentos/components/lib/use-mobile";
 import { Label } from "@kentos/components/ui/label";
 import { Switch } from "@kentos/components/ui/switch";
 import { useId, useRef, useState } from "react";
-import { Demo, Page } from "../demo";
+import { Demo, Page, PartList } from "../demo";
 
 const started = Date.now();
 const ago = (minutes: number) => new Date(started - minutes * 60_000);
@@ -267,11 +267,12 @@ function useDemoLog(failing: boolean) {
 function Explorer() {
   const [failing, setFailing] = useState(false);
   const { entries, revert } = useDemoLog(failing);
-  const phone = useIsMobile();
+  const box = useRef<HTMLDivElement>(null);
+  const narrow = useIsNarrow(box, 44);
   const [selected, setSelected] = useState<string | null>(null);
   const failId = useId();
-  // On a desktop a record is open from the start; a phone opens one on tap.
-  const shown = selected ?? (phone ? null : (initial[0]?.id ?? null));
+  // Side by side, a record is open from the start; the list alone opens one on tap.
+  const shown = selected ?? (narrow ? null : (initial[0]?.id ?? null));
   const entry = entries.find((e) => e.id === shown) ?? null;
   const list = (
     <AuditList
@@ -294,14 +295,14 @@ function Explorer() {
     />
   );
   return (
-    <div className="w-full min-w-0">
+    <div ref={box} className="w-full min-w-0">
       <label htmlFor={failId} className="flex min-h-11 items-center gap-3 border-b px-4 py-1.5 text-sm">
         <Switch id={failId} checked={failing} onCheckedChange={setFailing} />
         <Label asChild>
           <span>Geri alma hata versin (hata durumunu görmek için)</span>
         </Label>
       </label>
-      {phone ? (
+      {narrow ? (
         <>
           <div className="h-[34rem]">{list}</div>
           <Drawer open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
@@ -401,21 +402,10 @@ export function AuditPage() {
           </div>
         </div>
       </Demo>
-      <section className="grid gap-3">
-        <h2 className="font-semibold text-lg">Parçalar</h2>
-        <div className="card divide-y">
-          {parts.map(([name, text]) => (
-            <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4">
-              <code className="font-medium text-sm">{name}</code>
-              <p className="text-muted-foreground text-sm">{text}</p>
-            </div>
-          ))}
-        </div>
-        <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
-          İçe aktarma: <code>@kentos/components/common/audit-log</code> ve{" "}
-          <code>@kentos/components/lib/audit</code>.
-        </p>
-      </section>
+      <PartList parts={parts}>
+        İçe aktarma: <code>@kentos/components/common/audit-log</code> ve{" "}
+        <code>@kentos/components/lib/audit</code>.
+      </PartList>
     </Page>
   );
 }

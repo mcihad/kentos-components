@@ -178,6 +178,7 @@ export function ComboboxList({
   return (
     <Command
       ref={root}
+      label={searchPlaceholder}
       tabIndex={searchable ? undefined : -1}
       shouldFilter={false}
       loop
@@ -514,7 +515,7 @@ export function MultiSelect({
       data-slot="multi-select"
       className={cn(
         triggerClass,
-        "relative min-h-[max(var(--control-h-md),2.5rem)] flex-wrap gap-1 py-1 pr-16 md:min-h-(--control-h-md) md:pr-14",
+        "relative min-h-[max(var(--control-h-md),2.5rem)] flex-wrap gap-1 py-[3px] pr-16 md:min-h-(--control-h-md) md:pr-14",
         "has-[[data-trigger]:focus-visible]:border-(--input-border-focus) has-[[data-trigger]:focus-visible]:shadow-(--focus-shadow)",
         open && "border-(--input-border-focus)",
         disabled && "cursor-not-allowed bg-(--surface-muted) opacity-70",
@@ -527,7 +528,8 @@ export function MultiSelect({
         <Badge
           key={o.value}
           variant="secondary"
-          className="h-8 max-w-40 gap-0.5 overflow-visible pr-0.5 md:h-6 md:pointer-coarse:h-8"
+          // One row of chips makes the field as high as an Input: 3px above and below them, and the border.
+          className="h-[calc(max(var(--control-h-md),2.5rem)-8px)] max-w-40 gap-0.5 overflow-visible bg-(--input-chip-bg) pr-0.5 md:h-[calc(var(--control-h-md)-8px)]"
         >
           <span className="truncate">{o.label}</span>
           <button
@@ -562,7 +564,13 @@ export function MultiSelect({
           }
           aria-invalid={aria["aria-invalid"]}
           disabled={disabled}
-          className="min-w-16 flex-1 self-stretch text-left outline-none before:absolute before:inset-0 before:content-[''] disabled:cursor-not-allowed"
+          className={cn(
+            "text-left outline-none disabled:cursor-not-allowed",
+            // Out of the row of chips, where it would wrap and open an empty line under them.
+            chosen.length
+              ? "absolute inset-0"
+              : "min-w-16 flex-1 self-stretch before:absolute before:inset-0 before:content-['']",
+          )}
         >
           {chosen.length === 0 ? <span className="text-subtle">{placeholder}</span> : null}
         </button>
@@ -695,7 +703,7 @@ export function MultiSelectButton({
         disabled={disabled}
         className={cn(
           triggerClass,
-          "w-fit whitespace-nowrap data-[size=default]:h-[max(var(--control-h-md),2.5rem)] data-[size=sm]:h-[max(var(--control-h-sm),2.25rem)] data-[size=sm]:text-xs md:data-[size=default]:h-(--control-h-md) md:data-[size=sm]:h-(--control-h-sm)",
+          "w-fit whitespace-nowrap data-[size=default]:h-[max(var(--control-h-md),2.5rem)] data-[size=sm]:h-[max(var(--control-h-sm),2.25rem)] md:data-[size=default]:h-(--control-h-md) md:data-[size=sm]:h-(--control-h-sm) md:data-[size=sm]:text-xs",
           className,
         )}
       >

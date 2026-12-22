@@ -17,6 +17,7 @@ import { usePortalContainer } from "../lib/fullscreen";
 import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
 import { useSheetDrag } from "../lib/sheet-drag";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
+import { useSavedSize } from "../lib/size-memory";
 import { attachSwipeDismiss } from "../lib/swipe-dismiss";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
@@ -85,25 +86,6 @@ function cssSize(size: DrawerSize, horizontal: boolean) {
   return table[size] ?? size;
 }
 
-function readStored(key: string | undefined) {
-  if (!key) return null;
-  try {
-    const v = Number(localStorage.getItem(key));
-    return Number.isFinite(v) && v > 0 ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-function store(key: string | undefined, px: number) {
-  if (!key) return;
-  try {
-    localStorage.setItem(key, String(Math.round(px)));
-  } catch {
-    // Not remembered; still applied.
-  }
-}
-
 /**
  * The panel. side is where it slides in from on desktop; mobileSide what a
  * left or right drawer becomes on phones ("bottom" by default, "same" keeps
@@ -141,7 +123,7 @@ export function DrawerContent({
   minSize?: number;
   /** Largest size in px while resizing (default 90% of the window). */
   maxSize?: number;
-  /** localStorage key remembering the resized width or height. */
+  /** Remembers the resized width or height under this key (`lib/size-memory`). */
   sizeStorageKey?: string;
   showClose?: boolean;
   closeLabel?: string;
@@ -154,6 +136,7 @@ export function DrawerContent({
   const { modal } = useContext(DrawerContext);
   const isMobile = useIsMobile(mobile);
   const container = usePortalContainer();
+  const saved = useSavedSize(sizeStorageKey);
   const effective: DrawerSide =
     isMobile && (side === "left" || side === "right") ? (mobileSide === "same" ? side : mobileSide) : side;
   const horizontal = effective === "left" || effective === "right";
@@ -194,12 +177,12 @@ export function DrawerContent({
           onDismiss: () => closer.current?.click(),
         });
       if (converted) return;
-      const remembered = readStored(sizeStorageKey);
-      if (remembered === null) return;
+      const remembered = saved.read().size;
+      if (remembered === undefined) return;
       el.style.setProperty("--drawer-size", `${remembered}px`);
       el.setAttribute("data-sized", "");
     },
-    [converted, effective, sizeStorageKey],
+    [converted, effective, saved],
   );
 
   // Bottom sheets: drag the grab handle. Down closes (with velocity); with
@@ -282,7 +265,6 @@ export function DrawerContent({
             (auto
               ? "h-auto data-[sized]:h-[min(var(--drawer-size),92svh)]"
               : "h-[min(var(--drawer-size),92svh)]"),
-          !horizontal && resizable && "max-h-none",
           // While the keyboard is up, no taller than what stays visible.
           effective === "bottom" && "data-[keyboard]:max-h-[calc(var(--vv-h)_-_0.75rem)]",
           className,
@@ -314,9 +296,9 @@ export function DrawerContent({
               const px = horizontal ? probe.offsetWidth : probe.offsetHeight;
               probe.remove();
               setSize(px);
-              store(sizeStorageKey, px);
+              saved.save({ size: undefined });
             }}
-            onDone={(px) => store(sizeStorageKey, px)}
+            onDone={(px) => saved.save({ size: Math.round(px) })}
           />
         ) : null}
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
@@ -537,7 +519,7 @@ export function DrawerFooter({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="drawer-footer"
       className={cn(
-        "flex shrink-0 flex-col-reverse gap-2 border-t px-(--panel-p) py-3 sm:flex-row sm:justify-end",
+        "flex shrink-0 flex-col-reverse gap-2 border-t px-(--panel-p) py-3 sm:flex-row sm:flex-wrap sm:justify-end",
         className,
       )}
       {...props}

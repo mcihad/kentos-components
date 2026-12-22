@@ -8,9 +8,12 @@ application that draws charts runs `pnpm add echarts`. Design rules:
 ## `charts/echart` — `EChart`, `EChartsOption`, `ChartTheme`, `ChartTable`, `EChartInstance`, `ChartData`
 
 Any ECharts option in the kit's theme. ECharts loads with the first chart, as a
-chunk of its own (about 280 kB gzipped). The chart redraws when mode, accent,
-typeface or text size changes on `<html>`, follows its width, drops animation
-under reduced motion and offers its data as a table.
+chunk of its own (about 280 kB gzipped). When mode, accent, typeface or text
+size changes on `<html>`, the chart takes the new look in place, without its
+entrance. It drops animation under reduced motion and offers its data as a
+table. While its width changes (a sidebar that folds, a panel that is
+dragged), a chart in sight follows in each frame; one further than half a
+screen away is drawn once, when the width rests or when it comes near.
 
 ```tsx
 const months = ["Oca", "Şub", "Mar"];
@@ -36,15 +39,15 @@ const usage = (t: ChartTheme): EChartsOption => ({
 />;
 ```
 
-| Prop        | Meaning                                                                                            |
-| ----------- | -------------------------------------------------------------------------------------------------- |
-| `option`    | `EChartsOption`, or `(theme: ChartTheme) => EChartsOption`; a new identity redraws from scratch    |
-| `label`     | what the chart shows: its accessible name and the table's caption                                  |
-| `height`    | CSS height of the drawing (default `18rem`)                                                        |
-| `table`     | `ChartTable` `{ head, rows }`: the same numbers, behind "Veriyi tablo olarak göster" (`tableText`) |
-| `patterns`  | fills series with patterns so they differ without colour                                           |
-| `onReady`   | the `EChartInstance`, once per instance (a changed appearance makes a new one): attach events here |
-| `errorText` | shown in place of a chart that cannot be loaded or drawn (the error goes to the console)           |
+| Prop        | Meaning                                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------- |
+| `option`    | `EChartsOption`, or `(theme: ChartTheme) => EChartsOption`; a new identity redraws from scratch                       |
+| `label`     | what the chart shows: its accessible name and the table's caption                                                     |
+| `height`    | CSS height of the drawing (default `18rem`)                                                                           |
+| `table`     | `ChartTable` `{ head, rows }`: the same numbers, behind "Veriyi tablo olarak göster" (`tableText`)                    |
+| `patterns`  | fills series with patterns so they differ without colour                                                              |
+| `onReady`   | the `EChartInstance`, once, with the first drawing: attach events here. A new appearance or option keeps the instance |
+| `errorText` | shown in place of a chart that cannot be loaded or drawn (the error goes to the console)                              |
 
 `ChartData` is that table behind its toggle alone, for a chart inside a
 drawing of your own (`RangeChart`).

@@ -2,15 +2,21 @@ import { XIcon } from "lucide-react";
 import {
   createContext,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { stopSubmitAtEdge } from "../lib/layers";
+import { isTypingTarget } from "../lib/shortcut";
+import { type SavedSizeAccess, useSavedSize } from "../lib/size-memory";
+import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
@@ -22,6 +28,8 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizabl
  * of a table in a dialog. `SidePanelArea` is that part; a `SidePanel` anywhere
  * inside it, such as one next to its button in a toolbar, is drawn at the
  * area's right while it is open. A panel over the whole page is a `Drawer`.
+ * With `sizeStorageKey` the area remembers where its user put the splitter
+ * and, with `useSidePanelOpen`, whether the panel was left open.
  *
  *   <SidePanelArea className="min-h-0 flex-1">
  *     <Table toolbar={<Filter />} />     // Filter renders its button and <SidePanel open …>
@@ -33,6 +41,10 @@ type Area = {
   host: HTMLElement | null;
   /** Makes room for a panel until the returned function runs. */
   claim: () => () => void;
+  /** What the area remembers of its panel. */
+  saved: SavedSizeAccess;
+  /** Whether somebody opened or closed the panel since the area appeared; until then it stands as it was left. */
+  touched: RefObject<boolean>;
 };
 
 const AreaContext = createContext<Area | null>(null);
@@ -42,9 +54,35 @@ export function useInSidePanelArea(): boolean {
   return useContext(AreaContext) !== null;
 }
 
+/**
+ * Whether its user opened or closed the panel, and the function that opens and closes it; undefined until they do, so the
+ * component that holds the panel decides. In a `SidePanelArea` that remembers sizes it starts as it was left the last time,
+ * except on a phone, where a sheet over everything stands in for the panel: it neither opens by itself nor is remembered.
+ */
+export function useSidePanelOpen(): [boolean | undefined, (open: boolean) => void] {
+  const area = useContext(AreaContext);
+  const saved = useIsMobile() ? undefined : area?.saved;
+  const touched = area?.touched;
+  const [open, setOpen] = useState(() => saved?.read().panelOpen);
+  const change = useCallback(
+    (next: boolean) => {
+      if (touched) touched.current = true;
+      setOpen(next);
+      saved?.save({ panelOpen: next });
+    },
+    [saved, touched],
+  );
+  return [open, change];
+}
+
+/** The least and the greatest share of the panel, in percent. */
+const least = 25;
+const most = 70;
+
 /** The part of a page or a dialog whose right side a `SidePanel` takes while it is open. */
 export function SidePanelArea({
   defaultSize = 40,
+  sizeStorageKey,
   handleLabel: ownHandleLabel,
   className,
   panelClassName,
@@ -52,6 +90,8 @@ export function SidePanelArea({
 }: {
   /** The share of the panel in percent when it opens. */
   defaultSize?: number;
+  /** Remembers under this key the share the user gave the panel, and with `useSidePanelOpen` whether it was open. */
+  sizeStorageKey?: string;
   handleLabel?: string;
   className?: string;
   /** Classes of the panel, such as another least width. */
@@ -66,24 +106,38 @@ export function SidePanelArea({
     setClaims((n) => n + 1);
     return () => setClaims((n) => n - 1);
   }, []);
-  const area = useMemo<Area>(() => ({ host, claim }), [host, claim]);
+  const saved = useSavedSize(sizeStorageKey);
+  const [share, setShare] = useState(() =>
+    Math.min(most, Math.max(least, saved.read().panel ?? defaultSize)),
+  );
+  const keepShare = ([, next]: number[]) => {
+    if (next === undefined) return;
+    setShare(next);
+    // A double click on the splitter brings the own share of the panel back: nothing to remember.
+    saved.save({ panel: Math.abs(next - defaultSize) < 0.01 ? undefined : Math.round(next * 10) / 10 });
+  };
+  const touched = useRef(false);
+  const area = useMemo<Area>(() => ({ host, claim, saved, touched }), [host, claim, saved]);
   return (
     <AreaContext.Provider value={area}>
       <ResizablePanelGroup
         data-slot="side-panel-area"
         stackOnMobile={false}
+        startSizes={[100 - share, share]}
+        onSizesSettle={keepShare}
         className={cn("min-h-0 min-w-0", className)}
       >
-        <ResizablePanel minSize={30} className="min-w-60 overflow-hidden">
+        {/* Least widths that no area is too narrow for: together they are never wider than it. */}
+        <ResizablePanel minSize={30} className="min-w-[min(15rem,40%)] overflow-hidden">
           {children}
         </ResizablePanel>
         {claims > 0 ? <ResizableHandle withGrip label={handleLabel} /> : null}
         {claims > 0 ? (
           <ResizablePanel
             defaultSize={defaultSize}
-            minSize={25}
-            maxSize={70}
-            className={cn("min-w-80 overflow-hidden", panelClassName)}
+            minSize={least}
+            maxSize={most}
+            className={cn("min-w-[min(20rem,59%)] overflow-hidden", panelClassName)}
           >
             <div ref={setHost} className="h-full" />
           </ResizablePanel>
@@ -104,6 +158,7 @@ export function SidePanel({
   description,
   footer,
   closeLabel: ownCloseLabel,
+  firstField,
   className,
   children,
 }: {
@@ -114,6 +169,8 @@ export function SidePanel({
   description?: ReactNode;
   footer?: ReactNode;
   closeLabel?: string;
+  /** What gets the focus as the panel opens; without it, or where it gives nothing, its first field. */
+  firstField?: () => HTMLElement | null | undefined;
   className?: string;
   children: ReactNode;
 }) {
@@ -121,8 +178,9 @@ export function SidePanel({
   const closeLabel = ownCloseLabel ?? say("Kapat");
   const area = useContext(AreaContext);
   if (!area) throw new Error("SidePanel must be inside SidePanelArea");
-  const { host, claim } = area;
-  useEffect(() => (open ? claim() : undefined), [open, claim]);
+  const { host, claim, saved, touched } = area;
+  // Before anything is drawn, so a panel that is open from the start never shows the full width first.
+  useLayoutEffect(() => (open ? claim() : undefined), [open, claim]);
   if (!open || !host) return null;
   return createPortal(
     <SidePanelContent
@@ -130,7 +188,9 @@ export function SidePanel({
       description={description}
       footer={footer}
       closeLabel={closeLabel}
+      firstField={firstField}
       className={className}
+      wasLeftOpen={() => !touched.current && saved.read().panelOpen === true}
       onClose={() => onOpenChange(false)}
     >
       {children}
@@ -144,7 +204,9 @@ function SidePanelContent({
   description,
   footer,
   closeLabel,
+  firstField,
   className,
+  wasLeftOpen,
   onClose,
   children,
 }: {
@@ -152,7 +214,10 @@ function SidePanelContent({
   description?: ReactNode;
   footer?: ReactNode;
   closeLabel: string;
+  firstField?: () => HTMLElement | null | undefined;
   className?: string;
+  /** Whether the panel stands open from the last time, and nobody opened it now. */
+  wasLeftOpen: () => boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -161,12 +226,18 @@ function SidePanelContent({
   const body = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  const opening = useRef({ firstField, wasLeftOpen });
 
-  // The focus goes to the first field, and back to where it was, such as the button that opened the panel.
+  // The focus goes to the first field, and back to where it was, such as the button that opened the panel. A panel that
+  // opens by itself leaves a person who types where they are, such as in the search of the table, and one that was left
+  // open the last time leaves everybody where the page or the dialog around it starts.
   useEffect(() => {
     const panel = root.current;
     const before = document.activeElement;
-    body.current?.querySelector<HTMLElement>(focusable)?.focus({ preventScroll: true });
+    if (!isTypingTarget(before) && !opening.current.wasLeftOpen()) {
+      const target = opening.current.firstField?.() ?? body.current?.querySelector<HTMLElement>(focusable);
+      target?.focus({ preventScroll: true });
+    }
     return () => {
       const lost = document.activeElement === document.body || panel?.contains(document.activeElement);
       if (lost && before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
@@ -193,6 +264,7 @@ function SidePanelContent({
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-description` : undefined}
       className={cn("flex h-full min-h-0 flex-col bg-card", className)}
+      onSubmit={stopSubmitAtEdge()}
     >
       <div
         data-slot="side-panel-header"

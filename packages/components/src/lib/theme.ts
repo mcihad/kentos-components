@@ -85,7 +85,12 @@ function read(): Appearance {
   return { ...defaultAppearance };
 }
 
+// What the user chose.
 let current: Appearance = typeof window !== "undefined" ? read() : { ...defaultAppearance };
+// What the page shows, and what components read: a frame behind `current` while the browser takes the picture of the
+// old page that it fades from, so nobody reads the new choice together with the old colours.
+let shown: Appearance = current;
+let shownMode = resolveMode(current.mode);
 
 /**
  * Sets where the appearance is kept in localStorage (default
@@ -95,7 +100,10 @@ let current: Appearance = typeof window !== "undefined" ? read() : { ...defaultA
 export function configureAppearance(options: { storageKey: string; legacyKey?: string }) {
   storageKey = options.storageKey;
   legacyKey = options.legacyKey ?? null;
-  if (typeof window !== "undefined") current = read();
+  if (typeof window === "undefined") return;
+  current = read();
+  shown = current;
+  shownMode = resolveMode(current.mode);
 }
 
 function resolveMode(mode: ThemeMode): "dark" | "light" {
@@ -118,16 +126,59 @@ export function classesOf(a: Appearance): string[] {
 
 function apply() {
   const root = document.documentElement;
-  const dark = resolveMode(current.mode) === "dark";
+  shown = current;
+  shownMode = resolveMode(current.mode);
   for (const c of Array.from(root.classList)) if (scopePattern.test(c)) root.classList.remove(c);
   root.classList.add(...classesOf(current));
-  root.classList.toggle("dark", dark);
-  root.style.colorScheme = dark ? "dark" : "light";
+  root.classList.toggle("dark", shownMode === "dark");
+  root.style.colorScheme = shownMode;
   for (const l of listeners) l();
 }
 
+// Stands on <html> while the look changes (styles/tokens.css): no element runs a transition of its own then.
+const changing = "data-appearance-change";
+// How long it stands without a fade, in milliseconds: until the page has been drawn in its new look.
+const settleTime = 100;
+let changes = 0;
+
+/**
+ * Puts the look on the page in one step. Left alone, every element with a transition fades its own colours: thousands
+ * of animations on a page with a table, each of them drawn anew in every frame. With `fade` the browser lays a picture
+ * of the old page over the new one and fades that out, which is work for the GPU.
+ */
+function change(fade: boolean) {
+  const look = (a: Appearance, mode: string) => [mode, ...classesOf(a)].join(" ");
+  // Such as "system" chosen on a computer that is dark already.
+  if (look(current, resolveMode(current.mode)) === look(shown, shownMode)) return apply();
+  const root = document.documentElement;
+  const turn = ++changes;
+  // The attribute comes and goes at the cost of every element's style: together with the classes, then in a quiet moment.
+  const dress = () => {
+    root.setAttribute(changing, "");
+    apply();
+  };
+  const undress = () => {
+    // A second change during the first one takes over.
+    if (turn === changes) root.removeAttribute(changing);
+  };
+  const done = () => {
+    if (typeof requestIdleCallback === "function") requestIdleCallback(undress, { timeout: 1000 });
+    else undress();
+  };
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (fade && !still && typeof document.startViewTransition === "function") {
+    const transition = document.startViewTransition(dress);
+    // Skipped, such as in a tab in the background: the look is applied all the same.
+    transition.ready.catch(() => {});
+    transition.finished.then(done, done);
+    return;
+  }
+  dress();
+  setTimeout(done, settleTime);
+}
+
 media?.addEventListener("change", () => {
-  if (current.mode === "system") apply();
+  if (current.mode === "system") change(true);
 });
 
 function store() {
@@ -156,7 +207,7 @@ function changed() {
 export function setAppearance(patch: Partial<Appearance>) {
   current = { ...current, ...patch };
   store();
-  apply();
+  change(true);
   changed();
 }
 
@@ -169,7 +220,7 @@ export function resetAppearance() {
   } catch {
     // Nothing stored.
   }
-  apply();
+  change(true);
   changed();
 }
 
@@ -182,7 +233,7 @@ export function resetAppearance() {
 export function restoreAppearance(value: unknown) {
   current = sanitize(value);
   store();
-  apply();
+  change(false);
 }
 
 /**
@@ -216,7 +267,7 @@ const serverResolved = (): "dark" | "light" => "light";
 
 /** The current appearance and the effective light/dark mode. */
 export function useAppearance() {
-  const appearance = useSyncExternalStore(subscribe, () => current, serverAppearance);
-  const resolved = useSyncExternalStore(subscribe, () => resolveMode(current.mode), serverResolved);
+  const appearance = useSyncExternalStore(subscribe, () => shown, serverAppearance);
+  const resolved = useSyncExternalStore(subscribe, () => shownMode, serverResolved);
   return { appearance, resolved, setAppearance, resetAppearance };
 }

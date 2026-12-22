@@ -113,7 +113,7 @@ fields, a table to pick from. The header is one low row. Types:
 
 | Prop of `WindowDialog`               | Type / values                                              | Notes                                                                                                                         |
 | ------------------------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `open`, `onOpenChange`               |                                                            | controlled; each opening starts in the middle at its own size                                                                 |
+| `open`, `onOpenChange`               |                                                            | controlled; each opening starts in the middle, at its own size or the remembered one                                          |
 | `size`                               | `sm \| md \| lg \| xl`                                     | 28, 42, 56, 72rem wide on desktop; default `md`. For a form in a chosen view: `formWindowSize` (form-layout.md)               |
 | `variant`                            | `neutral \| brand \| info \| success \| warning \| danger` | the colour of the header; default `neutral`                                                                                   |
 | `movable`, `resizable`, `expandable` | `boolean`                                                  | on; desktop only: the header moves it, edges and corners resize it, a button or a double click on the header fills the screen |
@@ -121,13 +121,16 @@ fields, a table to pick from. The header is one low row. Types:
 | `busy`                               | `boolean`                                                  | Escape and × wait while a save runs                                                                                           |
 | `dismissOnOutside`                   | `boolean`                                                  | off: a stray click never throws away what was typed                                                                           |
 | `minWidth`, `minHeight`              | `number`                                                   | the least size in pixels while resizing (320, 200)                                                                            |
+| `sizeStorageKey`                     | `string`                                                   | remembers the width and the height the user pulled, and full screen, under this key ([`lib/size-memory`](helpers.md))         |
 
 The window never leaves the screen: it stops at 8px from every edge, comes
 back when the screen shrinks, moves up when its content grows, and full
-screen keeps the same gap. `WindowDialogBody` scrolls; its fields follow the
+screen keeps the same gap. A double click on an edge gives it its own size
+again. A height that nobody pulled stays that of the content, and where the
+window stood is not remembered. `WindowDialogBody` scrolls; its fields follow the
 width of the window, not of the screen, with `@md/window:grid-cols-2`.
 `WindowDialogForm` is the `<form>` around the three parts (`noValidate`,
-prevents the default). `WindowDialogHeader` is one line, 36px high: `icon`,
+prevents the default). `WindowDialogHeader` is one line, 40px high: `icon`,
 `title`, a few words of `description` after it, such as the name of the record,
 and small `actions`. `WindowDialogFooter` keeps the buttons at the bottom;
 its `status` is a few words beside them, such as "3 hatalı alan", and on a

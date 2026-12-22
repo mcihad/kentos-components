@@ -60,12 +60,12 @@ motion).
 
 Label–value pairs in a `<dl>`. Empty values render a dash (read as "Yok").
 
-| Prop (`DescriptionList`) | Notes                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `layout`                 | `rows` (label column + value; stacks on phones), `inline` (value right-aligned: side panels), `grid` (label above value) |
-| `divided`                | rules between rows (`rows`, `inline`)                                                                                    |
-| `columns`                | `grid`: 2, 3 or 4 from `sm` (phones: 1 or 2)                                                                             |
-| `labelWidth`             | `rows`: label column width, default `10rem`                                                                              |
+| Prop (`DescriptionList`) | Notes                                                                                                                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout`                 | `rows` (label column + value; the value under its label where it has less than 14rem, as on phones), `inline` (value right-aligned: side panels), `grid` (label above value) |
+| `divided`                | rules between rows (`rows`, `inline`)                                                                                                                                        |
+| `columns`                | `grid`: at most 2, 3 or 4, as many as fit in the list (8rem each; 12rem each with 2)                                                                                         |
+| `labelWidth`             | `rows`: label column width, default `10rem`                                                                                                                                  |
 
 `DescriptionItem`: `label` (required), children (the value), `hint` (muted
 line under the value), `mono` (keys, hashes, URLs).

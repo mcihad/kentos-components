@@ -52,19 +52,43 @@ describe("classesOf", () => {
   });
 });
 
-// The store in a browser: a minimal <html>, media query and localStorage, and a fresh module.
-async function browserStore() {
+// The store in a browser: a minimal <html>, media query and localStorage, and a fresh module. With `fades` the browser
+// has view transitions: `draw` takes the picture of the old page and then changes it, `finish` ends the fade.
+async function browserStore({ fades = false, still = false } = {}) {
   const classes = new Set<string>();
+  const attributes = new Set<string>();
   const storage = new Map<string, string>();
-  vi.stubGlobal("window", { matchMedia: () => ({ matches: false, addEventListener: () => {} }) });
+  const running: { draw: () => void; finish: () => Promise<void> }[] = [];
+  vi.stubGlobal("window", {
+    matchMedia: (query: string) => ({
+      matches: still && query.includes("prefers-reduced-motion"),
+      addEventListener: () => {},
+    }),
+  });
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => storage.get(key) ?? null,
     setItem: (key: string, value: string) => storage.set(key, value),
     removeItem: (key: string) => storage.delete(key),
   });
   vi.stubGlobal("document", {
+    startViewTransition: fades
+      ? (update: () => void) => {
+          let end = () => {};
+          const finished = new Promise<void>((resolve) => {
+            end = resolve;
+          });
+          const finish = async () => {
+            end();
+            await finished;
+          };
+          running.push({ draw: update, finish });
+          return { ready: Promise.resolve(), finished };
+        }
+      : undefined,
     documentElement: {
       style: {},
+      setAttribute: (name: string) => attributes.add(name),
+      removeAttribute: (name: string) => attributes.delete(name),
       classList: {
         [Symbol.iterator]: () => classes.values(),
         add: (...names: string[]) => {
@@ -78,7 +102,8 @@ async function browserStore() {
   vi.resetModules();
   const theme = await import("./theme");
   theme.configureAppearance({ storageKey: "test-appearance" });
-  return { theme, classes, stored: () => JSON.parse(storage.get("test-appearance") ?? "null") };
+  const stored = () => JSON.parse(storage.get("test-appearance") ?? "null");
+  return { theme, classes, attributes, running, stored };
 }
 
 describe("an appearance kept elsewhere", () => {
@@ -126,5 +151,67 @@ describe("an appearance kept elsewhere", () => {
     theme.restoreAppearance("garbage");
     expect([...classes]).toEqual([]);
     expect(stored()).toEqual(theme.defaultAppearance);
+  });
+});
+
+describe("the change on the page", () => {
+  const mark = "data-appearance-change";
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("comes at once without view transitions, and holds the transitions of the elements back meanwhile", async () => {
+    vi.useFakeTimers();
+    const { theme, classes, attributes } = await browserStore();
+    theme.setTheme("dark");
+    expect([...classes]).toEqual(["dark"]);
+    expect([...attributes]).toEqual([mark]);
+    vi.runAllTimers();
+    expect([...attributes]).toEqual([]);
+  });
+
+  it("is one fade of the whole page where the browser has view transitions", async () => {
+    const { theme, classes, attributes, running, stored } = await browserStore({ fades: true });
+    theme.setTheme("dark");
+    // Chosen and kept, while the page still stands for the picture that the fade starts from.
+    expect(stored().mode).toBe("dark");
+    expect([...classes]).toEqual([]);
+    expect(running).toHaveLength(1);
+    running[0]?.draw();
+    expect([...classes]).toEqual(["dark"]);
+    expect([...attributes]).toEqual([mark]);
+    await running[0]?.finish();
+    expect([...attributes]).toEqual([]);
+  });
+
+  it("ends with the last of two quick changes", async () => {
+    const { theme, classes, attributes, running } = await browserStore({ fades: true });
+    theme.setTheme("dark");
+    theme.setAppearance({ accent: "teal" });
+    running[0]?.draw();
+    await running[0]?.finish();
+    // The second fade is still to come: nothing may move by itself in between.
+    expect([...attributes]).toEqual([mark]);
+    running[1]?.draw();
+    await running[1]?.finish();
+    expect([...classes].sort()).toEqual(["accent-teal", "dark"]);
+    expect([...attributes]).toEqual([]);
+  });
+
+  it("does not fade when the page looks the same, for a user without motion, or for a restored value", async () => {
+    const same = await browserStore({ fades: true });
+    same.theme.setTheme("light");
+    expect(same.stored().mode).toBe("light");
+    expect(same.running).toHaveLength(0);
+    expect([...same.attributes]).toEqual([]);
+    same.theme.restoreAppearance({ mode: "dark" });
+    expect([...same.classes]).toEqual(["dark"]);
+    expect(same.running).toHaveLength(0);
+
+    const calm = await browserStore({ fades: true, still: true });
+    calm.theme.setTheme("dark");
+    expect([...calm.classes]).toEqual(["dark"]);
+    expect(calm.running).toHaveLength(0);
   });
 });

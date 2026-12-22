@@ -348,13 +348,14 @@ export function PageHeader({
       className={cn("px-4 pt-4 pb-3 md:px-(--gutter) md:pt-5 md:pb-4", className)}
     >
       {breadcrumb ? <div className="mb-2.5">{breadcrumb}</div> : null}
-      <div className="flex items-start gap-3 md:items-center md:gap-4">
+      {/* With less than 16rem for the title, beside a menu or with large text, the actions take a row of their own. */}
+      <div className="flex flex-wrap items-start gap-3 md:items-center md:gap-4">
         {HeaderIcon ? (
           <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-(--border-brand)/25 bg-brand-subtle text-brand-ink md:size-11">
             <HeaderIcon className="size-5" />
           </span>
         ) : null}
-        <div className="min-w-0 flex-1 self-center">
+        <div className="min-w-0 flex-1 self-center md:basis-64">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <h1 className="min-w-0 truncate font-semibold text-lg text-strong leading-tight tracking-(--tracking-tight) md:text-xl">
               {title}
@@ -366,7 +367,7 @@ export function PageHeader({
           ) : null}
         </div>
         {!isMobile && (filters || actions) ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 print:hidden">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 print:hidden">
             {filters ? (
               <div data-slot="page-filters" className="flex flex-wrap items-center gap-2">
                 {filters}
@@ -456,12 +457,15 @@ function PageStrip({
 }) {
   if (mobile) {
     return (
-      <div data-slot="page-strip" className="flex min-w-0 flex-col gap-3 px-4 pt-4 print:hidden">
+      <div
+        data-slot="page-strip"
+        className="flex min-w-0 flex-col gap-3 px-4 pt-4 md:px-(--gutter) print:hidden"
+      >
         {meta !== null ? <div className="flex min-w-0 flex-wrap items-center gap-2">{meta}</div> : null}
         {filters !== null ? (
           <div
             data-slot="page-filters"
-            className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full"
+            className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 md:-mx-(--gutter) md:px-(--gutter) [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full"
           >
             {filters}
           </div>
@@ -515,13 +519,13 @@ function PageStrip({
               </div>
             ) : null}
             {actions !== null ? (
-              <div className="ml-auto flex shrink-0 items-start">
+              <div className="ml-auto flex min-w-0 items-start">
                 <PageToolbar label={actionsLabel}>{actions}</PageToolbar>
               </div>
             ) : null}
           </>
         ) : filters !== null || actions !== null ? (
-          <div className={cn("ml-auto flex shrink-0 items-center gap-2", pad)}>
+          <div className={cn("ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2", pad)}>
             {filters !== null ? (
               <div data-slot="page-filters" className="flex flex-wrap items-center gap-2">
                 {filters}
@@ -574,7 +578,7 @@ export function PageActions({ className, children }: { className?: string; child
   return (
     <div
       data-slot="page-actions"
-      className={cn("flex shrink-0 flex-wrap items-center justify-end gap-2", className)}
+      className={cn("flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2", className)}
     >
       <SurfaceContext.Provider value="bar">{children}</SurfaceContext.Provider>
     </div>

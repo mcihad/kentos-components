@@ -26,3 +26,21 @@ shadcn bridge exposed with `@theme inline`.
   `apps/showcase/public/theme-init.js` (`pnpm docs:check` compares them),
   the scope in `tokens.css`, `AppearancePanel` (Turkish labels),
   `lib/theme.test.ts`, `docs/theming.md` and `docs/tokens.md`.
+
+## What the whole page pays for
+
+Measured in Chrome on a page with a table (10,000 elements), at a quarter of a
+laptop's speed: opening a menu took 160 ms of styling before these rules were
+kept, and 70 ms after.
+
+- A custom property that changes on `<html>`, `<body>` or the shell's frame
+  restyles everything below it. Show a state with an attribute, and let only
+  the parts that follow it select on that (`data-sidebar`). A property that
+  nothing below reads is registered with `inherits: false`.
+- No `::selection` rule may fit `<html>`, `<body>` or every element: see the
+  comment beside `--selection-bg`.
+- A selector is tried on every element that fits its last part. End it in the
+  part's own attribute, not in a list (`:is(a, b)`), and write selectors with
+  `:has()` as one rule each: the build wraps a list of them in `:is()`.
+- `will-change` at rest keeps a layer in memory, and its text loses its sharp
+  edges on Windows at 100 %.

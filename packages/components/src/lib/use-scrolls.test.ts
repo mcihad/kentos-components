@@ -19,4 +19,8 @@ describe("overflows", () => {
     expect(overflows(box(640, 300, 200, 200))).toBe(true);
     expect(overflows(box(300, 300, 900, 200))).toBe(true);
   });
+  it("can look at the width alone", () => {
+    expect(overflows(box(300, 300, 900, 200), "x")).toBe(false);
+    expect(overflows(box(640, 300, 200, 200), "x")).toBe(true);
+  });
 });

@@ -120,7 +120,7 @@ inside groups up to `limits.maxDepth`. The data and its JSON are in
 ```
 
 `FilterValueEditor` draws a value by its type and operator: `Input` for a
-text, `NumberInput` (two for `between`), `DatePicker` or `DateRangePicker`
+text, `NumberInput` (two without −/+ for `between`), `DatePicker` or `DateRangePicker`
 (days as "2026-12-21"), `Segmented` Evet/Hayır, a `Select` or `MultiSelect`
 of the choices, and codes typed apart by commas for value lists and records,
 which an app replaces with its own pickers through `renderValue`. The layout
@@ -129,6 +129,29 @@ comparison, then the value; wider the field and the comparison side by side;
 from 36rem one row, except `between`, whose two values keep the room under
 the field and the comparison. A new condition waits for its field; picking one sets
 the comparison its type needs most (`contains`, `in`, `equal`).
+
+## `common/filter-form` — `FilterForm`, type `FilterFormLabels`
+
+An advanced filter as a form to fill in: each condition is a field with its
+name and its value, without a choice of the field or the comparison. For a
+filter that a person made once with `FilterBuilder` and uses every day, such as
+a saved template. `AdvancedFilterPanel` shows it with `view="form"`; alone it
+stands on a page or in a dialog. Props as `FilterBuilder`: `fields`, `value`,
+`onValueChange` (only the values change), `limits`, `errors`, `renderValue`,
+`labels`, `mobile`.
+
+```tsx
+<FilterForm fields={fields} value={draft} onValueChange={setDraft} renderValue={renderValue} />;
+```
+
+A field left empty is no condition (`toWire` leaves it out); a yes or no
+offers "Tümü" as well. A comparison that nobody expects, such as "büyük veya
+eşittir", stands beside the name in a small muted text, and a condition without
+a value, such as "boş", as a text. A group joined in another way than the one
+around it has a title ("Bunlardan herhangi biri yeterli"). Its labels, columns
+and density are those of the application's forms (`FormViewProvider`). The data
+behind it is in `lib/filter`: `filterStructure` to save it, `fillFilter` to
+show the values of the filter in force, `withoutValues` to empty it.
 
 ## `common/advanced-filter` — `AdvancedFilterButton`, `AdvancedFilterPanel`
 
@@ -139,21 +162,24 @@ as "Gelişmiş filtre 2 koşul", and `aria-haspopup="dialog"`.
 A phone shows only its icon and the count, so the facets keep the row, and
 its label too where no facet stands beside it; screen readers read the label.
 `AdvancedFilterPanel` holds a `FilterBuilder` with "Temizle" and "Uygula".
-On a desktop it opens 640px wide, so each condition stands on one row, with
+On a desktop it opens 640px wide, so each condition stands on one row, and
+480px as a form, which leaves more of the list in sight, with
 a header as high as the top bar beside it (`DrawerHeader bar`); its
 description is for screen readers on every screen.
 
-| Prop                                                                            | Notes                                                                                                                                      |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `open`, `onOpenChange`                                                          | the chip toggles it                                                                                                                        |
-| `fields`, `value`, `onValueChange`, `limits`, `errors`, `renderValue`, `labels` | passed to `FilterBuilder`                                                                                                                  |
-| `onApply`, `onClear`                                                            | "Uygula" gives the conditions to the list (returning false keeps the panel open, such as while a value is missing); "Temizle" removes them |
-| `applied`                                                                       | false notes "Uygulanmamış değişiklikler var." beside the buttons                                                                           |
-| `error`                                                                         | a message about the whole filter, such as one that is too long, above the buttons                                                          |
-| `templates`                                                                     | above the builder: the saved structures of the list and saving one                                                                         |
-| `closeOnApply`                                                                  | default: on phones only                                                                                                                    |
-| `sizeStorageKey`                                                                | remembers the width the user dragged it to (default `kentos-advanced-filter-size`)                                                         |
-| `title`, `description`, `applyLabel`, `clearLabel`, `pendingLabel`, `mobile`    | Turkish defaults; forced presentation                                                                                                      |
+| Prop                                                                            | Notes                                                                                                                                                            |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`, `onOpenChange`                                                          | the chip toggles it                                                                                                                                              |
+| `fields`, `value`, `onValueChange`, `limits`, `errors`, `renderValue`, `labels` | passed to `FilterBuilder`                                                                                                                                        |
+| `view`, `formLabels`                                                            | `"form"`: the conditions as a form to fill in (`FilterForm`); `"builder"` (default) also chooses the fields and comparisons                                      |
+| `onApply`, `onClear`                                                            | "Uygula", or Enter in a field, gives the conditions to the list (returning false keeps the panel open, such as while a value is missing); "Temizle" removes them |
+| `applied`                                                                       | false notes "Uygulanmamış değişiklikler var." beside the buttons                                                                                                 |
+| `found`                                                                         | what the list shows now, such as "20 başvuru", in the place of that note once nothing waits; a phone leaves it out                                               |
+| `error`                                                                         | a message about the whole filter, such as one that is too long, above the buttons                                                                                |
+| `templates`                                                                     | above the builder: the saved structures of the list and saving one                                                                                               |
+| `closeOnApply`                                                                  | default: on phones only                                                                                                                                          |
+| `sizeStorageKey`                                                                | remembers the width the user dragged it to (default `kentos-advanced-filter-size`), and that of a form under `<key>-form`                                        |
+| `title`, `description`, `applyLabel`, `clearLabel`, `pendingLabel`, `mobile`    | Turkish defaults; forced presentation                                                                                                                            |
 
 ```tsx
 <FilterBar joined search={search} onSearchChange={setSearch} facets={facets} values={values} onValuesChange={setValues}
@@ -162,7 +188,7 @@ description is for screen readers on every screen.
   applied={serializeFilter(draft) === applied} onApply={() => setApplied(serializeFilter(draft))} onClear={clear} />;
 ```
 
-Desktop: a drawer from the right, 480px wide and resizable, without a
+Desktop: a resizable drawer from the right without a
 backdrop; the page stays usable and a click on it keeps the panel open,
 "Uygula" changes the list and the panel stays open; the chip, × or Escape
 closes it. Phones: a sheet from the bottom with a backdrop, which "Uygula"
@@ -173,7 +199,7 @@ applied filter in the address, send only
 `serializeFilter(draft)` (incomplete conditions are left out), and give the
 form's own components for value lists and records through `renderValue`.
 
-## `lib/filter` — `toWire`, `fromWire`, `parseFilter`, `serializeFilter`, `filterStructure`, `withKnownFields`, `countConditions`, `totalConditions`, `isConditionComplete`, `emptyFilter`, `newCondition`, `newGroup`, `defaultOperator`, `changeField`, `changeOperator`, `reshapeValue`, `valueShape`, `operatorLabel`, `isFilterOperator`, `isFilterGroup`, `updateNode`, `appendNode`, `toIsoDay`, `fromIsoDay`, `defaultFilterLimits`, types `FilterOperator`, `FilterFieldType`, `FilterField`, `FilterChoice`, `FilterLimits`, `FilterMatch`, `FilterCondition`, `FilterGroup`, `FilterNode`, `WireCondition`, `WireGroup`, `FilterValueShape`
+## `lib/filter` — `toWire`, `fromWire`, `parseFilter`, `serializeFilter`, `filterStructure`, `fillFilter`, `withoutValues`, `withKnownFields`, `countConditions`, `totalConditions`, `isConditionComplete`, `emptyFilter`, `newCondition`, `newGroup`, `defaultOperator`, `changeField`, `changeOperator`, `reshapeValue`, `valueShape`, `operatorLabel`, `isFilterOperator`, `isFilterGroup`, `updateNode`, `appendNode`, `toIsoDay`, `fromIsoDay`, `defaultFilterLimits`, types `FilterOperator`, `FilterFieldType`, `FilterField`, `FilterChoice`, `FilterLimits`, `FilterMatch`, `FilterCondition`, `FilterGroup`, `FilterNode`, `WireCondition`, `WireGroup`, `FilterValueShape`
 
 The advanced filter as data. A `FilterGroup` is being edited (each part has
 an `id` for the screen); the list receives a `WireGroup`:
@@ -186,6 +212,9 @@ an `id` for the screen); the list receives a `WireGroup`:
 - `filterStructure(group)` keeps every condition with a field, without its
   value: the structure a template saves. `withKnownFields(group, fields)`
   drops conditions whose field or operator a list no longer has.
+  `fillFilter(structure, values)` puts the values of a filter in force back
+  into it, or is null when the structure cannot make that filter;
+  `withoutValues(group)` empties it.
 - `countConditions` counts the complete conditions (of a `FilterGroup` or a
   `WireGroup`: the chip's number); `totalConditions` every one (the limit).
 - `valueShape(op)`: `none` (`isEmpty`, `isNotEmpty`), `range` (`between`,
@@ -220,8 +249,8 @@ options use `MultiSelect`; a single removable label is
 the derived one), `href` or `onClick` (a link or button, e.g. back to a
 finished step) and, in vertical steppers, children shown under the current
 step. The current step has `aria-current="step"`; each step announces its
-state. On phones a horizontal stepper keeps only the numbered circles and
-writes "Adım 2/4: …" underneath.
+state. On phones, and with less than 8.5rem for each step, a horizontal stepper
+keeps only the numbered circles and writes "Adım 2/4: …" underneath.
 
 Type: `StepState` (`complete | current | upcoming | error`).
 

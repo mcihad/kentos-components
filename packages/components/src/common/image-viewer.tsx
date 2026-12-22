@@ -726,7 +726,11 @@ export function ImageGallery({
   return (
     <div
       data-slot="image-gallery"
-      className={cn("grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6", className)}
+      // Three to a row on a phone, six at most, by the width of the gallery itself.
+      className={cn(
+        "grid grid-cols-[repeat(auto-fill,minmax(max(5rem,calc(100%/7+1px)),1fr))] gap-2",
+        className,
+      )}
       {...props}
     >
       {shown.map((image, i) => {

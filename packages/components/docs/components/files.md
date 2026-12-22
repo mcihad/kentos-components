@@ -121,9 +121,9 @@ const photos: ImageViewerImage[] = [{ src: "/foto-1.jpg", alt: "Cadde girişi", 
 | labels                   | `closeLabel`, `previousLabel`, `nextLabel`, `zoomInLabel`, `zoomOutLabel`, `errorText`, `retryLabel`, `loadingLabel` |
 
 `ImageGallery` takes `images`, `maxVisible` (the last tile then shows "+N"),
-`openLabel(alt)`, `moreLabel(n)`, `loop`, `maxZoom`; tiles are 3 per row on
-phones, 4 from `sm`, 6 from `md` (override with `className`). It keeps the
-viewer's state itself.
+`openLabel(alt)`, `moreLabel(n)`, `loop`, `maxZoom`; as many tiles stand in a
+row as the gallery has room for, 3 on phones and 6 at most (override with
+`className="grid-cols-4"`). It keeps the viewer's state itself.
 
 Gestures: swipe sideways changes the picture; pinch or double-tap zooms; drag
 pans when zoomed; the mouse wheel zooms around the cursor. Every gesture has a

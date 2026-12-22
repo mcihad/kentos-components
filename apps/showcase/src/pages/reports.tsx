@@ -39,7 +39,7 @@ function FormDemo() {
   const form = useReportParameterForm({ api, code: "GELIR-01" });
   const [ran, setRan] = useState<string | null>(null);
   return (
-    <div className="grid w-full gap-3 md:grid-cols-[22rem_1fr]">
+    <div className="grid w-full grid-cols-1 gap-3 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <div className="flex h-[36rem] flex-col overflow-hidden rounded-lg border">
         <ReportParameterForm
           state={form}

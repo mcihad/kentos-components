@@ -86,7 +86,7 @@ import {
   searchReportHtml,
   stepReportZoom,
 } from "../lib/report-document";
-import { useIsMobile } from "../lib/use-mobile";
+import { useIsNarrow } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -618,7 +618,7 @@ export function ReportViewer({
   loadDocument?: (url: string) => Promise<string>;
   labels?: Partial<ReportViewerLabels>;
   formLabels?: Partial<ReportFormLabels>;
-  /** Forces the phone (true) or desktop (false) layout. */
+  /** Forces the phone (true) or desktop (false) layout; a viewer narrower than 44rem takes the phone's by itself. */
   mobile?: boolean;
   className?: string;
   onRun?: (result: RunResultDto) => void;
@@ -629,7 +629,9 @@ export function ReportViewer({
   ref?: Ref<ReportViewerHandle>;
 }) {
   const labels = { ...reportViewerLabels, ...labelsProp };
-  const phone = useIsMobile(mobile);
+  const root = useRef<HTMLElement>(null);
+  // The parameters take 20rem: with less than this beside them, a report cannot be read.
+  const phone = useIsNarrow(root, 44, mobile);
   const state = useReportParameterForm({ api, code, initialValues, onValuesChange, onError });
   const run = useReportRun(api, code, onRun, onError);
 
@@ -654,7 +656,6 @@ export function ReportViewer({
   const [serviceOutline, setServiceOutline] = useState<OutlineEntry[] | null>(null);
   const [interaction, setInteraction] = useState<InteractionState>(initialInteraction ?? NO_INTERACTION);
   const [regions, setRegions] = useState<RegionsDocument | null>(null);
-  const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const printFrame = useRef<HTMLIFrameElement>(null);
   const keepPlace = useRef(false);
@@ -1355,28 +1356,33 @@ export function ReportViewer({
         </div>
 
         {phone ? (
-          <div
-            data-slot="report-mobile-bar"
-            className="grid shrink-0 grid-cols-3 gap-2 border-t bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-          >
-            <Button type="button" variant="outline" className="px-2" onClick={() => setSheetOpen(true)}>
-              {labels.parameters}
-            </Button>
-            <Button type="button" onClick={execute} disabled={run.starting || forbidden || !state.form}>
-              <PlayIcon />
-              {labels.run}
-            </Button>
-            {exportEntries.length > 0 ? (
-              <ActionMenu entries={exportEntries} title={labels.export} mobile>
-                <Button type="button" variant="outline" className="px-2">
+          <div data-slot="report-mobile-bar" className="@container shrink-0 border-t bg-card">
+            {/* With large text three buttons do not fit side by side: the main one goes under the other two. */}
+            <div className="grid grid-cols-2 gap-2 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] @[19rem]:grid-cols-3">
+              <Button type="button" variant="outline" className="px-2" onClick={() => setSheetOpen(true)}>
+                {labels.parameters}
+              </Button>
+              <Button
+                type="button"
+                className="order-last col-span-2 @[19rem]:order-none @[19rem]:col-span-1"
+                onClick={execute}
+                disabled={run.starting || forbidden || !state.form}
+              >
+                <PlayIcon />
+                {labels.run}
+              </Button>
+              {exportEntries.length > 0 ? (
+                <ActionMenu entries={exportEntries} title={labels.export} mobile>
+                  <Button type="button" variant="outline" className="px-2">
+                    {labels.export}
+                  </Button>
+                </ActionMenu>
+              ) : (
+                <Button type="button" variant="outline" className="px-2" disabled>
                   {labels.export}
                 </Button>
-              </ActionMenu>
-            ) : (
-              <Button type="button" variant="outline" className="px-2" disabled>
-                {labels.export}
-              </Button>
-            )}
+              )}
+            </div>
           </div>
         ) : null}
       </div>
@@ -1634,7 +1640,7 @@ function RunNotes({
           data-slot="report-warnings"
           className="group rounded-md border border-(--status-warning-border) bg-(--status-warning-bg) text-(--status-warning-fg) text-sm"
         >
-          <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 py-1.5 font-medium outline-none focus-visible:shadow-(--focus-shadow) md:min-h-8 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 py-1.5 font-medium outline-none focus-visible:shadow-(--focus-shadow) md:min-h-[max(var(--control-h-sm),2rem)] [&::-webkit-details-marker]:hidden">
             <TriangleAlertIcon aria-hidden className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">
               {labels.warnings} ({warnings.length})
@@ -1955,7 +1961,7 @@ function OutlineList({
               aria-current={current ? "location" : undefined}
               onClick={() => onSelect(entry)}
               className={cn(
-                "flex min-h-10 w-full items-center gap-2 pr-3 text-left text-sm outline-none hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover) md:min-h-8",
+                "flex min-h-10 w-full items-center gap-2 pr-3 text-left text-sm outline-none hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover) md:min-h-[max(var(--control-h-sm),2rem)]",
                 current && "bg-brand-subtle font-medium text-brand-ink",
               )}
               style={{ paddingLeft: `${0.75 + entry.level * 0.875}rem` }}

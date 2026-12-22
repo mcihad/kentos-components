@@ -386,8 +386,10 @@ export function AppShellBrand({
     <Comp
       data-slot="app-shell-brand"
       className={cn(
-        "flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:shadow-(--focus-shadow) max-md:min-h-10",
-        logoOnly && "max-md:min-w-10 max-md:justify-center",
+        "flex min-h-10 min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:shadow-(--focus-shadow) md:min-h-(--touch-min)",
+        // On a phone the name gives way to the buttons beside it.
+        isMobile && !logoOnly && "shrink",
+        logoOnly && "min-w-10 justify-center md:min-w-(--touch-min)",
         shell?.has("sidebar") && "md:hidden",
         className,
       )}
@@ -429,13 +431,13 @@ export function AppShellSearch({
         type="button"
         onClick={onClick}
         className={cn(
-          "hidden h-(--control-h-sm) w-[min(21rem,38vw)] items-center gap-2 rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 text-muted-foreground text-sm transition-colors duration-(--duration-fast) hover:border-(--input-border-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) focus-visible:outline-none md:flex",
+          "@container/search hidden h-(--control-h-sm) w-[min(21rem,38vw)] min-w-(--control-h-sm) items-center gap-2 rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 text-muted-foreground text-sm transition-colors duration-(--duration-fast) hover:border-(--input-border-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) focus-visible:outline-none md:flex",
           className,
         )}
       >
         <SearchIcon className="size-4 shrink-0" />
         <span className="flex-1 truncate text-left">{placeholder}</span>
-        {shortcut ? <Kbd>{shortcut}</Kbd> : null}
+        {shortcut ? <Kbd className="@max-[9rem]/search:hidden">{shortcut}</Kbd> : null}
       </button>
       <Button variant="ghost" size="icon" className="md:hidden" onClick={onClick} aria-label={placeholder}>
         <SearchIcon className="size-5" />
@@ -563,7 +565,9 @@ export function AppShellNav({
         aria-label={label}
         data-slot="app-shell-nav"
         className={cn(
-          "scrollbar-none hidden min-w-0 items-center gap-0.5 overflow-x-auto md:flex",
+          // As high as the bar, so the line under the current page is not cut off; the room at the sides is for the
+          // focus ring of the first and the last item.
+          "scrollbar-none -mx-(--ring-w) hidden min-w-0 items-center gap-0.5 self-stretch overflow-x-auto overflow-y-hidden px-(--ring-w) md:flex",
           sidebar.isMobile && "md:hidden",
           className,
         )}
@@ -639,7 +643,7 @@ export function AppShellNavItem({
         "relative flex shrink-0 items-center gap-2 rounded-md font-medium text-muted-foreground text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) [&_svg]:size-4 [&_svg]:shrink-0",
         "aria-[current=page]:text-(--tabs-fg-active)",
         place === "bar"
-          ? "h-(--control-h-sm) px-3 after:absolute after:inset-x-3 after:-bottom-[calc((var(--topbar-h)-var(--control-h-sm))/2)] after:h-0.5 after:rounded-full after:bg-(--tabs-indicator) after:opacity-0 aria-[current=page]:after:opacity-100"
+          ? "h-(--control-h-sm) px-3 after:absolute after:inset-x-3 after:-bottom-[calc((var(--topbar-h)-var(--border-w)-var(--control-h-sm))/2)] after:h-0.5 after:rounded-full after:bg-(--tabs-indicator) after:opacity-0 aria-[current=page]:after:opacity-100"
           : "h-11 px-3 aria-[current=page]:bg-(--surface-selected)",
         className,
       )}
@@ -673,8 +677,11 @@ export function AppShellMain({
       <div
         className={cn(
           "flex w-full flex-1 flex-col",
-          contained &&
-            "mx-auto max-w-[calc(var(--content-max-wide)+var(--sidebar-w)-var(--sidebar-current-w,var(--sidebar-w)))]",
+          contained && [
+            "mx-auto max-w-(--content-max-wide)",
+            "[[data-sidebar=collapsed]>*>&]:max-w-[calc(var(--content-max-wide)+var(--sidebar-w)-var(--sidebar-w-collapsed))]",
+            "[[data-sidebar=drawer]>*>&]:max-w-[calc(var(--content-max-wide)+var(--sidebar-w))]",
+          ],
         )}
       >
         {children}
@@ -777,7 +784,7 @@ export function AppShellBottomNavItem({
       )}
       {...props}
     >
-      <span className="relative grid h-7 w-14 place-items-center rounded-full transition-colors duration-(--duration-fast) group-aria-[current=page]/bottom:bg-brand-subtle">
+      <span className="relative grid h-7 w-14 max-w-full place-items-center rounded-full transition-colors duration-(--duration-fast) group-aria-[current=page]/bottom:bg-brand-subtle">
         <Icon className="size-5" />
         {badge ? (
           <span

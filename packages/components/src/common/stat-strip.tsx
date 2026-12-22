@@ -60,40 +60,47 @@ function Trend({ trend }: { trend: StatTrend }) {
 
 /**
  * Columns by count, so that no row ends in a hole: a strip of cards with a gap at the end reads as
- * a card that failed to load. Phones hold two to a row, and an odd last card takes the whole row.
+ * a card that failed to load. A narrow strip (a phone, a drawer) holds two to a row, and an odd last
+ * card takes the whole row. The strip goes by its own width: beside a menu it is narrow on a wide screen.
  */
 function columns(n: number): string {
   if (n <= 1) return "grid-cols-1";
   if (n === 2) return "grid-cols-2";
-  if (n === 3) return "grid-cols-2 sm:grid-cols-3 max-sm:[&>:last-child]:col-span-2";
-  // Two by two until four fit side by side; three on a tablet would strand the fourth.
-  if (n === 4) return "grid-cols-2 lg:grid-cols-4";
-  // Three and two on a tablet, the second row's last card spanning what the first row's two fill.
+  if (n === 3) return "grid-cols-2 @md/stats:grid-cols-3 @max-md/stats:[&>:last-child]:col-span-2";
+  // Two by two until four fit side by side; three would strand the fourth.
+  if (n === 4) return "grid-cols-2 @2xl/stats:grid-cols-4";
+  // Three and two in between, the second row's last card spanning what the first row's two fill.
   if (n === 5)
-    return "grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 max-xl:[&>:last-child]:col-span-2 xl:[&>:last-child]:col-span-1";
-  if (n === 6) return "grid-cols-2 sm:grid-cols-3 xl:grid-cols-6";
-  return "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4";
+    return "grid-cols-2 @md/stats:grid-cols-3 @4xl/stats:grid-cols-5 @max-4xl/stats:[&>:last-child]:col-span-2";
+  if (n === 6) return "grid-cols-2 @md/stats:grid-cols-3 @4xl/stats:grid-cols-6";
+  return "grid-cols-2 @md/stats:grid-cols-3 @2xl/stats:grid-cols-4";
 }
 
 /** Headline numbers, each on its own card (the design system's StatCard). */
 export function StatStrip({ stats, className }: { stats: Stat[]; className?: string }) {
   return (
-    <dl className={cn("grid gap-3", columns(stats.length), className)}>
-      {stats.map((s) => (
-        <div key={s.label} className="card flex min-w-0 flex-col px-4 py-3.5 sm:p-(--card-p)">
-          <dt className="font-medium text-muted-foreground text-sm">{s.label}</dt>
-          <dd className="mt-2 break-words font-semibold text-2xl text-strong leading-none tracking-(--tracking-tight) tabular lg:text-3xl">
-            {s.value}
-          </dd>
-          {s.trend ? <Trend trend={s.trend} /> : null}
-          {s.note ? <dd className="mt-2 text-muted-foreground text-sm">{s.note}</dd> : null}
-          {s.chart ? (
-            <dd data-slot="stat-chart" className="mt-auto pt-3">
-              {s.chart}
+    <div data-slot="stat-strip" className={cn("@container/stats w-full min-w-0", className)}>
+      <dl className={cn("grid gap-3", columns(stats.length))}>
+        {stats.map((s) => (
+          <div
+            key={s.label}
+            className="card @container/stat flex min-w-0 flex-col px-4 py-3.5 sm:p-(--card-p)"
+          >
+            <dt className="font-medium text-muted-foreground text-sm">{s.label}</dt>
+            {/* The figure is larger where its card has the room for one of nine digits. */}
+            <dd className="mt-2 break-words font-semibold text-2xl text-strong leading-none tracking-(--tracking-tight) tabular @[11rem]/stat:text-3xl">
+              {s.value}
             </dd>
-          ) : null}
-        </div>
-      ))}
-    </dl>
+            {s.trend ? <Trend trend={s.trend} /> : null}
+            {s.note ? <dd className="mt-2 text-muted-foreground text-sm">{s.note}</dd> : null}
+            {s.chart ? (
+              <dd data-slot="stat-chart" className="mt-auto pt-3">
+                {s.chart}
+              </dd>
+            ) : null}
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

@@ -98,6 +98,10 @@ const triggerClass = cn(
   "group-data-[full=true]/tabs-list:flex-1",
 );
 
+// The underline is this long and scaled to its tab. A transform alone moves on the GPU, so it glides on while React
+// draws the content of the tab that was opened; about the length of a tab, so its corners keep their shape.
+const lineLength = 100;
+
 // Scroll state, wheel-to-horizontal, the sliding underline and keeping the
 // active tab in view. Positions are written to the DOM directly, so moving
 // the indicator never re-renders React.
@@ -131,9 +135,10 @@ function useTabsRow(variant: TabsVariant, horizontal: boolean) {
         } else {
           const lr = l.getBoundingClientRect();
           const ar = active.getBoundingClientRect();
+          const left = Math.round(ar.left - lr.left);
+          const width = Math.round(ar.right - lr.left) - left;
           bar.style.transition = animate ? "" : "none";
-          bar.style.width = `${ar.width}px`;
-          bar.style.transform = `translate3d(${ar.left - lr.left}px, 0, 0)`;
+          bar.style.transform = `translate3d(${left}px, 0, 0) scaleX(${width / lineLength})`;
           bar.style.opacity = "1";
         }
       }
@@ -183,7 +188,9 @@ function useTabsRow(variant: TabsVariant, horizontal: boolean) {
 
   const scroll = (direction: 1 | -1) => {
     const v = viewport.current;
-    if (v) v.scrollBy({ left: direction * v.clientWidth * 0.7, behavior: "smooth" });
+    if (!v) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    v.scrollBy({ left: direction * v.clientWidth * 0.7, behavior: still ? "auto" : "smooth" });
   };
   return { viewport, list, indicator, edges, scroll };
 }
@@ -258,7 +265,8 @@ function TabsRow({
           <span
             ref={indicator}
             aria-hidden
-            className="pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-t-[1px] bg-(--tabs-indicator) opacity-0 transition-[transform,width] duration-(--duration-panel) ease-(--ease-out) will-change-transform"
+            style={{ width: lineLength }}
+            className="pointer-events-none absolute bottom-0 left-0 h-0.5 origin-left rounded-t-[1px] bg-(--tabs-indicator) opacity-0 transition-transform duration-(--duration-panel) ease-(--ease-out)"
           />
         ) : null}
       </>

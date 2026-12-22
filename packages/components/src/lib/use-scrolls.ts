@@ -5,9 +5,12 @@ import { useEffect, useState } from "react";
  * scrollable region must take focus for a keyboard to scroll it (WCAG 2.1.1),
  * and only then: a box that fits is not an extra tab stop. Put `ref` on the
  * element (it may mount later) and `tabIndex={scrolls ? 0 : undefined}`.
- * `scrolls` is false where ResizeObserver is missing.
+ * `scrolls` is false where ResizeObserver is missing. With `axis="x"` only
+ * content that is too wide counts.
  */
-export function useScrolls<T extends HTMLElement = HTMLDivElement>(): {
+export function useScrolls<T extends HTMLElement = HTMLDivElement>(
+  axis?: "x",
+): {
   ref: (el: T | null) => void;
   scrolls: boolean;
 } {
@@ -18,7 +21,7 @@ export function useScrolls<T extends HTMLElement = HTMLDivElement>(): {
       setScrolls(false);
       return;
     }
-    const check = () => setScrolls(overflows(el));
+    const check = () => setScrolls(overflows(el, axis));
     const resize = new ResizeObserver(check);
     const watch = () => {
       resize.disconnect();
@@ -34,13 +37,14 @@ export function useScrolls<T extends HTMLElement = HTMLDivElement>(): {
       resize.disconnect();
       mutation?.disconnect();
     };
-  }, [el]);
+  }, [el, axis]);
   return { ref: setEl, scrolls };
 }
 
-/** Whether `el` has more content than room, on either axis (1px of rounding allowed). */
+/** Whether `el` has more content than room (1px of rounding allowed): on either axis, or in width alone. */
 export function overflows(
   el: Pick<HTMLElement, "scrollWidth" | "clientWidth" | "scrollHeight" | "clientHeight">,
+  axis?: "x",
 ) {
-  return el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+  return el.scrollWidth > el.clientWidth + 1 || (axis !== "x" && el.scrollHeight > el.clientHeight + 1);
 }

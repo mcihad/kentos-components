@@ -32,6 +32,9 @@ export type ChartTable = { head: string[]; rows: ReactNode[][] };
 
 type Library = typeof import("../lib/echarts")["echarts"];
 
+// How long the size of a chart out of sight has to stand still before the chart is drawn at it, in milliseconds.
+const settleTime = 200;
+
 // Counts the changes a canvas cannot follow by itself: a different look on
 // <html> (mode, accent, type, size), the motion preference and web fonts.
 function useRedrawSignal(box: RefObject<HTMLDivElement | null>) {
@@ -96,7 +99,7 @@ export function EChart({
   table?: ChartTable;
   /** Fills series with patterns too, so they differ without colour. */
   patterns?: boolean;
-  /** Once for each instance (a changed appearance makes a new one): attach events here. */
+  /** Once, with the first drawing: attach events here. A new appearance or option keeps the instance. */
   onReady?: (chart: EChartInstance) => void;
   /** Shown instead of a chart that cannot be loaded or drawn. */
   errorText?: string;
@@ -110,6 +113,8 @@ export function EChart({
   const [chart, setChart] = useState<EChartInstance | null>(null);
   const [narrow, setNarrow] = useState(false);
   const revision = useRedrawSignal(box);
+  // The look that the chart was last drawn in.
+  const dressed = useRef(revision);
   const announced = useRef<EChartInstance | null>(null);
   // Series the reader switched on or off in a legend, kept across redraws.
   const chosen = useRef<Record<string, boolean>>({});
@@ -129,8 +134,6 @@ export function EChart({
     };
   }, []);
 
-  // A theme is fixed at creation: a new appearance makes a new instance.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the revision is the trigger.
   useEffect(() => {
     const el = box.current;
     if (!library || !el) return;
@@ -149,20 +152,41 @@ export function EChart({
     // A hidden chart has no width to judge.
     if (el.clientWidth) setNarrow(theme.narrow);
     setChart(instance);
-    const size = new ResizeObserver(() => {
+    let inSight = true;
+    let later = 0;
+    const resize = () => {
+      window.clearTimeout(later);
       if (!el.clientWidth) return;
       // The observer also reports the first size; resizing then cuts the entrance.
       if (el.clientWidth !== instance.getWidth() || el.clientHeight !== instance.getHeight())
         instance.resize();
+    };
+    // While the sidebar slides the size changes in every frame: a chart in sight follows it, the many below the fold
+    // are drawn once, when it is over or when they come near.
+    const size = new ResizeObserver(() => {
+      if (!el.clientWidth) return;
       setNarrow(el.clientWidth < 480);
+      window.clearTimeout(later);
+      if (inSight) resize();
+      else later = window.setTimeout(resize, settleTime);
     });
     size.observe(el);
+    const sight = new IntersectionObserver(
+      (entries) => {
+        inSight = entries.at(-1)?.isIntersecting ?? true;
+        if (inSight) resize();
+      },
+      { rootMargin: "50% 0px" },
+    );
+    sight.observe(el);
     return () => {
       size.disconnect();
+      sight.disconnect();
+      window.clearTimeout(later);
       instance.dispose();
       setChart(null);
     };
-  }, [library, revision]);
+  }, [library]);
 
   useEffect(() => {
     const el = box.current;
@@ -170,6 +194,8 @@ export function EChart({
     try {
       const theme = { ...readChartTheme(el), narrow };
       const built = typeof option === "function" ? option(theme) : option;
+      const newLook = dressed.current !== revision;
+      dressed.current = revision;
       chart.setOption(
         {
           ...built,
@@ -178,8 +204,10 @@ export function EChart({
             ? { aria: { enabled: true, label: { enabled: false }, decal: { show: true } } }
             : null),
         },
-        { notMerge: true },
+        { notMerge: true, lazyUpdate: newLook },
       );
+      // Draws the waiting option too. The chart stays the same one: a new one would play its entrance again.
+      if (newLook) chart.setTheme(echartsTheme(theme));
       for (const [name, on] of Object.entries(chosen.current)) {
         chart.dispatchAction({ type: on ? "legendSelect" : "legendUnSelect", name });
       }
@@ -192,7 +220,7 @@ export function EChart({
       console.error(error);
       setBroken(true);
     }
-  }, [chart, option, narrow, patterns]);
+  }, [chart, option, narrow, patterns, revision]);
 
   return (
     <figure data-slot="echart" className={cn("grid min-w-0 gap-2", className)} {...props}>
@@ -224,7 +252,7 @@ export function ChartData({
 }) {
   return (
     <Collapsible className="min-w-0">
-      <CollapsibleTrigger className="group/table flex min-h-10 items-center gap-1.5 rounded-md text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:shadow-(--focus-shadow) md:min-h-8">
+      <CollapsibleTrigger className="group/table flex min-h-10 items-center gap-1.5 rounded-md text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:shadow-(--focus-shadow) md:min-h-[max(var(--control-h-sm),2rem)]">
         <ChevronDownIcon
           aria-hidden
           className="size-4 transition-transform duration-(--duration-fast) group-data-[state=closed]/table:-rotate-90"

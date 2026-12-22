@@ -72,7 +72,7 @@ export function TokensPage() {
 .ozel { background: var(--navy-800); } /* yalnız token tanımlarken */`}
       >
         {ramps.map((r) => (
-          <div key={r} className="grid w-full grid-cols-[5rem_1fr] items-center gap-3">
+          <div key={r} className="grid w-full grid-cols-[5rem_minmax(0,1fr)] items-center gap-3">
             <code className="text-sm">{r}</code>
             <div className="grid grid-cols-11 gap-1">
               {steps.map((s) => (
@@ -165,7 +165,7 @@ export function TokensPage() {
       <Demo
         title="Köşeler ve gölgeler"
         description="Köşe yarıçapları köşe seçimine, gölgeler kart seçimine göre değişir."
-        className="grid grid-cols-3 gap-4 sm:grid-cols-6"
+        className="grid grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] gap-4"
         code={`<div className="rounded-lg shadow-md">…</div>`}
       >
         {radii.map(([r, cls]) => (

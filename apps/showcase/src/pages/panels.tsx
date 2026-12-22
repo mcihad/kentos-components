@@ -107,9 +107,14 @@ export function PanelsPage() {
     >
       <Demo
         title="Boyutlandırılabilir paneller"
-        description="Paneller arasındaki çizgi sürüklenir ya da odaklanıp ok tuşlarıyla taşınır (Shift ile büyük adım); Home/End sınırlara gider, Enter daraltılabilir komşuyu kapatıp açar, çift tıklama varsayılana döner. minSize, maxSize ve collapsible panel başına ayarlanır; storageKey boyutları tarayıcıda hatırlar. Telefonda paneller alt alta dizilir."
+        description="Paneller arasındaki çizgi sürüklenir ya da odaklanıp ok tuşlarıyla taşınır (Shift ile büyük adım); Home/End sınırlara gider, Enter daraltılabilir komşuyu kapatıp açar, çift tıklama varsayılana döner. minSize, maxSize ve collapsible panel başına ayarlanır; storageKey boyutları tarayıcıda hatırlar. Telefonda ve stackBelow ile verilenden dar bir yerde paneller alt alta dizilir."
         className="block w-full"
-        code={`<ResizablePanelGroup direction="horizontal" storageKey="issues-split" className="h-[28rem]">
+        code={`<ResizablePanelGroup
+  direction="horizontal"
+  storageKey="issues-split"
+  stackBelow={36}
+  className="h-[28rem] data-stacked:h-auto"
+>
   <ResizablePanel defaultSize={22} minSize={14} collapsible>…projeler…</ResizablePanel>
   <ResizableHandle />
   <ResizablePanel defaultSize={38} minSize={25}>…hatalar…</ResizablePanel>
@@ -120,7 +125,8 @@ export function PanelsPage() {
         <ResizablePanelGroup
           direction="horizontal"
           storageKey="kentos-showcase-split"
-          className="h-[28rem] overflow-hidden rounded-lg border max-md:h-auto"
+          stackBelow={36}
+          className="h-[28rem] overflow-hidden rounded-lg border data-stacked:h-auto"
         >
           <ResizablePanel defaultSize={22} minSize={14} collapsible className="bg-(--surface-muted)/50">
             <div className="grid grid-cols-[minmax(0,1fr)] gap-0.5 p-2 text-sm">
@@ -141,7 +147,11 @@ export function PanelsPage() {
             </div>
           </ResizablePanel>
           <ResizableHandle />
-          <ResizablePanel defaultSize={38} minSize={25} className="max-md:max-h-80 max-md:border-y">
+          <ResizablePanel
+            defaultSize={38}
+            minSize={25}
+            className="in-data-stacked:max-h-80 in-data-stacked:border-y"
+          >
             <ul className="divide-y">
               {issues.slice(0, 30).map((issue) => (
                 <li key={issue.id}>
@@ -187,11 +197,13 @@ export function PanelsPage() {
   loading={isFetchingNextPage}
 />`}
       >
-        <div className="grid gap-2">
-          <p className="text-muted-foreground text-sm">
-            Sayfa sayfa yükleme: <span className="tabular font-medium text-foreground">{issues.length}</span>{" "}
-            / 1.000
-          </p>
+        <div className="grid grid-cols-1 gap-2">
+          <div className="flex items-center lg:min-h-(--control-h-sm)">
+            <p className="text-muted-foreground text-sm">
+              Sayfa sayfa yükleme:{" "}
+              <span className="tabular font-medium text-foreground">{issues.length}</span> / 1.000
+            </p>
+          </div>
           <VirtualList
             items={issues}
             getKey={(i) => i.id}
@@ -205,8 +217,8 @@ export function PanelsPage() {
             loading={loading}
           />
         </div>
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between gap-2">
+        <div className="grid grid-cols-1 gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-muted-foreground text-sm">10.000 satır</p>
             <div className="flex gap-1.5">
               <Button variant="outline" size="sm" onClick={() => list.current?.scrollToIndex(0, "start")}>

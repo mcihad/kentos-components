@@ -442,13 +442,14 @@ function PendingStop({
           <div id={panelId} data-slot="route-stop-panel" className="grid gap-3 pb-2">
             {stop.note ? <p className="text-sm leading-relaxed">{stop.note}</p> : null}
             {stop.details}
-            <div className="grid grid-cols-2 gap-2 @lg:flex @lg:flex-wrap">
+            {/* Two links side by side; one under the other with large text. */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(max(6rem,calc(100%/3+1px)),1fr))] gap-2 @lg:flex @lg:flex-wrap">
               {onStatus ? (
                 <Button
                   type="button"
                   size="lg"
                   disabled={disabled}
-                  className="col-span-2 @lg:order-first"
+                  className="col-span-full @lg:order-first"
                   onClick={() => onStatus("done")}
                 >
                   <CheckIcon />
@@ -459,7 +460,7 @@ function PendingStop({
                 <Button
                   variant="outline"
                   asChild
-                  className={cn("@lg:h-(--control-h-lg)", !tel && "col-span-2")}
+                  className={cn("@lg:h-(--control-h-lg)", !tel && "col-span-full")}
                 >
                   <a href={href} target="_blank" rel="noreferrer">
                     <NavigationIcon />
@@ -471,7 +472,7 @@ function PendingStop({
                 <Button
                   variant="outline"
                   asChild
-                  className={cn("@lg:h-(--control-h-lg)", !href && "col-span-2")}
+                  className={cn("@lg:h-(--control-h-lg)", !href && "col-span-full")}
                 >
                   <a href={`tel:${tel}`} title={formatPhone(stop.phone ?? "") || stop.phone}>
                     <PhoneIcon />
@@ -480,7 +481,7 @@ function PendingStop({
                 </Button>
               ) : null}
               {onStatus ? (
-                <div className="col-span-2 grid @lg:ms-auto @lg:[&>button]:h-(--control-h-lg)">
+                <div className="col-span-full grid @lg:ms-auto @lg:[&>button]:h-(--control-h-lg)">
                   {skipReasons?.length ? (
                     <ActionMenu
                       title={texts.skipTitle}

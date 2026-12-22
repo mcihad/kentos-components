@@ -6,7 +6,7 @@
 // model, the rules for adding an item and a source that keeps lists in
 // memory (demos, tests, prototypes).
 
-import { foldText } from "./search";
+import { compareText, foldText } from "./search";
 
 /** A list of values: "birim-tipi" → "Birim tipi". */
 export type KeyValueCategory = {
@@ -90,7 +90,7 @@ export function categoryItems(items: readonly KeyValueItem[], category: string):
     .sort(
       (a, b) =>
         (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) ||
-        a.label.localeCompare(b.label, "tr", { sensitivity: "base" }),
+        compareText(a.label, b.label),
     );
 }
 

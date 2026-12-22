@@ -4,7 +4,7 @@
  * receives. `FilterBuilder` edits a `FilterGroup`; `toWire` turns it into the
  * JSON, leaving out what is not complete; `fromWire` reads it back;
  * `filterStructure` keeps the fields and operators without the values, for a
- * template.
+ * template, and `fillFilter` puts the values of a filter back into one.
  *
  *   const [draft, setDraft] = useState(() => parseFilter(search.filter));
  *   const applied = serializeFilter(draft); // undefined when nothing is complete
@@ -287,6 +287,50 @@ export function filterStructure(group: FilterGroup): WireGroup | null {
     return node.field ? [{ field: node.field, operator: node.operator }] : [];
   });
   return conditions.length ? { match: group.match, conditions } : null;
+}
+
+/** `group` with all its conditions and none of their values: a form emptied to be filled in again. */
+export function withoutValues(group: FilterGroup): FilterGroup {
+  return {
+    ...group,
+    conditions: group.conditions.map((node) =>
+      isFilterGroup(node) ? withoutValues(node) : { ...node, value: undefined },
+    ),
+  };
+}
+
+const sameFilter = (one: WireGroup | null, other: WireGroup | null) =>
+  JSON.stringify(one) === JSON.stringify(other);
+
+/** Each part of `values` in its place of `structure`, in order; null when one has none. */
+function place(structure: FilterGroup, values: WireGroup): FilterGroup | null {
+  if (structure.match !== values.match) return null;
+  let next = 0;
+  const conditions = structure.conditions.map((node): FilterNode => {
+    const given = values.conditions[next];
+    if (!given) return node;
+    if (isFilterGroup(node)) {
+      const inner = "conditions" in given ? place(node, given) : null;
+      if (inner) next += 1;
+      return inner ?? node;
+    }
+    if ("conditions" in given || given.field !== node.field || given.operator !== node.operator) return node;
+    next += 1;
+    return { ...node, value: given.value };
+  });
+  return next === values.conditions.length ? { ...structure, conditions } : null;
+}
+
+/**
+ * `structure`, such as that of a template, with the values of a filter in force, so its form shows them; null when the
+ * filter is not one that the structure can make. What `values` leaves out stays empty.
+ */
+export function fillFilter(structure: FilterGroup, values: FilterGroup): FilterGroup | null {
+  const empty = withoutValues(structure);
+  const wire = toWire(values);
+  const filled = wire ? place(empty, wire) : empty;
+  // A condition without a value, such as "boş", is always in force: the filter must have it too.
+  return filled && sameFilter(toWire(filled), wire) ? filled : null;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

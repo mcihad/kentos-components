@@ -571,7 +571,7 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
 
       <Demo
         title="Sayfalama"
-        description="Toplam biliniyorsa sayfa numaraları, ilk/son düğmeleri ve “21–40 / 245” özeti gösterilir; telefonda numaralar “2 / 13” olur. Toplam bilinmiyorsa (sayfa belirteçli API'ler) yalnızca önceki ve sonraki vardır: hasNextPage."
+        description="Toplam biliniyorsa sayfa numaraları, ilk/son düğmeleri ve “21–40 / 245” özeti gösterilir; dar yerde (telefon, menünün yanındaki tablo, çekmece) numaralar “2 / 13” olur. Toplam bilinmiyorsa (sayfa belirteçli API'ler) yalnızca önceki ve sonraki vardır: hasNextPage."
         className="grid w-full gap-5"
         code={`<Pagination page={page} onPageChange={setPage} pageSize={20} total={245} itemLabel="hata" />
 <Pagination page={page} onPageChange={setPage} pageSize={50} hasNextPage={!!data.nextPageToken} />`}
@@ -605,7 +605,7 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
   columns={parcelColumns}        // 26 sütun
   rows={parcels}
   getRowId={(p) => p.id}
-  maxHeight="28rem"               // başlık satırı üstte kalır
+  maxHeight="28.75rem"            // başlık satırı üstte kalır; yarım satır, devamı olduğunu gösterir
   itemLabel="parsel"
   onRowClick={(p) => open(p)}
 />`}
@@ -615,7 +615,7 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
           columns={parcelColumns}
           rows={parcels}
           getRowId={(p) => p.id}
-          maxHeight="28rem"
+          maxHeight="28.75rem"
           itemLabel="parsel"
           onRowClick={(p) => toast(`${p.ref} açıldı`)}
           className="w-full"
