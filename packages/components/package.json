@@ -12,7 +12,7 @@
     "echarts",
     "turkish"
   ],
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mcihad/kentos-components.git",
