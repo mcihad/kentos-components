@@ -549,7 +549,7 @@ export function ReportViewer({
   title,
   autoRun = false,
   initialInteraction,
-  defaultZoom = "fitWidth",
+  defaultZoom = "auto",
   pageWidthPt,
   pageHeightPt,
   shareUrl,

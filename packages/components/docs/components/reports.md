@@ -43,7 +43,7 @@ const api = useMemo(() => createPortalApi(), []); // your adapter, see ReportVie
 | `title`                                              | `ReactNode`                                                | the report's name by default                                                                                                   |
 | `autoRun`                                            | `boolean \| "unasked"`                                     | runs once the form is valid; `"unasked"` only a report that asks nothing                                                       |
 | `initialInteraction`, `onInteractionChange`          | `InteractionState`                                         | opened rows and sort of the drill-down and sort regions                                                                        |
-| `defaultZoom`                                        | `ReportZoom`, default `"fitWidth"`                         | phones always start at `"fitWidth"`                                                                                            |
+| `defaultZoom`                                        | `ReportZoom`, default `"auto"`                             | phones always start at `"fitWidth"`                                                                                            |
 | `pageWidthPt`, `pageHeightPt`                        | points                                                     | page size when the run does not give it (A4)                                                                                   |
 | `shareUrl`                                           | `string`                                                   | shows "Bağlantıyı kopyala"                                                                                                     |
 | `onBack`, `backLabel`                                | `() => void`, `string`                                     | a back button before the title                                                                                                 |
@@ -148,6 +148,7 @@ without it (server or tests).
 - **Search.** `searchReportHtml(html, term, { matchCase, limit, context })`
   returns a `ReportSearchResult` of `ReportSearchHit`s with their page;
   `foldTurkishI` makes "ihsaniye" find "İhsaniye".
-- **Zoom.** `ReportZoom` (a scale, `"fitWidth"` or `"fitPage"`),
+- **Zoom.** `ReportZoom` (a scale, `"fitWidth"`, `"fitPage"`, or `"auto"`: the
+  width, but no more than 120 %),
   `REPORT_ZOOM_STEPS`, `resolveReportScale` (50–200 %, fitting down to 25 %),
   `stepReportZoom`.
