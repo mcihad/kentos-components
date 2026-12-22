@@ -3325,6 +3325,48 @@ test.describe("design tools", () => {
     await expect(field).toBeFocused();
   });
 
+  test("a formatted text is written as a letter, with places in it and a table", async ({ page }) => {
+    await openPage(page, "rich-text-editor");
+    const field = page.getByRole("textbox", { name: "Yazı" });
+    const bar = page.getByRole("toolbar", { name: "Yazı: biçim" });
+    const letters = page.getByRole("paragraph").filter({ hasText: "Ruhsat başvurunuz" });
+    await field.click();
+    await page.keyboard.press("Control+Home");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    // A letter goes on in the look that a button gave it, and the button says so.
+    await bar.getByRole("button", { name: "Kalın" }).click();
+    await expect(bar.getByRole("button", { name: "Kalın" })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.type("Konu");
+    await expect(field.locator("b").first()).toHaveText("Konu");
+    await bar.getByRole("button", { name: "Alan ekle" }).click();
+    // On a phone the menu is a sheet of buttons.
+    const entry = (name: string) =>
+      page.getByRole("menuitem", { name }).or(page.getByRole("dialog").getByRole("button", { name }));
+    await entry("Adres").click();
+    await expect(field.locator("[data-token=address]")).toHaveText("Adres");
+    await expect(letters).toContainText("KonuAdres");
+    // One step back takes the place, and one more the letters. The sheet of a phone gives the focus to its button.
+    await field.focus();
+    await page.keyboard.press("Control+z");
+    await expect(field.locator("[data-token=address]")).toHaveCount(0);
+    await expect(field.locator("b").first()).toHaveText("Konu");
+    await bar.getByRole("button", { name: "Tablo ekle" }).click();
+    await page
+      .getByRole("group", { name: "Tablonun boyu" })
+      .getByRole("button", { name: "3 sütun, 2 satır" })
+      .click();
+    await expect(field.locator("table tr")).toHaveCount(2);
+    await field.locator("th").first().click();
+    await page.keyboard.type("Tür");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("Tutar");
+    await expect(field.locator("th").nth(1)).toHaveText("Tutar");
+    await bar.getByRole("button", { name: "Tablo", exact: true }).click();
+    await entry("Alta satır ekle").click();
+    await expect(field.locator("table tr")).toHaveCount(3);
+  });
+
   test("a place in a text is put where the caret is, and goes with one key", async ({ page }) => {
     await openPage(page, "template-field");
     const field = page.getByRole("textbox", { name: "Mektup" });
