@@ -2303,17 +2303,22 @@ test.describe("ColorPicker", () => {
 
   test("is never higher than the room there is", async ({ page, isMobile }) => {
     test.skip(isMobile, "on a phone it is a sheet");
-    await page.setViewportSize({ width: 1280, height: 460 });
+    await page.setViewportSize({ width: 1280, height: 520 });
     const { panel } = await open(page, isMobile);
     const inWindow = async () => {
       const box = await boxOf(panel);
       expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(box.y + box.height).toBeLessThanOrEqual(460);
+      expect(box.y + box.height).toBeLessThanOrEqual(520);
     };
     await inWindow();
+    // The other colours take the place of the ready ones, and the focus goes with them.
     await panel.getByRole("button", { name: "Başka renk…" }).click();
+    await expect(panel.getByRole("slider", { name: "Doygunluk ve parlaklık" })).toBeFocused();
+    await expect(panel.getByRole("radio")).toHaveCount(0);
     await panel.getByRole("textbox", { name: "Renk kodu" }).fill("0A0B0C");
     await inWindow();
+    await panel.getByRole("button", { name: "Hazır renkler" }).click();
+    await expect(panel.getByRole("radio", { name: "Kırmızı" })).toBeVisible();
   });
 
   test("the hue of a grey is kept", async ({ page, isMobile }) => {

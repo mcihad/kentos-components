@@ -1,6 +1,6 @@
-import { CheckIcon, ChevronDownIcon, PipetteIcon } from "lucide-react";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, PipetteIcon } from "lucide-react";
 import { Slider as SliderPrimitive } from "radix-ui";
-import { type KeyboardEvent, type PointerEvent, useId, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import {
   type ColorSwatch,
   colorSwatches,
@@ -20,8 +20,8 @@ import { PickerField } from "./picker-field";
 
 /*
  * A colour: ready ones to press and, with `custom`, any other from an area, a
- * hue bar, its code or (where the browser can) the screen, one press away: most
- * days a ready one is taken, and the window over the page may be low. For what people
+ * hue bar, its code or (where the browser can) the screen. The two take turns:
+ * most days a ready one is taken, and the window over the page may be low. For what people
  * colour themselves: a map layer, a tag, a category. The value is "#rrggbb".
  *
  *   <ColorPicker value={color} onValueChange={setColor} clearable />
@@ -134,45 +134,60 @@ export function ColorPalette({
   className?: string;
 }) {
   const say = useKitWords();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const page = useRef<HTMLDivElement>(null);
+  const turned = useRef(false);
+  // The button that was pressed is gone with its page, and the focus goes on into the other one.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `own` is the page that has just come.
+  useEffect(() => {
+    if (turned.current)
+      page.current?.querySelector<HTMLElement>("[role=slider], input:checked, input")?.focus();
+  }, [own]);
+  const turn = () => {
+    turned.current = true;
+    setOwn(!own);
+  };
   const isOwn = value !== null && !swatches.some((one) => one.value.toLowerCase() === value.toLowerCase());
   return (
-    <div className={cn("grid w-full gap-3 p-3 md:w-64", className)}>
-      <Swatches
-        label={say("Hazır renkler")}
-        value={value}
-        onValueChange={onValueChange}
-        swatches={swatches}
-        autoFocus={autoFocus}
-      />
-      {custom ? (
-        <div className="grid gap-3 border-t pt-2">
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-            className="flex h-11 items-center gap-2 rounded-sm px-1.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) md:h-8"
-          >
-            <span
-              aria-hidden
-              className="size-4 shrink-0 rounded-sm border border-foreground/15"
-              style={{ background: isOwn ? value : anyColor }}
-            />
-            <span className="min-w-0 flex-1 truncate">{say("Başka renk…")}</span>
-            <ChevronDownIcon
-              aria-hidden
-              className={cn(
-                "size-4 text-muted-foreground transition-transform duration-(--duration-fast)",
-                open && "rotate-180",
-              )}
-            />
+    <div ref={page} className={cn("grid w-full gap-3 p-3 md:w-64", className)}>
+      {own ? (
+        <>
+          <button type="button" onClick={turn} className={turnClass}>
+            <ChevronLeftIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            {say("Hazır renkler")}
           </button>
-          {open ? <CustomColor value={value} onValueChange={onValueChange} /> : null}
-        </div>
-      ) : null}
+          <CustomColor value={value} onValueChange={onValueChange} />
+        </>
+      ) : (
+        <>
+          <Swatches
+            label={say("Hazır renkler")}
+            value={value}
+            onValueChange={onValueChange}
+            swatches={swatches}
+            autoFocus={autoFocus}
+          />
+          {custom ? (
+            <div className="border-t pt-2">
+              <button type="button" onClick={turn} className={turnClass}>
+                <span
+                  aria-hidden
+                  className="size-4 shrink-0 rounded-sm border border-foreground/15"
+                  style={{ background: isOwn ? value : anyColor }}
+                />
+                <span className="min-w-0 flex-1 truncate">{say("Başka renk…")}</span>
+                <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            </div>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
+
+const turnClass =
+  "flex h-11 w-full items-center gap-2 rounded-sm px-1.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) md:h-8";
 
 function Swatches({
   label,
@@ -287,7 +302,7 @@ function CustomColor({
         onPointerMove={(event) => {
           if (event.currentTarget.hasPointerCapture(event.pointerId)) move(event);
         }}
-        className="relative h-32 cursor-crosshair touch-none rounded-md outline-none focus-visible:shadow-(--focus-shadow)"
+        className="relative h-32 cursor-crosshair touch-none md:h-24 rounded-md outline-none focus-visible:shadow-(--focus-shadow)"
         style={{
           background: `linear-gradient(to top, black, transparent), linear-gradient(to right, white, hsl(${hsv.h} 100% 50%))`,
         }}
