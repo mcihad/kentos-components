@@ -2,16 +2,18 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { cn } from "../lib/utils";
+import { type KitSay, sayTurkish, useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
-export async function copyText(text: string, done = "Kopyalandı") {
+/** Copies a text and says so; a component passes `say` for the words of its language. */
+export async function copyText(text: string, done?: string, say: KitSay = sayTurkish) {
   try {
     await navigator.clipboard.writeText(text);
-    toast.success(done);
+    toast.success(done ?? say("Kopyalandı"));
     return true;
   } catch {
-    toast.error("Panoya kopyalanamadı. Metni seçip elle kopyalayın.");
+    toast.error(say("Panoya kopyalanamadı. Metni seçip elle kopyalayın."));
     return false;
   }
 }
@@ -19,13 +21,15 @@ export async function copyText(text: string, done = "Kopyalandı") {
 /** Icon button that copies a value and confirms with a check mark. */
 export function CopyButton({
   value,
-  label = "Kopyala",
+  label: ownLabel,
   className,
 }: {
   value: string;
   label?: string;
   className?: string;
 }) {
+  const say = useKitWords();
+  const label = ownLabel ?? say("Kopyala");
   const [copied, setCopied] = useState(false);
   return (
     <Tooltip>
@@ -37,7 +41,7 @@ export function CopyButton({
           className={cn("touch-area relative size-9 text-muted-foreground md:size-7", className)}
           aria-label={label}
           onClick={async () => {
-            if (await copyText(value)) {
+            if (await copyText(value, undefined, say)) {
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             }

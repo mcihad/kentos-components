@@ -203,7 +203,7 @@ export function ComboboxList({
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
             <Spinner />
-            Yükleniyor…
+            {say("Yükleniyor…")}
           </div>
         ) : canCreate ? null : (
           <CommandEmpty className="py-6 text-center text-muted-foreground text-sm">{emptyText}</CommandEmpty>

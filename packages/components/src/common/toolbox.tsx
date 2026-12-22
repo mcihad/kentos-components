@@ -5,6 +5,7 @@ import { usePortalContainer } from "../lib/fullscreen";
 import { startPointerDrag } from "../lib/pointer-drag";
 import { matchesQuery } from "../lib/search";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Popover, PopoverAnchor, PopoverContent } from "../ui/popover";
 
 /*
@@ -74,7 +75,7 @@ export function Toolbox({
   onAdd,
   onDrag,
   query = "",
-  emptyText = "Eşleşen araç yok.",
+  emptyText: ownEmptyText,
   storageKey,
   className,
 }: {
@@ -96,6 +97,8 @@ export function Toolbox({
   storageKey?: string;
   className?: string;
 }) {
+  const say = useKitWords();
+  const emptyText = ownEmptyText ?? say("Eşleşen araç yok.");
   const [open, setOpen] = useState(() => readOpen(storageKey));
   const searching = query.trim() !== "";
   const isOpen = (group: ToolboxGroup) => !group.foldable || searching || open.includes(group.id);

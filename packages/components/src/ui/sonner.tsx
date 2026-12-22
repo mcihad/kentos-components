@@ -4,6 +4,7 @@ import type * as React from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { usePortalContainer } from "../lib/fullscreen";
 import { useAppearance } from "../lib/theme";
+import { useKitWords } from "../lib/words";
 
 // Toasts confirm what just happened ("Kaydedildi") or report a failure.
 // tone="plain" (default) keeps them on the card surface with a coloured icon
@@ -39,6 +40,7 @@ const tintedToastClassNames = {
 
 const Toaster = ({ tone = "plain", toastOptions, ...props }: ToasterProps & { tone?: ToastTone }) => {
   const { resolved } = useAppearance();
+  const say = useKitWords();
   const container = usePortalContainer();
   const tinted = tone === "tinted"
 
@@ -47,7 +49,7 @@ const Toaster = ({ tone = "plain", toastOptions, ...props }: ToasterProps & { to
       theme={resolved}
       className="toaster group"
       closeButton
-      containerAriaLabel="Bildirimler"
+      containerAriaLabel={say("Bildirimler")}
       icons={{
         success: <CircleCheckIcon className="size-[1.125rem] text-status-success-fg" />,
         info: <InfoIcon className="size-[1.125rem] text-status-info-fg" />,
@@ -56,7 +58,7 @@ const Toaster = ({ tone = "plain", toastOptions, ...props }: ToasterProps & { to
         loading: <Loader2Icon className="size-[1.125rem] animate-spin text-muted-foreground" />,
       }}
       toastOptions={{
-        closeButtonAriaLabel: "Bildirimi kapat",
+        closeButtonAriaLabel: say("Bildirimi kapat"),
         ...toastOptions,
         classNames: {
           toast: `!items-start !gap-3 !rounded-lg !border !px-4 !py-3 !font-sans !shadow-(--shadow-lg) data-[visible=true]:pointer-events-auto ${tinted ? "" : surface}`,
