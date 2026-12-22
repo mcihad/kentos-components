@@ -168,7 +168,7 @@ stand in it as chips, are walked over and deleted like one letter, and nobody
 learns how one is written. `value` is a list of texts and places
 (`["Sayın ", { id: "ad" }, ","]`), `token(id)` says what a place is called
 (`label`, `title`, `invalid`). Put one in with the `ref`: `insert({ id })` goes to
-where the caret is, or was last.
+where the caret is, or was last, with a space before it when it follows a letter.
 
 | Prop                             | Notes                                                                                            |
 | -------------------------------- | ------------------------------------------------------------------------------------------------ |

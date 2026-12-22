@@ -41,7 +41,7 @@ export type TemplateToken = {
 /** What an application may ask of the field. */
 export type TemplateFieldHandle = {
   focus: () => void;
-  /** Puts a piece of text or a place where the caret is, or was last. */
+  /** Puts a piece of text or a place where the caret is, or was last; a place gets a space before it when it follows a letter. */
   insert: (part: TemplatePart) => void;
 };
 
@@ -184,7 +184,12 @@ export function TemplateField({
     if (!field) return;
     const range = rangeIn(field, caret.current);
     range.deleteContents();
-    const nodes = nodesOf([part], now.current.token);
+    // A name is no part of the word before it.
+    const before = document.createRange();
+    before.selectNodeContents(field);
+    before.setEnd(range.startContainer, range.startOffset);
+    const apart = typeof part !== "string" && /[\p{L}\p{N}]$/u.test(before.toString());
+    const nodes = nodesOf(apart ? [" ", part] : [part], now.current.token);
     const last = nodes[nodes.length - 1];
     for (const node of [...nodes].reverse()) range.insertNode(node);
     const selection = window.getSelection();
