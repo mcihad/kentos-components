@@ -44,6 +44,7 @@ import {
 import { ariaShortcut, formatShortcut, matchesShortcut } from "../lib/shortcut";
 import { useScrolls } from "../lib/use-scrolls";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Markdown } from "./markdown";
 import {
   Toolbar,
@@ -112,8 +113,8 @@ export function MarkdownEditor({
   defaultView = "write",
   height = "min(28rem, 75dvh)",
   label,
-  placeholder = "Markdown yazın…",
-  emptyText = "Önizlenecek metin yok.",
+  placeholder: ownPlaceholder,
+  emptyText: ownEmptyText,
   onSave,
   headingOffset,
   idPrefix = "onizleme-",
@@ -141,6 +142,9 @@ export function MarkdownEditor({
     /** ⌘/Ctrl+S in the text. */
     onSave?: (value: string) => void;
   }) {
+  const say = useKitWords();
+  const placeholder = ownPlaceholder ?? say("Markdown yazın…");
+  const emptyText = ownEmptyText ?? say("Önizlenecek metin yok.");
   const [own, setOwn] = useState(defaultValue);
   const value = valueProp ?? own;
   const [view, setView] = useState(views.includes(defaultView) ? defaultView : (views[0] ?? "write"));
@@ -240,64 +244,69 @@ export function MarkdownEditor({
       <div className="flex shrink-0 items-center gap-1 border-b px-1.5 py-1">
         <div className="flex min-w-0 flex-1">
           <Toolbar
-            aria-label="Biçimlendirme"
+            aria-label={say("Biçimlendirme")}
             // Icon buttons keep a touch width on phones (DESIGN.md M2).
             // A narrow editor on a desktop wraps its tools; phones scroll them.
             className="min-w-0 border-0 bg-transparent p-0 shadow-none max-md:[&_button]:min-w-9 md:h-auto md:max-w-full md:shrink md:flex-wrap md:[&_button]:h-(--control-h-sm)"
           >
             <ToolbarButton
               icon={Undo2Icon}
-              label="Geri al"
+              label={say("Geri al")}
               disabled={locked}
               onClick={() => history("undo")}
             />
             <ToolbarButton
               icon={Redo2Icon}
-              label="Yinele"
+              label={say("Yinele")}
               disabled={locked}
               onClick={() => history("redo")}
             />
             <ToolbarSeparator />
             <ToolbarMenu
               icon={HeadingIcon}
-              label="Başlık"
+              label={say("Başlık")}
               align="start"
               disabled={locked}
-              entries={headings.map(([name, kind]) => ({ label: name, onSelect: fromMenu(style(kind)) }))}
+              entries={headings.map(([name, kind]) => ({
+                label: say(name),
+                onSelect: fromMenu(style(kind)),
+              }))}
             />
-            {button(BoldIcon, "Kalın", mark("bold"), "mod+b")}
-            {button(ItalicIcon, "Eğik", mark("italic"), "mod+i")}
-            {button(StrikethroughIcon, "Üstü çizili", mark("strike"))}
-            {button(CodeIcon, "Satır içi kod", mark("code"), "mod+e")}
+            {button(BoldIcon, say("Kalın"), mark("bold"), "mod+b")}
+            {button(ItalicIcon, say("Eğik"), mark("italic"), "mod+i")}
+            {button(StrikethroughIcon, say("Üstü çizili"), mark("strike"))}
+            {button(CodeIcon, say("Satır içi kod"), mark("code"), "mod+e")}
             <ToolbarSeparator />
-            {button(ListIcon, "Madde listesi", style("bullet"))}
-            {button(ListOrderedIcon, "Numaralı liste", style("numbered"))}
-            {button(ListTodoIcon, "Görev listesi", style("task"))}
-            {button(QuoteIcon, "Alıntı", style("quote"))}
+            {button(ListIcon, say("Madde listesi"), style("bullet"))}
+            {button(ListOrderedIcon, say("Numaralı liste"), style("numbered"))}
+            {button(ListTodoIcon, say("Görev listesi"), style("task"))}
+            {button(QuoteIcon, say("Alıntı"), style("quote"))}
             <ToolbarMenu
               icon={MessageSquareWarningIcon}
-              label="Uyarı kutusu"
+              label={say("Uyarı kutusu")}
               align="start"
               disabled={locked}
               entries={callouts.map(([name, kind, icon]) => ({
-                label: name,
+                label: say(name),
                 icon,
                 onSelect: fromMenu((text, start, end) => insertCallout(text, start, end, kind)),
               }))}
             />
             <ToolbarSeparator />
-            {button(LinkIcon, "Bağlantı", (text, start, end) => insertLink(text, start, end), "mod+k")}
-            {button(ImageIcon, "Görsel", (text, start, end) => insertLink(text, start, end, true))}
-            {button(SquareCodeIcon, "Kod bloğu", (text, start, end) =>
+            {button(LinkIcon, say("Bağlantı"), (text, start, end) => insertLink(text, start, end), "mod+k")}
+            {button(ImageIcon, say("Görsel"), (text, start, end) => insertLink(text, start, end, true))}
+            {button(SquareCodeIcon, say("Kod bloğu"), (text, start, end) =>
               insertSnippet(text, start, end, "codeBlock"),
             )}
-            {button(TableIcon, "Tablo", (text, start, end) => insertSnippet(text, start, end, "table"))}
-            {button(MinusIcon, "Yatay çizgi", (text, start, end) => insertSnippet(text, start, end, "rule"))}
+            {button(TableIcon, say("Tablo"), (text, start, end) => insertSnippet(text, start, end, "table"))}
+            {button(MinusIcon, say("Yatay çizgi"), (text, start, end) =>
+              insertSnippet(text, start, end, "rule"),
+            )}
           </Toolbar>
         </div>
         {views.length > 1 ? (
           <Toolbar
-            aria-label="Görünüm"
+            aria-label={say("Görünüm")}
             // Without a preview to switch to, a narrow editor has one view only.
             className={cn("shrink-0 max-md:shrink-0", !views.includes("preview") && "@max-3xl:hidden")}
           >
@@ -313,7 +322,7 @@ export function MarkdownEditor({
                   key={name}
                   value={name}
                   icon={viewLabels[name].icon}
-                  label={viewLabels[name].label}
+                  label={say(viewLabels[name].label)}
                   // Narrow, a split view shows the text alone: "Yaz" is what is on.
                   className={cn(
                     name === "split" && "@max-3xl:hidden",
@@ -382,12 +391,10 @@ export function MarkdownEditor({
 
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 whitespace-nowrap border-t px-3 py-1.5 text-muted-foreground text-xs tabular">
         {view === "preview" ? null : (
-          <span>
-            Satır {formatNumber(stats.line)}, sütun {formatNumber(stats.column)}
-          </span>
+          <span>{say("Satır {0}, sütun {1}", formatNumber(stats.line), formatNumber(stats.column))}</span>
         )}
-        <span className="ml-auto">{formatNumber(stats.words)} sözcük</span>
-        <span>{formatNumber(stats.characters)} karakter</span>
+        <span className="ml-auto">{say("{0} sözcük", formatNumber(stats.words))}</span>
+        <span>{say("{0} karakter", formatNumber(stats.characters))}</span>
       </div>
     </div>
   );

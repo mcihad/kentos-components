@@ -18,6 +18,7 @@ import {
   useShortcuts,
 } from "../lib/shortcut";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { Kbd } from "./kbd";
@@ -335,7 +336,7 @@ export function SearchInput({
   onValueChange,
   shortcut,
   focusOnShortcut = false,
-  clearLabel = "Aramayı temizle",
+  clearLabel: ownClearLabel,
   className,
   onKeyDown,
   ...props
@@ -348,6 +349,8 @@ export function SearchInput({
   focusOnShortcut?: boolean;
   clearLabel?: string;
 }) {
+  const say = useKitWords();
+  const clearLabel = ownClearLabel ?? say("Aramayı temizle");
   const ref = useRef<HTMLInputElement>(null);
   const focus = useCallback(() => ref.current?.focus(), []);
   useShortcutFocus(focusOnShortcut ? shortcut : undefined, focus);
@@ -397,10 +400,13 @@ export function SearchInput({
 /** A password field with a show / hide button. */
 export function PasswordInput({
   className,
-  showLabel = "Parolayı göster",
-  hideLabel = "Parolayı gizle",
+  showLabel: ownShowLabel,
+  hideLabel: ownHideLabel,
   ...props
 }: Omit<ComponentProps<"input">, "type"> & { showLabel?: string; hideLabel?: string }) {
+  const say = useKitWords();
+  const showLabel = ownShowLabel ?? say("Parolayı göster");
+  const hideLabel = ownHideLabel ?? say("Parolayı gizle");
   const [shown, setShown] = useState(false);
   return (
     <InputGroup className={className}>
@@ -446,8 +452,8 @@ export function NumberInput({
   step = 1,
   prefix,
   suffix,
-  decrementLabel = "Azalt",
-  incrementLabel = "Artır",
+  decrementLabel: ownDecrementLabel,
+  incrementLabel: ownIncrementLabel,
   className,
   disabled,
   ...props
@@ -462,6 +468,9 @@ export function NumberInput({
   decrementLabel?: string;
   incrementLabel?: string;
 }) {
+  const say = useKitWords();
+  const decrementLabel = ownDecrementLabel ?? say("Azalt");
+  const incrementLabel = ownIncrementLabel ?? say("Artır");
   const [text, setText] = useState(value === null ? "" : trNumber.format(value));
   const editing = useRef(false);
   // Follow outside changes while the user is not typing.

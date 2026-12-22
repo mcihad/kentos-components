@@ -162,7 +162,36 @@ const files = args.length
       })
   : [...listFiles(join(root, KIT)), ...listFiles(join(root, SHOWCASE))];
 
-const findings = files.flatMap(lintFile);
+/**
+ * What a component says by itself, `say("Kapat")`, has an English word in lib/english, and nothing stands there
+ * that no component says. The entries of the two text editors are said by a name, so their lists are read as well.
+ */
+function lintWords() {
+  const said = new Set();
+  for (const file of listFiles(join(root, KIT))) {
+    if (file.includes(".test.")) continue;
+    const text = readFileSync(file, "utf8");
+    const patterns = [/\bsay\(\s*"([^"]+)"/g];
+    if (/(?:rich-text|markdown)-editor\.tsx$/.test(file))
+      patterns.push(/\blabel: "([^"]+)"/g, /^ {2}\["(?!mod\+)([^"]+)", "\w+"/gm);
+    for (const pattern of patterns) for (const [, word] of text.matchAll(pattern)) said.add(word);
+  }
+  const path = `${KIT}lib/english.ts`;
+  const list = readFileSync(join(root, path), "utf8").split("= {")[1] ?? "";
+  const known = new Set(
+    [...list.matchAll(/^ {2}(?:"([^"]+)"|([\p{L}]+)):/gmu)].map(([, quoted, bare]) => quoted ?? bare),
+  );
+  return [
+    ...[...said]
+      .filter((word) => !known.has(word))
+      .map((word) => `${path}: english-word: "${word}" has no English word`),
+    ...[...known]
+      .filter((word) => !said.has(word))
+      .map((word) => `${path}: english-word: no component says "${word}"`),
+  ];
+}
+
+const findings = [...files.flatMap(lintFile), ...(args.length ? [] : lintWords())];
 if (findings.length) {
   console.error(`kit-lint: ${findings.length} finding(s)\n${findings.join("\n")}`);
   process.exit(args.length ? 2 : 1);

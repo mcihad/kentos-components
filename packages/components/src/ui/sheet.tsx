@@ -1,3 +1,4 @@
+import { useKitWords } from "../lib/words";
 import * as React from "react"
 import { usePortalContainer } from "../lib/fullscreen"
 import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers"
@@ -65,6 +66,7 @@ function SheetContent({
   /** Side sheets close with a swipe towards their edge on touch screens. */
   swipeToClose?: boolean
 }) {
+  const say = useKitWords();
   const overlay = React.useRef<HTMLDivElement | null>(null)
   const closer = React.useRef<HTMLButtonElement | null>(null)
   const detachPanel = React.useRef<(() => void) | null>(null)
@@ -121,7 +123,7 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 after:absolute after:-inset-3 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
             <XIcon className="size-4" />
-            <span className="sr-only">Kapat</span>
+            <span className="sr-only">{say("Kapat")}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

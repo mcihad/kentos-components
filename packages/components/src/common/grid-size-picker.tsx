@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useRef, useState } from "react";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 
 /*
  * How many columns and rows a new table has, picked from a picture of it: the
@@ -18,7 +19,7 @@ export function GridSizePicker({
   maxRows = 8,
   maxColumns = 8,
   start = { rows: 2, columns: 3 },
-  describe = ({ rows, columns }) => `${columns} sütun, ${rows} satır`,
+  describe: ownDescribe,
   className,
 }: {
   onPick: (size: GridSize) => void;
@@ -32,6 +33,9 @@ export function GridSizePicker({
   describe?: (size: GridSize) => string;
   className?: string;
 }) {
+  const say = useKitWords();
+  const describe =
+    ownDescribe ?? (({ rows, columns }: GridSize) => say("{0} sütun, {1} satır", columns, rows));
   const [size, setSize] = useState(start);
   const box = useRef<HTMLDivElement>(null);
   const cells = Array.from({ length: maxRows * maxColumns }, (_, index) => ({

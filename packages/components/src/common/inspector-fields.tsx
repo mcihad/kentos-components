@@ -29,6 +29,7 @@ import { readCellNumber, writeCellNumber } from "../lib/inspector";
 import { matchesQuery } from "../lib/search";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Checkbox } from "../ui/checkbox";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
@@ -256,7 +257,8 @@ export function InspectorNumber({
 }) {
   const labels = useInspectorCellLabels();
   const name = useName(aria["aria-label"]);
-  const shown = mixed || value === undefined ? "" : writeCellNumber(value, decimals);
+  const point = useKitWords()(",");
+  const shown = mixed || value === undefined ? "" : writeCellNumber(value, decimals, point);
   const read = useCallback(
     (text: string): { value: number | undefined } | null => {
       if (text.trim() === "") return { value: undefined };
@@ -296,7 +298,11 @@ export function InspectorNumber({
             e.preventDefault();
             const from = readCellNumber(typed.value, units) ?? value ?? 0;
             typed.take(
-              writeCellNumber(from + (e.key === "ArrowUp" ? 1 : -1) * step * (e.shiftKey ? 10 : 1), decimals),
+              writeCellNumber(
+                from + (e.key === "ArrowUp" ? 1 : -1) * step * (e.shiftKey ? 10 : 1),
+                decimals,
+                point,
+              ),
             );
           }
         }}
@@ -640,7 +646,14 @@ export function InspectorPanelField({
   return (
     <Popover>
       <PopoverTrigger asChild>{cell}</PopoverTrigger>
-      <PopoverContent align="end" aria-label={title} className={cn("w-auto p-3", contentClassName)}>
+      <PopoverContent
+        align="end"
+        aria-label={title}
+        className={cn(
+          "max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-3",
+          contentClassName,
+        )}
+      >
         {children}
       </PopoverContent>
     </Popover>
@@ -658,8 +671,8 @@ export function InspectorColor({
   onValueChange,
   mixed,
   readOnly,
-  title = "Renk",
-  noneLabel = "Otomatik",
+  title: ownTitle,
+  noneLabel: ownNoneLabel,
   transparentLabel: ownTransparentLabel,
   opacityLabel: ownOpacityLabel,
   nullable = true,
@@ -678,6 +691,9 @@ export function InspectorColor({
   /** The ready colours, when they are not the kit's. */
   swatches?: readonly ColorSwatch[];
 }) {
+  const say = useKitWords();
+  const title = ownTitle ?? say("Renk");
+  const noneLabel = ownNoneLabel ?? say("Otomatik");
   const labels = useInspectorCellLabels();
   const transparentLabel = ownTransparentLabel ?? labels.transparent;
   const opacityLabel = ownOpacityLabel ?? labels.opacity;
@@ -833,8 +849,8 @@ export function InspectorFont({
   fallback,
   mixed,
   readOnly,
-  title = "Yazı tipi",
-  noneLabel = "Devralınan",
+  title: ownTitle,
+  noneLabel: ownNoneLabel,
   familyLabel: ownFamilyLabel,
   sizeLabel: ownSizeLabel,
   className,
@@ -851,6 +867,9 @@ export function InspectorFont({
   familyLabel?: string;
   sizeLabel?: string;
 }) {
+  const say = useKitWords();
+  const title = ownTitle ?? say("Yazı tipi");
+  const noneLabel = ownNoneLabel ?? say("Devralınan");
   const labels = useInspectorCellLabels();
   const familyLabel = ownFamilyLabel ?? labels.family;
   const sizeLabel = ownSizeLabel ?? labels.size;
@@ -864,7 +883,7 @@ export function InspectorFont({
   const words = (one: InspectorFontValue) =>
     [
       one.family,
-      `${writeCellNumber(one.size, 2)} pt`,
+      `${writeCellNumber(one.size, 2, say(","))} pt`,
       ...fontMarks
         .filter(({ key }) => one[key])
         .map(({ key }) => labels[key].toLocaleLowerCase(labels.locale)),
@@ -1025,8 +1044,8 @@ export function InspectorPadding({
   units,
   mixed,
   readOnly,
-  title = "Boşluk",
-  noneLabel = "Devralınan",
+  title: ownTitle,
+  noneLabel: ownNoneLabel,
   linkLabel: ownLinkLabel,
   nullable = true,
   className,
@@ -1042,6 +1061,9 @@ export function InspectorPadding({
   linkLabel?: string;
   nullable?: boolean;
 }) {
+  const say = useKitWords();
+  const title = ownTitle ?? say("Boşluk");
+  const noneLabel = ownNoneLabel ?? say("Devralınan");
   const labels = useInspectorCellLabels();
   const linkLabel = ownLinkLabel ?? labels.sameEdges;
   const box = (mixed ? undefined : value) ?? { left: 0, top: 0, right: 0, bottom: 0 };
@@ -1049,8 +1071,8 @@ export function InspectorPadding({
   const [linked, setLinked] = useState(alike);
   const together = linked && alike;
   const text = alike
-    ? writeCellNumber(box.left, 2)
-    : [box.left, box.top, box.right, box.bottom].map((one) => writeCellNumber(one, 2)).join(" · ");
+    ? writeCellNumber(box.left, 2, say(","))
+    : [box.left, box.top, box.right, box.bottom].map((one) => writeCellNumber(one, 2, say(","))).join(" · ");
   return (
     <InspectorPanelField
       title={title}
@@ -1175,8 +1197,8 @@ export function InspectorAlign({
   onValueChange,
   mixed,
   readOnly,
-  title = "Hizalama",
-  noneLabel = "Devralınan",
+  title: ownTitle,
+  noneLabel: ownNoneLabel,
   nullable = true,
   labels: ownLabels,
   className,
@@ -1189,6 +1211,9 @@ export function InspectorAlign({
   nullable?: boolean;
   labels?: Partial<Record<InspectorAlignment["vertical"] | InspectorAlignment["horizontal"], string>>;
 }) {
+  const say = useKitWords();
+  const title = ownTitle ?? say("Hizalama");
+  const noneLabel = ownNoneLabel ?? say("Devralınan");
   const common = useInspectorCellLabels();
   const labels: InspectorCellLabels = { ...common, ...ownLabels };
   const shown = mixed ? undefined : value;
@@ -1221,8 +1246,8 @@ export function InspectorFlags({
   options,
   mixed,
   readOnly,
-  title = "Seçenekler",
-  noneLabel = "Hiçbiri",
+  title: ownTitle,
+  noneLabel: ownNoneLabel,
   className,
   ...aria
 }: FieldBase & {
@@ -1232,6 +1257,9 @@ export function InspectorFlags({
   title?: string;
   noneLabel?: string;
 }) {
+  const say = useKitWords();
+  const title = ownTitle ?? say("Seçenekler");
+  const noneLabel = ownNoneLabel ?? say("Hiçbiri");
   const labels = useInspectorCellLabels();
   const on = mixed ? [] : (value ?? []);
   const words = options.filter((option) => on.includes(option.value)).map((option) => option.label);

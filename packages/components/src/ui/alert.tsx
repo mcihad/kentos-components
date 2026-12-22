@@ -1,3 +1,4 @@
+import { useKitWords } from "../lib/words";
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { XIcon } from "lucide-react"
@@ -82,9 +83,11 @@ function AlertActions({ className, ...props }: React.ComponentProps<"div">) {
 /** A close button in the top-right corner. */
 function AlertDismiss({
   className,
-  label = "Kapat",
+  label: ownLabel,
   ...props
 }: React.ComponentProps<"button"> & { label?: string }) {
+  const say = useKitWords();
+  const label = ownLabel ?? say("Kapat");
   return (
     <button
       type="button"

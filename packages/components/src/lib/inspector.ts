@@ -84,8 +84,8 @@ export function inspectorSections<T extends InspectorEntry>(
 }
 
 /** A number as a cell shows it: a comma, no zeros at the end, no thousands separator. */
-export function writeCellNumber(value: number, decimals = 4): string {
-  return String(Number(value.toFixed(decimals))).replace(".", ",");
+export function writeCellNumber(value: number, decimals = 4, point = ","): string {
+  return String(Number(value.toFixed(decimals))).replace(".", point);
 }
 
 /**

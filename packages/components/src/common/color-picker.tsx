@@ -1,4 +1,4 @@
-import { CheckIcon, PipetteIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, PipetteIcon } from "lucide-react";
 import { Slider as SliderPrimitive } from "radix-ui";
 import { type KeyboardEvent, type PointerEvent, useId, useState } from "react";
 import {
@@ -13,13 +13,15 @@ import {
 import { clampNumber } from "../lib/range";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { PickerField } from "./picker-field";
 
 /*
  * A colour: ready ones to press and, with `custom`, any other from an area, a
- * hue bar, its code or (where the browser can) the screen. For what people
+ * hue bar, its code or (where the browser can) the screen, one press away: most
+ * days a ready one is taken, and the window over the page may be low. For what people
  * colour themselves: a map layer, a tag, a category. The value is "#rrggbb".
  *
  *   <ColorPicker value={color} onValueChange={setColor} clearable />
@@ -34,10 +36,10 @@ export function ColorPicker({
   onValueChange,
   swatches = colorSwatches,
   custom = true,
-  placeholder = "Renk seçin",
+  placeholder: ownPlaceholder,
   clearable = false,
-  clearLabel = "Rengi temizle",
-  doneLabel = "Tamam",
+  clearLabel: ownClearLabel,
+  doneLabel: ownDoneLabel,
   disabled,
   id,
   className,
@@ -64,6 +66,10 @@ export function ColorPicker({
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 }) {
+  const say = useKitWords();
+  const placeholder = ownPlaceholder ?? say("Renk seçin");
+  const clearLabel = ownClearLabel ?? say("Rengi temizle");
+  const doneLabel = ownDoneLabel ?? say("Tamam");
   const [open, setOpen] = useState(false);
   const sheet = useIsMobile(mobile);
   const color = value === null ? null : parseColor(value);
@@ -127,16 +133,43 @@ export function ColorPalette({
   autoFocus?: boolean;
   className?: string;
 }) {
+  const say = useKitWords();
+  const [open, setOpen] = useState(false);
+  const isOwn = value !== null && !swatches.some((one) => one.value.toLowerCase() === value.toLowerCase());
   return (
     <div className={cn("grid w-full gap-3 p-3 md:w-64", className)}>
       <Swatches
-        label="Hazır renkler"
+        label={say("Hazır renkler")}
         value={value}
         onValueChange={onValueChange}
         swatches={swatches}
         autoFocus={autoFocus}
       />
-      {custom ? <CustomColor value={value} onValueChange={onValueChange} /> : null}
+      {custom ? (
+        <div className="grid gap-3 border-t pt-2">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="flex h-11 items-center gap-2 rounded-sm px-1.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) md:h-8"
+          >
+            <span
+              aria-hidden
+              className="size-4 shrink-0 rounded-sm border border-foreground/15"
+              style={{ background: isOwn ? value : anyColor }}
+            />
+            <span className="min-w-0 flex-1 truncate">{say("Başka renk…")}</span>
+            <ChevronDownIcon
+              aria-hidden
+              className={cn(
+                "size-4 text-muted-foreground transition-transform duration-(--duration-fast)",
+                open && "rotate-180",
+              )}
+            />
+          </button>
+          {open ? <CustomColor value={value} onValueChange={onValueChange} /> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -185,6 +218,8 @@ function Swatches({
 }
 
 const start: Hsv = { h: 215, s: 0.7, v: 0.7 };
+/** Every hue there is, beside the way to any of them. */
+const anyColor = "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)";
 
 function CustomColor({
   value,
@@ -193,6 +228,7 @@ function CustomColor({
   value: string | null;
   onValueChange: (value: string) => void;
 }) {
+  const say = useKitWords();
   // The hue and saturation are kept here: black and the greys have none of their own.
   const [own, setOwn] = useState(() => (value ? hexToHsv(value) : start));
   const hsv = value === null || hsvToHex(own) === value ? own : hexToHsv(value);
@@ -231,15 +267,15 @@ function CustomColor({
   const percent = (n: number) => Math.round(n * 100);
   const EyeDropper = typeof window === "undefined" ? undefined : (window as EyeDropperWindow).EyeDropper;
   return (
-    <div data-slot="color-custom" className="grid gap-3 border-t pt-3">
+    <div data-slot="color-custom" className="grid gap-3">
       <div
         role="slider"
         tabIndex={0}
-        aria-label="Doygunluk ve parlaklık"
+        aria-label={say("Doygunluk ve parlaklık")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent(hsv.s)}
-        aria-valuetext={`Doygunluk %${percent(hsv.s)}, parlaklık %${percent(hsv.v)}`}
+        aria-valuetext={say("Doygunluk %{0}, parlaklık %{1}", percent(hsv.s), percent(hsv.v))}
         data-slot="color-area"
         data-swipe-ignore
         onKeyDown={onKeyDown}
@@ -277,14 +313,14 @@ function CustomColor({
           }}
         />
         <SliderPrimitive.Thumb
-          aria-label="Renk tonu"
+          aria-label={say("Renk tonu")}
           className="relative block size-6 cursor-grab rounded-full border-2 border-white shadow-(--shadow-md) outline-1 outline-black/40 after:absolute after:-inset-2.5 after:content-[''] focus-visible:shadow-(--focus-shadow) active:cursor-grabbing md:size-5"
           style={{ background: `hsl(${hsv.h} 100% 50%)` }}
         />
       </SliderPrimitive.Root>
       <div className="flex gap-2">
         <Input
-          aria-label="Renk kodu"
+          aria-label={say("Renk kodu")}
           className="min-w-0 flex-1 font-mono"
           spellCheck={false}
           autoComplete="off"
@@ -316,8 +352,8 @@ function CustomColor({
           <Button
             variant="outline"
             size="icon"
-            aria-label="Ekrandan renk al"
-            title="Ekrandan renk al"
+            aria-label={say("Ekrandan renk al")}
+            title={say("Ekrandan renk al")}
             onClick={() =>
               new EyeDropper().open().then(
                 ({ sRGBHex }) => {

@@ -168,6 +168,12 @@ import { TooltipProvider } from "@kentos/components/ui/tooltip";
 `Toaster` follows the resolved light/dark mode of the appearance store.
 Show toasts with `toast()` from `sonner`.
 
+### Another language
+
+An application that can be read in English gives the components their English
+words once, around everything: `<KitWords value={english}>`, see
+[lib/words](components/helpers.md).
+
 ## 5. Imports
 
 Every file is an entry point; there is no barrel file (keeps bundles small):

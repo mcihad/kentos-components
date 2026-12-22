@@ -27,6 +27,7 @@ import {
 } from "react";
 import { formatBytes, formatPercent } from "../lib/format";
 import { cn } from "../lib/utils";
+import { type KitSay, sayTurkish, useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Progress } from "../ui/progress";
 import { ImageViewer, type ImageViewerImage } from "./image-viewer";
@@ -117,31 +118,37 @@ export type FileUploadLabels = {
   uploadFailed: string;
 };
 
-const defaultLabels: FileUploadLabels = {
-  choose: "Dosya seçin",
-  drop: "ya da sürükleyip bırakın",
-  dragging: "Dosyaları bırakın",
-  replace: "Dosyayı değiştirin",
-  camera: "Fotoğraf çek",
-  retry: "Yeniden dene",
-  pending: "Bekliyor",
-  done: "Yüklendi",
-  list: "Eklenen dosyalar",
-  uploading: (percent) => `Yükleniyor ${formatPercent(percent / 100)}`,
-  remove: (name) => `${name} dosyasını kaldır`,
-  cancel: (name) => `${name} yüklemesini iptal et`,
-  open: (name) => `${name} görselini aç`,
+const labelsIn = (say: KitSay): FileUploadLabels => ({
+  choose: say("Dosya seçin"),
+  drop: say("ya da sürükleyip bırakın"),
+  dragging: say("Dosyaları bırakın"),
+  replace: say("Dosyayı değiştirin"),
+  camera: say("Fotoğraf çek"),
+  retry: say("Yeniden dene"),
+  pending: say("Bekliyor"),
+  done: say("Yüklendi"),
+  list: say("Eklenen dosyalar"),
+  uploading: (percent) => say("Yükleniyor {0}", formatPercent(percent / 100)),
+  remove: (name) => say("{0} dosyasını kaldır", name),
+  cancel: (name) => say("{0} yüklemesini iptal et", name),
+  open: (name) => say("{0} görselini aç", name),
   rejectType: (name, allowed) =>
-    allowed ? `«${name}» kabul edilmiyor. İzin verilenler: ${allowed}.` : `«${name}» kabul edilmiyor.`,
-  rejectSize: (name, limit) => `«${name}» ${limit} sınırını aşıyor.`,
+    allowed
+      ? say("«{0}» kabul edilmiyor. İzin verilenler: {1}.", name, allowed)
+      : say("«{0}» kabul edilmiyor.", name),
+  rejectSize: (name, limit) => say("«{0}» {1} sınırını aşıyor.", name, limit),
   rejectCount: (max) =>
-    max === 1 ? "Yalnızca bir dosya ekleyebilirsiniz." : `En fazla ${max} dosya ekleyebilirsiniz.`,
-  added: (names) => (names.length === 1 ? `«${names[0]}» eklendi.` : `${names.length} dosya eklendi.`),
-  removed: (name) => `«${name}» kaldırıldı.`,
-  uploaded: (name) => `«${name}» yüklendi.`,
-  failed: (name) => `«${name}» yüklenemedi; yeniden deneyin.`,
-  uploadFailed: "Yükleme başarısız oldu. Yeniden deneyin.",
-};
+    max === 1
+      ? say("Yalnızca bir dosya ekleyebilirsiniz.")
+      : say("En fazla {0} dosya ekleyebilirsiniz.", max),
+  added: (names) =>
+    names.length === 1 ? say("«{0}» eklendi.", names[0] ?? "") : say("{0} dosya eklendi.", names.length),
+  removed: (name) => say("«{0}» kaldırıldı.", name),
+  uploaded: (name) => say("«{0}» yüklendi.", name),
+  failed: (name) => say("«{0}» yüklenemedi; yeniden deneyin.", name),
+  uploadFailed: say("Yükleme başarısız oldu. Yeniden deneyin."),
+});
+const defaultLabels = labelsIn(sayTurkish);
 
 /* ---- Pure checks ------------------------------------------------------- */
 
@@ -626,7 +633,8 @@ export function FileUpload({
   hint?: ReactNode;
   labels?: Partial<FileUploadLabels>;
 }) {
-  const labels: FileUploadLabels = { ...defaultLabels, ...labelOverrides };
+  const say = useKitWords();
+  const labels: FileUploadLabels = { ...labelsIn(say), ...labelOverrides };
   const [inner, setInner] = useState<FileUploadItem[]>(defaultValue ?? []);
   const items = value ?? inner;
   const itemsRef = useRef(items);

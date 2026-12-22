@@ -3,6 +3,7 @@ import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 import { highlightLines, type Language, languageOf, tokenClass } from "../lib/highlight";
 import { useScrolls } from "../lib/use-scrolls";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { CopyButton } from "./copy-button";
 
 /*
@@ -50,6 +51,7 @@ export function CodeBlock({
   /** Extra header buttons. */
   actions?: ReactNode;
 }) {
+  const say = useKitWords();
   const lang = language ?? languageOf(filename);
   const lines = useMemo(() => highlightLines(code.replace(/\n$/, ""), lang), [code, lang]);
   const [wrapState, setWrapState] = useState(false);
@@ -76,19 +78,19 @@ export function CodeBlock({
             <button
               type="button"
               aria-pressed={wrap}
-              aria-label="Satırları kaydır"
-              title="Satırları kaydır"
+              aria-label={say("Satırları kaydır")}
+              title={say("Satırları kaydır")}
               onClick={() => setWrapState((w) => !w)}
               className="grid size-7 place-items-center rounded-sm max-md:size-9 text-muted-foreground outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) aria-pressed:bg-(--surface-active) aria-pressed:text-foreground"
             >
               <WrapTextIcon className="size-4" />
             </button>
           ) : null}
-          {copy ? <CopyButton value={code} label="Kodu kopyala" /> : null}
+          {copy ? <CopyButton value={code} label={say("Kodu kopyala")} /> : null}
         </figcaption>
       ) : copy ? (
         <div className="absolute top-1.5 right-1.5 z-10 rounded-md bg-(--code-bg) transition-opacity duration-(--duration-fast) pointer-fine:opacity-0 pointer-fine:group-hover/code:opacity-100 pointer-fine:group-focus-within/code:opacity-100">
-          <CopyButton value={code} label="Kodu kopyala" />
+          <CopyButton value={code} label={say("Kodu kopyala")} />
         </div>
       ) : null}
       {/* Only sideways: containing the vertical axis too would swallow the wheel

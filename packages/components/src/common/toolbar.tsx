@@ -438,7 +438,11 @@ export function ToolbarPanel({
         align={align}
         sideOffset={6}
         aria-label={label}
-        className={cn("w-auto p-3", contentClassName)}
+        // Never higher than the room beside the button: what is longer scrolls.
+        className={cn(
+          "max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-3",
+          contentClassName,
+        )}
         {...focus.content}
       >
         {content}

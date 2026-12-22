@@ -19,6 +19,7 @@ import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
 import { attachSwipeDismiss } from "../lib/swipe-dismiss";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 
 /*
  * A panel that slides in from an edge: details beside a list, a filter
@@ -117,7 +118,7 @@ export function DrawerContent({
   maxSize,
   sizeStorageKey,
   showClose = true,
-  closeLabel = "Kapat",
+  closeLabel: ownCloseLabel,
   mobile,
   className,
   style,
@@ -145,6 +146,8 @@ export function DrawerContent({
   /** Forces the phone (true) or desktop (false) layout. */
   mobile?: boolean;
 }) {
+  const say = useKitWords();
+  const closeLabel = ownCloseLabel ?? say("Kapat");
   const { modal } = useContext(DrawerContext);
   const isMobile = useIsMobile(mobile);
   const container = usePortalContainer();
@@ -347,6 +350,7 @@ function ResizeHandle({
   reset: () => void;
   onDone: (px: number) => void;
 }) {
+  const say = useKitWords();
   const horizontal = side === "left" || side === "right";
   const start = useRef<{ pos: number; size: number } | null>(null);
   const applied = useRef<number | null>(null);
@@ -418,7 +422,7 @@ function ResizeHandle({
       data-swipe-ignore
       tabIndex={0}
       aria-orientation={horizontal ? "vertical" : "horizontal"}
-      aria-label="Boyutu değiştir"
+      aria-label={say("Boyutu değiştir")}
       aria-valuemin={min}
       aria-valuemax={Math.round(typeof window === "undefined" ? min : max())}
       aria-valuenow={value ?? undefined}

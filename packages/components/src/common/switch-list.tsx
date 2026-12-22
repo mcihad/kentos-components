@@ -1,5 +1,6 @@
 import { type ComponentProps, type ComponentType, type ReactNode, useId, useRef, useState } from "react";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Switch } from "../ui/switch";
 
 /*
@@ -55,7 +56,7 @@ export function SwitchRow({
   checked,
   onCheckedChange,
   disabled = false,
-  errorLabel = "Kaydedilemedi. Yeniden deneyin.",
+  errorLabel: ownErrorLabel,
   className,
   children,
   ...props
@@ -73,6 +74,8 @@ export function SwitchRow({
   /** What belongs to the setting, shown while it is on. */
   children?: ReactNode;
 }) {
+  const say = useKitWords();
+  const errorLabel = ownErrorLabel ?? say("Kaydedilemedi. Yeniden deneyin.");
   const id = useId();
   // What the person asked for, while it is being saved.
   const [wanted, setWanted] = useState<boolean | null>(null);

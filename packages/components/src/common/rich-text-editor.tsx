@@ -31,6 +31,7 @@ import {
 import type { ColorSwatch } from "../lib/color";
 import { cleanRichText, type RichTextBlock } from "../lib/rich-text";
 import { cn } from "../lib/utils";
+import { type KitSay, useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import type { MenuEntry } from "./action-menu";
@@ -146,6 +147,7 @@ export function RichTextEditor({
   ref?: Ref<RichTextEditorHandle>;
   className?: string;
 }) {
+  const say = useKitWords();
   const box = useRef<HTMLDivElement>(null);
   const caret = useRef<Range | null>(null);
   /** What was chosen at the caret for the letters that come next: a browser forgets it once a panel has the focus. */
@@ -384,7 +386,7 @@ export function RichTextEditor({
     }
   };
 
-  const table: MenuEntry[] = now.cell === null ? [] : tableEntries(now.cell, change);
+  const table: MenuEntry[] = now.cell === null ? [] : tableEntries(now.cell, change, say);
   return (
     <div
       data-slot="rich-text-editor"
@@ -396,21 +398,21 @@ export function RichTextEditor({
       {readOnly ? null : (
         <Toolbar
           keepFocus
-          aria-label={`${label}: biçim`}
+          aria-label={say("{0}: biçim", label)}
           // Its controls stand in as many lines as they need, each as high as one line of a toolbar.
           className="h-auto w-full flex-wrap rounded-none border-0 border-b shadow-none md:h-auto max-md:overflow-x-visible [&>*:not([role=separator])]:h-10 md:[&>*:not([role=separator])]:h-7"
         >
           <ToolbarMenu
-            label={blocks.find((one) => one.value === now.block)?.label ?? "Paragraf"}
+            label={say(blocks.find((one) => one.value === now.block)?.label ?? "Paragraf")}
             showLabel
             entries={blocks.map((one) => ({
-              label: one.label,
+              label: say(one.label),
               checked: one.value === now.block,
               onSelect: () => afterMenu(() => run("formatBlock", one.value)),
             }))}
           />
           <ToolbarMenu
-            label="Punto"
+            label={say("Punto")}
             showLabel
             entries={sizes.map((size) => ({
               label: String(size),
@@ -418,21 +420,31 @@ export function RichTextEditor({
             }))}
           />
           <ToolbarSeparator />
-          <ToolbarButton icon={BoldIcon} label="Kalın" pressed={now.bold} onClick={() => run("bold")} />
-          <ToolbarButton icon={ItalicIcon} label="Eğik" pressed={now.italic} onClick={() => run("italic")} />
+          <ToolbarButton
+            icon={BoldIcon}
+            label={say("Kalın")}
+            pressed={now.bold}
+            onClick={() => run("bold")}
+          />
+          <ToolbarButton
+            icon={ItalicIcon}
+            label={say("Eğik")}
+            pressed={now.italic}
+            onClick={() => run("italic")}
+          />
           <ToolbarButton
             icon={UnderlineIcon}
-            label="Altı çizili"
+            label={say("Altı çizili")}
             pressed={now.underline}
             onClick={() => run("underline")}
           />
           <ToolbarButton
             icon={StrikethroughIcon}
-            label="Üstü çizili"
+            label={say("Üstü çizili")}
             pressed={now.strike}
             onClick={() => run("strikeThrough")}
           />
-          <ToolbarPanel icon={PaletteIcon} label="Yazı rengi">
+          <ToolbarPanel icon={PaletteIcon} label={say("Yazı rengi")}>
             {(close) => (
               <ColorPalette
                 value={null}
@@ -444,7 +456,7 @@ export function RichTextEditor({
               />
             )}
           </ToolbarPanel>
-          <ToolbarPanel icon={HighlighterIcon} label="Arkasının rengi">
+          <ToolbarPanel icon={HighlighterIcon} label={say("Arkasının rengi")}>
             {(close) => (
               <ColorPalette
                 value={null}
@@ -459,35 +471,35 @@ export function RichTextEditor({
           <ToolbarSeparator />
           <ToolbarToggleGroup
             type="single"
-            aria-label="Hizalama"
+            aria-label={say("Hizalama")}
             value={now.align}
             onValueChange={(next: string) => next && run(aligning[next as Now["align"]])}
           >
-            <ToolbarToggleItem value="left" icon={AlignLeftIcon} label="Sola yasla" />
-            <ToolbarToggleItem value="center" icon={AlignCenterIcon} label="Ortala" />
-            <ToolbarToggleItem value="right" icon={AlignRightIcon} label="Sağa yasla" />
-            <ToolbarToggleItem value="justify" icon={AlignJustifyIcon} label="İki yana yasla" />
+            <ToolbarToggleItem value="left" icon={AlignLeftIcon} label={say("Sola yasla")} />
+            <ToolbarToggleItem value="center" icon={AlignCenterIcon} label={say("Ortala")} />
+            <ToolbarToggleItem value="right" icon={AlignRightIcon} label={say("Sağa yasla")} />
+            <ToolbarToggleItem value="justify" icon={AlignJustifyIcon} label={say("İki yana yasla")} />
           </ToolbarToggleGroup>
           <ToolbarSeparator />
           <ToolbarButton
             icon={ListIcon}
-            label="Madde imli liste"
+            label={say("Madde imli liste")}
             pressed={now.list === "ul"}
             onClick={() => run("insertUnorderedList")}
           />
           <ToolbarButton
             icon={ListOrderedIcon}
-            label="Numaralı liste"
+            label={say("Numaralı liste")}
             pressed={now.list === "ol"}
             onClick={() => run("insertOrderedList")}
           />
           {table.length > 0 ? (
-            <ToolbarMenu icon={TableIcon} label="Tablo" entries={table} />
+            <ToolbarMenu icon={TableIcon} label={say("Tablo")} entries={table} />
           ) : (
-            <ToolbarPanel icon={TableIcon} label="Tablo ekle" contentClassName="w-auto p-3">
+            <ToolbarPanel icon={TableIcon} label={say("Tablo ekle")} contentClassName="w-auto p-3">
               {(close) => (
                 <GridSizePicker
-                  label="Tablonun boyu"
+                  label={say("Tablonun boyu")}
                   onPick={({ rows, columns }) => {
                     close();
                     afterMenu(() => put(tableOf(rows, columns)));
@@ -496,7 +508,7 @@ export function RichTextEditor({
               )}
             </ToolbarPanel>
           )}
-          <ToolbarPanel icon={LinkIcon} label="Bağlantı" contentClassName="w-72 p-3">
+          <ToolbarPanel icon={LinkIcon} label={say("Bağlantı")} contentClassName="w-72 p-3">
             {(close) => (
               <LinkForm
                 onPick={(address) => {
@@ -508,12 +520,12 @@ export function RichTextEditor({
           </ToolbarPanel>
           <ToolbarButton
             icon={MinusIcon}
-            label="Ayırma çizgisi"
+            label={say("Ayırma çizgisi")}
             onClick={() => run("insertHorizontalRule")}
           />
           <ToolbarButton
             icon={RemoveFormattingIcon}
-            label="Biçimi temizle"
+            label={say("Biçimi temizle")}
             onClick={() => run("removeFormat")}
           />
           {tools ? (
@@ -573,6 +585,7 @@ const aligning: Record<Now["align"], string> = {
 };
 
 function LinkForm({ onPick }: { onPick: (address: string | null) => void }) {
+  const say = useKitWords();
   const [address, setAddress] = useState("");
   const pick = () => {
     const said = address.trim();
@@ -589,7 +602,7 @@ function LinkForm({ onPick }: { onPick: (address: string | null) => void }) {
     <div className="grid gap-2">
       <Input
         autoFocus
-        aria-label="Adres"
+        aria-label={say("Adres")}
         placeholder="www.ornek.bel.tr"
         value={address}
         onChange={(e) => setAddress(e.target.value)}
@@ -602,10 +615,10 @@ function LinkForm({ onPick }: { onPick: (address: string | null) => void }) {
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={() => onPick(null)}>
-          Bağlantıyı kaldır
+          {say("Bağlantıyı kaldır")}
         </Button>
         <Button type="button" size="sm" disabled={address.trim() === ""} onClick={pick}>
-          Bağla
+          {say("Bağla")}
         </Button>
       </div>
     </div>
@@ -665,7 +678,11 @@ const tableOf = (rows: number, columns: number): string => {
 };
 
 /** What is done to a table in which the caret stands. */
-function tableEntries(cell: HTMLTableCellElement, change: (work: () => void) => void): MenuEntry[] {
+function tableEntries(
+  cell: HTMLTableCellElement,
+  change: (work: () => void) => void,
+  say: KitSay,
+): MenuEntry[] {
   const row = cell.closest("tr");
   const table = cell.closest("table");
   if (!row || !table) return [];
@@ -695,20 +712,23 @@ function tableEntries(cell: HTMLTableCellElement, change: (work: () => void) => 
       }
     });
   return [
-    { label: "Üste satır ekle", onSelect: () => addRow(false) },
-    { label: "Alta satır ekle", onSelect: () => addRow(true) },
-    { label: "Sola sütun ekle", onSelect: () => addColumn(false) },
-    { label: "Sağa sütun ekle", onSelect: () => addColumn(true) },
+    { label: say("Üste satır ekle"), onSelect: () => addRow(false) },
+    { label: say("Alta satır ekle"), onSelect: () => addRow(true) },
+    { label: say("Sola sütun ekle"), onSelect: () => addColumn(false) },
+    { label: say("Sağa sütun ekle"), onSelect: () => addColumn(true) },
     { type: "separator" },
-    { label: "Satırı sil", onSelect: () => change(() => (table.rows.length > 1 ? row : table).remove()) },
     {
-      label: "Sütunu sil",
+      label: say("Satırı sil"),
+      onSelect: () => change(() => (table.rows.length > 1 ? row : table).remove()),
+    },
+    {
+      label: say("Sütunu sil"),
       onSelect: () =>
         change(() => {
           if (row.cells.length <= 1) table.remove();
           else for (const one of [...table.rows]) one.cells[column]?.remove();
         }),
     },
-    { label: "Tabloyu sil", variant: "destructive", onSelect: () => change(() => table.remove()) },
+    { label: say("Tabloyu sil"), variant: "destructive", onSelect: () => change(() => table.remove()) },
   ];
 }

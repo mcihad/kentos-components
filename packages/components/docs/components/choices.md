@@ -79,8 +79,8 @@ while the row is on; `aside` stands before the switch.
 ## `common/color-picker` — `ColorPicker`, `ColorPalette`
 
 A colour a person gives something of their own: a map layer, a tag, a
-category. Ready colours, and any other from an area, a hue bar, its code or
-(Chromium) the screen. The interface's own colours come from tokens, never
+category. Ready colours, and behind "Başka renk…" any other from an area, a hue
+bar, its code or (Chromium) the screen. The interface's own colours come from tokens, never
 from here.
 
 ```tsx

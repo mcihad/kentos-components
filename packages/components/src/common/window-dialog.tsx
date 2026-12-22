@@ -31,6 +31,7 @@ import {
   type WindowFrame,
   type WindowLimits,
 } from "../lib/window-frame";
+import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Dialog, DialogClose, DialogDescription, DialogTitle } from "../ui/dialog";
 
@@ -475,9 +476,9 @@ export function WindowDialogHeader({
   title,
   description,
   actions,
-  fullScreenLabel = "Tam ekran",
-  exitFullScreenLabel = "Tam ekrandan çık",
-  closeLabel = "Kapat",
+  fullScreenLabel: ownFullScreenLabel,
+  exitFullScreenLabel: ownExitFullScreenLabel,
+  closeLabel: ownCloseLabel,
   className,
   ...props
 }: Omit<ComponentProps<"div">, "title" | "children"> & {
@@ -491,6 +492,10 @@ export function WindowDialogHeader({
   exitFullScreenLabel?: string;
   closeLabel?: string;
 }) {
+  const say = useKitWords();
+  const fullScreenLabel = ownFullScreenLabel ?? say("Tam ekran");
+  const exitFullScreenLabel = ownExitFullScreenLabel ?? say("Tam ekrandan çık");
+  const closeLabel = ownCloseLabel ?? say("Kapat");
   const state = useWindow("WindowDialogHeader");
   const { setDescribed, full } = state;
   const described = Boolean(description);

@@ -13,6 +13,7 @@ import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
 import { useSheetDrag } from "../lib/sheet-drag";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 
 /*
  * A bottom sheet of actions: slides up from the bottom edge, can be dragged
@@ -62,7 +63,7 @@ export function ActionSheetContent({
   title,
   description,
   hideTitle = false,
-  cancelLabel = "Vazgeç",
+  cancelLabel: ownCancelLabel,
   showCancel = true,
   className,
   bodyClassName,
@@ -86,6 +87,8 @@ export function ActionSheetContent({
   /** Classes for the scrolling area around the children. */
   bodyClassName?: string;
 }) {
+  const say = useKitWords();
+  const cancelLabel = ownCancelLabel ?? say("Vazgeç");
   const container = usePortalContainer();
   const panel = useRef<HTMLDivElement | null>(null);
   const backdrop = useRef<HTMLDivElement | null>(null);

@@ -1,6 +1,7 @@
 import { Loader2Icon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 
 /**
  * A spinning indicator for work in progress (rotates with transform, so it
@@ -8,13 +9,15 @@ import { cn } from "../lib/utils";
  * the only sign of the work.
  */
 export function Spinner({
-  label = "Yükleniyor",
+  label: ownLabel,
   className,
   ...props
 }: ComponentProps<"svg"> & {
   /** Read out by screen readers; null when text beside it says the same. */
   label?: string | null;
 }) {
+  const say = useKitWords();
+  const label = ownLabel ?? say("Yükleniyor");
   return (
     <Loader2Icon
       role={label ? "status" : undefined}

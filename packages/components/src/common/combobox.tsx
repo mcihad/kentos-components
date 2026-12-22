@@ -14,6 +14,7 @@ import { usePortalContainer } from "../lib/fullscreen";
 import { foldText, matchesQuery } from "../lib/search";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Badge } from "../ui/badge";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
 import { ActionSheet, ActionSheetContent } from "./action-sheet";
@@ -136,14 +137,18 @@ export function ComboboxList({
   onPick,
   multiple,
   searchable = true,
-  searchPlaceholder = "Ara",
-  emptyText = "Eşleşen seçenek yok.",
+  searchPlaceholder: ownSearchPlaceholder,
+  emptyText: ownEmptyText,
   onSearchChange,
   loading,
   sheet,
   onCreate,
-  createLabel = (q) => `“${q}” ekle`,
+  createLabel: ownCreateLabel,
 }: ComboboxListProps) {
+  const say = useKitWords();
+  const searchPlaceholder = ownSearchPlaceholder ?? say("Ara");
+  const emptyText = ownEmptyText ?? say("Eşleşen seçenek yok.");
+  const createLabel = ownCreateLabel ?? ((q: string) => say("“{0}” ekle", q));
   const [query, setQuery] = useState("");
   const groups = useFiltered(options, query, !!onSearchChange);
   const typed = query.trim();
@@ -352,10 +357,10 @@ export function Combobox({
   options,
   value,
   onValueChange,
-  placeholder = "Seçin",
+  placeholder: ownPlaceholder,
   title,
   clearable = false,
-  clearLabel = "Seçimi temizle",
+  clearLabel: ownClearLabel,
   disabled,
   id,
   className,
@@ -372,6 +377,9 @@ export function Combobox({
   clearable?: boolean;
   clearLabel?: string;
 }) {
+  const say = useKitWords();
+  const placeholder = ownPlaceholder ?? say("Seçin");
+  const clearLabel = ownClearLabel ?? say("Seçimi temizle");
   const [open, setOpen] = useState(false);
   const sheet = useIsMobile(mobile);
   const button = useRef<HTMLButtonElement>(null);
@@ -434,7 +442,7 @@ export function Combobox({
       title={title ?? placeholder}
       sheet={sheet}
       tall={options.length > 6 || !!onSearchChange}
-      doneLabel="Vazgeç"
+      doneLabel={say("Vazgeç")}
     >
       {(sheet) => (
         <ComboboxList
@@ -465,11 +473,11 @@ export function MultiSelect({
   options,
   value,
   onValueChange,
-  placeholder = "Seçin",
+  placeholder: ownPlaceholder,
   title,
   maxBadges = 3,
-  removeLabel = (label: string) => `${label} seçimini kaldır`,
-  clearLabel = "Tümünü temizle",
+  removeLabel: ownRemoveLabel,
+  clearLabel: ownClearLabel,
   disabled,
   id,
   className,
@@ -487,6 +495,10 @@ export function MultiSelect({
   removeLabel?: (label: string) => string;
   clearLabel?: string;
 }) {
+  const say = useKitWords();
+  const placeholder = ownPlaceholder ?? say("Seçin");
+  const clearLabel = ownClearLabel ?? say("Tümünü temizle");
+  const removeLabel = ownRemoveLabel ?? ((label: string) => say("{0} seçimini kaldır", label));
   const [open, setOpen] = useState(false);
   const sheet = useIsMobile(mobile);
   const button = useRef<HTMLButtonElement>(null);
@@ -580,7 +592,7 @@ export function MultiSelect({
       title={title ?? placeholder}
       sheet={sheet}
       tall={options.length > 6 || !!onSearchChange}
-      doneLabel={value.length ? `Bitti (${value.length})` : "Bitti"}
+      doneLabel={value.length ? say("Bitti ({0})", value.length) : say("Bitti")}
     >
       {(sheet) => (
         <ComboboxList
@@ -623,9 +635,9 @@ export function MultiSelectButton({
   value,
   onValueChange,
   label,
-  allLabel = "Tümü",
-  countLabel = (n) => `${n} seçili`,
-  clearLabel = allLabel,
+  allLabel: ownAllLabel,
+  countLabel: ownCountLabel,
+  clearLabel: ownClearLabel,
   icon: Icon,
   size = "sm",
   searchable = options.length > 7,
@@ -661,6 +673,10 @@ export function MultiSelectButton({
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 }) {
+  const say = useKitWords();
+  const allLabel = ownAllLabel ?? say("Tümü");
+  const clearLabel = ownClearLabel ?? allLabel;
+  const countLabel = ownCountLabel ?? ((count: number) => say("{0} seçili", count));
   const [open, setOpen] = useState(false);
   const sheet = useIsMobile(mobile);
   const text = multiSelectText(options, value, allLabel, countLabel);
@@ -699,7 +715,7 @@ export function MultiSelectButton({
       sheet={sheet}
       tall={options.length > 6}
       inline
-      doneLabel={all ? "Kapat" : `Bitti (${value.length})`}
+      doneLabel={all ? say("Kapat") : say("Bitti ({0})", value.length)}
     >
       {(sheet) => (
         <>

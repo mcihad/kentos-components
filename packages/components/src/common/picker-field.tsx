@@ -3,6 +3,7 @@ import { Popover as PopoverPrimitive, Slot } from "radix-ui";
 import { type ComponentProps, type ReactElement, type ReactNode, type RefObject, useId, useRef } from "react";
 import { usePortalContainer } from "../lib/fullscreen";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { ActionSheet, ActionSheetContent } from "./action-sheet";
 
 /*
@@ -122,7 +123,7 @@ export function PickerField({
   leading,
   trailing,
   actions = [],
-  iconLabel = "Seçiciyi aç",
+  iconLabel: ownIconLabel,
   sheetTitle,
   onClear,
   clearLabel,
@@ -140,6 +141,8 @@ export function PickerField({
   popoverProps,
   children,
 }: PickerFieldProps) {
+  const say = useKitWords();
+  const iconLabel = ownIconLabel ?? say("Seçiciyi aç");
   const button = useRef<HTMLButtonElement>(null);
   const container = usePortalContainer();
   // A <label> names the button and hides its text from screen readers: the value describes it.
@@ -272,7 +275,11 @@ export function PickerField({
             e.preventDefault();
             inputRef.current.focus();
           }}
-          className={cn(popoverClass, popoverProps?.className ?? "w-auto")}
+          className={cn(
+            popoverClass,
+            "max-h-(--radix-popover-content-available-height) overflow-y-auto",
+            popoverProps?.className ?? "w-auto",
+          )}
         >
           {children}
         </PopoverPrimitive.Content>

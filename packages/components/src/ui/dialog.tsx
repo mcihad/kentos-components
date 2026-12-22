@@ -1,3 +1,4 @@
+import { useKitWords } from "../lib/words";
 import * as React from "react"
 import { usePortalContainer } from "../lib/fullscreen"
 import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers"
@@ -72,6 +73,7 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const say = useKitWords();
   const panel = React.useRef<HTMLDivElement | null>(null)
   const stopFollowing = React.useRef<(() => void) | null>(null)
   const setPanel = React.useCallback(
@@ -112,7 +114,7 @@ function DialogContent({
             className="absolute top-4 right-4 rounded-xs opacity-70 after:absolute after:-inset-3 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
-            <span className="sr-only">Kapat</span>
+            <span className="sr-only">{say("Kapat")}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -154,6 +156,7 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean
 }) {
+  const say = useKitWords();
   return (
     <div
       data-slot="dialog-footer"
@@ -166,7 +169,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">Kapat</Button>
+          <Button variant="outline">{say("Kapat")}</Button>
         </DialogPrimitive.Close>
       )}
     </div>

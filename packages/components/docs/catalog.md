@@ -356,6 +356,7 @@ Shared conventions:
 - `lib/ruler` rulerTicks — the marks of a ruler.
 - `lib/template` normalizeTemplate, sameTemplate, templateText — the value of a TemplateField, joined, compared and read out.
 - `lib/rich-text` cleanRichText, richTextParts, richTextLetters — the small HTML of a RichTextEditor, cleaned, taken apart and read out.
+- `lib/words` KitWords, useKitWords — the words components say by themselves, in another language; `lib/english` english — those of English.
 - `lib/pointer-drag` startPointerDrag — a drag with threshold, one call per frame, keys and Escape.
 
 ## Module launcher — [components/launcher.md](components/launcher.md)

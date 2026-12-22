@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable";
 
@@ -44,7 +45,7 @@ export function useInSidePanelArea(): boolean {
 /** The part of a page or a dialog whose right side a `SidePanel` takes while it is open. */
 export function SidePanelArea({
   defaultSize = 40,
-  handleLabel = "Bölmeyi boyutlandır",
+  handleLabel: ownHandleLabel,
   className,
   panelClassName,
   children,
@@ -57,6 +58,8 @@ export function SidePanelArea({
   panelClassName?: string;
   children: ReactNode;
 }) {
+  const say = useKitWords();
+  const handleLabel = ownHandleLabel ?? say("Bölmeyi boyutlandır");
   const [claims, setClaims] = useState(0);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const claim = useCallback(() => {
@@ -100,7 +103,7 @@ export function SidePanel({
   title,
   description,
   footer,
-  closeLabel = "Kapat",
+  closeLabel: ownCloseLabel,
   className,
   children,
 }: {
@@ -114,6 +117,8 @@ export function SidePanel({
   className?: string;
   children: ReactNode;
 }) {
+  const say = useKitWords();
+  const closeLabel = ownCloseLabel ?? say("Kapat");
   const area = useContext(AreaContext);
   if (!area) throw new Error("SidePanel must be inside SidePanelArea");
   const { host, claim } = area;

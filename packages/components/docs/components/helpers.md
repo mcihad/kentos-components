@@ -160,3 +160,26 @@ spreadsheets keep such texts, so the menu of `TableExport` names them first.
 `zip(entries)` packs files (`{ name, content, stored? }`) into a ZIP archive
 without a library, for formats that are archives inside; `crc32(bytes)` is
 the checksum it keeps of each.
+
+## `lib/words` — `KitWords`, `useKitWords`, `sayTurkish`, types `KitDictionary`, `KitSay`
+
+The components say a few words by themselves, such as "Kapat" or "Renk tonu",
+and write numbers with a comma. An application that can be read in another
+language gives them the other words once, around everything:
+
+```tsx
+import { english } from "@kentos/components/lib/english";
+import { KitWords } from "@kentos/components/lib/words";
+
+<KitWords value={language === "en" ? english : null}>{children}</KitWords>;
+```
+
+A prop such as `closeLabel` comes before them. A component of the library asks
+with `const say = useKitWords()` and `say("Kapat")`, or `say("{0} seçili",
+count)`. `sayTurkish` is the same where there is no component, as in the check
+of a file.
+
+## `lib/english` — `english`
+
+The words of the components in English, for `KitWords`, by the Turkish ones.
+`pnpm lint` fails when a component asks for a word that is missing here.

@@ -2,6 +2,7 @@ import { CircleCheckIcon, InboxIcon, type LucideIcon } from "lucide-react";
 import type * as React from "react";
 import { useEffect, useRef } from "react";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { CopyButton } from "./copy-button";
 
@@ -40,7 +41,7 @@ export function EmptyState({
 export function ErrorState({
   message,
   onRetry,
-  retryLabel = "Yeniden dene",
+  retryLabel: ownRetryLabel,
   className,
 }: {
   message: React.ReactNode;
@@ -48,6 +49,8 @@ export function ErrorState({
   retryLabel?: string;
   className?: string;
 }) {
+  const say = useKitWords();
+  const retryLabel = ownRetryLabel ?? say("Yeniden dene");
   return (
     <div className={cn("flex flex-col items-center gap-3 px-6 py-12 text-center", className)}>
       <p className="max-w-sm text-sm text-muted-foreground">{message}</p>
@@ -70,7 +73,7 @@ export function SuccessState({
   title,
   children,
   reference,
-  copyLabel = "Kopyala",
+  copyLabel: ownCopyLabel,
   actions,
   autoFocus = false,
   className,
@@ -93,6 +96,8 @@ export function SuccessState({
    */
   autoFocus?: boolean;
 }) {
+  const say = useKitWords();
+  const copyLabel = ownCopyLabel ?? say("Kopyala");
   const heading = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (autoFocus) heading.current?.focus();
