@@ -66,11 +66,12 @@ function useKeptFocus() {
   if (!keep) return { trigger: {}, content: {} };
   return {
     trigger: {
-      onMouseDown: (event: MouseEvent) => {
+      // Before the press: a menu opens on it, and takes the focus.
+      onPointerDown: () => {
         const { activeElement } = document;
         from.current = activeElement instanceof HTMLElement ? activeElement : null;
-        event.preventDefault();
       },
+      onMouseDown: (event: MouseEvent) => event.preventDefault(),
     },
     content: {
       onCloseAutoFocus: (event: Event) => {

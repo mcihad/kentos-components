@@ -193,6 +193,40 @@ It keeps its own history (Ctrl+Z, Ctrl+Y) and takes pasted text without its look
 
 The value of a `TemplateField` without a browser: joined, compared, and read out.
 
+## `common/rich-text-editor` — `RichTextEditor`, type `RichTextEditorHandle`
+
+Formatted text as one writes a letter: a toolbar for headings, letters, colours,
+alignment, lists, links and a table with its rows and columns, and places that
+are filled in later. `value` is the HTML of `lib/rich-text` and nothing else: what
+a browser leaves behind and what a paste brings along is read into it. For text
+that a page prints; for text that a screen shows, a `MarkdownEditor` is enough.
+
+| Prop                           | Notes                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| `label`, `placeholder`         | the accessible name; what belongs into an empty one                             |
+| `token(id)`, `onTokenPress`    | what a place is called (`label`, `title`, `invalid`); a press on one            |
+| `ref`: `insert(id)`, `focus()` | puts a place where the caret is, or was last                                    |
+| `tools`                        | what else belongs into the toolbar, such as the menu of the places              |
+| `swatches`                     | the ready colours of the letters and of what is behind them                     |
+| `paper`                        | on white in the dark theme too: the colours of the letters are chosen for paper |
+| `readOnly`, `className`        | without the toolbar; give it a height, and the text scrolls in it               |
+
+```tsx
+const editor = useRef<RichTextEditorHandle>(null);
+<RichTextEditor ref={editor} label="Yazı" value={html} onValueChange={setHtml} token={(id) => ({ label: names[id] })} paper />
+<Button onClick={() => editor.current?.insert("ad")}>Ad</Button>
+```
+
+It keeps its own history (Ctrl+Z, Ctrl+Y). Tab goes from cell to cell in a table and
+one step inwards in a list.
+
+## `lib/rich-text` — `cleanRichText`, `richTextLetters`, `richTextParts`, `richTextOf`, types `RichTextBlock`, `RichTextPart`
+
+The formatted text without a browser: `p`, `h1`–`h4`, `blockquote`, lists, tables, `hr`,
+`b`, `i`, `u`, `s`, `mark`, links, and a `span` for a colour, a size, a font, or a place
+(`<span data-token="…"></span>`). `cleanRichText` reads any HTML into that, and its own
+text comes back unchanged; `richTextParts` takes a text apart at its places.
+
 ## `common/code-field` — `CodeField`, types `CodeProblem`, `CodeCompletion`, `CodeCompletions`, `CodeFieldHandle`
 
 A multi-line field for code: a textarea with the colours of `lib/highlight`

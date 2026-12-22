@@ -829,6 +829,14 @@ const sections: Section[] = [
             DesignToolsPage,
             ["Alanlı yazı"],
           ),
+          part(
+            "rich-text-editor",
+            "Biçimli yazı",
+            "Başlık, liste, tablo ve renkle yazılan metin; içinde sonradan dolacak yerler durabilir.",
+            "RichTextEditor, biçimli yazı, zengin metin, mektup, HTML, kalın, liste, tablo",
+            DesignToolsPage,
+            ["Biçimli yazı"],
+          ),
         ],
       },
       {

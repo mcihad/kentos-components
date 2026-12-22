@@ -22,16 +22,24 @@ import {
   InspectorWindow,
 } from "@kentos/components/common/inspector-fields";
 import { type InspectorProperty, ObjectInspector } from "@kentos/components/common/object-inspector";
+import { RichTextEditor, type RichTextEditorHandle } from "@kentos/components/common/rich-text-editor";
 import { RULER_SIZE, Ruler } from "@kentos/components/common/ruler";
 import {
   TemplateField,
   type TemplateFieldHandle,
   templateSummary,
 } from "@kentos/components/common/template-field";
-import { Toolbar, ToolbarButton, ToolbarPanel, ToolbarSeparator } from "@kentos/components/common/toolbar";
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarMenu,
+  ToolbarPanel,
+  ToolbarSeparator,
+} from "@kentos/components/common/toolbar";
 import { Toolbox, type ToolboxGroup } from "@kentos/components/common/toolbox";
 import { DockLayout } from "@kentos/components/layout/dock-layout";
 import { useDock } from "@kentos/components/lib/dock";
+import { richTextLetters } from "@kentos/components/lib/rich-text";
 import type { TemplatePart } from "@kentos/components/lib/template";
 import { Button } from "@kentos/components/ui/button";
 import {
@@ -482,6 +490,43 @@ function TemplateFieldDemo() {
   );
 }
 
+const letter =
+  '<h2>Ruhsat başvurunuz</h2><p>Sayın <span data-token="name"></span>,</p><p>Başvurunuz <b>uygun bulunmuştur</b>. Gerekenler:</p><ul><li>Kimlik</li><li>Vergi levhası</li></ul>';
+
+function RichTextDemo() {
+  const editor = useRef<RichTextEditorHandle>(null);
+  const [html, setHtml] = useState(letter);
+  const token = (id: string) => ({ label: people[id] ?? id, invalid: !(id in people) });
+  return (
+    <div className="grid w-full max-w-3xl gap-2">
+      <RichTextEditor
+        ref={editor}
+        label="Yazı"
+        placeholder="Yazınızı yazın"
+        value={html}
+        onValueChange={setHtml}
+        token={token}
+        paper
+        className="h-80"
+        tools={
+          <ToolbarMenu
+            icon={PlusIcon}
+            label="Alan ekle"
+            showLabel
+            entries={Object.entries(people).map(([id, label]) => ({
+              label,
+              onSelect: () => editor.current?.insert(id),
+            }))}
+          />
+        }
+      />
+      <p className="whitespace-pre-line text-muted-foreground text-sm">
+        {richTextLetters(html, (id) => people[id] ?? id)}
+      </p>
+    </div>
+  );
+}
+
 const sqlWords = ["select", "from", "where", "order by", "group by"];
 const sqlTables = [
   { name: "tahakkuk", about: "Tahakkuk eden borçlar" },
@@ -673,6 +718,15 @@ export function DesignToolsPage() {
 <Button onClick={() => field.current?.insert({ id: "address" })}>Adres</Button>`}
       >
         <TemplateFieldDemo />
+      </Demo>
+      <Demo
+        title="Biçimli yazı"
+        description="Bir mektup gibi yazılır: başlık, liste, tablo, renk. Yapıştırılan yazının yalnız kâğıtta karşılığı olan biçimi alınır. İçindeki alanlar bir harf gibi gezilir."
+        code={`<RichTextEditor ref={editor} label="Yazı" value={html} onValueChange={setHtml}
+  token={(id) => ({ label: names[id] })} paper
+  tools={<ToolbarMenu label="Alan ekle" entries={…} />} />`}
+      >
+        <RichTextDemo />
       </Demo>
     </Page>
   );
