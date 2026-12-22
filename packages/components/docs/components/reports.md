@@ -12,7 +12,8 @@ through `applyForm` and the viewer draws the form it gets back.
 
 The whole viewer. On desktop the parameters sit in a left panel (its toggle
 is remembered in `localStorage`), the page tools sit in a toolbar above the
-document, and thumbnails, outline and search open in a right panel. On phones
+document, and thumbnails, outline and search open in a right panel; the search
+finds while it is typed. On phones
 the parameters open in a full-height sheet, a Parametreler / Çalıştır / Dışa
 aktar bar stays at the bottom, the page fits the width and the panels open as
 sheets. Keyboard (focus in the document or toolbar): ←/→ page, +/− zoom, F
@@ -68,7 +69,9 @@ The parameter form on its own (the viewer uses it). `useReportParameterForm`
 loads the form, sends every edit to `applyForm`, keeps the latest answer only
 and exposes the values; `ReportParameterForm` draws it: sections, the
 service's presets as small buttons, errors and notes, saved parameter sets
-(chips, "Bu değerleri kaydet") and Run / Reset. Each editor kind maps to a kit
+(chips, "Bu değerleri kaydet") and Run / Reset. `reveal()`, for a run that was
+refused, shows every error and goes to the first field that lacks an answer.
+Each editor kind maps to a kit
 control: dates to `DatePicker`, `DateRangePicker`, `DateTimePicker`,
 `TimePicker`; months and quarters to a period picker; lists to `Combobox` and
 `MultiSelect`; trees to a searchable checklist; entities to a server-searched

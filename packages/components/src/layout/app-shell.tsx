@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { Kbd } from "../common/kbd";
+import { formatShortcut } from "../lib/shortcut";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Breadcrumb, BreadcrumbList } from "../ui/breadcrumb";
@@ -407,7 +408,7 @@ export function AppShellSpacer() {
  */
 export function AppShellSearch({
   placeholder = "Ara",
-  shortcut = "⌘K",
+  shortcut = formatShortcut("mod+k"),
   onClick,
   className,
 }: {

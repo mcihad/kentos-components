@@ -28,6 +28,7 @@ import {
 } from "react";
 import { UserAvatar } from "../common/user-avatar";
 import { matchesQuery, matchRange } from "../lib/search";
+import { formatShortcut } from "../lib/shortcut";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
@@ -1369,7 +1370,7 @@ export function SidebarTrigger({ className, onClick, ...props }: ComponentProps<
       <TooltipTrigger asChild>{button}</TooltipTrigger>
       <TooltipContent side="bottom">
         {label}
-        <kbd className="ml-2 font-sans opacity-70">⌘B</kbd>
+        <kbd className="ml-2 font-sans opacity-70">{formatShortcut("mod+b")}</kbd>
       </TooltipContent>
     </Tooltip>
   );

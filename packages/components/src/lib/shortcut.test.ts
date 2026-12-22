@@ -52,14 +52,19 @@ describe("matchesShortcut", () => {
 
 describe("shortcut texts", () => {
   it("writes keycaps", () => {
-    expect(formatShortcut("mod+k")).toBe("⌘K");
-    expect(formatShortcut("mod+shift+c")).toBe("⇧⌘C");
-    expect(formatShortcut("alt+n")).toBe("⌥N");
-    expect(formatShortcut("enter")).toBe("↵");
-    expect(formatShortcut("escape")).toBe("Esc");
-    expect(formatShortcut("/")).toBe("/");
-    expect(formatShortcut("f2")).toBe("F2");
-    expect(formatShortcut("mod+i")).toBe("⌘İ");
+    expect(formatShortcut("mod+k", true)).toBe("⌘K");
+    expect(formatShortcut("mod+shift+c", true)).toBe("⇧⌘C");
+    expect(formatShortcut("alt+n", true)).toBe("⌥N");
+    expect(formatShortcut("mod+i", true)).toBe("⌘İ");
+    expect(formatShortcut("mod+k", false)).toBe("Ctrl+K");
+    expect(formatShortcut("mod+shift+c", false)).toBe("Ctrl+Shift+C");
+    expect(formatShortcut("alt+n", false)).toBe("Alt+N");
+    for (const apple of [true, false]) {
+      expect(formatShortcut("enter", apple)).toBe("↵");
+      expect(formatShortcut("escape", apple)).toBe("Esc");
+      expect(formatShortcut("/", apple)).toBe("/");
+      expect(formatShortcut("f2", apple)).toBe("F2");
+    }
   });
 
   it("writes aria-keyshortcuts", () => {

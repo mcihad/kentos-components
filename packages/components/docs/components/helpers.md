@@ -69,7 +69,7 @@ Shortcuts are strings: `"/"`, `"enter"`, `"escape"`, `"mod+k"`,
 | `useShortcuts(bindings, owner?)`   | page-wide `ShortcutBinding[]` (`shortcut`, `run`); mod/alt fire anywhere (unless Alt is typing a character into a field), other keys not while typing; a held key runs once; silent while `owner` is hidden or behind a modal |
 | `matchesShortcut(event, shortcut)` | for your own `onKeyDown`                                                                                                                                                                                                      |
 | `typesText(shortcut)`              | true when it types a character, so it cannot work inside a field                                                                                                                                                              |
-| `formatShortcut`, `ariaShortcut`   | keycap text for `Kbd` (`"⌘K"`); the `aria-keyshortcuts` value                                                                                                                                                                 |
+| `formatShortcut`, `ariaShortcut`   | keycap text for `Kbd`, as the keys of the computer name it (`"Ctrl+K"`, `"⌘K"` on Apple keyboards, `hasAppleKeys()`); the `aria-keyshortcuts` value                                                                           |
 | `isTypingTarget(target)`           | inputs, textareas, selects and editable elements                                                                                                                                                                              |
 
 ## `lib/sheet-viewport` — `followVisualViewport`, `focusSheetOnTouch`

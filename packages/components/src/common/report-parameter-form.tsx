@@ -193,6 +193,8 @@ export type ReportParameterFormState = {
   error: ReportViewerError | null;
   /** True once a run was tried, so every field shows its error. */
   showErrors: boolean;
+  /** How often `reveal` was called: the form goes to its first missing answer each time. */
+  revealed?: number;
   commit: (name: string, value: WireValue) => void;
   applyPreset: (name: string, preset: string) => void;
   /** Replaces all values (a saved set, the last run). */
@@ -228,6 +230,7 @@ export function useReportParameterForm({
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<ReportViewerError | null>(null);
   const [showErrors, setShowErrors] = useState(false);
+  const [revealed, setRevealed] = useState(0);
   const sequence = useRef(0);
   const valuesRef = useRef<FormValues>(initial);
   const formRef = useRef<FormDto | null>(null);
@@ -317,7 +320,10 @@ export function useReportParameterForm({
     store({});
     void request(before, { kind: "reset" }, null);
   }, [request, store]);
-  const reveal = useCallback(() => setShowErrors(true), []);
+  const reveal = useCallback(() => {
+    setShowErrors(true);
+    setRevealed((times) => times + 1);
+  }, []);
   const settle = useCallback(async () => {
     // A newer edit may start while one is awaited: wait until none is left.
     for (let pending = inflight.current; pending; pending = inflight.current) {
@@ -338,6 +344,7 @@ export function useReportParameterForm({
     applying,
     error,
     showErrors,
+    revealed,
     commit,
     applyPreset,
     apply,
@@ -384,11 +391,27 @@ export function ReportParameterForm({
   const sections = useMemo(() => (form ? formSections(form) : []), [form]);
   const fieldCount = sections.reduce((sum, section) => sum + section.fields.length, 0);
   const invalid = form ? form.fields.filter((field) => field.visible && field.errors.length > 0).length : 0;
+  const frame = useRef<HTMLFormElement>(null);
+  const missing = useRef<string | undefined>(undefined);
+  missing.current = sections
+    .flatMap((section) => section.fields)
+    .find((field) => field.errors.length > 0)?.name;
+
+  // A long form was refused by a sentence at its top, and the answer that was missing stood somewhere below.
+  useEffect(() => {
+    if (!state.revealed || missing.current === undefined) return;
+    const field = [...(frame.current?.querySelectorAll<HTMLElement>("[data-field]") ?? [])].find(
+      (one) => one.dataset.field === missing.current,
+    );
+    field?.scrollIntoView?.({ block: "center" });
+    field?.querySelector<HTMLElement>("input, textarea, button, [tabindex]")?.focus({ preventScroll: true });
+  }, [state.revealed]);
   const notesFor = (name: string | null) =>
     (form?.notes ?? []).filter((note) => (note.field ?? null) === name && note.severity !== "error");
 
   return (
     <form
+      ref={frame}
       data-slot="report-parameter-form"
       aria-label={labels.title}
       aria-busy={state.loading || state.applying || undefined}

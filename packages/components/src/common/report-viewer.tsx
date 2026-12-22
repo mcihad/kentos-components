@@ -1972,27 +1972,44 @@ function SearchPanel({
   const [term, setTerm] = useState("");
   const [result, setResult] = useState<ReportSearchResult | null>(null);
   const [busy, setBusy] = useState(false);
-  const search = async () => {
-    if (term.trim() === "") {
-      setResult(null);
-      return;
-    }
-    setBusy(true);
-    try {
-      setResult(searchReportHtml(await readDocument(url), term));
-    } catch {
-      setResult({ hits: [], truncated: false });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const asked = useRef(0);
+  const search = useCallback(
+    async (wanted: string) => {
+      asked.current += 1;
+      const turn = asked.current;
+      if (wanted.trim() === "") {
+        setResult(null);
+        setBusy(false);
+        return;
+      }
+      setBusy(true);
+      let found: ReportSearchResult;
+      try {
+        found = searchReportHtml(await readDocument(url), wanted);
+      } catch {
+        found = { hits: [], truncated: false };
+      }
+      // Somebody went on typing while the document came.
+      if (turn === asked.current) {
+        setResult(found);
+        setBusy(false);
+      }
+    },
+    [readDocument, url],
+  );
+
+  // Found while it is typed: a search that waits for Enter looks like one that finds nothing.
+  useEffect(() => {
+    const timer = setTimeout(() => void search(term), term.trim() === "" ? 0 : 250);
+    return () => clearTimeout(timer);
+  }, [search, term]);
   return (
     <section aria-label={labels.search} className="flex min-h-0 flex-1 flex-col">
       <form
         className="relative shrink-0 border-b p-2"
         onSubmit={(event) => {
           event.preventDefault();
-          void search();
+          void search(term);
         }}
       >
         <SearchIcon

@@ -86,12 +86,25 @@ export function typesText(shortcut: string): boolean {
   return key.length === 1 && !mod && !alt;
 }
 
-/** A shortcut as keycap text in the kit's notation: "mod+k" → "⌘K", "escape" → "Esc". */
-export function formatShortcut(shortcut: string): string {
+/** True on an Apple keyboard, whose keys carry ⌘, ⌥ and ⇧ where others say Ctrl, Alt and Shift. */
+export function hasAppleKeys(): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent)
+  );
+}
+
+/**
+ * A shortcut as the keys of this computer name it: "mod+k" → "Ctrl+K", and "⌘K"
+ * on an Apple keyboard; "escape" → "Esc".
+ */
+export function formatShortcut(shortcut: string, apple = hasAppleKeys()): string {
   const { key, mod, alt, shift } = parseShortcut(shortcut);
   // Turkish casing: the "i" key is capped "İ", the "ı" key "I".
   const cap = keyCaps[key] ?? (key.length === 1 ? key.toLocaleUpperCase("tr-TR") : capitalise(key));
-  return `${alt ? "⌥" : ""}${shift ? "⇧" : ""}${mod ? "⌘" : ""}${cap}`;
+  return apple
+    ? `${alt ? "⌥" : ""}${shift ? "⇧" : ""}${mod ? "⌘" : ""}${cap}`
+    : [mod ? "Ctrl" : "", alt ? "Alt" : "", shift ? "Shift" : "", cap].filter(Boolean).join("+");
 }
 
 /** The `aria-keyshortcuts` value of a shortcut: "mod+k" → "Control+K Meta+K". */
