@@ -3369,6 +3369,37 @@ test.describe("design tools", () => {
     await expect(field.locator("table tr")).toHaveCount(3);
   });
 
+  test("a formatted text keeps what was chosen for the letters to come while a menu is open", async ({
+    page,
+  }) => {
+    await openPage(page, "rich-text-editor");
+    const field = page.getByRole("textbox", { name: "Yazı" });
+    const bar = page.getByRole("toolbar", { name: "Yazı: biçim" });
+    const entry = (name: string) =>
+      page
+        .getByRole("menuitem", { name, exact: true })
+        .or(page.getByRole("dialog").getByRole("button", { name, exact: true }));
+    await field.click();
+    await page.keyboard.press("Control+Home");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await bar.getByRole("button", { name: "Kalın" }).click();
+    await bar.getByRole("button", { name: "Punto" }).click();
+    await entry("18").click();
+    await bar.getByRole("button", { name: "Alan ekle" }).click();
+    await entry("Adres").click();
+    await expect(field.locator("[data-token=address]")).toHaveCSS("font-weight", "700");
+    // The sheet of a phone gives the focus to its button.
+    await field.focus();
+    await page.keyboard.type("Sokak");
+    await expect(field.getByText("Sokak")).toHaveCSS("font-size", "24px");
+    await expect(field.getByText("Sokak")).toHaveCSS("font-weight", "700");
+    // A second press takes the first one back, though nothing was written in between.
+    await bar.getByRole("button", { name: "Eğik" }).click();
+    await bar.getByRole("button", { name: "Eğik" }).click();
+    await expect(bar.getByRole("button", { name: "Eğik" })).toHaveAttribute("aria-pressed", "false");
+  });
+
   test("a place in a text is put where the caret is, and goes with one key", async ({ page }) => {
     await openPage(page, "template-field");
     const field = page.getByRole("textbox", { name: "Mektup" });

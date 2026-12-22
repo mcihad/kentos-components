@@ -101,6 +101,18 @@ const afterMenu = (work: () => void) => void setTimeout(work);
 /** How long the typing of one step of the history may rest, in milliseconds. */
 const STEP = 600;
 
+/** What a browser is told to do with what is chosen. */
+type Order = readonly [command: string, argument?: string, withStyle?: boolean];
+/** The orders for letters: where none are chosen, they are for those that come next. */
+const LETTERS = /^(bold|italic|underline|strikeThrough|foreColor|hiliteColor|fontSize)$/;
+const obey = ([command, argument, withStyle = false]: Order) => {
+  document.execCommand("defaultParagraphSeparator", false, "p");
+  document.execCommand("styleWithCSS", false, String(withStyle));
+  document.execCommand(command, false, argument);
+};
+/** Whether the letters at the caret are so. What is no browser, such as jsdom, knows none of these commands. */
+const isOn = (command: string) => document.queryCommandState?.(command) ?? false;
+
 export function RichTextEditor({
   value,
   onValueChange,
@@ -136,6 +148,10 @@ export function RichTextEditor({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const caret = useRef<Range | null>(null);
+  /** What was chosen at the caret for the letters that come next: a browser forgets it once a panel has the focus. */
+  const coming = useRef<{ node: Node; at: number; orders: Order[] } | null>(null);
+  /** The size of the letters a browser was told to make as large as it can. */
+  const points = useRef(0);
   const past = useRef<{ html: string; at: number }[]>([]);
   const future = useRef<string[]>([]);
   const latest = useRef({ value, token, onValueChange });
@@ -169,6 +185,9 @@ export function RichTextEditor({
     const selection = window.getSelection();
     if (!field || !selection?.rangeCount || !field.contains(selection.anchorNode)) return;
     caret.current = selection.getRangeAt(0).cloneRange();
+    const { anchorNode, anchorOffset } = selection;
+    if (coming.current && (coming.current.node !== anchorNode || coming.current.at !== anchorOffset))
+      coming.current = null;
     const at =
       selection.anchorNode instanceof Element
         ? selection.anchorNode
@@ -180,10 +199,10 @@ export function RichTextEditor({
     const block = within<HTMLElement>("p,h1,h2,h3,h4,li,td,th,blockquote");
     const align = block === null ? "left" : getComputedStyle(block).textAlign;
     setNow({
-      bold: document.queryCommandState("bold"),
-      italic: document.queryCommandState("italic"),
-      underline: document.queryCommandState("underline"),
-      strike: document.queryCommandState("strikeThrough"),
+      bold: isOn("bold"),
+      italic: isOn("italic"),
+      underline: isOn("underline"),
+      strike: isOn("strikeThrough"),
       block: (within("h1,h2,h3,blockquote")?.tagName.toLowerCase() ?? "p") as RichTextBlock,
       align: /^(center|right|justify)$/.test(align) ? (align as Now["align"]) : "left",
       list: (within("ul,ol")?.tagName.toLowerCase() ?? "") as Now["list"],
@@ -198,6 +217,11 @@ export function RichTextEditor({
   const tell = (step = true) => {
     const field = box.current;
     if (!field) return;
+    // A browser knows seven sizes and calls none of them by its points; the largest stands for the one that was asked for.
+    for (const letters of field.querySelectorAll<HTMLElement>('font[size="7"]')) {
+      letters.removeAttribute("size");
+      letters.style.fontSize = `${points.current}pt`;
+    }
     const html = cleanRichText(field.innerHTML);
     const before = latest.current.value;
     if (html === cleanRichText(before)) return;
@@ -234,14 +258,17 @@ export function RichTextEditor({
     if (caret.current && field.contains(caret.current.startContainer)) {
       selection?.removeAllRanges();
       selection?.addRange(caret.current);
+      coming.current?.orders.forEach(obey);
     } else toEnd(field);
   };
-  const run = (command: string, argument?: string, withStyle = false) => {
+  const run = (...order: Order) => {
+    if (order[0] === "removeFormat") coming.current = null;
     resume();
     apart();
-    document.execCommand("defaultParagraphSeparator", false, "p");
-    document.execCommand("styleWithCSS", false, String(withStyle));
-    document.execCommand(command, false, argument);
+    obey(order);
+    const { isCollapsed, anchorNode: node, anchorOffset: at } = window.getSelection() ?? {};
+    if (isCollapsed && node && at !== undefined && LETTERS.test(order[0]))
+      coming.current = { node, at, orders: [...(coming.current?.orders ?? []), order] };
     tell();
     apart();
     look();
@@ -285,14 +312,9 @@ export function RichTextEditor({
       selection?.addRange(range);
     });
   };
-  const setSize = (points: number) => {
+  const setSize = (size: number) => {
+    points.current = size;
     run("fontSize", "7");
-    // A browser knows seven sizes and calls none of them by its points.
-    for (const letters of box.current?.querySelectorAll<HTMLElement>('font[size="7"]') ?? []) {
-      letters.removeAttribute("size");
-      letters.style.fontSize = `${points}pt`;
-    }
-    tell();
   };
   const change = (work: () => void) => {
     apart();
