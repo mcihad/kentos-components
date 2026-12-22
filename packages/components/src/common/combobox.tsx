@@ -173,6 +173,7 @@ export function ComboboxList({
   return (
     <Command
       ref={root}
+      label={searchPlaceholder}
       tabIndex={searchable ? undefined : -1}
       shouldFilter={false}
       loop

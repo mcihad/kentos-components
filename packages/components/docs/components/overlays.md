@@ -173,4 +173,7 @@ closed. `placeTourCard(target, card, screen, { side })` is the placement.
 ## `ui/command` — `Command`, `CommandDialog`, `CommandInput`, `CommandList`, `CommandEmpty`, `CommandGroup`, `CommandItem`, `CommandShortcut`, `CommandSeparator`
 
 cmdk based. `CommandDialog` takes `open`, `onOpenChange`, `title`
-(default "Komut paleti"), `description`, `showCloseButton`.
+(default "Komut paleti", also the name of its search), `description`,
+`showCloseButton`. `label` of `Command` names the search for screen readers
+(default "Ara") and that of `CommandList` the list (default "Seçenekler"):
+cmdk ignores a placeholder and an `aria-label` of `CommandInput`.

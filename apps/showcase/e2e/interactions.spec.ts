@@ -350,9 +350,10 @@ test.describe("Combobox", () => {
     await expect(card.getByText("Değer: cankaya")).toBeVisible();
 
     await press(trigger, isMobile);
-    // A search box in the popover (focused at once) or in the phone sheet.
-    const search = page.getByPlaceholder("İlçe ya da plaka ara");
+    // A search box in the popover (focused at once) or in the phone sheet. A screen reader hears what it searches.
+    const search = page.getByRole("combobox", { name: "İlçe ya da plaka ara", exact: true });
     await expect(search).toBeVisible();
+    await expect(page.getByRole("listbox", { name: "Seçenekler", exact: true })).toBeVisible();
     await search.fill("kad");
     await expect(page.getByRole("option")).toHaveCount(1);
     await search.press("Enter");
@@ -1515,7 +1516,7 @@ test.describe("Record pickers", () => {
     const box = demo(page, "Değer listesi");
     const field = box.getByRole("button", { name: "Stok tipi", exact: true });
     await press(field, isMobile);
-    const search = page.getByPlaceholder("Stok tipi ara");
+    const search = page.getByRole("combobox", { name: "Stok tipi ara", exact: true });
     await search.fill("Mamul");
     await press(page.getByRole("option", { name: "“Mamul” ekle" }), isMobile);
     const dialog = page.getByRole("dialog", { name: "Yeni stok tipi değeri" });
