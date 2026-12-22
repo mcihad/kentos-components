@@ -13,7 +13,8 @@ through `applyForm` and the viewer draws the form it gets back.
 The whole viewer. On desktop the parameters sit in a left panel (its toggle
 is remembered in `localStorage`), the page tools sit in a toolbar above the
 document, and thumbnails, outline and search open in a right panel; the search
-finds while it is typed. On phones
+finds while it is typed. A report that asks nothing starts without the left
+panel and has its Çalıştır in the toolbar. On phones
 the parameters open in a full-height sheet, a Parametreler / Çalıştır / Dışa
 aktar bar stays at the bottom, the page fits the width and the panels open as
 sheets. Keyboard (focus in the document or toolbar): ←/→ page, +/− zoom, F
@@ -40,7 +41,7 @@ const api = useMemo(() => createPortalApi(), []); // your adapter, see ReportVie
 | `initialValues`                                      | `FormValues`                                               | wire values the form starts from (a link, the last run)                                                                        |
 | `format`                                             | default `"html"`                                           | `"html"` is paged in the viewer; `"pdf"` uses `PdfViewer`; another format is shown as the browser can                          |
 | `title`                                              | `ReactNode`                                                | the report's name by default                                                                                                   |
-| `autoRun`                                            | `boolean`                                                  | runs once the form is valid                                                                                                    |
+| `autoRun`                                            | `boolean \| "unasked"`                                     | runs once the form is valid; `"unasked"` only a report that asks nothing                                                       |
 | `initialInteraction`, `onInteractionChange`          | `InteractionState`                                         | opened rows and sort of the drill-down and sort regions                                                                        |
 | `defaultZoom`                                        | `ReportZoom`, default `"fitWidth"`                         | phones always start at `"fitWidth"`                                                                                            |
 | `pageWidthPt`, `pageHeightPt`                        | points                                                     | page size when the run does not give it (A4)                                                                                   |

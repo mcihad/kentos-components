@@ -584,8 +584,11 @@ export function ReportViewer({
   format?: string;
   /** Shown in the toolbar; the report's name by default. */
   title?: ReactNode;
-  /** Runs once the form is valid (a link that already carries the values). */
-  autoRun?: boolean;
+  /**
+   * Runs the report once its form is loaded and complete; `"unasked"` only one that asks nothing, because there is
+   * nothing left to say.
+   */
+  autoRun?: boolean | "unasked";
   initialInteraction?: InteractionState;
   defaultZoom?: ReportZoom;
   /** Page size in points when the run does not say it (A4 by default). */
@@ -631,7 +634,11 @@ export function ReportViewer({
   const run = useReportRun(api, code, onRun, onError);
 
   const [rememberedOpen, setRememberedOpen] = useState(() => readPanelState() ?? true);
-  const panelOpen = parametersOpenProp ?? rememberedOpen;
+  // A report that asks nothing gets the whole width: the panel would only say so. Whoever opens it keeps it open here,
+  // and what is remembered for the reports that do ask stays as it was.
+  const asksNothing = state.form?.fields.every((field) => !field.visible) ?? false;
+  const [openedForNothing, setOpenedForNothing] = useState(false);
+  const panelOpen = parametersOpenProp ?? (asksNothing ? openedForNothing : rememberedOpen);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [spread, setSpread] = useState(false);
@@ -692,12 +699,14 @@ export function ReportViewer({
 
   const togglePanel = useCallback(() => {
     const next = !panelOpen;
-    if (parametersOpenProp === undefined) {
+    if (parametersOpenProp === undefined && asksNothing) {
+      setOpenedForNothing(next);
+    } else if (parametersOpenProp === undefined) {
       setRememberedOpen(next);
       writePanelState(next);
     }
     onParametersOpenChange?.(next);
-  }, [panelOpen, parametersOpenProp, onParametersOpenChange]);
+  }, [asksNothing, panelOpen, parametersOpenProp, onParametersOpenChange]);
 
   const renderOptions = useMemo<RunOptions | undefined>(
     () => (fitOnNarrow && phone && paged ? { fit: "width" } : undefined),
@@ -719,7 +728,7 @@ export function ReportViewer({
   }, [format, phone, renderOptions, run, state]);
 
   useEffect(() => {
-    if (!autoRun || started.current || !state.form?.valid) return;
+    if (!autoRun || started.current || !state.form?.valid || (autoRun === "unasked" && !asksNothing)) return;
     started.current = true;
     void run.run(state.getValues(), format, {
       ...renderOptions,
@@ -727,7 +736,7 @@ export function ReportViewer({
         ? { interaction: initialInteraction }
         : {}),
     });
-  }, [autoRun, format, initialInteraction, renderOptions, run, state]);
+  }, [asksNothing, autoRun, format, initialInteraction, renderOptions, run, state]);
 
   const interactionEvent = useRef(onInteractionChange);
   interactionEvent.current = onInteractionChange;
@@ -1163,6 +1172,13 @@ export function ReportViewer({
             {reportName}
           </h2>
           {!phone && panelOpen ? <span className="flex-1" /> : null}
+          {/* The panel holds the button that runs the report; without the panel it stands here. */}
+          {!phone && !panelOpen && !forbidden && state.form ? (
+            <Button type="button" variant="outline" size="sm" loading={run.starting} onClick={execute}>
+              <PlayIcon />
+              {labels.run}
+            </Button>
+          ) : null}
           {hasDocument || exportEntries.length > 0 || moreEntries.length > 0 ? (
             <Toolbar aria-label={labels.viewer} framed={false} className="max-md:shrink-0">
               {hasDocument && paged ? (
