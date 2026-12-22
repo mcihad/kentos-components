@@ -55,6 +55,9 @@ describe("report document", () => {
     expect(resolveReportScale("fitPage", { width: 0, height: 0 }, 800, 1000)).toBe(1);
     expect(resolveReportScale("fitWidth", { width: 340, height: 600 }, 850, 1100)).toBe(0.4);
     expect(resolveReportScale(0.4, { width: 340, height: 600 }, 850, 1100)).toBe(0.5);
+    // The width of a narrow window, and letters of an ordinary size in a wide one.
+    expect(resolveReportScale("auto", { width: 600, height: 200 }, 800, 1000)).toBe(0.75);
+    expect(resolveReportScale("auto", { width: 1600, height: 900 }, 800, 1000)).toBe(1.2);
     expect(stepReportZoom(1, 1)).toBe(1.2);
     expect(stepReportZoom(0.8, -1)).toBe(0.5);
     expect(stepReportZoom(2, 1)).toBe(2);

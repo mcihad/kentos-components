@@ -171,14 +171,16 @@ export function searchReportHtml(
   return { hits, truncated: false };
 }
 
-/** A zoom factor, or fit to the frame's width or to a whole page. */
-export type ReportZoom = number | "fitWidth" | "fitPage";
+/** A zoom factor, fit to the frame's width or to a whole page, or `"auto"`: the width, as long as the page is not blown up. */
+export type ReportZoom = number | "auto" | "fitWidth" | "fitPage";
 /** The steps + and − move through. */
 export const REPORT_ZOOM_STEPS = [0.5, 0.75, 1, 1.2, 1.5, 2];
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 2;
 // Fitting may go lower, so a whole page shows on a phone even when the service cannot lay out for its width.
 const MIN_FIT_SCALE = 0.25;
+// Letters of a page that fills a wide window are twice the size of everything around it, and ten rows fill the screen.
+const MAX_AUTO_SCALE = 1.2;
 
 function clampScale(scale: number, min = MIN_SCALE): number {
   return Math.min(MAX_SCALE, Math.max(min, scale));
@@ -198,6 +200,9 @@ export function resolveReportScale(
     return 1;
   }
   const byWidth = box.width / pageWidth;
+  if (zoom === "auto") {
+    return clampScale(Math.min(byWidth, MAX_AUTO_SCALE), MIN_FIT_SCALE);
+  }
   if (zoom === "fitWidth" || box.height === 0) {
     return clampScale(byWidth, MIN_FIT_SCALE);
   }
