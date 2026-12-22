@@ -31,9 +31,11 @@ import {
   type ComponentType,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
   type TouchEvent,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -528,6 +530,12 @@ function producedHref(api: ReportViewerApi, result: RunResultDto, format: string
 
 // ── Viewer ─────────────────────────────────────────────────────────────────
 
+/** What an application may ask of a viewer, for a key or a menu of its own. */
+export type ReportViewerHandle = {
+  /** Prints the document that is shown, as the viewer's print menu does. Without one nothing happens. */
+  print: () => void;
+};
+
 /**
  * A report's viewer: parameters, the produced document and its tools. Give it
  * the report service (`api`) and the report `code`; everything else is
@@ -567,6 +575,7 @@ export function ReportViewer({
   onPageChange,
   onValuesChange,
   onInteractionChange,
+  ref,
 }: {
   api: ReportViewerApi;
   code: string;
@@ -614,6 +623,7 @@ export function ReportViewer({
   onPageChange?: (page: number) => void;
   onValuesChange?: (values: FormValues) => void;
   onInteractionChange?: (state: InteractionState) => void;
+  ref?: Ref<ReportViewerHandle>;
 }) {
   const labels = { ...reportViewerLabels, ...labelsProp };
   const phone = useIsMobile(mobile);
@@ -924,6 +934,7 @@ export function ReportViewer({
     frame.onload = () => frame.contentWindow?.print();
     frame.src = printPdfUrl && canPrintPdfInFrame() ? printPdfUrl : printUrl;
   }, [printPdfUrl, printUrl]);
+  useImperativeHandle(ref, () => ({ print: printDocument }), [printDocument]);
   const pdfHref = printPdfUrl ?? (result ? outputHref(api, result, "pdf") : printUrl);
   const printEntries: MenuEntry[] =
     tools.print === false || !printUrl

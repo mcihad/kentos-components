@@ -8,7 +8,7 @@ cookies, tenant headers) belongs to the application or to kentos-report, not
 to the kit. The service decides everything about the form: every edit goes
 through `applyForm` and the viewer draws the form it gets back.
 
-## `common/report-viewer` — `ReportViewer`, `ReportViewerLabels`, `reportViewerLabels`, `ReportViewerTools`
+## `common/report-viewer` — `ReportViewer`, `ReportViewerHandle`, `ReportViewerLabels`, `reportViewerLabels`, `ReportViewerTools`
 
 The whole viewer. On desktop the parameters sit in a left panel (its toggle
 is remembered in `localStorage`), the page tools sit in a toolbar above the
@@ -16,7 +16,8 @@ document, and thumbnails, outline and search open in a right panel. On phones
 the parameters open in a full-height sheet, a Parametreler / Çalıştır / Dışa
 aktar bar stays at the bottom, the page fits the width and the panels open as
 sheets. Keyboard (focus in the document or toolbar): ←/→ page, +/− zoom, F
-full screen.
+full screen. Its `ref` is a `ReportViewerHandle` with `print()`, for a key or a
+menu of the application around it.
 
 ```tsx
 const api = useMemo(() => createPortalApi(), []); // your adapter, see ReportViewerApi
