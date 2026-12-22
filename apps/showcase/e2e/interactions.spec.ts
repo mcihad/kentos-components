@@ -3335,7 +3335,7 @@ test.describe("design tools", () => {
     await field.click();
     await page.keyboard.press("Control+Home");
     await page.keyboard.type("Not: ");
-    await page.getByRole("button", { name: "Adres" }).click();
+    await page.getByRole("button", { name: "Adres", exact: true }).click();
     await expect(field).toHaveText("Not: AdresSayın Ad soyad, yazınız elimize ulaştı.");
     await page.keyboard.type(" / ");
     await expect(field).toHaveText("Not: Adres / Sayın Ad soyad, yazınız elimize ulaştı.");
