@@ -1,3 +1,4 @@
+import { FocusOrigin, useFocusReturn } from "../lib/focus-return";
 import { useKitWords } from "../lib/words";
 import * as React from "react"
 import { usePortalContainer } from "../lib/fullscreen"
@@ -59,6 +60,7 @@ function SheetContent({
   ref,
   onSubmit,
   onInteractOutside,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
@@ -66,6 +68,7 @@ function SheetContent({
   /** Side sheets close with a swipe towards their edge on touch screens. */
   swipeToClose?: boolean
 }) {
+  const focus = useFocusReturn();
   const say = useKitWords();
   const overlay = React.useRef<HTMLDivElement | null>(null)
   const closer = React.useRef<HTMLButtonElement | null>(null)
@@ -96,6 +99,10 @@ function SheetContent({
       <SheetPrimitive.Content
         ref={setPanel}
         data-slot="sheet-content"
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e)
+          focus.giveBack(e)
+        }}
         onSubmit={stopSubmitAtEdge(onSubmit)}
         onInteractOutside={keepOpenOnToast(onInteractOutside)}
         className={cn(
@@ -116,6 +123,7 @@ function SheetContent({
         )}
         {...props}
       >
+        <FocusOrigin remember={focus.remember} />
         {children}
         {swipeSide ? (
           <SheetPrimitive.Close ref={closer} tabIndex={-1} aria-hidden className="hidden" />

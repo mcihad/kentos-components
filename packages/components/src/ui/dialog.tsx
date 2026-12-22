@@ -1,3 +1,4 @@
+import { FocusOrigin, useFocusReturn } from "../lib/focus-return";
 import { useKitWords } from "../lib/words";
 import * as React from "react"
 import { usePortalContainer } from "../lib/fullscreen"
@@ -67,12 +68,14 @@ function DialogContent({
   showCloseButton = true,
   ref,
   onOpenAutoFocus,
+  onCloseAutoFocus,
   onSubmit,
   onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const focus = useFocusReturn();
   const say = useKitWords();
   const panel = React.useRef<HTMLDivElement | null>(null)
   const stopFollowing = React.useRef<(() => void) | null>(null)
@@ -93,6 +96,10 @@ function DialogContent({
       <DialogPrimitive.Content
         ref={setPanel}
         data-slot="dialog-content"
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e)
+          focus.giveBack(e)
+        }}
         onOpenAutoFocus={(e) => {
           onOpenAutoFocus?.(e)
           focusSheetOnTouch(e, panel.current)
@@ -107,6 +114,7 @@ function DialogContent({
         )}
         {...props}
       >
+        <FocusOrigin remember={focus.remember} />
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

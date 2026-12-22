@@ -1064,6 +1064,20 @@ test.describe("Layers", () => {
     return { drawer, dialog };
   }
 
+  test("the focus goes back to where it was when a window closes that no trigger opened", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a keyboard is the desktop behaviour");
+    await openPage(page, "dialog-host");
+    const opener = page.getByRole("button", { name: "prompt()" });
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("textbox", { name: "Etiket" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(opener).toBeFocused();
+  });
+
   test("a form in a dialog over a drawer submits only itself, and Escape closes only the top", async ({
     page,
     isMobile,

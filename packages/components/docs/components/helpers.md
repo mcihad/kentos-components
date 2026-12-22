@@ -183,3 +183,12 @@ of a file.
 
 The words of the components in English, for `KitWords`, by the Turkish ones.
 `pnpm lint` fails when a component asks for a word that is missing here.
+
+## `lib/focus-return` — `useFocusReturn`, `FocusOrigin`, `focusOrigin`
+
+Gives the focus back when a window closes that no trigger opened, which Radix
+leaves to the application: `<FocusOrigin remember={…} />` as the first thing in
+the layer notes where it was, and `giveBack(event)` in `onCloseAutoFocus` returns
+it. The dialogs, sheets, and drawers of the library do this already; it is
+for a layer of your own. An entry of a menu is gone by then, so the focus goes to
+what opened the menu.

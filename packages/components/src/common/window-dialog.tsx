@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { FocusOrigin, useFocusReturn } from "../lib/focus-return";
 import { FormLayoutContext } from "../lib/form-layout";
 import { useFormState } from "../lib/form-state";
 import { usePortalContainer } from "../lib/fullscreen";
@@ -144,6 +145,7 @@ export function WindowDialog({
   className,
   style,
   onOpenAutoFocus,
+  onCloseAutoFocus,
   onSubmit,
   onInteractOutside,
   children,
@@ -171,6 +173,7 @@ export function WindowDialog({
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 }) {
+  const focus = useFocusReturn();
   const phone = useIsMobile(mobile);
   const container = usePortalContainer();
   const [full, setFull] = useState(defaultFullScreen);
@@ -377,6 +380,10 @@ export function WindowDialog({
           )}
           {...(described ? {} : { "aria-describedby": undefined })}
           {...props}
+          onCloseAutoFocus={(e) => {
+            onCloseAutoFocus?.(e);
+            focus.giveBack(e);
+          }}
           onOpenAutoFocus={(e) => {
             onOpenAutoFocus?.(e);
             // Touch screens: the window itself takes the focus, so the keyboard stays closed.
@@ -396,6 +403,7 @@ export function WindowDialog({
             if (!dismissOnOutside) e.preventDefault();
           })}
         >
+          <FocusOrigin remember={focus.remember} />
           <WindowState.Provider value={state}>
             <div
               className={cn(

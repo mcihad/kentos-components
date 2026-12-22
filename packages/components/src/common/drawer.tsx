@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { FocusOrigin, useFocusReturn } from "../lib/focus-return";
 import { usePortalContainer } from "../lib/fullscreen";
 import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
 import { useSheetDrag } from "../lib/sheet-drag";
@@ -123,6 +124,7 @@ export function DrawerContent({
   className,
   style,
   onOpenAutoFocus,
+  onCloseAutoFocus,
   onSubmit,
   onInteractOutside,
   children,
@@ -146,6 +148,7 @@ export function DrawerContent({
   /** Forces the phone (true) or desktop (false) layout. */
   mobile?: boolean;
 }) {
+  const focus = useFocusReturn();
   const say = useKitWords();
   const closeLabel = ownCloseLabel ?? say("Kapat");
   const { modal } = useContext(DrawerContext);
@@ -243,6 +246,10 @@ export function DrawerContent({
         data-slot="drawer"
         data-side={effective}
         style={vars}
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e);
+          focus.giveBack(e);
+        }}
         onOpenAutoFocus={(e) => {
           onOpenAutoFocus?.(e);
           if (effective === "bottom") focusSheetOnTouch(e, panel.current);
@@ -282,6 +289,7 @@ export function DrawerContent({
         )}
         {...props}
       >
+        <FocusOrigin remember={focus.remember} />
         {effective === "bottom" ? (
           <div
             data-slot="drawer-grab"
