@@ -25,7 +25,8 @@ export type DockState = {
 
 /** How large a side starts out and how small it may be made, in pixels. */
 export const dockSizes: Record<DockSide, { start: number; min: number }> = {
-  left: { start: 264, min: 200 },
+  // Room for five tabs, with the one that shows written out.
+  left: { start: 272, min: 200 },
   right: { start: 328, min: 240 },
   bottom: { start: 208, min: 112 },
 };

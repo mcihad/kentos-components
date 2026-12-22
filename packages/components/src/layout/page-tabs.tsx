@@ -17,6 +17,7 @@ import {
 } from "../common/action-sheet";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -125,14 +126,20 @@ function PageTabsStrip({
   onCloseOthers,
   onCloseToRight,
   onCloseAll,
-  label = "Açık sayfalar",
-  closeLabel = "Kapat",
-  closeOthersLabel = "Diğerlerini kapat",
-  closeToRightLabel = "Sağdakileri kapat",
-  closeAllLabel = "Tümünü kapat",
+  label: ownLabel,
+  closeLabel: ownCloseLabel,
+  closeOthersLabel: ownCloseOthersLabel,
+  closeToRightLabel: ownCloseToRightLabel,
+  closeAllLabel: ownCloseAllLabel,
   className,
   ...props
 }: Omit<PageTabsProps, "mobile">) {
+  const say = useKitWords();
+  const label = ownLabel ?? say("Açık sayfalar");
+  const closeLabel = ownCloseLabel ?? say("Kapat");
+  const closeOthersLabel = ownCloseOthersLabel ?? say("Diğerlerini kapat");
+  const closeToRightLabel = ownCloseToRightLabel ?? say("Sağdakileri kapat");
+  const closeAllLabel = ownCloseAllLabel ?? say("Tümünü kapat");
   const list = useRef<HTMLDivElement>(null);
   // A tab has a menu once the application can close tabs with one of its commands.
   const menu = !!(onClose || onCloseOthers || onCloseToRight || onCloseAll);
@@ -372,14 +379,19 @@ function PageTabsSheet({
   // The tabs to the right are a desktop idea: the sheet lists them from top to bottom.
   onCloseToRight: _closeToRight,
   onCloseAll,
-  label = "Açık sayfalar",
-  closeLabel = "Kapat",
-  closeOthersLabel = "Diğerlerini kapat",
+  label: ownLabel,
+  closeLabel: ownCloseLabel,
+  closeOthersLabel: ownCloseOthersLabel,
   closeToRightLabel: _closeToRightLabel,
-  closeAllLabel = "Tümünü kapat",
+  closeAllLabel: ownCloseAllLabel,
   className,
   ...props
 }: Omit<PageTabsProps, "mobile">) {
+  const say = useKitWords();
+  const label = ownLabel ?? say("Açık sayfalar");
+  const closeLabel = ownCloseLabel ?? say("Kapat");
+  const closeOthersLabel = ownCloseOthersLabel ?? say("Diğerlerini kapat");
+  const closeAllLabel = ownCloseAllLabel ?? say("Tümünü kapat");
   const [open, setOpen] = useState(false);
   const current = tabs.find((tab) => tab.id === value);
   const CurrentIcon = current?.icon;

@@ -17,6 +17,7 @@ import { Kbd } from "../common/kbd";
 import { formatShortcut } from "../lib/shortcut";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Breadcrumb, BreadcrumbList } from "../ui/breadcrumb";
 import { Button } from "../ui/button";
 import { Sheet, SheetContent, SheetTitle } from "../ui/sheet";
@@ -114,7 +115,7 @@ export function AppShell({
   pageHeader = "page",
   onPageTitle,
   height,
-  skipLinkLabel = "İçeriğe geç",
+  skipLinkLabel: ownSkipLinkLabel,
   className,
   style,
   children,
@@ -151,6 +152,8 @@ export function AppShell({
   style?: CSSProperties;
   children: ReactNode;
 }) {
+  const say = useKitWords();
+  const skipLinkLabel = ownSkipLinkLabel ?? say("İçeriğe geç");
   const [counts, setCounts] = useState<Partial<Record<Part, number>>>({});
   const [navOpen, setNavOpen] = useState(false);
   const [pageSlot, setPageSlot] = useState<HTMLElement | null>(null);
@@ -315,6 +318,7 @@ export function AppShellHeader({
  * shares the line of theirs.
  */
 export function AppShellMenuButton({ className }: { className?: string }) {
+  const say = useKitWords();
   const shell = useAppShell();
   const isMobile = useIsMobile(shell?.mobile);
   const onFrame = shell?.pageHeader === "tabs" && !isMobile;
@@ -344,7 +348,7 @@ export function AppShellMenuButton({ className }: { className?: string }) {
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Menüyü aç"
+        aria-label={say("Menüyü aç")}
         aria-expanded={shell.navOpen}
         onClick={() => shell.setNavOpen(true)}
         className={cn("md:hidden", className)}
@@ -407,7 +411,7 @@ export function AppShellSpacer() {
  * palette); the shortcut is only displayed.
  */
 export function AppShellSearch({
-  placeholder = "Ara",
+  placeholder: ownPlaceholder,
   shortcut = formatShortcut("mod+k"),
   onClick,
   className,
@@ -417,6 +421,8 @@ export function AppShellSearch({
   onClick: () => void;
   className?: string;
 }) {
+  const say = useKitWords();
+  const placeholder = ownPlaceholder ?? say("Ara");
   return (
     <>
       <button
@@ -445,7 +451,7 @@ export function AppShellSearch({
  * AppShellBrand, start with a separator.
  */
 export function AppShellBreadcrumb({
-  label = "Konum",
+  label: ownLabel,
   className,
   children,
 }: {
@@ -453,6 +459,8 @@ export function AppShellBreadcrumb({
   className?: string;
   children: ReactNode;
 }) {
+  const say = useKitWords();
+  const label = ownLabel ?? say("Konum");
   useRegion("breadcrumb");
   const shell = useAppShell();
   const isMobile = useIsMobile(shell?.mobile);
@@ -529,7 +537,7 @@ const NavPlaceContext = createContext<NavPlace>("bar");
  * On phones the same items move into a drawer opened by AppShellMenuButton.
  */
 export function AppShellNav({
-  label = "Ana menü",
+  label: ownLabel,
   hidden = false,
   drawerHeader,
   className,
@@ -542,6 +550,8 @@ export function AppShellNav({
   className?: string;
   children: ReactNode;
 }) {
+  const say = useKitWords();
+  const label = ownLabel ?? say("Ana menü");
   useRegion("nav", !hidden);
   const shell = useAppShell();
   const sidebar = useSidebar();
@@ -576,7 +586,7 @@ export function AppShellNav({
               <button
                 type="button"
                 onClick={() => shell.setNavOpen(false)}
-                aria-label="Menüyü kapat"
+                aria-label={say("Menüyü kapat")}
                 className="grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-(--surface-hover) hover:text-foreground"
               >
                 <XIcon className="size-5" />
@@ -699,7 +709,7 @@ export function AppShellFooter({
  * over) unless `always`.
  */
 export function AppShellBottomNav({
-  label = "Alt menü",
+  label: ownLabel,
   hidden = false,
   always = false,
   className,
@@ -711,6 +721,8 @@ export function AppShellBottomNav({
   className?: string;
   children: ReactNode;
 }) {
+  const say = useKitWords();
+  const label = ownLabel ?? say("Alt menü");
   const sidebar = useSidebar();
   const visible = !hidden && (always || sidebar.isMobile);
   useRegion("bottomNav", visible);

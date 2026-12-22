@@ -31,6 +31,7 @@ import { matchesQuery, matchRange } from "../lib/search";
 import { formatShortcut } from "../lib/shortcut";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
 import {
@@ -250,7 +251,7 @@ export function SidebarProvider({
 
 /** The sidebar itself: a sticky rail on desktop, a drawer from the left on phones. */
 export function Sidebar({
-  label = "Kenar çubuğu",
+  label: ownLabel,
   className,
   children,
   ...props
@@ -258,6 +259,8 @@ export function Sidebar({
   /** Accessible name of the sidebar (and the drawer's title). */
   label?: string;
 }) {
+  const say = useKitWords();
+  const label = ownLabel ?? say("Kenar çubuğu");
   const { isMobile, responsive, openMobile, setOpenMobile, collapsed } = useSidebar();
   if (isMobile) {
     return (
@@ -316,6 +319,7 @@ export function SidebarInset({ className, ...props }: ComponentProps<"div">) {
  * On phones it adds the drawer's close button.
  */
 export function SidebarHeader({ className, children, ...props }: ComponentProps<"div">) {
+  const say = useKitWords();
   const { isMobile, setOpenMobile, iconOnly } = useSidebar();
   return (
     <div
@@ -332,7 +336,7 @@ export function SidebarHeader({ className, children, ...props }: ComponentProps<
         <button
           type="button"
           onClick={() => setOpenMobile(false)}
-          aria-label="Menüyü kapat"
+          aria-label={say("Menüyü kapat")}
           className="grid size-10 shrink-0 place-items-center rounded-md text-(--sidebar-fg-muted) outline-none transition-colors duration-(--duration-fast) hover:bg-(--sidebar-item-hover) hover:text-(--sidebar-item-active-fg) focus-visible:shadow-(--focus-shadow)"
         >
           <XIcon className="size-5" />
@@ -414,12 +418,14 @@ function sidebarRoot(from: Element | null) {
  * On the icon rail it is a button that expands the sidebar and focuses the box.
  */
 export function SidebarSearch({
-  placeholder = "Menüde ara",
+  placeholder: ownPlaceholder,
   className,
 }: {
   placeholder?: string;
   className?: string;
 }) {
+  const say = useKitWords();
+  const placeholder = ownPlaceholder ?? say("Menüde ara");
   const { query, setQuery, iconOnly, setCollapsed } = useSidebar();
   const input = useRef<HTMLInputElement>(null);
   const focusAfterExpand = useRef(false);
@@ -495,7 +501,7 @@ export function SidebarSearch({
             setQuery("");
             input.current?.focus();
           }}
-          aria-label="Aramayı temizle"
+          aria-label={say("Aramayı temizle")}
           className="absolute top-[calc(50%+0.25rem)] right-2.5 grid size-10 -translate-y-1/2 md:right-3.5 md:size-7 place-items-center rounded-sm text-(--sidebar-fg-muted) hover:text-(--sidebar-item-active-fg)"
         >
           <XIcon className="size-3.5" />
@@ -517,8 +523,8 @@ function useNoMatch(ref: RefObject<HTMLElement | null>, query: string) {
 
 /** The scrolling list of groups and items, with an empty state for searches without results. */
 export function SidebarContent({
-  label = "Ana menü",
-  emptyText = "Eşleşen sayfa yok",
+  label: ownLabel,
+  emptyText: ownEmptyText,
   className,
   children,
   ...props
@@ -527,6 +533,9 @@ export function SidebarContent({
   label?: string;
   emptyText?: string;
 }) {
+  const say = useKitWords();
+  const label = ownLabel ?? say("Ana menü");
+  const emptyText = ownEmptyText ?? say("Eşleşen sayfa yok");
   const { iconOnly, query } = useSidebar();
   const ref = useRef<HTMLElement>(null);
   const empty = useNoMatch(ref, query);
@@ -1340,8 +1349,9 @@ export function SidebarUser({
  * Put it at the start of the top bar.
  */
 export function SidebarTrigger({ className, onClick, ...props }: ComponentProps<typeof Button>) {
+  const say = useKitWords();
   const { isMobile, collapsed, toggle } = useSidebar();
-  const label = isMobile ? "Menüyü aç" : collapsed ? "Menüyü genişlet" : "Menüyü daralt";
+  const label = isMobile ? say("Menüyü aç") : collapsed ? say("Menüyü genişlet") : say("Menüyü daralt");
   const button = (
     <Button
       variant="ghost"

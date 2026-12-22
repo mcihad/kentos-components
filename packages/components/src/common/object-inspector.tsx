@@ -30,6 +30,7 @@ import {
 } from "../lib/inspector";
 import { startPointerDrag } from "../lib/pointer-drag";
 import { cn } from "../lib/utils";
+import { type KitSay, sayTurkish, useKitWords } from "../lib/words";
 import { ActionMenu, type MenuEntry } from "./action-menu";
 import { SearchInput } from "./input-group";
 import { MarkedText } from "./marked-text";
@@ -137,37 +138,40 @@ export type InspectorCellLabels = {
   locale: string;
 };
 
-export const inspectorCellLabels: InspectorCellLabels = {
-  mixed: "Karışık",
-  loading: "Yükleniyor…",
-  openList: "Listeyi aç",
-  noChoices: "Seçenek yok.",
-  edit: "Düzenle",
-  opacity: "Opaklık",
-  transparent: "Saydam",
-  family: "Yazı ailesi",
-  size: "Boyut",
-  bold: "Kalın",
-  italic: "Eğik",
-  underline: "Altı çizili",
-  strikeout: "Üstü çizili",
-  left: "Sol",
-  top: "Üst",
-  right: "Sağ",
-  bottom: "Alt",
-  allEdges: "Tümü",
-  sameEdges: "Dört kenar birlikte",
-  middle: "Orta",
-  center: "Orta",
-  justify: "İki yana yaslı",
-  locale: "tr-TR",
-};
+const labelsIn = (say: KitSay): InspectorCellLabels => ({
+  mixed: say("Karışık"),
+  loading: say("Yükleniyor…"),
+  openList: say("Listeyi aç"),
+  noChoices: say("Seçenek yok."),
+  edit: say("Düzenle"),
+  opacity: say("Opaklık"),
+  transparent: say("Saydam"),
+  family: say("Yazı ailesi"),
+  size: say("Boyut"),
+  bold: say("Kalın"),
+  italic: say("Eğik"),
+  underline: say("Altı çizili"),
+  strikeout: say("Üstü çizili"),
+  left: say("Sol"),
+  top: say("Üst"),
+  right: say("Sağ"),
+  bottom: say("Alt"),
+  allEdges: say("Tümü"),
+  sameEdges: say("Dört kenar birlikte"),
+  middle: say("Orta"),
+  center: say("Orta"),
+  justify: say("İki yana yaslı"),
+  locale: say("tr-TR"),
+});
+export const inspectorCellLabels = labelsIn(sayTurkish);
 
-const CellLabels = createContext(inspectorCellLabels);
+const CellLabels = createContext<InspectorCellLabels | null>(null);
 
-/** The words of the cells: the inspector's own set, or the Turkish ones. */
+/** The words of the cells: the inspector's own set, or those of the application's language. */
 export function useInspectorCellLabels(): InspectorCellLabels {
-  return useContext(CellLabels);
+  const own = useContext(CellLabels);
+  const say = useKitWords();
+  return useMemo(() => own ?? labelsIn(say), [own, say]);
 }
 
 /** The id of the name beside a cell: give it to a control of your own as `aria-labelledby`. */

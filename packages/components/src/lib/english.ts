@@ -5,8 +5,26 @@ import type { KitDictionary } from "./words";
  * Turkish words a component asks with; `pnpm lint` compares the two.
  */
 export const english: KitDictionary = {
-  // The point of a number.
+  // The point of a number, and the language of a word that is written small.
   ",": ".",
+  "tr-TR": "en-GB",
+
+  // The frame of an application
+  "Açık sayfalar": "Open pages",
+  "Alt menü": "Bottom menu",
+  "Ana menü": "Main menu",
+  "Diğerlerini kapat": "Close the others",
+  "Eşleşen sayfa yok": "No page matches",
+  "İçeriğe geç": "Skip to the content",
+  "Kenar çubuğu": "Sidebar",
+  Konum: "Location",
+  "Menüde ara": "Search the menu",
+  "Menüyü aç": "Open the menu",
+  "Menüyü daralt": "Collapse the menu",
+  "Menüyü genişlet": "Expand the menu",
+  "Menüyü kapat": "Close the menu",
+  "Sağdakileri kapat": "Close those on the right",
+  "Tümünü kapat": "Close all",
 
   // Buttons and frames
   "Boyutu değiştir": "Resize",
@@ -53,6 +71,22 @@ export const english: KitDictionary = {
   "Renk tonu": "Hue",
 
   // The cells of an inspector
+  Alt: "Bottom",
+  Boyut: "Size",
+  "Dört kenar birlikte": "All four sides together",
+  Düzenle: "Edit",
+  "İki yana yaslı": "Justified",
+  Karışık: "Mixed",
+  "Listeyi aç": "Open the list",
+  Opaklık: "Opacity",
+  Orta: "Centre",
+  Sağ: "Right",
+  Saydam: "Transparent",
+  "Seçenek yok.": "Nothing to choose from.",
+  Sol: "Left",
+  Üst: "Top",
+  "Yazı ailesi": "Font family",
+  "Yükleniyor…": "Loading…",
   Boşluk: "Padding",
   Devralınan: "Inherited",
   Hizalama: "Alignment",

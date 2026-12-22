@@ -338,7 +338,7 @@ function PanelHeader({
               onPointerDown={(e) => mover && carry(e, panel, side, mover)}
               onClick={() => onShow(panel.id)}
               className={cn(
-                "relative flex min-w-0 items-center gap-1.5 px-2 text-muted-foreground text-sm outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow) pointer-coarse:min-w-10 pointer-coarse:justify-center",
+                "relative flex min-w-0 items-center gap-1.5 px-1.5 text-muted-foreground text-sm outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow) pointer-coarse:min-w-10 pointer-coarse:justify-center",
                 current && "font-medium text-strong",
                 // The line under the tab that shows, over the line of the row.
                 current &&
