@@ -23,10 +23,16 @@ import {
 } from "@kentos/components/common/inspector-fields";
 import { type InspectorProperty, ObjectInspector } from "@kentos/components/common/object-inspector";
 import { RULER_SIZE, Ruler } from "@kentos/components/common/ruler";
+import {
+  TemplateField,
+  type TemplateFieldHandle,
+  templateSummary,
+} from "@kentos/components/common/template-field";
 import { Toolbar, ToolbarButton, ToolbarPanel, ToolbarSeparator } from "@kentos/components/common/toolbar";
 import { Toolbox, type ToolboxGroup } from "@kentos/components/common/toolbox";
 import { DockLayout } from "@kentos/components/layout/dock-layout";
 import { useDock } from "@kentos/components/lib/dock";
+import type { TemplatePart } from "@kentos/components/lib/template";
 import { Button } from "@kentos/components/ui/button";
 import {
   AlignLeftIcon,
@@ -38,6 +44,7 @@ import {
   LayersIcon,
   ListTreeIcon,
   MinusIcon,
+  PlusIcon,
   RotateCcwIcon,
   ShapesIcon,
   SigmaIcon,
@@ -49,7 +56,7 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
 
@@ -446,6 +453,71 @@ const places = [
 ] as const;
 const shown = { left: "tools", right: "properties" } as const;
 
+const people: Record<string, string> = { name: "Ad soyad", address: "Adres", date: "Tebliğ tarihi" };
+
+function TemplateFieldDemo() {
+  const field = useRef<TemplateFieldHandle>(null);
+  const [text, setText] = useState<TemplatePart[]>(["Sayın ", { id: "name" }, ", yazınız elimize ulaştı."]);
+  const token = (id: string) => ({ label: people[id] ?? id, invalid: !(id in people) });
+  return (
+    <div className="grid w-full max-w-xl gap-2">
+      <TemplateField
+        ref={field}
+        label="Mektup"
+        placeholder="Mektubunuzu yazın"
+        value={text}
+        onValueChange={setText}
+        token={token}
+      />
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(people).map(([id, name]) => (
+          <Button key={id} variant="outline" size="sm" onClick={() => field.current?.insert({ id })}>
+            <PlusIcon />
+            {name}
+          </Button>
+        ))}
+      </div>
+      <p className="text-muted-foreground text-sm">{templateSummary(text, token)}</p>
+    </div>
+  );
+}
+
+const sqlWords = ["select", "from", "where", "order by", "group by"];
+const sqlTables = [
+  { name: "tahakkuk", about: "Tahakkuk eden borçlar" },
+  { name: "tahsilat", about: "Yapılan ödemeler" },
+];
+
+function completeSql(text: string, caret: number, asked: boolean) {
+  const word = /[a-zçğıöşü_]*$/i.exec(text.slice(0, caret))?.[0] ?? "";
+  if (!word && !asked) return null;
+  const items = [
+    ...sqlTables.map(({ name, about }) => ({
+      label: name,
+      insert: name,
+      icon: TableIcon,
+      hint: "tablo",
+      description: about,
+    })),
+    ...sqlWords.map((one) => ({ label: one, insert: `${one} `, icon: TypeIcon })),
+  ].filter((item) => item.label.startsWith(word.toLowerCase()) && item.label !== word);
+  return { from: caret - word.length, items };
+}
+
+function CompletionDemo() {
+  const [sql, setSql] = useState("select * from ");
+  return (
+    <CodeField
+      label="Tamamlanan ifade"
+      language="sql"
+      value={sql}
+      onValueChange={setSql}
+      complete={completeSql}
+      rows={3}
+    />
+  );
+}
+
 function DockDemo() {
   const dock = useDock({ panels: places, defaultShown: shown });
   const properties = useSampleProperties();
@@ -584,6 +656,23 @@ export function DesignToolsPage() {
   problems={[{ start: 41, length: 7, message: "Böyle bir tablo yok." }]} />`}
       >
         <CodeFieldDemo />
+      </Demo>
+      <Demo
+        title="Tamamlayan kod kutusu"
+        description="Bir sözcük yazılırken nasıl sürebileceği önerilir; Ctrl ile boşluk hepsini gösterir. Oklar seçer, Enter ya da Tab alır, Escape listeyi kapatır."
+        code={`<CodeField label="SQL ifadesi" language="sql" value={sql} onValueChange={setSql}
+  complete={(text, caret) => ({ from: wordStart(text, caret), items: [{ label: "tahakkuk", insert: "tahakkuk", hint: "tablo" }] })} />`}
+      >
+        <CompletionDemo />
+      </Demo>
+      <Demo
+        title="Alanlı yazı"
+        description="Sonradan dolacak yerler yazının içinde durur; bir harf gibi gezilir ve silinir. Kendi geri alması vardır, yapıştırılan yazı biçimsiz gelir."
+        code={`<TemplateField ref={field} label="Mektup" value={["Sayın ", { id: "name" }, ","]} onValueChange={setText}
+  token={(id) => ({ label: names[id] })} />
+<Button onClick={() => field.current?.insert({ id: "address" })}>Adres</Button>`}
+      >
+        <TemplateFieldDemo />
       </Demo>
     </Page>
   );

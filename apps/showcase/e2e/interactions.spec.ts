@@ -3303,6 +3303,54 @@ test.describe("design tools", () => {
     await expect(bar.getByRole("button", { name: "Hizalama" })).toBeFocused();
   });
 
+  test("a word is completed with the keys, and the list closes before anything else", async ({ page }) => {
+    await openPage(page, "code-field");
+    const field = page.getByRole("textbox", { name: "Tamamlanan ifade" });
+    await field.focus();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type("tah");
+    const list = page.getByRole("listbox");
+    await expect(list.getByRole("option")).toHaveText([/tahakkuk/, /tahsilat/]);
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByText("Yapılan ödemeler")).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveValue("select * from tahsilat");
+    await expect(list).toHaveCount(0);
+    // Everything there is, without a letter; Escape puts it away and leaves the text.
+    await page.keyboard.type(" ");
+    await page.keyboard.press("Control+Space");
+    await expect(list.getByRole("option")).toHaveCount(7);
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+    await expect(field).toBeFocused();
+  });
+
+  test("a place in a text is put where the caret is, and goes with one key", async ({ page }) => {
+    await openPage(page, "template-field");
+    const field = page.getByRole("textbox", { name: "Mektup" });
+    const summary = page
+      .getByRole("paragraph")
+      .filter({ hasText: "Sayın Ad soyad, yazınız elimize ulaştı." });
+    await expect(summary).toBeVisible();
+    await field.click();
+    await page.keyboard.press("Control+Home");
+    await page.keyboard.type("Not: ");
+    await page.getByRole("button", { name: "Adres" }).click();
+    await expect(field).toHaveText("Not: AdresSayın Ad soyad, yazınız elimize ulaştı.");
+    await page.keyboard.type(" / ");
+    await expect(field).toHaveText("Not: Adres / Sayın Ad soyad, yazınız elimize ulaştı.");
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
+    await expect(field).toHaveText("Not: Sayın Ad soyad, yazınız elimize ulaştı.");
+    await page.keyboard.press("Control+z");
+    await expect(field.locator("[data-token]")).toHaveCount(2);
+    // Everything can go, and what is typed then is all there is.
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Backspace");
+    await expect(field).toHaveAttribute("data-empty", "true");
+    await page.keyboard.type("Sayın yetkili");
+    await expect(field).toHaveText("Sayın yetkili");
+  });
+
   test("code keeps its colours under the letters while it is typed", async ({ page }) => {
     await openPage(page, "code-field");
     const field = page.getByRole("textbox", { name: "SQL ifadesi" });

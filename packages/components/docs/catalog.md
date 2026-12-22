@@ -348,10 +348,12 @@ Shared conventions:
 - `common/toolbox` Toolbox — tools to press, double press or drag onto a drawing; one may ask something first.
 - `common/grid-size-picker` GridSizePicker — how many columns and rows a new table has, pointed at.
 - `common/ruler` Ruler — a ruler at any zoom, in stretches that each begin at zero.
-- `common/code-field` CodeField — a field for a formula, SQL or JSON, coloured as it is typed, problems underlined.
+- `common/code-field` CodeField — a field for a formula, SQL or JSON, coloured as it is typed, problems underlined, with completion.
+- `common/template-field` TemplateField — a text with named places in it that are filled in later, as chips: a form letter, a label.
 - `lib/dock` useDock… — which panels stand around a work area.
 - `lib/inspector` inspectorSections, readCellNumber… — the inspector's order, search and numbers.
 - `lib/ruler` rulerTicks — the marks of a ruler.
+- `lib/template` normalizeTemplate, sameTemplate, templateText — the value of a TemplateField, joined, compared and read out.
 - `lib/pointer-drag` startPointerDrag — a drag with threshold, one call per frame, keys and Escape.
 
 ## Module launcher — [components/launcher.md](components/launcher.md)

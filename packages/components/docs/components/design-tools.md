@@ -161,7 +161,39 @@ screen readers. Place it `sticky` in the box that scrolls; it is `RULER_SIZE`
 The marks of a ruler: a number wherever there is room for one (1, 2, 5, 10, …
 units), a middle line, and small ones between.
 
-## `common/code-field` — `CodeField`, type `CodeProblem`
+## `common/template-field` — `TemplateField`, `templateSummary`, types `TemplateToken`, `TemplateFieldHandle`
+
+A text with places in it that are filled in later, as in a form letter: they
+stand in it as chips, are walked over and deleted like one letter, and nobody
+learns how one is written. `value` is a list of texts and places
+(`["Sayın ", { id: "ad" }, ","]`), `token(id)` says what a place is called
+(`label`, `title`, `invalid`). Put one in with the `ref`: `insert({ id })` goes to
+where the caret is, or was last.
+
+| Prop                             | Notes                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `label`, `placeholder`           | the accessible name; what belongs into an empty one                                              |
+| `multiline`                      | Enter begins a line; otherwise only Shift with it, and Enter calls `onEnter`                     |
+| `onEnter`, `onEscape`            | for a text that is edited where it stands                                                        |
+| `onTokenPress(id)`               | a press on a place                                                                               |
+| `askOn`, `onAsk(caret)`          | a letter such as "[" that asks for a place; open a list at the rectangle and `insert` the choice |
+| `bare`                           | without the frame of a field                                                                     |
+| `autoFocus`, `readOnly`, `style` | `autoFocus` selects everything                                                                   |
+
+```tsx
+const field = useRef<TemplateFieldHandle>(null);
+<TemplateField ref={field} label="Metin" value={text} onValueChange={setText} token={(id) => ({ label: names[id] })} />
+<Button onClick={() => field.current?.insert({ id: "ad" })}>Ad</Button>
+```
+
+It keeps its own history (Ctrl+Z, Ctrl+Y) and takes pasted text without its looks.
+`templateSummary(value, token)` is the text in one line.
+
+## `lib/template` — `normalizeTemplate`, `sameTemplate`, `templateText`, `CARET_ROOM`, types `TemplatePart`, `TemplateValue`
+
+The value of a `TemplateField` without a browser: joined, compared, and read out.
+
+## `common/code-field` — `CodeField`, types `CodeProblem`, `CodeCompletion`, `CodeCompletions`, `CodeFieldHandle`
 
 A multi-line field for code: a textarea with the colours of `lib/highlight`
 drawn under it, so selecting, undo and phones work as in any field. Props:
@@ -170,6 +202,13 @@ drawn under it, so selecting, undo and phones work as in any field. Props:
 `problems` (`{ start, length, message }`, underlined), `rows`, `lineNumbers`,
 `invalid`. It grows with its text up to the height of `className` (24rem). Tab
 leaves it; Ctrl+] and Ctrl+[ indent. To show code use `CodeBlock`.
+
+`complete(text, caret, asked)` answers how the word at the caret may go on
+(`{ from, items }`, each with `label`, `insert`, `caret`, `icon`, `hint`,
+`description`) or null. It is asked with every letter and, with `asked`, for
+Ctrl+Space. The arrows choose, Enter or Tab takes, Escape puts the list away and
+nothing else. `ref.insert(text, caret)` writes at the caret, for a list of names
+beside the field.
 
 ## `lib/pointer-drag` — `startPointerDrag`, types `PointerDrag`, `DragStep`
 

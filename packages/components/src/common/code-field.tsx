@@ -1,6 +1,17 @@
-import { type ComponentProps, type KeyboardEvent, useMemo, useRef } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  type KeyboardEvent,
+  type Ref,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { highlightLines, type Language, type Token, tokenClass } from "../lib/highlight";
 import { cn } from "../lib/utils";
+import { Popover, PopoverAnchor, PopoverContent } from "../ui/popover";
 
 /*
  * A field for code: a formula, a statement, a JSON document. It is a
@@ -10,7 +21,35 @@ import { cn } from "../lib/utils";
  * field, as it leaves every other one; Ctrl+] and Ctrl+[ indent.
  *
  *   <CodeField label="İfade" language="sql" value={sql} onValueChange={setSql} rows={8} problems={problems} />
+ *
+ * With `complete` it offers how a word goes on while it is typed, and all there
+ * is with Ctrl+Space: the arrows choose, Enter or Tab takes, Escape puts the
+ * list away.
  */
+
+/** One way a word may go on. */
+export type CodeCompletion = {
+  label: string;
+  /** What is written in place of the word. */
+  insert: string;
+  /** Where the caret stands then, counted from the start of `insert`; behind it when it is not said. */
+  caret?: number;
+  icon?: ComponentType<{ className?: string }>;
+  /** What it is, at the end of its row. */
+  hint?: string;
+  /** What it does, under the list while it is the one that Enter takes. */
+  description?: string;
+};
+
+/** What there is to offer at a caret, and where the word begins that it would replace. */
+export type CodeCompletions = { from: number; items: readonly CodeCompletion[] };
+
+/** What an application may ask of the field. */
+export type CodeFieldHandle = {
+  focus: () => void;
+  /** Writes something at the caret, or over what is selected. `caret` counts from its start. */
+  insert: (text: string, caret?: number) => void;
+};
 
 /** A stretch of the text something is wrong with, underlined. */
 export type CodeProblem = { start: number; length: number; message: string };
@@ -54,10 +93,13 @@ export function CodeField({
   rows = 6,
   lineNumbers = false,
   invalid,
+  complete,
+  ref,
   className,
   onKeyDown,
+  onBlur,
   ...props
-}: Omit<ComponentProps<"textarea">, "value" | "onChange" | "children"> & {
+}: Omit<ComponentProps<"textarea">, "value" | "onChange" | "children" | "ref"> & {
   value: string;
   onValueChange: (value: string) => void;
   /** Accessible name; leave it out inside a `Field`, whose label names it. */
@@ -70,13 +112,63 @@ export function CodeField({
   rows?: number;
   lineNumbers?: boolean;
   invalid?: boolean;
+  /** How the word at the caret may go on; null for nothing. `asked` is true for Ctrl+Space, where no letter is needed. */
+  complete?: (text: string, caret: number, asked: boolean) => CodeCompletions | null;
+  ref?: Ref<CodeFieldHandle>;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
+  const under = useRef<HTMLPreElement>(null);
+  const list = useId();
+  const [offered, setOffered] = useState<(CodeCompletions & { to: number; box: DOMRect }) | null>(null);
+  const [at, setAt] = useState(0);
   const lines = useMemo(
     () => withProblems(tokenize ? tokenize(value) : highlightLines(value, language), problems),
     [value, language, tokenize, problems],
   );
   const wrong = invalid ?? problems.length > 0;
+
+  const replaceRange = (from: number, to: number, text: string, caret = text.length) => {
+    onValueChange(value.slice(0, from) + text + value.slice(to));
+    setOffered(null);
+    // After the new text is in the field.
+    requestAnimationFrame(() => {
+      field.current?.focus();
+      field.current?.setSelectionRange(from + caret, from + caret);
+    });
+  };
+  useImperativeHandle(ref, () => ({
+    focus: () => field.current?.focus(),
+    insert: (text, caret) => {
+      const area = field.current;
+      replaceRange(area?.selectionStart ?? value.length, area?.selectionEnd ?? value.length, text, caret);
+    },
+  }));
+
+  const offer = (text: string, caret: number, asked: boolean) => {
+    const found = complete?.(text, caret, asked) ?? null;
+    setAt(0);
+    setOffered(
+      found && found.items.length > 0
+        ? { ...found, to: caret, box: letterAt(under.current, found.from) }
+        : null,
+    );
+  };
+  const take = (item: CodeCompletion | undefined) => {
+    if (item && offered) replaceRange(offered.from, offered.to, item.insert, item.caret);
+  };
+  /** Whether the list has a use for the key. */
+  const choose = (e: KeyboardEvent<HTMLTextAreaElement>): boolean => {
+    if (!offered) return false;
+    const { length } = offered.items;
+    if (e.key === "ArrowDown") setAt((now) => (now + 1) % length);
+    else if (e.key === "ArrowUp") setAt((now) => (now - 1 + length) % length);
+    else if ((e.key === "Enter" || e.key === "Tab") && !e.shiftKey) take(offered.items[at]);
+    else if (e.key === "Escape") setOffered(null);
+    else return false;
+    e.preventDefault();
+    e.stopPropagation();
+    return true;
+  };
 
   const indent = (e: KeyboardEvent<HTMLTextAreaElement>, out: boolean) => {
     e.preventDefault();
@@ -121,7 +213,11 @@ export function CodeField({
         </div>
       ) : null}
       <div className="relative grid min-w-0 flex-1">
-        <pre aria-hidden className={cn(text, "pointer-events-none col-start-1 row-start-1 m-0 min-w-0")}>
+        <pre
+          ref={under}
+          aria-hidden
+          className={cn(text, "pointer-events-none col-start-1 row-start-1 m-0 min-w-0")}
+        >
           {lines.map((line, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a line has no name but its place.
             <span key={i}>
@@ -152,10 +248,29 @@ export function CodeField({
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
-          onChange={(e) => onValueChange(e.target.value)}
+          aria-autocomplete={complete ? "list" : undefined}
+          aria-controls={offered ? list : undefined}
+          aria-activedescendant={offered ? `${list}-${at}` : undefined}
+          onChange={(e) => {
+            onValueChange(e.target.value);
+            // The letters the list is measured by are drawn after this.
+            if (complete) {
+              const { value: next, selectionStart } = e.target;
+              requestAnimationFrame(() => offer(next, selectionStart, false));
+            }
+          }}
           onKeyDown={(e) => {
+            if (choose(e)) return;
             if ((e.ctrlKey || e.metaKey) && (e.key === "]" || e.key === "[")) indent(e, e.key === "[");
+            if (e.ctrlKey && e.key === " " && complete) {
+              e.preventDefault();
+              offer(value, e.currentTarget.selectionStart, true);
+            }
             onKeyDown?.(e);
+          }}
+          onBlur={(e) => {
+            setOffered(null);
+            onBlur?.(e);
           }}
           className={cn(
             text,
@@ -164,6 +279,86 @@ export function CodeField({
           {...props}
         />
       </div>
+      {offered ? (
+        <Popover open onOpenChange={(open) => !open && setOffered(null)}>
+          <PopoverAnchor virtualRef={{ current: { getBoundingClientRect: () => offered.box } }} />
+          <PopoverContent
+            align="start"
+            className="w-80 overflow-hidden p-0"
+            // The caret stays in the text; the list only shows what the keys choose.
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            onCloseAutoFocus={(e) => e.preventDefault()}
+          >
+            <Offers items={offered.items} at={at} id={list} onPick={take} />
+          </PopoverContent>
+        </Popover>
+      ) : null}
     </div>
   );
+}
+
+function Offers({
+  items,
+  at,
+  id,
+  onPick,
+}: {
+  items: readonly CodeCompletion[];
+  at: number;
+  id: string;
+  onPick: (item: CodeCompletion) => void;
+}) {
+  const active = items[at];
+  return (
+    <>
+      <div id={id} role="listbox" className="max-h-64 overflow-y-auto p-1">
+        {items.map((item, index) => (
+          // biome-ignore lint/a11y/useFocusableInteractive: the focus stays in the text, which names the active row.
+          <div
+            key={`${item.label} ${item.insert}`}
+            ref={index === at ? (row) => row?.scrollIntoView({ block: "nearest" }) : undefined}
+            id={`${id}-${index}`}
+            role="option"
+            aria-selected={index === at}
+            // Before the field loses the focus, which would put the list away.
+            onPointerDown={(e) => {
+              e.preventDefault();
+              onPick(item);
+            }}
+            className={cn(
+              "flex h-8 cursor-pointer items-center gap-2 rounded-sm px-2 text-sm hover:bg-(--surface-hover) max-md:h-10",
+              index === at && "bg-(--surface-hover)",
+            )}
+          >
+            {item.icon ? <item.icon className="size-4 shrink-0 text-muted-foreground" /> : null}
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            {item.hint ? <span className="shrink-0 text-muted-foreground text-xs">{item.hint}</span> : null}
+          </div>
+        ))}
+      </div>
+      {active?.description ? (
+        <p className="border-t px-3 py-2 text-muted-foreground text-xs">{active.description}</p>
+      ) : null}
+    </>
+  );
+}
+
+/** Where a letter stands on the screen, asked of the coloured text, which has every letter where the field has it. */
+function letterAt(text: HTMLElement | null, offset: number): DOMRect {
+  if (!text) return new DOMRect();
+  const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+  let left = offset;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const { length } = node.textContent ?? "";
+    if (left <= length) {
+      const range = document.createRange();
+      range.setStart(node, left);
+      range.collapse(true);
+      const rect = range.getBoundingClientRect();
+      if (rect.height > 0) return rect;
+      break;
+    }
+    left -= length;
+  }
+  return text.getBoundingClientRect();
 }
