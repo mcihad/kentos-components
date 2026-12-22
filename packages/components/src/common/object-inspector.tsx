@@ -88,15 +88,16 @@ type Remembered = {
   explain: boolean;
 };
 
-const defaults: Remembered = { view: "grouped", names: 42, folded: [], explain: true };
+/** The width of the names in percent until somebody moves their edge. */
+const NAMES = 42;
 
-function read(key: string | undefined): Remembered {
-  if (!key) return defaults;
+function read(key: string | undefined, start: Remembered): Remembered {
+  if (!key) return start;
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
-    return kept && typeof kept === "object" ? { ...defaults, ...kept } : defaults;
+    return kept && typeof kept === "object" ? { ...start, ...kept } : start;
   } catch {
-    return defaults;
+    return start;
   }
 }
 
@@ -179,6 +180,8 @@ export function ObjectInspector({
   label,
   header,
   storageKey,
+  foldedAtFirst = [],
+  explainAtFirst = true,
   searchPlaceholder = "Özellik ara",
   favoritesLabel = "Sık kullanılanlar",
   emptyText = "Gösterilecek özellik yok.",
@@ -201,6 +204,10 @@ export function ObjectInspector({
   header?: ReactNode;
   /** Remembers the view, the width of the names and what is folded in the browser. */
   storageKey?: string;
+  /** Groups that are folded until somebody opens them: with only the favourites open there is little to read. */
+  foldedAtFirst?: readonly string[];
+  /** Whether the help area is there before anybody chose. */
+  explainAtFirst?: boolean;
   searchPlaceholder?: string;
   favoritesLabel?: string;
   emptyText?: ReactNode;
@@ -219,7 +226,9 @@ export function ObjectInspector({
 }) {
   const outer = useInspectorCellLabels();
   const words = useMemo(() => ({ ...outer, ...cellLabels }), [outer, cellLabels]);
-  const [kept, setKept] = useState(() => read(storageKey));
+  const [kept, setKept] = useState(() =>
+    read(storageKey, { view: "grouped", names: NAMES, folded: [...foldedAtFirst], explain: explainAtFirst }),
+  );
   const [query, setQuery] = useState("");
   const [current, setCurrent] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -624,7 +633,7 @@ function NamesEdge({
           onCancel: () => onResize(names),
         });
       }}
-      onDoubleClick={() => onResize(defaults.names)}
+      onDoubleClick={() => onResize(NAMES)}
       onKeyDown={(e) => {
         if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
         e.preventDefault();

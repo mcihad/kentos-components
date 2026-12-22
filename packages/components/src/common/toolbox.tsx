@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "lucide-react";
 import { type ComponentType, type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePortalContainer } from "../lib/fullscreen";
@@ -13,7 +14,8 @@ import { Popover, PopoverAnchor, PopoverContent } from "../ui/popover";
  * best; and a tool can be dragged out of the box to its place. A tool that has
  * to ask something first, such as a table how large it is, brings a `panel`: a
  * press opens it beside the tool. One tab stop: the arrow keys walk through
- * the tools.
+ * the tools. With `foldable` groups the ones used every day stand open and the
+ * rest are a press away; a search looks into all of them.
  *
  *   <Toolbox label="Araç kutusu" groups={groups} armed={tool} onArmedChange={setTool} onAdd={add}
  *     onDrag={(tool, step) => (step.phase === "end" ? drop(tool, step.x, step.y) : preview(step))} />
@@ -32,7 +34,14 @@ export type ToolboxItem = {
   disabled?: boolean;
 };
 
-export type ToolboxGroup = { id: string; label: string; items: readonly ToolboxItem[] };
+export type ToolboxGroup = {
+  id: string;
+  /** Empty for a group that needs no heading. */
+  label: string;
+  items: readonly ToolboxItem[];
+  /** Its heading opens and closes it; it begins closed. */
+  foldable?: boolean;
+};
 
 /** Where a tool that is being dragged out of the box is, from the corner of the window. */
 export type ToolboxDrag = {
@@ -42,6 +51,16 @@ export type ToolboxDrag = {
   /** Alt is held: put it down without lining it up. */
   altKey: boolean;
 };
+
+function readOpen(key: string | undefined): string[] {
+  if (!key) return [];
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(kept) ? kept.filter((one) => typeof one === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 /** A box of tools in groups: press to arm, double press to add, drag to place. */
 export function Toolbox({
@@ -53,6 +72,7 @@ export function Toolbox({
   onDrag,
   query = "",
   emptyText = "Eşleşen araç yok.",
+  storageKey,
   className,
 }: {
   groups: readonly ToolboxGroup[];
@@ -67,8 +87,23 @@ export function Toolbox({
   /** Shows only the tools that match. */
   query?: string;
   emptyText?: string;
+  /** Remembers in the browser which foldable groups are open. */
+  storageKey?: string;
   className?: string;
 }) {
+  const [open, setOpen] = useState(() => readOpen(storageKey));
+  const searching = query.trim() !== "";
+  const isOpen = (group: ToolboxGroup) => !group.foldable || searching || open.includes(group.id);
+  const unfold = (id: string) => {
+    const next = open.includes(id) ? open.filter((one) => one !== id) : [...open, id];
+    setOpen(next);
+    if (!storageKey) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      // Not remembered; still open.
+    }
+  };
   const shown = useMemo(
     () =>
       groups
@@ -79,7 +114,7 @@ export function Toolbox({
         .filter((group) => group.items.length > 0),
     [groups, query],
   );
-  const flat = shown.flatMap((group) => group.items);
+  const flat = shown.filter(isOpen).flatMap((group) => group.items);
   const [focused, setFocused] = useState<string | null>(null);
   const stop = flat.some((item) => item.id === focused) ? focused : flat[0]?.id;
   const box = useRef<HTMLDivElement>(null);
@@ -104,6 +139,8 @@ export function Toolbox({
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     // What a panel is asked goes to the panel, which stands in the page elsewhere and in React here.
     if (!(e.target instanceof Element) || !box.current?.contains(e.target)) return;
+    // Nor is a heading a tool: Enter on it opens or closes what is under it.
+    if (!e.target.closest("[data-tool]")) return;
     const at = flat.findIndex((item) => item.id === stop);
     const item = flat[at];
     if (!item) return;
@@ -134,7 +171,7 @@ export function Toolbox({
     e.preventDefault();
   };
 
-  if (flat.length === 0)
+  if (shown.length === 0)
     return <p className="px-3 py-6 text-center text-muted-foreground text-sm">{emptyText}</p>;
 
   return (
@@ -149,9 +186,28 @@ export function Toolbox({
       {shown.map((group) => (
         // biome-ignore lint/a11y/useSemanticElements: a <fieldset> is for the fields of a form.
         <div key={group.id} role="group" aria-label={group.label} data-slot="toolbox-group">
-          <div className="px-1.5 pt-1 pb-0.5 font-medium text-muted-foreground text-xs">{group.label}</div>
+          {group.label === "" ? null : group.foldable ? (
+            <button
+              type="button"
+              aria-expanded={isOpen(group)}
+              disabled={searching}
+              onClick={() => unfold(group.id)}
+              className="flex h-7 w-full items-center gap-1 rounded-sm px-1 text-left font-medium text-muted-foreground text-xs outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none max-md:h-10"
+            >
+              <ChevronDownIcon
+                aria-hidden
+                className={cn(
+                  "size-3.5 transition-transform duration-(--duration-fast)",
+                  !isOpen(group) && "-rotate-90",
+                )}
+              />
+              {group.label}
+            </button>
+          ) : (
+            <div className="px-1.5 pt-1 pb-0.5 font-medium text-muted-foreground text-xs">{group.label}</div>
+          )}
           <div className="grid grid-cols-2 gap-px @3xs:grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))]">
-            {group.items.map((item) => {
+            {(isOpen(group) ? group.items : []).map((item) => {
               const tool = (
                 <button
                   key={item.id}

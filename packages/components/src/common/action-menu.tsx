@@ -166,6 +166,10 @@ function renderFloating(entries: readonly MenuEntry[], P: Parts, descriptions = 
             disabled={e.disabled}
             onCheckedChange={(v) => e.onCheckedChange(v === true)}
             onSelect={(ev) => ev.preventDefault()}
+            // With an icon the check stands at the end, so the icons of the menu stay in one column.
+            className={
+              e.icon ? "pr-8 pl-2 [&>span:first-child]:right-2 [&>span:first-child]:left-auto" : undefined
+            }
           >
             {e.icon ? <e.icon /> : null}
             {e.label}

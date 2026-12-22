@@ -66,7 +66,9 @@ property under it, and an explanation below (not on phones).
 | `menu`              | a function that gives the row's `MenuEntry[]`                                                           |
 
 Other props: `groups`, `label`, `header`, `storageKey` (view, width of the names
-and folded headings per browser), `emptyText`, and a `ref` with
+and folded headings per browser), `foldedAtFirst` (the headings that wait to be
+opened: with only the favourites open there is little to read),
+`explainAtFirst`, `emptyText`, and a `ref` with
 `focusProperty(id)`, which opens what hides a property and puts the caret into
 its cell. `cellLabels` replaces the words of the cells that belong to no single
 property ("Karışık", "Kalın", "Sol"), for an application in another language. A
@@ -132,7 +134,9 @@ or Enter adds it (`onAdd`); with a mouse or a pen it is dragged out of the box
 (`id`, `label`, `icon`, `description`, `keywords`, `disabled`), `query` narrows
 them. A tool that has to ask something first brings a `panel`: `(close) => …`,
 opened beside it by a press in place of arming it; such a tool can still be
-dragged.
+dragged. A `foldable` group begins closed under its heading, for what is rarely
+used (`storageKey` remembers which are open, a search looks into all of them); a
+group without a `label` has no heading.
 
 Phones: a finger scrolls the box, so a tool is armed and then placed. Rules:
 never make the drag the only way.

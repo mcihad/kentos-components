@@ -103,7 +103,8 @@ Entries: items (`label`, `icon` or `media` for an avatar, `description` for
 the sheet, `shortcut` for desktop, `variant: "destructive"`, `disabled`,
 `checked` for the one in use now, `onSelect`, `renderLink`), `separator`,
 `label`, `checkbox`, `radio` (with `options`, each of which may be
-`disabled`) and `submenu` (`items`). On
+`disabled`) and `submenu` (`items`). A `checkbox` with an icon has its check at the
+end, so the icons of a menu stay in one column. On
 phones shortcuts are left out, submenus become titled groups, checkboxes
 and radio options show a check and keep the sheet open, and a heading equal
 to the sheet title is dropped. An entry that opens a page is a link, so it
@@ -115,8 +116,9 @@ also opens in a new tab: `renderLink: (props) => <Link to="/hesap" {...props} />
 ## `ui/tooltip` — `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider`
 
 Needs one `TooltipProvider` at the root. Tooltips are for short hints, never
-the only place of essential information. They open on hover and keyboard
-focus, so touch screens never see them; `<Tooltip openOnTap>` also opens on
+the only place of essential information. They open on hover and on a focus
+that can be seen, not on the one a window puts on its first control, so touch
+screens never see them; `<Tooltip openOnTap>` also opens on
 a tap (and closes on a tap elsewhere). Use it for text that labels
 something that is not a control (an avatar's name, a time's exact date);
 never on buttons, whose tap is their action.

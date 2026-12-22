@@ -51,6 +51,25 @@ describe("ObjectInspector", () => {
     expect(html).toContain('value="12,5"');
   });
 
+  it("begins with the groups folded that nobody needs every day", () => {
+    const folded = renderToStaticMarkup(
+      <ObjectInspector
+        label="Özellikler"
+        groups={[{ id: "layout", label: "Yerleşim" }]}
+        foldedAtFirst={["layout"]}
+        explainAtFirst={false}
+        properties={[
+          { id: "text", label: "Metin", group: "layout", favorite: true },
+          { id: "x", label: "X", group: "layout" },
+        ]}
+      />,
+    );
+    expect(folded).toContain('title="Metin"');
+    expect(folded).toContain("Yerleşim");
+    expect(folded).not.toContain('title="X"');
+    expect(folded).not.toContain('data-slot="inspector-explain"');
+  });
+
   it("keeps the parts of a property folded until they are asked for", () => {
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain("En az");

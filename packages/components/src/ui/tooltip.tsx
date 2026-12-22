@@ -63,6 +63,7 @@ function Tooltip({
 
 function TooltipTrigger({
   onPointerDown,
+  onFocus,
   onClick,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
@@ -76,6 +77,12 @@ function TooltipTrigger({
       onPointerDown={(e) => {
         opensOnTap.current = tap !== null && e.pointerType !== "mouse" && !tap.isOpen()
         onPointerDown?.(e)
+      }}
+      onFocus={(e) => {
+        onFocus?.(e)
+        // A window that opens puts the focus on its first control. Whoever came
+        // with the mouse has not asked what that one is called.
+        if (!e.currentTarget.matches(":focus-visible")) e.preventDefault()
       }}
       onClick={(e) => {
         onClick?.(e)

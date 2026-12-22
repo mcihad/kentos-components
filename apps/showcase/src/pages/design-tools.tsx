@@ -66,6 +66,7 @@ const tools: ToolboxGroup[] = [
   {
     id: "shapes",
     label: "Şekiller",
+    foldable: true,
     items: [
       { id: "box", label: "Kutu", icon: SquareIcon },
       { id: "circle", label: "Daire", icon: CircleIcon },
