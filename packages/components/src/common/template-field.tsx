@@ -143,8 +143,9 @@ export function TemplateField({
   useEffect(() => {
     const field = box.current;
     if (!autoFocus || !field) return;
+    // After what is there: whoever comes to add a word or a place loses nothing.
     field.focus();
-    window.getSelection()?.selectAllChildren(field);
+    toEnd(field);
   }, [autoFocus]);
 
   const write = (next: TemplatePart[], step = true) => {
