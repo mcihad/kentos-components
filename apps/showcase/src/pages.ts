@@ -835,9 +835,9 @@ const sections: Section[] = [
             "advanced-filter",
             "Gelişmiş filtre",
             "Koşullar ve iç içe “Tümü”, “Herhangi biri” grupları; sağdan karartmasız panel, telefonda alttan sayfa.",
-            "AdvancedFilterPanel, AdvancedFilterButton, FilterBuilder, gelişmiş filtre, koşul, grup, ve, veya, filtre oluşturucu, şablon",
+            "AdvancedFilterPanel, AdvancedFilterButton, FilterBuilder, FilterForm, gelişmiş filtre, koşul, grup, ve, veya, filtre oluşturucu, filtre formu, şablon",
             AdvancedFilterPage,
-            ["Gelişmiş filtre", "Filtre oluşturucu"],
+            ["Gelişmiş filtre", "Filtre formu", "Filtre oluşturucu"],
           ),
           part(
             "tree-view",

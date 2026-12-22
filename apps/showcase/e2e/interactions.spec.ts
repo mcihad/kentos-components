@@ -1157,6 +1157,8 @@ test.describe("Advanced filter", () => {
       return;
     }
     await expect(chip.locator("svg.lucide-check")).toBeVisible();
+    // The panel says how many records it found, because the foot of a long table is out of sight.
+    await expect(panel.getByRole("status")).toHaveText("6 başvuru");
     // The page stays usable: typing in its search leaves the panel open, and × closes it.
     await box.getByRole("searchbox").click();
     await page.keyboard.type("Ege");
@@ -1250,6 +1252,141 @@ test.describe("Advanced filter", () => {
   });
 });
 
+test.describe("Filter form", () => {
+  test("a long filter scrolls inside its sheet on a phone, between its title and its buttons", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a desktop panel is as high as the screen");
+    await openPage(page, "advanced-filter");
+    await demo(page, "Gelişmiş filtre")
+      .getByRole("button", { name: /^Gelişmiş filtre/ })
+      .tap();
+    const panel = page.getByRole("dialog", { name: "Gelişmiş filtre" });
+    for (let i = 0; i < 6; i++) await panel.getByRole("button", { name: "Koşul ekle" }).tap();
+    await expect(panel.getByRole("combobox", { name: "Alan" })).toHaveCount(7);
+    const height = page.viewportSize()?.height ?? 0;
+    await expect.poll(async () => (await boxOf(panel)).y).toBeGreaterThan(0);
+    const box = await boxOf(panel);
+    expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+    await expect(panel.getByRole("heading", { name: "Gelişmiş filtre" })).toBeInViewport({ ratio: 1 });
+    await expect(panel.getByRole("button", { name: "Uygula" })).toBeInViewport({ ratio: 1 });
+  });
+
+  test("a filter as a form asks only for the values, Enter applies it, and Temizle keeps its fields", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "advanced-filter");
+    const box = demo(page, "Filtre formu");
+    const chip = box.getByRole("button", { name: /^Gelişmiş filtre/ });
+    await press(chip, isMobile);
+    const panel = page.getByRole("dialog", { name: "Gelişmiş filtre" });
+    await expect(panel).toBeVisible();
+    await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+
+    // The names of the fields with their values: nothing chooses a field or a comparison.
+    for (const label of ["Başvuran", "Mahalle", "Başvuru tarihi", "Alan (m²)", "Denetlendi", "Denetçi"]) {
+      await expect(panel.getByText(label, { exact: true }).first()).toBeVisible();
+    }
+    await expect(panel.getByRole("combobox", { name: "Karşılaştırma" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Koşul ekle" })).toHaveCount(0);
+    await expect(panel.getByText("büyük veya eşittir")).toBeVisible();
+    await expect(panel.getByRole("radio", { name: "Tümü" })).toBeChecked();
+    // Narrower than the builder, which leaves more of the list in sight.
+    if (!isMobile) expect(Math.round((await boxOf(panel)).width)).toBe(480);
+    // Ready to type in; on a phone the keyboard waits for a tap, such as one on the label.
+    const applicant = panel.getByRole("textbox", { name: "Başvuran" });
+    if (isMobile) await panel.getByText("Başvuran", { exact: true }).tap();
+    await expect(applicant).toBeFocused();
+
+    await applicant.fill("kafe");
+    await applicant.press("Enter");
+    await expect(box.getByText("6 başvuru", { exact: true })).toBeVisible();
+    await expect(chip).toContainText("1");
+    if (isMobile) {
+      await expect(panel).toBeHidden();
+      await chip.tap();
+    }
+    await panel.getByRole("spinbutton", { name: "Alan (m²): büyük veya eşittir" }).fill("200");
+    await press(panel.getByText("Evet", { exact: true }), isMobile);
+    await press(panel.getByRole("button", { name: "Uygula" }), isMobile);
+    await expect(chip).toContainText("3");
+
+    if (isMobile) await chip.tap();
+    await press(panel.getByRole("button", { name: "Temizle" }), isMobile);
+    await expect(applicant).toHaveValue("");
+    await expect(panel.getByRole("radio", { name: "Tümü" })).toBeChecked();
+    await expect(box.getByText("36 başvuru", { exact: true }).first()).toBeVisible();
+  });
+
+  test("a panel that opens beside a person who types leaves the focus where it is", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone shows one sheet at a time");
+    await openPage(page, "entity-select");
+    const box = demo(page, "Kayıt seçici: filtreler ve tam ekran");
+    const field = box.getByRole("button", { name: "Mükellef", exact: true });
+    await field.click();
+    const picker = page.getByRole("dialog", { name: "Mükellef seçin" });
+    const panel = picker.getByRole("region", { name: "Gelişmiş filtre" });
+    // Opened by its button, it takes the focus.
+    await picker.getByRole("button", { name: /^Gelişmiş filtre/ }).click();
+    await expect(panel.locator(":focus")).toHaveCount(1);
+
+    // Wider for the filter, and closed with the panel open: so it opens the next time, with the search ready to type in.
+    const splitter = picker.getByRole("separator", { name: "Bölmeyi boyutlandır" });
+    const grip = await boxOf(splitter);
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x - 90, grip.y + grip.height / 2, { steps: 6 });
+    await page.mouse.up();
+    const wide = (await boxOf(panel)).width;
+    await picker.getByRole("button", { name: "Vazgeç" }).click();
+    await expect(picker).toBeHidden();
+    await page.reload();
+    await field.click();
+    await expect(panel).toBeVisible();
+    expect(Math.abs((await boxOf(panel)).width - wide)).toBeLessThanOrEqual(2);
+    await expect(picker.getByRole("searchbox")).toBeFocused();
+
+    // Closed by its user it stays closed, and a double click on the splitter gives it its own share again.
+    await splitter.dblclick();
+    expect((await boxOf(panel)).width).toBeLessThan(wide - 60);
+    await panel.getByRole("button", { name: "Kapat" }).click();
+    await picker.getByRole("button", { name: "Vazgeç" }).click();
+    await page.reload();
+    await field.click();
+    await expect(picker.getByRole("searchbox")).toBeFocused();
+    await expect(panel).toBeHidden();
+  });
+
+  test("a panel that was left open on a computer does not cover a phone, which does not change it either", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a desktop opens the panel beside the table");
+    await openPage(page, "entity-select");
+    // The sizes of a user can come from a server, so a phone gets what they chose on a computer.
+    const key = "kentos-showcase-picker";
+    await page.evaluate((name) => localStorage.setItem(name, '{"panelOpen":true}'), key);
+    await demo(page, "Kayıt seçici: filtreler ve tam ekran")
+      .getByRole("button", { name: "Mükellef", exact: true })
+      .tap();
+    const picker = page.getByRole("dialog", { name: "Mükellef seçin" });
+    const sheet = page.getByRole("dialog", { name: "Gelişmiş filtre" });
+    await picker.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await expect(sheet).toHaveCount(0);
+
+    await picker.getByRole("button", { name: /^Gelişmiş filtre/ }).tap();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("button", { name: "Kapat" }).tap();
+    await expect(sheet).toBeHidden();
+    expect(await page.evaluate((name) => localStorage.getItem(name), key)).toBe('{"panelOpen":true}');
+  });
+});
+
 test.describe("Window dialog", () => {
   const gap = 8;
 
@@ -1285,9 +1422,7 @@ test.describe("Window dialog", () => {
     test.skip(isMobile, "a phone does not move it");
     const dialog = await openWindow(page, isMobile);
     const start = await boxOf(dialog);
-    expect((await boxOf(dialog.locator('[data-slot="window-dialog-header"]'))).height).toBeLessThanOrEqual(
-      56,
-    );
+    expect((await boxOf(dialog.locator('[data-slot="window-dialog-header"]'))).height).toBe(40);
     await expect(dialog.getByRole("textbox", { name: "Mahalle" })).toBeFocused();
 
     await dragBy(page, await headerOf(dialog), 90, 40);
@@ -1317,6 +1452,61 @@ test.describe("Window dialog", () => {
     await demo(page, "Form penceresi").getByRole("button", { name: "Parsel ekle" }).click();
     await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     near((await boxOf(dialog)).x, start.x);
+  });
+
+  test("the window opens again at the size its user gave it, in the middle", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone does not resize it");
+    const dialog = await openWindow(page, isMobile);
+    const own = await boxOf(dialog);
+    const view = page.viewportSize() ?? { width: 0, height: 0 };
+    const pull = async (edge: string, dx: number, dy: number) => {
+      const handle = await boxOf(dialog.locator(`[data-edge="${edge}"]`));
+      await dragBy(page, { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }, dx, dy);
+    };
+    const reopen = async () => {
+      await dialog.getByRole("button", { name: "Kapat" }).click();
+      await expect(dialog).toBeHidden();
+      await page.reload();
+      await demo(page, "Form penceresi").getByRole("button", { name: "Parsel ekle" }).click();
+      await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      return boxOf(dialog);
+    };
+
+    // Only the width was chosen: the height stays that of the content. Where it stood is not remembered.
+    await pull("e", -120, 0);
+    await dragBy(page, await headerOf(dialog), -200, 60);
+    const narrow = await reopen();
+    near(narrow.width, own.width - 120);
+    near(narrow.x, (view.width - narrow.width) / 2);
+    expect(narrow.height).toBeGreaterThanOrEqual(own.height - 1);
+
+    await pull("se", 60, -40);
+    const both = await boxOf(dialog);
+    const chosen = await reopen();
+    near(chosen.width, both.width);
+    near(chosen.height, both.height);
+
+    // The whole screen is remembered too, and leaving it gives the chosen size back.
+    await dialog.getByRole("button", { name: "Tam ekran" }).click();
+    near((await reopen()).width, view.width - 2 * gap);
+    await dialog.getByRole("button", { name: "Tam ekrandan çık" }).click();
+    near((await reopen()).width, both.width);
+
+    // A smaller screen than the one it was chosen on: whole, with the gap to its edges.
+    await page.setViewportSize({ width: 800, height: 220 });
+    await expect
+      .poll(async () => {
+        const { x, y, width, height } = await boxOf(dialog);
+        return [x, y, width, height].map(Math.round);
+      })
+      .toEqual([gap, gap, 800 - 2 * gap, 220 - 2 * gap]);
+    await page.setViewportSize(view);
+
+    // A double click on an edge gives it its own size again.
+    const edge = await boxOf(dialog.locator('[data-edge="e"]'));
+    await page.mouse.dblclick(edge.x + edge.width / 2, edge.y + edge.height / 2);
+    near((await boxOf(dialog)).width, own.width);
+    near((await reopen()).width, own.width);
   });
 
   test("every edge and corner resizes the window, and the opposite sides stay in place", async ({

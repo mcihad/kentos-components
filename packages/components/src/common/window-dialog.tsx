@@ -20,6 +20,7 @@ import { usePortalContainer } from "../lib/fullscreen";
 import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
 import { type SheetDragHandlers, useSheetDrag } from "../lib/sheet-drag";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
+import { type SavedSize, useSavedSize } from "../lib/size-memory";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import {
@@ -38,10 +39,11 @@ import { Dialog, DialogClose, DialogDescription, DialogTitle } from "../ui/dialo
  * A dialog that behaves like a window, for work inside it: a form with many
  * fields, a table to pick from. On desktop its header moves it, its edges and
  * corners resize it, and a button or a double click on the header fills the
- * screen, with a narrow gap to its edges. It never leaves the screen. On
- * phones it is a bottom sheet from edge to edge, as high as its content: its
- * handle and its header pull it down to close it. The header is one low row,
- * coloured by `variant`.
+ * screen, with a narrow gap to its edges. It never leaves the screen. With
+ * `sizeStorageKey` it opens at the size its user gave it. On phones it is a
+ * bottom sheet from edge to edge, as high as its content: its handle and its
+ * header pull it down to close it. The header is one low row, coloured by
+ * `variant`.
  *
  *   <WindowDialog open={open} onOpenChange={setOpen} size="lg" variant="brand" busy={saving}>
  *     <WindowDialogForm onSubmit={save}>
@@ -139,6 +141,7 @@ export function WindowDialog({
   busy = false,
   minWidth = 320,
   minHeight = 200,
+  sizeStorageKey,
   mobile,
   className,
   style,
@@ -167,20 +170,27 @@ export function WindowDialog({
   /** The least width and height in pixels while resizing. */
   minWidth?: number;
   minHeight?: number;
+  /** Desktop: remembers under this key the size the user gave the window and whether it filled the screen. */
+  sizeStorageKey?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 }) {
   const phone = useIsMobile(mobile);
   const container = usePortalContainer();
-  const [full, setFull] = useState(defaultFullScreen);
+  const saved = useSavedSize(sizeStorageKey);
+  const [full, setFull] = useState(() => (expandable ? saved.read().full : undefined) ?? defaultFullScreen);
+  // The size its user gave it at an earlier opening; empty where the window has its own.
+  const [sized, setSized] = useState<SavedSize>(() => (resizable ? saved.read() : {}));
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [described, setDescribed] = useState(false);
-  // Each opening starts in the middle, at its own size.
+  // Each opening starts in the middle, at the remembered size or its own.
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
     setWasOpen(open);
     if (open) {
-      setFull(defaultFullScreen);
+      const last = saved.read();
+      setFull((expandable ? last.full : undefined) ?? defaultFullScreen);
+      setSized(resizable ? last : {});
       setPlaced(null);
     }
   }
@@ -238,12 +248,16 @@ export function WindowDialog({
     };
   }, [panel, floating, isPlaced, limits, minHeight]);
 
-  /** Follows the pointer until it is released; `step` gets the window as it stood and the distance. */
+  /**
+   * Follows the pointer until it is released; `step` gets the window as it stood and the distance, and `done` the
+   * window as it was left, unless it stood still.
+   */
   const drag = useCallback(
     (
       e: PointerEvent<HTMLElement>,
       cursor: string,
       step: (start: WindowFrame, dx: number, dy: number) => Placed,
+      done?: (frame: WindowFrame) => void,
     ) => {
       const el = root.current;
       if (!el || e.button !== 0 || !e.isPrimary) return;
@@ -265,8 +279,11 @@ export function WindowDialog({
       };
       const fromX = e.clientX;
       const fromY = e.clientY;
+      let last: Placed | null = null;
       const move = (ev: globalThis.PointerEvent) => {
-        if (ev.pointerId === pointer) setPlaced(step(start, ev.clientX - fromX, ev.clientY - fromY));
+        if (ev.pointerId !== pointer) return;
+        last = step(start, ev.clientX - fromX, ev.clientY - fromY);
+        setPlaced(last);
       };
       const end = () => {
         endDrag.current = null;
@@ -275,6 +292,7 @@ export function WindowDialog({
         handle.removeEventListener("pointercancel", end);
         handle.removeEventListener("lostpointercapture", end);
         document.body.style.removeProperty("cursor");
+        if (last) done?.(last.frame);
       };
       endDrag.current = end;
       handle.addEventListener("pointermove", move);
@@ -288,7 +306,7 @@ export function WindowDialog({
 
   const canMove = movable && floating;
   const canExpand = expandable && !phone;
-  const tall = placed?.tall ?? false;
+  const tall = placed?.tall ?? sized.height !== undefined;
   const startMove = useCallback(
     (e: PointerEvent<HTMLElement>) => {
       if (!canMove || (e.target as Element).closest(controls)) return;
@@ -296,11 +314,32 @@ export function WindowDialog({
     },
     [canMove, drag, limits, tall],
   );
-  const startResize = (edge: WindowEdge, cursor: string) => (e: PointerEvent<HTMLElement>) =>
-    drag(e, cursor, (start, dx, dy) => ({
-      frame: resizeFrame(start, edge, dx, dy, limits()),
-      tall: tall || edge.includes("n") || edge.includes("s"),
-    }));
+  const startResize = (edge: WindowEdge, cursor: string) => (e: PointerEvent<HTMLElement>) => {
+    const wide = edge.includes("w") || edge.includes("e");
+    const high = edge.includes("n") || edge.includes("s");
+    drag(
+      e,
+      cursor,
+      (start, dx, dy) => ({ frame: resizeFrame(start, edge, dx, dy, limits()), tall: tall || high }),
+      // Only the side the user pulled: a height they did not choose stays that of the content.
+      ({ width, height }) =>
+        saved.save({
+          ...(wide ? { width: Math.round(width) } : {}),
+          ...(high ? { height: Math.round(height) } : {}),
+        }),
+    );
+  };
+  /** Back to its own size, in the middle. */
+  const resetSize = () => {
+    setPlaced(null);
+    setSized({});
+    saved.save({ width: undefined, height: undefined });
+  };
+  const toggleFull = useCallback(() => {
+    const next = !full;
+    setFull(next);
+    saved.save({ full: next === defaultFullScreen ? undefined : next });
+  }, [full, defaultFullScreen, saved]);
 
   const state = useMemo<WindowContext>(
     () => ({
@@ -309,14 +348,29 @@ export function WindowDialog({
       movable: canMove,
       expandable: canExpand,
       busy,
-      toggleFull: () => setFull((now) => !now),
+      toggleFull,
       startMove,
       pull: phone ? pull : null,
       setDescribed,
     }),
-    [variant, full, phone, canMove, canExpand, busy, startMove, pull],
+    [variant, full, phone, canMove, canExpand, busy, toggleFull, startMove, pull],
   );
 
+  // No larger than the screen it opens on now, which may be another one than the size was chosen on.
+  const own: CSSProperties | undefined =
+    floating && !placed
+      ? {
+          ...(sized.width
+            ? {
+                width: `min(${Math.max(sized.width, minWidth)}px, calc(100% - ${2 * gap}px))`,
+                maxWidth: "none",
+              }
+            : {}),
+          ...(sized.height
+            ? { height: Math.max(sized.height, minHeight), maxHeight: `calc(100dvh - ${2 * gap}px)` }
+            : {}),
+        }
+      : undefined;
   const place: CSSProperties | undefined =
     floating && placed
       ? {
@@ -353,7 +407,7 @@ export function WindowDialog({
           data-slot="window-dialog"
           data-variant={variant}
           data-full-screen={full && !phone ? "" : undefined}
-          style={{ ...style, ...place }}
+          style={{ ...style, ...own, ...place }}
           className={cn(
             // No border of its own: a light one would draw a line around a dark header. A thin shade parts it from the page.
             "fixed z-50 flex flex-col shadow-(--shadow-xl) outline-none ring-1 ring-black/10 dark:ring-white/10",
@@ -365,10 +419,9 @@ export function WindowDialog({
             // Centred above the on-screen keyboard of a tablet.
             !phone && !full && "data-[keyboard]:top-(--vv-top) data-[keyboard]:bottom-(--kb-inset)",
             !phone && !full && sizes[size],
-            // Above the on-screen keyboard of a tablet, wherever the window was moved to.
-            floating &&
-              placed &&
-              "data-[keyboard]:top-[calc(var(--vv-top)+0.5rem)]! data-[keyboard]:max-h-[calc(var(--vv-h)-1rem)]!",
+            // Above the on-screen keyboard of a tablet, whatever its size and wherever it was moved to.
+            floating && (placed || sized.height) && "data-[keyboard]:max-h-[calc(var(--vv-h)-1rem)]!",
+            floating && placed && "data-[keyboard]:top-[calc(var(--vv-top)+0.5rem)]!",
             className,
             !phone &&
               full &&
@@ -426,6 +479,7 @@ export function WindowDialog({
                     data-slot="window-dialog-edge"
                     data-edge={edge}
                     onPointerDown={startResize(edge, `${cursor}-resize`)}
+                    onDoubleClick={resetSize}
                     // Outside the window by most of their width, so they never cover a scrollbar.
                     className={cn("absolute z-10 touch-none", place)}
                     style={{ cursor: `${cursor}-resize` }}
@@ -516,11 +570,11 @@ export function WindowDialogHeader({
         if (state.expandable && !(e.target as Element).closest(controls)) state.toggleFull();
       }}
       className={cn(
-        "flex min-h-9 shrink-0 select-none items-center gap-2 border-b bg-(--window-base) py-0.5 pr-1 pl-3 [background-image:linear-gradient(var(--window-header),var(--window-header))]",
+        "flex min-h-10 shrink-0 select-none items-center gap-2 border-b bg-(--window-base) py-0.5 pr-1 pl-3 [background-image:linear-gradient(var(--window-header),var(--window-header))]",
         state.movable && "cursor-move touch-none",
         // One surface with the handle, which lies on its top: where two parts of one colour meet between two pixels, the
         // light card behind them shows as a thin line.
-        pull && "-mt-3.5 min-h-12.5 touch-none pt-4",
+        pull && "-mt-3.5 min-h-13.5 touch-none pt-4",
         headers[state.variant],
         className,
       )}

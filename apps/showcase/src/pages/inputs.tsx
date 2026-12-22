@@ -48,6 +48,7 @@ export function InputsPage() {
   };
   const [amount, setAmount] = useState<number | null>(1250.5);
   const [days, setDays] = useState<number | null>(30);
+  const [floors, setFloors] = useState<(number | null)[]>([null, null]);
   const [note, setNote] = useState("");
   const [code, setCode] = useState("");
   const [invite, setInvite] = useState("");
@@ -365,10 +366,11 @@ export function InputsPage() {
 
       <Demo
         title="Sayı alanı"
-        description="− / + düğmeleri, ok tuşları (Shift ile ×10), Türkçe ondalık virgül ve alan bırakılınca min/max sınırına çekme. Boş değer null'dur."
+        description="− / + düğmeleri, ok tuşları (Shift ile ×10), Türkçe ondalık virgül ve alan bırakılınca min/max sınırına çekme. Boş değer null'dur. steppers={false} düğmeleri kaldırır: yan yana iki sayıya telefonda da yer kalır."
         className="grid w-full max-w-xl gap-4 sm:grid-cols-2"
         code={`<NumberInput value={amount} onValueChange={setAmount} min={0} step={50} prefix="₺" />
-<NumberInput value={days} onValueChange={setDays} min={1} max={90} suffix="gün" />`}
+<NumberInput value={days} onValueChange={setDays} min={1} max={90} suffix="gün" />
+<NumberInput aria-label="En az kat sayısı" placeholder="En az" value={from} onValueChange={setFrom} steppers={false} />`}
       >
         <Field label="Tutar" htmlFor="num-amount" hint={amount === null ? "Boş" : `Değer: ${amount}`}>
           <NumberInput
@@ -382,6 +384,21 @@ export function InputsPage() {
         </Field>
         <Field label="Saklama süresi" htmlFor="num-days" hint="1 ile 90 gün arası.">
           <NumberInput id="num-days" value={days} onValueChange={setDays} min={1} max={90} suffix="gün" />
+        </Field>
+        <Field label="Kat sayısı" group>
+          <div className="grid grid-cols-2 gap-2">
+            {["En az", "En çok"].map((end, i) => (
+              <NumberInput
+                key={end}
+                aria-label={`${end} kat sayısı`}
+                placeholder={end}
+                value={floors[i] ?? null}
+                onValueChange={(n) => setFloors(floors.map((other, at) => (at === i ? n : other)))}
+                min={0}
+                steppers={false}
+              />
+            ))}
+          </div>
         </Field>
       </Demo>
 

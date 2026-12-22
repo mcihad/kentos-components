@@ -57,6 +57,29 @@ read it. Under server rendering it is `false` (desktop markup) until
 hydration. Prefer CSS breakpoints (`md:`) for layout; use the hook only when
 the component tree differs (popover vs bottom sheet).
 
+## `lib/size-memory` — `SizeMemoryProvider`, `useSavedSize`, `browserSizeMemory`, `toSavedSize`, types `SizeMemory`, `SavedSize`, `SavedSizeAccess`
+
+What remembers the sizes that people give to parts of the page: the
+`sizeStorageKey` of `WindowDialog`, `Drawer`, `SidePanelArea`,
+`AdvancedFilterPanel` and the pickers. The browser remembers them
+(`browserSizeMemory`, localStorage) unless the application gives its own
+memory, such as the settings of the user on the server, so they follow the
+user to another computer:
+
+```tsx
+<SizeMemoryProvider value={memory}>…the application…</SizeMemoryProvider>;
+// memory: { read: (key) => SavedSize | null, write: (key, size | null) => void }
+```
+
+`read` is called as a part opens and answers at once, from what the
+application has loaded; `write` once after each change, `null` to forget the
+key. `SavedSize` has `width`, `height`
+and `full` of a window, `size` of a drawer, `panel` (percent) and `panelOpen`
+of the panel in a `SidePanelArea`; a window and the panel in it may share a
+key. `toSavedSize(value)` keeps only what makes sense of a stored value. For a
+part of your own: `const saved = useSavedSize(key)`, then `saved.read()` as it
+opens and `saved.save({ width })` after a change (`undefined` forgets a field).
+
 ## `lib/shortcut` — `useShortcutFocus`, `useShortcuts`, `ShortcutBinding`, `matchesShortcut`, `typesText`, `formatShortcut`, `ariaShortcut`, `isTypingTarget`
 
 Shortcuts are strings: `"/"`, `"enter"`, `"escape"`, `"mod+k"`,

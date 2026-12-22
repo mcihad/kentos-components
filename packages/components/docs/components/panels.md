@@ -6,8 +6,10 @@ Showcase page: "Paneller ve listeler".
 
 Split views without a dependency. `ResizablePanelGroup` takes `direction`
 (`horizontal | vertical`), `storageKey` (sizes remembered in localStorage),
+`startSizes` (sizes to start with that the application remembers itself),
 `stackOnMobile` (default true: below md the panels stack and handles
-disappear) and `onSizesChange`. `ResizablePanel`: `defaultSize` (percent;
+disappear), `onSizesChange` (every step) and `onSizesSettle` (the end of a
+change). `ResizablePanel`: `defaultSize` (percent;
 panels without one share the rest), `minSize`, `maxSize`, `collapsible`
 (a drag past half the minimum, or Enter on a neighbouring handle, collapses
 it to `collapsedSize`, default 0; Enter again restores it). Panels grow from
@@ -18,7 +20,7 @@ arrow keys (2%, Shift 10%), Home/End (limits) and Enter (collapse); a double
 click restores the defaults. Panels and handles must be direct children of
 the group, alternating.
 
-## `common/side-panel` — `SidePanelArea`, `SidePanel`, `useInSidePanelArea`
+## `common/side-panel` — `SidePanelArea`, `SidePanel`, `useInSidePanelArea`, `useSidePanelOpen`
 
 A panel inside a part of the page: it opens at the right of its area and
 narrows what stands beside it, with a splitter between them. For a panel over
@@ -33,9 +35,20 @@ the whole page use `Drawer`.
 ```
 
 `SidePanelArea`: `defaultSize` (40, the panel's share in percent),
-`panelClassName`, `handleLabel`. `SidePanel`: `open`, `onOpenChange`, `title`,
-`description` (screen readers), `footer`, `closeLabel`. The first field gets
-the focus, Escape inside the panel closes only it, and the focus goes back.
+`sizeStorageKey` (remembers the share the user gave it, in
+[`lib/size-memory`](helpers.md); a double click on the splitter gives it its
+own again), `panelClassName`, `handleLabel`. `SidePanel`: `open`,
+`onOpenChange`, `title`, `description` (screen readers), `footer`,
+`closeLabel`, `firstField` (what gets the focus on opening; its first field by
+default). Escape inside the panel closes only it, and the focus goes back. A
+person who types, such as in the search of the table, keeps the focus when the
+panel opens by itself. A form in the panel never submits the form around the
+area.
+`const [open, setOpen] = useSidePanelOpen()`, in a component inside the area,
+opens the panel as it was left the last time, without taking the focus; `open`
+is undefined until its user opened or closed it, so the component decides:
+`open ?? false`. On a phone, where a sheet covers the page instead, it neither
+opens by itself nor is remembered.
 `AdvancedFilterPanel` uses it by itself inside an area (`useInSidePanelArea`),
 as in the window of `EntityPicker`. Rules: give the area a height; on phones
 use a sheet instead, as `AdvancedFilterPanel` does.

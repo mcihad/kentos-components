@@ -446,6 +446,7 @@ export function NumberInput({
   step = 1,
   prefix,
   suffix,
+  steppers = true,
   decrementLabel = "Azalt",
   incrementLabel = "Artır",
   className,
@@ -459,6 +460,8 @@ export function NumberInput({
   step?: number;
   prefix?: ReactNode;
   suffix?: ReactNode;
+  /** The − and + buttons (default true). Without them two numbers have room side by side, such as a range on a phone. */
+  steppers?: boolean;
   decrementLabel?: string;
   incrementLabel?: string;
 }) {
@@ -512,25 +515,31 @@ export function NumberInput({
         className="tabular"
         {...props}
       />
-      <InputGroupAddon align="end" className="gap-0.5">
-        {suffix ? <span className="pr-1">{suffix}</span> : null}
-        <InputGroupButton
-          aria-label={decrementLabel}
-          tabIndex={-1}
-          disabled={disabled || (min !== undefined && value !== null && value <= min)}
-          onClick={() => nudge(-1)}
-        >
-          <MinusIcon />
-        </InputGroupButton>
-        <InputGroupButton
-          aria-label={incrementLabel}
-          tabIndex={-1}
-          disabled={disabled || (max !== undefined && value !== null && value >= max)}
-          onClick={() => nudge(1)}
-        >
-          <PlusIcon />
-        </InputGroupButton>
-      </InputGroupAddon>
+      {suffix || steppers ? (
+        <InputGroupAddon align="end" className="gap-0.5">
+          {suffix ? <span className={cn(steppers && "pr-1")}>{suffix}</span> : null}
+          {steppers ? (
+            <>
+              <InputGroupButton
+                aria-label={decrementLabel}
+                tabIndex={-1}
+                disabled={disabled || (min !== undefined && value !== null && value <= min)}
+                onClick={() => nudge(-1)}
+              >
+                <MinusIcon />
+              </InputGroupButton>
+              <InputGroupButton
+                aria-label={incrementLabel}
+                tabIndex={-1}
+                disabled={disabled || (max !== undefined && value !== null && value >= max)}
+                onClick={() => nudge(1)}
+              >
+                <PlusIcon />
+              </InputGroupButton>
+            </>
+          ) : null}
+        </InputGroupAddon>
+      ) : null}
     </InputGroup>
   );
 }

@@ -7,6 +7,7 @@ import {
   emptyFilter,
   type FilterField,
   type FilterGroup,
+  fillFilter,
   filterStructure,
   fromIsoDay,
   fromWire,
@@ -20,6 +21,7 @@ import {
   toWire,
   updateNode,
   withKnownFields,
+  withoutValues,
 } from "./filter";
 
 const lastName: FilterField = {
@@ -198,6 +200,106 @@ describe("lib/filter", () => {
     expect(filterStructure(withKnownFields(template, [lastName, isActive]))).toEqual({
       match: "and",
       conditions: [{ field: "lastName", operator: "contains" }],
+    });
+  });
+
+  describe("the form of a template", () => {
+    const structure = {
+      match: "and" as const,
+      conditions: [
+        { field: "lastName", operator: "contains" as const },
+        { field: "createdAt", operator: "between" as const },
+        {
+          match: "or" as const,
+          conditions: [
+            { field: "title", operator: "equal" as const },
+            { field: "isActive", operator: "equal" as const },
+          ],
+        },
+      ],
+    };
+    const values = (...conditions: unknown[]) => fromWire({ match: "and", conditions });
+
+    it("takes the values of a filter that it made, and leaves the rest empty", () => {
+      const applied = values(
+        { field: "createdAt", operator: "between", value: ["2026-01-01", "2026-02-01"] },
+        { match: "or", conditions: [{ field: "isActive", operator: "equal", value: false }] },
+      );
+
+      const filled = fillFilter(fromWire(structure), applied);
+
+      expect(filled && toWire(filled)).toEqual(toWire(applied));
+      expect(filled && filterStructure(filled)).toEqual(structure);
+    });
+
+    it("is empty without a filter in force, whatever it held before", () => {
+      const form = fromWire({
+        match: "and",
+        conditions: [{ field: "lastName", operator: "contains", value: "Kaya" }],
+      });
+
+      const filled = fillFilter(form, emptyFilter());
+
+      expect(filled && toWire(filled)).toBeNull();
+      expect(filled && totalConditions(filled)).toBe(1);
+    });
+
+    it("fills the same field twice in order", () => {
+      const twice = fromWire({
+        match: "or",
+        conditions: [
+          { field: "lastName", operator: "contains" },
+          { field: "lastName", operator: "contains" },
+        ],
+      });
+      const applied = fromWire({
+        match: "or",
+        conditions: [
+          { field: "lastName", operator: "contains", value: "Kaya" },
+          { field: "lastName", operator: "contains", value: "Demir" },
+        ],
+      });
+
+      const filled = fillFilter(twice, applied);
+
+      expect(filled && toWire(filled)).toEqual(toWire(applied));
+    });
+
+    it("does not take a filter that it cannot show whole", () => {
+      const form = () => fromWire(structure);
+      const name = { field: "lastName", operator: "contains", value: "Kaya" };
+
+      // Another field, another comparison, one too many, another order of the groups, and another way to join them.
+      expect(fillFilter(form(), values({ field: "title", operator: "contains", value: "Şef" }))).toBeNull();
+      expect(fillFilter(form(), values({ ...name, operator: "equal" }))).toBeNull();
+      expect(fillFilter(form(), values(name, name))).toBeNull();
+      expect(fillFilter(form(), values({ match: "and", conditions: [name] }))).toBeNull();
+      expect(fillFilter(form(), fromWire({ match: "or", conditions: [name] }))).toBeNull();
+    });
+
+    it("needs its conditions without a value in the filter, since they are always in force", () => {
+      const form = fromWire({
+        match: "and",
+        conditions: [
+          { field: "lastName", operator: "contains" },
+          { field: "title", operator: "isEmpty" },
+        ],
+      });
+      const name = { field: "lastName", operator: "contains", value: "Kaya" };
+
+      expect(fillFilter(form, values(name))).toBeNull();
+      expect(fillFilter(form, values(name, { field: "title", operator: "isEmpty" }))).not.toBeNull();
+    });
+
+    it("loses its values and keeps its conditions, also in its groups", () => {
+      const filled = fillFilter(
+        fromWire(structure),
+        values({ match: "or", conditions: [{ field: "title", operator: "equal", value: "Şef" }] }),
+      );
+      const emptied = withoutValues(filled ?? emptyFilter());
+
+      expect(toWire(emptied)).toBeNull();
+      expect(filterStructure(emptied)).toEqual(structure);
     });
   });
 

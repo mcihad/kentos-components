@@ -386,9 +386,14 @@
     --focus-shadow: var(--form-box-focus);
     --radius-md: var(--form-box-radius);
   }
-  /* The boxes of a code, or beside a slider, keep their frame: nothing else shows where to type. */
+  /* The boxes of a code, of a range, or beside a slider keep their frame: nothing else shows where to type. */
   .form-grid[data-variant="ruled"]
-    :is([data-slot="otp-input"], [data-slot="range-input"], [data-slot="slider-input"]) {
+    :is(
+      [data-slot="otp-input"],
+      [data-slot="range-input"],
+      [data-slot="filter-range"],
+      [data-slot="slider-input"]
+    ) {
     --input-border: var(--form-box-border);
     --input-border-hover: var(--form-box-border-hover);
     --input-border-focus: var(--form-box-border-focus);

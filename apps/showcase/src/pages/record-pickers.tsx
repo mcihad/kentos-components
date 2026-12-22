@@ -6,6 +6,7 @@ import { Field } from "@kentos/components/common/field";
 import { FilterFacetChip } from "@kentos/components/common/filter-bar";
 import { ForeignSelect } from "@kentos/components/common/foreign-select";
 import { KeyValueSelect } from "@kentos/components/common/key-value-select";
+import { useSidePanelOpen } from "@kentos/components/common/side-panel";
 import {
   countConditions,
   emptyFilter,
@@ -503,10 +504,45 @@ function taxpayerMatches(row: Taxpayer, node: WireGroup | WireCondition): boolea
   return text === given;
 }
 
+/** The advanced filter with its chip. It stands inside the picker, so it opens as it was left there the last time. */
+function TaxpayerFilter({
+  draft,
+  onDraftChange,
+  applied,
+  onApply,
+}: {
+  draft: FilterGroup;
+  onDraftChange: (draft: FilterGroup) => void;
+  applied: WireGroup | null;
+  onApply: (filter: WireGroup | null) => void;
+}) {
+  const [open, setOpen] = useSidePanelOpen();
+  return (
+    <>
+      <AdvancedFilterButton
+        count={applied ? countConditions(applied) : 0}
+        aria-expanded={open ?? false}
+        onClick={() => setOpen(!open)}
+      />
+      <AdvancedFilterPanel
+        open={open ?? false}
+        onOpenChange={setOpen}
+        fields={taxpayerFields}
+        value={draft}
+        onValueChange={onDraftChange}
+        onApply={() => onApply(toWire(draft))}
+        onClear={() => {
+          onDraftChange({ ...emptyFilter(), conditions: [newCondition()] });
+          onApply(null);
+        }}
+      />
+    </>
+  );
+}
+
 function EntityFilterDemo() {
   const [payer, setPayer] = useState<Taxpayer | null>(null);
   const [kind, setKind] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<FilterGroup>(() => ({ ...emptyFilter(), conditions: [newCondition()] }));
   const [applied, setApplied] = useState<WireGroup | null>(null);
   const rows = taxpayers.filter(
@@ -515,7 +551,7 @@ function EntityFilterDemo() {
   return (
     <Demo
       title="Kayıt seçici: filtreler ve tam ekran"
-      description="filters, aramanın yanına, pencerenin sol üstüne listenin temel filtrelerini ve “Gelişmiş filtre” çipini koyar; telefonda aramanın altında durur. Masaüstünde gelişmiş filtre pencerenin içinde, tablonun sağında açılır ve tabloyu daraltır; aradaki çizgi genişliğini ayarlar. Telefonda alttan açılır. Filtrenin içinden bir başka seçici de açılabilir: üst üste açılan pencereler birbirini kapatmaz. Masaüstünde pencere taşınır, boyutlanır ve başlıktaki düğmeyle ekranı kaplar."
+      description="filters, aramanın yanına, pencerenin sol üstüne listenin temel filtrelerini ve “Gelişmiş filtre” çipini koyar; yer yetmezse, örneğin telefonda, aramanın altına iner. Masaüstünde gelişmiş filtre pencerenin içinde, tablonun sağında açılır ve tabloyu daraltır; aradaki çizgi genişliğini ayarlar. Telefonda alttan açılır. Filtrenin içinden bir başka seçici de açılabilir: üst üste açılan pencereler birbirini kapatmaz. Masaüstünde pencere taşınır, boyutlanır ve başlıktaki düğmeyle ekranı kaplar. sizeStorageKey pencerenin boyutunu, filtrenin payını ve açık kalıp kalmadığını hatırlar."
       className="grid w-full max-w-md"
       code={`<EntitySelect
   value={payer}
@@ -525,10 +561,11 @@ function EntityFilterDemo() {
   getRowId={(t) => t.id}
   getLabel={(t) => t.name}
   title="Mükellef seçin"
+  sizeStorageKey="mukellef-secici"
   filters={
     <>
       <FilterFacetChip facet={kindFacet} value={kind} onValueChange={setKind} />
-      <AdvancedFilterButton count={countConditions(applied)} onClick={() => setOpen(!open)} />
+      <TaxpayerFilter … /> {/* içinde: const [open, setOpen] = useSidePanelOpen() */}
     </>
   }
 />`}
@@ -548,6 +585,7 @@ function EntityFilterDemo() {
           itemLabel="mükellef"
           searchPlaceholder="Ad, TCKN/VKN ya da mahalle"
           clearable
+          sizeStorageKey="kentos-showcase-picker"
           filters={
             <>
               <FilterFacetChip
@@ -562,23 +600,7 @@ function EntityFilterDemo() {
                 value={kind}
                 onValueChange={(value) => setKind(typeof value === "string" ? value : null)}
               />
-              <AdvancedFilterButton
-                count={applied ? countConditions(applied) : 0}
-                aria-expanded={open}
-                onClick={() => setOpen(!open)}
-              />
-              <AdvancedFilterPanel
-                open={open}
-                onOpenChange={setOpen}
-                fields={taxpayerFields}
-                value={draft}
-                onValueChange={setDraft}
-                onApply={() => setApplied(toWire(draft))}
-                onClear={() => {
-                  setDraft({ ...emptyFilter(), conditions: [newCondition()] });
-                  setApplied(null);
-                }}
-              />
+              <TaxpayerFilter draft={draft} onDraftChange={setDraft} applied={applied} onApply={setApplied} />
             </>
           }
         />

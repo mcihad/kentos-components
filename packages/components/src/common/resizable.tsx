@@ -23,8 +23,9 @@ import { cn } from "../lib/utils";
  * dragged with the pointer, or focused and moved with the arrow keys
  * (Shift for bigger steps); Home and End go to the limits, Enter collapses
  * or restores a collapsible neighbour, a double click restores the
- * defaults. With `storageKey` the sizes are remembered per browser. On
- * phones the panels stack and the handles disappear (`stackOnMobile`).
+ * defaults. With `storageKey` the sizes are remembered per browser;
+ * `startSizes` and `onSizesSettle` leave that to the application. On phones
+ * the panels stack and the handles disappear (`stackOnMobile`).
  *
  * Panels and handles must be direct children of the group, alternating.
  *
@@ -95,8 +96,10 @@ function isPanel(node: ReactNode): node is ReactElement<PanelProps> {
 export function ResizablePanelGroup({
   direction = "horizontal",
   storageKey,
+  startSizes,
   stackOnMobile = true,
   onSizesChange,
+  onSizesSettle,
   className,
   children,
   ...props
@@ -104,9 +107,14 @@ export function ResizablePanelGroup({
   direction?: Direction;
   /** localStorage key remembering the sizes. */
   storageKey?: string;
+  /** Sizes to start with in place of the defaults, one for each panel, such as those an application remembers. */
+  startSizes?: readonly number[];
   /** Stacks the panels without handles below md (default true). */
   stackOnMobile?: boolean;
+  /** Told at every step of a change. */
   onSizesChange?: (sizes: number[]) => void;
+  /** Told once a change is over: the handle was released, a key pressed, the defaults restored. */
+  onSizesSettle?: (sizes: number[]) => void;
 }) {
   const items = Children.toArray(children);
   const panels = items.filter(isPanel);
@@ -126,20 +134,30 @@ export function ResizablePanelGroup({
   const share = open ? Math.max(0, 100 - used) / open : 0;
   const defaults = given.map((s) => s ?? share);
 
-  const [sizes, setSizes] = useState<number[]>(() => readSizes(storageKey, count) ?? defaults);
+  const opening = () =>
+    readSizes(storageKey, count) ?? (startSizes?.length === count ? [...startSizes] : defaults);
+  const [sizes, setSizes] = useState<number[]>(opening);
   // Sizes before a panel collapsed, to restore it.
   const beforeCollapse = useRef<Map<number, number[]>>(new Map());
 
-  // A panel added or removed: start over from storage or the defaults, before anything is drawn with the old sizes.
-  if (sizes.length !== count) setSizes(readSizes(storageKey, count) ?? defaults);
+  // A panel added or removed: start over, before anything is drawn with the old sizes.
+  if (sizes.length !== count) setSizes(opening());
+
+  const settle = useCallback(
+    (next: number[]) => {
+      writeSizes(storageKey, next);
+      onSizesSettle?.(next);
+    },
+    [onSizesSettle, storageKey],
+  );
 
   const commit = useCallback(
-    (next: number[], persist = true) => {
+    (next: number[], settled = true) => {
       setSizes(next);
       onSizesChange?.(next);
-      if (persist) writeSizes(storageKey, next);
+      if (settled) settle(next);
     },
-    [onSizesChange, storageKey],
+    [onSizesChange, settle],
   );
 
   /** Moves the boundary after panel `i` by `delta` percent, within both panels' limits. */
@@ -194,7 +212,7 @@ export function ResizablePanelGroup({
         handle.removeEventListener("pointercancel", up);
         document.body.style.removeProperty("cursor");
         document.body.style.removeProperty("user-select");
-        writeSizes(storageKey, last);
+        if (last !== base) settle(last);
       };
       handle.addEventListener("pointermove", move);
       handle.addEventListener("pointerup", up);
@@ -203,7 +221,7 @@ export function ResizablePanelGroup({
       document.body.style.cursor = direction === "horizontal" ? "col-resize" : "row-resize";
       document.body.style.userSelect = "none";
     },
-    [commit, direction, resize, sizes, storageKey],
+    [commit, direction, resize, settle, sizes],
   );
 
   const nudge = useCallback(

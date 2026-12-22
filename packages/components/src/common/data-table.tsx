@@ -9,6 +9,7 @@ import {
   RotateCcwIcon,
 } from "lucide-react";
 import {
+  type CSSProperties,
   Fragment,
   type MouseEvent,
   type ReactNode,
@@ -81,6 +82,8 @@ export type DataColumn<T> = {
   align?: "start" | "center" | "end";
   /** CSS width, e.g. "8rem" or "20%". */
   width?: string;
+  /** The least room its long texts get when the table is narrow (default "12rem"), such as more for a name that people pick by. */
+  minWidth?: string;
   /** Whether the user may hide it (default true). */
   hideable?: boolean;
   /** Hidden until the user shows it. */
@@ -775,8 +778,8 @@ const afterIndicator = "left-7 pointer-coarse:left-9";
 // A cell is one line. No cell asks for more than 28rem, though its column grows with the room there is;
 // what is still too long ends in "…".
 const oneLine = "max-w-md truncate";
-// In a narrow table the columns of long texts give way first, down to 12rem; then the table scrolls sideways.
-const longText = "grid grid-cols-[minmax(12rem,max-content)] *:min-w-0";
+// In a narrow table the columns of long texts give way first, down to their minWidth; then the table scrolls sideways.
+const longText = "grid grid-cols-[minmax(var(--cell-min,12rem),max-content)] *:min-w-0";
 const isLongText = (value: SortValue) =>
   typeof value === "string" && (value.length > 40 || (value.length > 26 && value.includes(" ")));
 const rowLink =
@@ -904,7 +907,13 @@ function WideTable<T>({
       ) : (
         inner
       );
-    return long ? <div className={longText}>{placed}</div> : placed;
+    return long ? (
+      <div className={longText} style={{ "--cell-min": c.minWidth } as CSSProperties}>
+        {placed}
+      </div>
+    ) : (
+      placed
+    );
   };
   // The indicator column: no text of its own, no room around it.
   const indicatorCell = cn(indicatorWidth, "p-0 text-center", frozen && "sticky left-0 z-[1]");

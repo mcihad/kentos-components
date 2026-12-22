@@ -339,7 +339,9 @@ Picks a record from another table. The field shows the chosen record
 (`getLabel`, a short `getDetail` after it on desktop); a tap opens the records
 as a searchable `DataTable`: a `WindowDialog` on desktop, which moves, resizes
 and fills the screen, and a tall bottom sheet on phones, where the table is the
-kit's phone list. An `AdvancedFilterPanel` among `filters` opens in the window,
+kit's phone list. The first column names the record: its long names keep more
+room than the other columns, which scroll sideways, and a phone leaves the empty
+fields of a row out. An `AdvancedFilterPanel` among `filters` opens in the window,
 at the right of the table. A click or Enter on a row
 picks it and closes; the arrow keys move from the search into the rows, and
 Enter in the search picks the first row as the table shows it (sorted,
@@ -376,6 +378,8 @@ typing stops) and `pagination`.
 | `onSearchChange`, `pagination`, `loading`, `error`      | server search and paging; `pageSize` (default 20) for browser paging                  |
 | `title`, `description`, `placeholder`, `itemLabel`      | dialog heading (the placeholder by default), field text, noun for counts ("mükellef") |
 | `clearable`, `clearLabel`, `empty`, `columnsStorageKey` | × and "Seçimi temizle"; no-match content; remembered hidden columns                   |
+| `size`                                                  | the width the window opens with (default `lg`); `xl` for a table of many columns      |
+| `sizeStorageKey`                                        | remembers the size of the window and the share of the advanced filter in it           |
 | `filters`                                               | beside the search, top left: the list's basic filters and its advanced filter         |
 | `expandable`, `defaultFullScreen`                       | desktop button that fills the screen with the dialog (on by default); open full       |
 | `onOpenChange`                                          | told as the dialog opens and closes: load the rows only while it is open              |
@@ -407,7 +411,8 @@ row with a check at the end instead of the chevron.
 `filters` takes chips: a `FilterFacetChip` per basic filter of the list and
 an `AdvancedFilterButton` whose `AdvancedFilterPanel` opens over the picker,
 which stays open; a picker inside that filter opens over both, and confirming
-the top one closes only it. On phones the chips sit under the search. The
+the top one closes only it. The chips stand beside the search, and together
+under it where there is no room for both, such as several of them on a phone. The
 full-screen button (`fullScreenLabel` "Tam ekran", `exitFullScreenLabel`
 "Tam ekrandan çık") sits beside ×, with `aria-pressed`.
 
@@ -463,7 +468,7 @@ const birim = foreignAccessors<Birim>({
 | `rows` or `search`                                             | every row (browser search) or a server search                         |
 | `resolve`                                                      | the row of a key nothing loaded holds; `batchResolve` for many fields |
 | `onCreate`, `createLabel`                                      | “Hukuk” ile yeni birim ekle: open your form, return the new row       |
-| `columns`, `browseLabel`                                       | the full table behind "Tabloda ara"                                   |
+| `columns`, `browseLabel`, `sizeStorageKey`                     | the full table behind "Tabloda ara"; remembers the size of its window |
 | `showKey`, `limit`                                             | key chip (on; hidden under 20rem wide); quick-list rows (default 50)  |
 | `placeholder`, `title`, `itemLabel`, `clearable`, `clearLabel` | field text, sheet and table title, noun ("birim"), × that sets `null` |
 | `id`, `disabled`, `aria-label`, `aria-invalid`, `mobile`       | on the field                                                          |

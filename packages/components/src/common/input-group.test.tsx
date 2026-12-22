@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TooltipProvider } from "../ui/tooltip";
-import { ButtonInput } from "./input-group";
+import { ButtonInput, NumberInput } from "./input-group";
 
 function render(node: ReactNode) {
   return renderToStaticMarkup(<TooltipProvider>{node}</TooltipProvider>);
@@ -49,5 +49,17 @@ describe("ButtonInput", () => {
     const html = render(<ButtonInput aria-label="Ad" disabled actions={[{ label: "Kaydet" }]} />);
     expect(html).toMatch(/<input[^>]*disabled=""/);
     expect(buttons(html)[0]).toContain('disabled=""');
+  });
+});
+
+describe("NumberInput", () => {
+  it("steps with its buttons, and leaves them out where two numbers share a row", () => {
+    const field = (props: { steppers?: boolean; suffix?: string }) =>
+      render(<NumberInput aria-label="Kat sayısı" value={3} onValueChange={() => {}} {...props} />);
+    expect(buttons(field({}))).toHaveLength(2);
+    expect(buttons(field({ steppers: false }))).toHaveLength(0);
+    // Without buttons and a unit nothing stands after the number.
+    expect(field({ steppers: false })).not.toContain('data-slot="input-group-addon"');
+    expect(field({ steppers: false, suffix: "m²" })).toContain("m²");
   });
 });
