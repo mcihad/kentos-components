@@ -3345,6 +3345,8 @@ test.describe("design tools", () => {
       page.getByRole("menuitem", { name }).or(page.getByRole("dialog").getByRole("button", { name }));
     await entry("Adres").click();
     await expect(field.locator("[data-token=address]")).toHaveText("Adres");
+    // It is bold as the letters before it are, and so is what is typed behind it.
+    await expect(field.locator("b [data-token=address]")).toHaveCount(1);
     await expect(letters).toContainText("KonuAdres");
     // One step back takes the place, and one more the letters. The sheet of a phone gives the focus to its button.
     await field.focus();

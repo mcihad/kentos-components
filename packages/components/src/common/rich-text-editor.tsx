@@ -312,11 +312,21 @@ export function RichTextEditor({
       const place = document.createElement("span");
       place.dataset.token = id;
       dress(place, latest.current.token);
-      const selection = window.getSelection();
-      const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-      if (!range) return;
       change(() => {
-        range.deleteContents();
+        // A letter takes the look that was chosen for what comes next, and the place takes the letter's place.
+        document.execCommand?.("insertText", false, MARK);
+        const selection = window.getSelection();
+        const letter = markIn(box.current);
+        const range =
+          letter === null && selection?.rangeCount ? selection.getRangeAt(0) : document.createRange();
+        if (letter === null) {
+          if (!selection?.rangeCount) return;
+          range.deleteContents();
+        } else {
+          letter.node.deleteData(letter.at, 1);
+          range.setStart(letter.node, letter.at);
+          range.collapse(true);
+        }
         range.insertNode(place);
         range.setStartAfter(place);
         range.collapse(true);
@@ -505,7 +515,8 @@ export function RichTextEditor({
         data-placeholder={placeholder}
         contentEditable={!readOnly}
         suppressContentEditableWarning
-        onInput={() => tell()}
+        spellCheck={false}
+        onInput={() => markIn(box.current) === null && tell()}
         onKeyDown={onKeyDown}
         onPaste={(e: ClipboardEvent<HTMLDivElement>) => {
           e.preventDefault();
@@ -590,6 +601,23 @@ function nodesOf(html: string, token: ((id: string) => TemplateToken) | undefine
     empty.append(document.createElement("br"));
   for (const place of holder.content.querySelectorAll<HTMLElement>("[data-token]")) dress(place, token);
   return [...holder.content.childNodes];
+}
+
+/** Stands for a place until it is there: no keyboard has it. */
+const MARK = "\uFFFC";
+
+function markIn(field: HTMLElement | null): { node: Text; at: number } | null {
+  if (field === null) return null;
+  const letters = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+  for (
+    let node = letters.nextNode() as Text | null;
+    node !== null;
+    node = letters.nextNode() as Text | null
+  ) {
+    const at = node.data.indexOf(MARK);
+    if (at >= 0) return { node, at };
+  }
+  return null;
 }
 
 /** How a place looks: its name, that nobody writes in it, and whether anybody knows it. */
