@@ -176,7 +176,7 @@ export function Toolbox({
                   onAdd(item);
                 }}
                 className={cn(
-                  "flex h-(--control-h-sm) min-w-0 cursor-pointer items-center gap-2 rounded-sm px-1.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) max-md:h-10",
+                  "flex min-h-(--control-h-sm) min-w-0 cursor-pointer items-center gap-2 rounded-sm px-1.5 py-0.5 text-left text-sm outline-none transition-colors duration-(--duration-fast) max-md:min-h-10",
                   "hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50",
                   armed === item.id &&
                     "bg-(--surface-brand-subtle) font-medium text-(--text-brand) hover:bg-(--surface-brand-subtle)",
@@ -188,7 +188,8 @@ export function Toolbox({
                     armed === item.id && "text-(--text-brand)",
                   )}
                 />
-                <span className="truncate">{item.label}</span>
+                {/* Two lines before a name is cut: tools of one family begin with the same words. */}
+                <span className="wrap-anywhere line-clamp-2 leading-tight">{item.label}</span>
               </button>
             ))}
           </div>

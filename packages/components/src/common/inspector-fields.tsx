@@ -34,7 +34,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "../ui/po
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { ActionSheet, ActionSheetContent, ActionSheetTrigger } from "./action-sheet";
 import { ColorPalette } from "./color-picker";
-import { useInspectorLabel } from "./object-inspector";
+import { type InspectorCellLabels, useInspectorCellLabels, useInspectorLabel } from "./object-inspector";
 import { Spinner } from "./spinner";
 
 /*
@@ -59,8 +59,6 @@ type FieldBase = {
   "aria-label"?: string;
   className?: string;
 };
-
-const MIXED = "Karışık";
 
 const cellClass =
   "h-(--control-h-sm) w-full min-w-0 rounded-sm bg-transparent px-2 text-base text-foreground outline-none transition-[box-shadow,background-color] duration-(--duration-fast) placeholder:text-subtle max-md:h-10 md:text-sm hover:bg-(--surface-hover) focus-visible:bg-(--input-bg) focus-visible:shadow-[inset_var(--focus-shadow)] read-only:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60";
@@ -175,6 +173,7 @@ export function InspectorText({
   /** Milliseconds of rest after which what is typed is written; null waits until the cell is left. */
   delay?: number | null;
 }) {
+  const labels = useInspectorCellLabels();
   const name = useName(aria["aria-label"]);
   const read = useCallback((text: string) => ({ value: text }), []);
   const typed = useTyped({ shown: mixed ? "" : (value ?? ""), read, onWrite: onValueChange, delay });
@@ -182,7 +181,7 @@ export function InspectorText({
     ...name,
     value: typed.value,
     readOnly,
-    placeholder: mixed ? MIXED : placeholder,
+    placeholder: mixed ? labels.mixed : placeholder,
     spellCheck: false,
     onBlur: typed.onBlur,
     onKeyDown: (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -252,6 +251,7 @@ export function InspectorNumber({
   max?: number;
   decimals?: number;
 }) {
+  const labels = useInspectorCellLabels();
   const name = useName(aria["aria-label"]);
   const shown = mixed || value === undefined ? "" : writeCellNumber(value, decimals);
   const read = useCallback(
@@ -274,7 +274,7 @@ export function InspectorNumber({
         aria-invalid={typed.wrong || undefined}
         value={typed.value}
         readOnly={readOnly}
-        placeholder={mixed ? MIXED : placeholder}
+        placeholder={mixed ? labels.mixed : placeholder}
         onBlur={typed.onBlur}
         onChange={(e) => typed.onChange(e.target.value)}
         onKeyDown={(e) => {
@@ -358,6 +358,7 @@ export function InspectorSelect({
   /** The name of the choice that takes the value away. */
   noneLabel?: string;
 }) {
+  const labels = useInspectorCellLabels();
   const name = useName(aria["aria-label"]);
   return (
     <Select
@@ -377,7 +378,7 @@ export function InspectorSelect({
         )}
         {...name}
       >
-        <SelectValue placeholder={mixed ? MIXED : (placeholder ?? noneLabel)} />
+        <SelectValue placeholder={mixed ? labels.mixed : (placeholder ?? noneLabel)} />
       </SelectTrigger>
       <SelectContent position="popper" align="start">
         {noneLabel ? (
@@ -410,8 +411,8 @@ export function InspectorChoice({
   readOnly,
   placeholder,
   mono,
-  openLabel = "Listeyi aç",
-  emptyText = "Seçenek yok.",
+  openLabel: ownOpenLabel,
+  emptyText: ownEmptyText,
   className,
   ...aria
 }: FieldBase & {
@@ -422,6 +423,9 @@ export function InspectorChoice({
   openLabel?: string;
   emptyText?: string;
 }) {
+  const labels = useInspectorCellLabels();
+  const openLabel = ownOpenLabel ?? labels.openList;
+  const emptyText = ownEmptyText ?? labels.noChoices;
   const name = useName(aria["aria-label"]);
   const list = useId();
   const [open, setOpen] = useState(false);
@@ -466,7 +470,7 @@ export function InspectorChoice({
             spellCheck={false}
             value={typed.value}
             readOnly={readOnly}
-            placeholder={mixed ? MIXED : placeholder}
+            placeholder={mixed ? labels.mixed : placeholder}
             onBlur={() => typed.onBlur()}
             onChange={(e) => {
               typed.onChange(e.target.value);
@@ -537,7 +541,7 @@ export function InspectorChoice({
           {known === null ? (
             <div className="flex items-center gap-2 px-2 py-1.5 text-muted-foreground text-sm">
               <Spinner />
-              Yükleniyor…
+              {labels.loading}
             </div>
           ) : shown.length === 0 ? (
             <p className="px-2 py-1.5 text-muted-foreground text-sm">{emptyText}</p>
@@ -653,8 +657,8 @@ export function InspectorColor({
   readOnly,
   title = "Renk",
   noneLabel = "Otomatik",
-  transparentLabel = "Saydam",
-  opacityLabel = "Opaklık",
+  transparentLabel: ownTransparentLabel,
+  opacityLabel: ownOpacityLabel,
   nullable = true,
   swatches,
   className,
@@ -671,6 +675,9 @@ export function InspectorColor({
   /** The ready colours, when they are not the kit's. */
   swatches?: readonly ColorSwatch[];
 }) {
+  const labels = useInspectorCellLabels();
+  const transparentLabel = ownTransparentLabel ?? labels.transparent;
+  const opacityLabel = ownOpacityLabel ?? labels.opacity;
   const shown = mixed ? undefined : value;
   const clear = shown !== undefined && shown.opacity === 0;
   const percent = shown === undefined ? 100 : Math.round(shown.opacity * 100);
@@ -697,7 +704,7 @@ export function InspectorColor({
       }
       text={
         mixed
-          ? empty(MIXED)
+          ? empty(labels.mixed)
           : !shown
             ? empty(noneLabel)
             : clear
@@ -809,10 +816,10 @@ export type InspectorFontValue = {
 };
 
 const fontMarks = [
-  { key: "bold", icon: BoldIcon, label: "Kalın" },
-  { key: "italic", icon: ItalicIcon, label: "Eğik" },
-  { key: "underline", icon: UnderlineIcon, label: "Altı çizili" },
-  { key: "strikeout", icon: StrikethroughIcon, label: "Üstü çizili" },
+  { key: "bold", icon: BoldIcon },
+  { key: "italic", icon: ItalicIcon },
+  { key: "underline", icon: UnderlineIcon },
+  { key: "strikeout", icon: StrikethroughIcon },
 ] as const;
 
 /** A typeface with its size and marks. A choice made while it is empty begins from `fallback`, what holds instead. */
@@ -825,8 +832,8 @@ export function InspectorFont({
   readOnly,
   title = "Yazı tipi",
   noneLabel = "Devralınan",
-  familyLabel = "Yazı ailesi",
-  sizeLabel = "Boyut",
+  familyLabel: ownFamilyLabel,
+  sizeLabel: ownSizeLabel,
   className,
   ...aria
 }: FieldBase & {
@@ -841,6 +848,9 @@ export function InspectorFont({
   familyLabel?: string;
   sizeLabel?: string;
 }) {
+  const labels = useInspectorCellLabels();
+  const familyLabel = ownFamilyLabel ?? labels.family;
+  const sizeLabel = ownSizeLabel ?? labels.size;
   const font = (mixed ? undefined : value) ?? fallback;
   const change = (part: Partial<InspectorFontValue>) => {
     const next = { ...font, ...part };
@@ -852,7 +862,9 @@ export function InspectorFont({
     [
       one.family,
       `${writeCellNumber(one.size, 2)} pt`,
-      ...fontMarks.filter(({ key }) => one[key]).map(({ label }) => label.toLocaleLowerCase("tr-TR")),
+      ...fontMarks
+        .filter(({ key }) => one[key])
+        .map(({ key }) => labels[key].toLocaleLowerCase(labels.locale)),
     ].join(", ");
   return (
     <InspectorPanelField
@@ -861,7 +873,7 @@ export function InspectorFont({
       className={className}
       contentClassName="w-72"
       aria-label={aria["aria-label"]}
-      text={mixed ? empty(MIXED) : value ? words(value) : empty(noneLabel)}
+      text={mixed ? empty(labels.mixed) : value ? words(value) : empty(noneLabel)}
     >
       <div className="grid gap-3">
         <div className="grid grid-cols-[1fr_5rem] gap-2">
@@ -884,11 +896,11 @@ export function InspectorFont({
           />
         </div>
         <div className="flex items-center gap-1">
-          {fontMarks.map(({ key, icon, label }) => (
+          {fontMarks.map(({ key, icon }) => (
             <IconToggle
               key={key}
               icon={icon}
-              label={label}
+              label={labels[key]}
               pressed={!mixed && !!font[key]}
               onPress={() => change({ [key]: !font[key] })}
             />
@@ -911,12 +923,7 @@ export function InspectorFont({
 
 export type InspectorEdge = "left" | "top" | "right" | "bottom";
 
-const edges: readonly { edge: InspectorEdge; label: string }[] = [
-  { edge: "left", label: "Sol" },
-  { edge: "top", label: "Üst" },
-  { edge: "right", label: "Sağ" },
-  { edge: "bottom", label: "Alt" },
-];
+const edges: readonly InspectorEdge[] = ["left", "top", "right", "bottom"];
 
 function BoxIcon({ on, className }: { on: readonly InspectorEdge[]; className?: string }) {
   const line = (edge: InspectorEdge, d: string) => (
@@ -944,14 +951,12 @@ function BoxIcon({ on, className }: { on: readonly InspectorEdge[]; className?: 
 }
 
 const edgeIcons = Object.fromEntries(
-  edges.map(({ edge }) => [
+  edges.map((edge) => [
     edge,
     ({ className }: { className?: string }) => <BoxIcon on={[edge]} className={className} />,
   ]),
 ) as Record<InspectorEdge, ComponentType<{ className?: string }>>;
-const AllEdgesIcon = ({ className }: { className?: string }) => (
-  <BoxIcon on={["left", "top", "right", "bottom"]} className={className} />
-);
+const AllEdgesIcon = ({ className }: { className?: string }) => <BoxIcon on={edges} className={className} />;
 
 /** The lines around a box: each edge on or off, and all of them at once. */
 export function InspectorBorders({
@@ -959,7 +964,7 @@ export function InspectorBorders({
   onValueChange,
   mixed,
   readOnly,
-  allLabel = "Tümü",
+  allLabel,
   className,
   ...aria
 }: FieldBase & {
@@ -967,6 +972,7 @@ export function InspectorBorders({
   onValueChange: (value: InspectorEdge[]) => void;
   allLabel?: string;
 }) {
+  const labels = useInspectorCellLabels();
   const name = useName(aria["aria-label"]);
   const on = mixed ? [] : (value ?? []);
   const all = on.length === 4;
@@ -982,18 +988,14 @@ export function InspectorBorders({
       )}
       {...name}
     >
-      {edges.map(({ edge, label }) => (
+      {edges.map((edge) => (
         <IconToggle
           key={edge}
           icon={edgeIcons[edge]}
-          label={label}
+          label={labels[edge]}
           pressed={on.includes(edge)}
           onPress={() =>
-            onValueChange(
-              edges
-                .map((one) => one.edge)
-                .filter((one) => (one === edge ? !on.includes(edge) : on.includes(one))),
-            )
+            onValueChange(edges.filter((one) => (one === edge ? !on.includes(edge) : on.includes(one))))
           }
           className="size-6 max-md:size-9 pointer-coarse:size-9"
         />
@@ -1001,9 +1003,9 @@ export function InspectorBorders({
       <span aria-hidden className="mx-1 h-4 w-px bg-border" />
       <IconToggle
         icon={AllEdgesIcon}
-        label={allLabel}
+        label={allLabel ?? labels.allEdges}
         pressed={all}
-        onPress={() => onValueChange(all ? [] : edges.map((one) => one.edge))}
+        onPress={() => onValueChange(all ? [] : [...edges])}
         className="size-6 max-md:size-9 pointer-coarse:size-9"
       />
     </div>
@@ -1022,7 +1024,7 @@ export function InspectorPadding({
   readOnly,
   title = "Boşluk",
   noneLabel = "Devralınan",
-  linkLabel = "Dört kenar birlikte",
+  linkLabel: ownLinkLabel,
   nullable = true,
   className,
   ...aria
@@ -1037,6 +1039,8 @@ export function InspectorPadding({
   linkLabel?: string;
   nullable?: boolean;
 }) {
+  const labels = useInspectorCellLabels();
+  const linkLabel = ownLinkLabel ?? labels.sameEdges;
   const box = (mixed ? undefined : value) ?? { left: 0, top: 0, right: 0, bottom: 0 };
   const alike = box.left === box.top && box.top === box.right && box.right === box.bottom;
   const [linked, setLinked] = useState(alike);
@@ -1051,14 +1055,14 @@ export function InspectorPadding({
       className={className}
       contentClassName="w-60"
       aria-label={aria["aria-label"]}
-      text={mixed ? empty(MIXED) : value ? `${text}${unit ? ` ${unit}` : ""}` : empty(noneLabel)}
+      text={mixed ? empty(labels.mixed) : value ? `${text}${unit ? ` ${unit}` : ""}` : empty(noneLabel)}
     >
       <div className="grid grid-cols-2 gap-2">
-        {edges.map(({ edge, label }) => (
+        {edges.map((edge) => (
           <div key={edge} className="flex items-center gap-2">
-            <span className="w-7 shrink-0 text-muted-foreground text-xs">{label}</span>
+            <span className="min-w-7 shrink-0 text-muted-foreground text-xs">{labels[edge]}</span>
             <InspectorNumber
-              aria-label={label}
+              aria-label={labels[edge]}
               value={mixed ? undefined : box[edge]}
               unit={unit}
               units={units}
@@ -1124,15 +1128,7 @@ export function InspectorAlign({
   title = "Hizalama",
   noneLabel = "Devralınan",
   nullable = true,
-  labels = {
-    top: "Üst",
-    middle: "Orta",
-    bottom: "Alt",
-    left: "sol",
-    center: "orta",
-    right: "sağ",
-    justify: "iki yana yaslı",
-  },
+  labels: ownLabels,
   className,
   ...aria
 }: FieldBase & {
@@ -1141,10 +1137,13 @@ export function InspectorAlign({
   title?: string;
   noneLabel?: string;
   nullable?: boolean;
-  labels?: Record<InspectorAlignment["vertical"] | InspectorAlignment["horizontal"], string>;
+  labels?: Partial<Record<InspectorAlignment["vertical"] | InspectorAlignment["horizontal"], string>>;
 }) {
+  const common = useInspectorCellLabels();
+  const labels: InspectorCellLabels = { ...common, ...ownLabels };
   const shown = mixed ? undefined : value;
-  const words = (one: InspectorAlignment) => `${labels[one.vertical]} ${labels[one.horizontal]}`;
+  const words = (one: InspectorAlignment) =>
+    `${labels[one.vertical]} ${labels[one.horizontal].toLocaleLowerCase(labels.locale)}`;
   const Icon = alignIcons[shown?.horizontal ?? "left"];
   return (
     <InspectorPanelField
@@ -1153,7 +1152,7 @@ export function InspectorAlign({
       className={className}
       aria-label={aria["aria-label"]}
       leading={shown ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null}
-      text={mixed ? empty(MIXED) : shown ? words(shown) : empty(noneLabel)}
+      text={mixed ? empty(labels.mixed) : shown ? words(shown) : empty(noneLabel)}
     >
       <div className="grid w-fit grid-cols-4 gap-1">
         {(["top", "middle", "bottom"] as const).flatMap((vertical) =>
@@ -1214,6 +1213,7 @@ export function InspectorFlags({
   title?: string;
   noneLabel?: string;
 }) {
+  const labels = useInspectorCellLabels();
   const on = mixed ? [] : (value ?? []);
   const words = options.filter((option) => on.includes(option.value)).map((option) => option.label);
   return (
@@ -1223,7 +1223,7 @@ export function InspectorFlags({
       className={className}
       contentClassName="p-1"
       aria-label={aria["aria-label"]}
-      text={mixed ? empty(MIXED) : words.length > 0 ? words.join(", ") : empty(noneLabel)}
+      text={mixed ? empty(labels.mixed) : words.length > 0 ? words.join(", ") : empty(noneLabel)}
     >
       {options.map((option) => (
         // biome-ignore lint/a11y/noLabelWithoutControl: the check box is inside.
@@ -1252,7 +1252,7 @@ export function InspectorFlags({
 export function InspectorWindow({
   text,
   onOpen,
-  openLabel = "Düzenle",
+  openLabel,
   mixed,
   readOnly,
   placeholder,
@@ -1266,13 +1266,14 @@ export function InspectorWindow({
   openLabel?: string;
   mono?: boolean;
 }) {
+  const labels = useInspectorCellLabels();
   const words = useId();
   const { labelledBy, spoken } = useButtonName(aria["aria-label"], words);
   return (
     <button
       type="button"
       data-slot="inspector-window"
-      title={openLabel}
+      title={openLabel ?? labels.edit}
       disabled={readOnly}
       aria-labelledby={labelledBy}
       aria-haspopup="dialog"
@@ -1281,7 +1282,7 @@ export function InspectorWindow({
     >
       {spoken}
       <span id={words} className={cn("min-w-0 flex-1 truncate", mono && "font-mono")}>
-        {mixed ? empty(MIXED) : text || empty(placeholder ?? "—")}
+        {mixed ? empty(labels.mixed) : text || empty(placeholder ?? "—")}
       </span>
       <EllipsisIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
     </button>

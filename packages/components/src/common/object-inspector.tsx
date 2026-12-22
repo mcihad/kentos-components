@@ -103,6 +103,70 @@ function read(key: string | undefined): Remembered {
 /** The row a cell is in, for editors of an application's own: the id of the name that labels them. */
 const Row = createContext<{ labelId: string } | null>(null);
 
+/** The words of the cells of `inspector-fields` that belong to no single property. */
+export type InspectorCellLabels = {
+  /** The things selected do not agree. */
+  mixed: string;
+  loading: string;
+  openList: string;
+  noChoices: string;
+  edit: string;
+  opacity: string;
+  transparent: string;
+  family: string;
+  size: string;
+  bold: string;
+  italic: string;
+  underline: string;
+  strikeout: string;
+  left: string;
+  top: string;
+  right: string;
+  bottom: string;
+  /** The button of a box that draws all four lines, and the one that keeps its four spaces alike. */
+  allEdges: string;
+  sameEdges: string;
+  /** Where a text stands in its box, with `top`, `bottom`, `left` and `right`. */
+  middle: string;
+  center: string;
+  justify: string;
+  /** The language of these words, for the ones that follow another in small letters. */
+  locale: string;
+};
+
+export const inspectorCellLabels: InspectorCellLabels = {
+  mixed: "Karışık",
+  loading: "Yükleniyor…",
+  openList: "Listeyi aç",
+  noChoices: "Seçenek yok.",
+  edit: "Düzenle",
+  opacity: "Opaklık",
+  transparent: "Saydam",
+  family: "Yazı ailesi",
+  size: "Boyut",
+  bold: "Kalın",
+  italic: "Eğik",
+  underline: "Altı çizili",
+  strikeout: "Üstü çizili",
+  left: "Sol",
+  top: "Üst",
+  right: "Sağ",
+  bottom: "Alt",
+  allEdges: "Tümü",
+  sameEdges: "Dört kenar birlikte",
+  middle: "Orta",
+  center: "Orta",
+  justify: "İki yana yaslı",
+  locale: "tr-TR",
+};
+
+const CellLabels = createContext(inspectorCellLabels);
+
+/** The words of the cells: the inspector's own set, or the Turkish ones. */
+export function useInspectorCellLabels(): InspectorCellLabels {
+  return useContext(CellLabels);
+}
+
 /** The id of the name beside a cell: give it to a control of your own as `aria-labelledby`. */
 export function useInspectorLabel(): string | undefined {
   return useContext(Row)?.labelId;
@@ -122,8 +186,10 @@ export function ObjectInspector({
   groupedLabel = "Kategorilere göre",
   alphabeticalLabel = "Alfabetik",
   explainLabel = "Açıklamayı göster",
+  explainHint = "Açıklamasını okumak için bir özellik seçin.",
   menuLabel = "Özellik menüsü",
   resizeLabel = "Ad sütununu boyutlandır",
+  cellLabels,
   ref,
   className,
 }: {
@@ -142,11 +208,17 @@ export function ObjectInspector({
   groupedLabel?: string;
   alphabeticalLabel?: string;
   explainLabel?: string;
+  /** In the help area while no property is in hand. */
+  explainHint?: string;
   menuLabel?: string;
   resizeLabel?: string;
+  /** The words of the cells, for an application in another language. */
+  cellLabels?: Partial<InspectorCellLabels>;
   ref?: Ref<ObjectInspectorHandle>;
   className?: string;
 }) {
+  const outer = useInspectorCellLabels();
+  const words = useMemo(() => ({ ...outer, ...cellLabels }), [outer, cellLabels]);
   const [kept, setKept] = useState(() => read(storageKey));
   const [query, setQuery] = useState("");
   const [current, setCurrent] = useState<string | null>(null);
@@ -256,107 +328,111 @@ export function ObjectInspector({
     });
 
   return (
-    <div data-slot="object-inspector" className={cn("flex min-h-0 flex-1 flex-col", className)}>
-      {header}
-      <div className="flex shrink-0 items-center gap-1 border-b p-1.5">
-        <SearchInput
-          value={query}
-          onValueChange={setQuery}
-          placeholder={searchPlaceholder}
-          aria-label={searchPlaceholder}
-          className="h-[max(var(--control-h-sm),2.25rem)] min-w-0 flex-1 md:h-(--control-h-sm)"
-        />
-        <ToolbarToggle
-          icon={LayoutListIcon}
-          label={groupedLabel}
-          pressed={kept.view === "grouped"}
-          onPress={() => keep({ view: "grouped" })}
-        />
-        <ToolbarToggle
-          icon={ArrowDownAZIcon}
-          label={alphabeticalLabel}
-          pressed={kept.view === "alphabetical"}
-          onPress={() => keep({ view: "alphabetical" })}
-        />
-        <ToolbarToggle
-          icon={InfoIcon}
-          label={explainLabel}
-          pressed={kept.explain}
-          onPress={() => keep({ explain: !kept.explain })}
-          className="max-md:hidden"
-        />
-      </div>
-
-      <div className="relative min-h-0 flex-1" style={{ "--inspector-names": `${kept.names}%` } as object}>
-        {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> cannot scroll its own rows. */}
-        <div
-          ref={box}
-          role="group"
-          aria-label={label}
-          data-slot="inspector-rows"
-          onKeyDown={onKeyDown}
-          onPointerLeave={() => setHovered(null)}
-          className="absolute inset-0 overflow-y-auto overscroll-contain"
-        >
-          {sections.length === 0 ? (
-            <p className="px-4 py-8 text-center text-muted-foreground text-sm">
-              {searching ? noMatchText : emptyText}
-            </p>
-          ) : null}
-          {sections.map((section) => {
-            const folded = !searching && kept.folded.includes(section.id);
-            return (
-              <section key={section.id} aria-label={section.label || undefined}>
-                {section.label ? (
-                  <button
-                    type="button"
-                    aria-expanded={!folded}
-                    disabled={searching}
-                    onClick={() =>
-                      keep({
-                        folded: folded
-                          ? kept.folded.filter((one) => one !== section.id)
-                          : [...kept.folded, section.id],
-                      })
-                    }
-                    className="sticky top-0 z-10 flex h-7 w-full items-center gap-1 border-b bg-(--surface-muted) px-1.5 text-left font-medium text-foreground text-xs outline-none focus-visible:shadow-(--focus-shadow) pointer-coarse:h-10"
-                  >
-                    <ChevronDownIcon
-                      aria-hidden
-                      className={cn(
-                        "size-3.5 text-muted-foreground transition-transform duration-(--duration-fast)",
-                        folded && "-rotate-90",
-                      )}
-                    />
-                    {section.label}
-                  </button>
-                ) : null}
-                {folded ? null : rows(section.properties, 0)}
-              </section>
-            );
-          })}
+    <CellLabels.Provider value={words}>
+      <div data-slot="object-inspector" className={cn("flex min-h-0 flex-1 flex-col", className)}>
+        {header}
+        <div className="flex shrink-0 items-center gap-1 border-b p-1.5">
+          <SearchInput
+            value={query}
+            onValueChange={setQuery}
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+            className="h-[max(var(--control-h-sm),2.25rem)] min-w-0 flex-1 md:h-(--control-h-sm)"
+          />
+          <ToolbarToggle
+            icon={LayoutListIcon}
+            label={groupedLabel}
+            pressed={kept.view === "grouped"}
+            onPress={() => keep({ view: "grouped" })}
+          />
+          <ToolbarToggle
+            icon={ArrowDownAZIcon}
+            label={alphabeticalLabel}
+            pressed={kept.view === "alphabetical"}
+            onPress={() => keep({ view: "alphabetical" })}
+          />
+          <ToolbarToggle
+            icon={InfoIcon}
+            label={explainLabel}
+            pressed={kept.explain}
+            onPress={() => keep({ explain: !kept.explain })}
+            className="max-md:hidden"
+          />
         </div>
-        {sections.length > 0 ? (
-          <NamesEdge names={kept.names} label={resizeLabel} onResize={(names) => keep({ names })} />
+
+        <div className="relative min-h-0 flex-1" style={{ "--inspector-names": `${kept.names}%` } as object}>
+          {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> cannot scroll its own rows. */}
+          <div
+            ref={box}
+            role="group"
+            aria-label={label}
+            data-slot="inspector-rows"
+            onKeyDown={onKeyDown}
+            onPointerLeave={() => setHovered(null)}
+            className="absolute inset-0 overflow-y-auto overscroll-contain"
+          >
+            {sections.length === 0 ? (
+              <p className="px-4 py-8 text-center text-muted-foreground text-sm">
+                {searching ? noMatchText : emptyText}
+              </p>
+            ) : null}
+            {sections.map((section) => {
+              const folded = !searching && kept.folded.includes(section.id);
+              return (
+                <section key={section.id} aria-label={section.label || undefined}>
+                  {section.label ? (
+                    <button
+                      type="button"
+                      aria-expanded={!folded}
+                      disabled={searching}
+                      onClick={() =>
+                        keep({
+                          folded: folded
+                            ? kept.folded.filter((one) => one !== section.id)
+                            : [...kept.folded, section.id],
+                        })
+                      }
+                      className="sticky top-0 z-10 flex h-7 w-full items-center gap-1 border-b bg-(--surface-muted) px-1.5 text-left font-medium text-foreground text-xs outline-none focus-visible:shadow-(--focus-shadow) pointer-coarse:h-10"
+                    >
+                      <ChevronDownIcon
+                        aria-hidden
+                        className={cn(
+                          "size-3.5 text-muted-foreground transition-transform duration-(--duration-fast)",
+                          folded && "-rotate-90",
+                        )}
+                      />
+                      {section.label}
+                    </button>
+                  ) : null}
+                  {folded ? null : rows(section.properties, 0)}
+                </section>
+              );
+            })}
+          </div>
+          {sections.length > 0 ? (
+            <NamesEdge names={kept.names} label={resizeLabel} onResize={(names) => keep({ names })} />
+          ) : null}
+        </div>
+
+        {kept.explain ? (
+          <div
+            data-slot="inspector-explain"
+            aria-live="polite"
+            // A phone has no room for it beside the rows.
+            className="h-20 shrink-0 overflow-y-auto border-t px-3 py-2 max-md:hidden"
+          >
+            {explained ? (
+              <>
+                <p className="font-medium text-sm text-strong">{explained.label}</p>
+                <p className="text-muted-foreground text-xs leading-normal">{explained.description}</p>
+              </>
+            ) : (
+              <p className="text-muted-foreground text-xs leading-normal">{explainHint}</p>
+            )}
+          </div>
         ) : null}
       </div>
-
-      {kept.explain ? (
-        <div
-          data-slot="inspector-explain"
-          aria-live="polite"
-          // A phone has no room for it beside the rows.
-          className="h-20 shrink-0 overflow-y-auto border-t px-3 py-2 max-md:hidden"
-        >
-          {explained ? (
-            <>
-              <p className="font-medium text-sm text-strong">{explained.label}</p>
-              <p className="text-muted-foreground text-xs leading-normal">{explained.description}</p>
-            </>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+    </CellLabels.Provider>
   );
 }
 

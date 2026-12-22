@@ -1,7 +1,15 @@
 // kit-lint-ignore-file hex-colour: the colour in a cell is a value, not a look
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { InspectorColor, InspectorNumber, InspectorSelect, InspectorText } from "./inspector-fields";
+import {
+  InspectorAlign,
+  InspectorBorders,
+  InspectorColor,
+  InspectorFont,
+  InspectorNumber,
+  InspectorSelect,
+  InspectorText,
+} from "./inspector-fields";
 import { ObjectInspector } from "./object-inspector";
 
 describe("ObjectInspector", () => {
@@ -69,5 +77,46 @@ describe("the cells", () => {
     expect(cell({ color: "#c9362f", opacity: 0.4 })).toContain("%40");
     expect(cell({ color: "#c9362f", opacity: 0 })).toContain("Saydam");
     expect(cell(undefined)).toContain("Otomatik");
+  });
+
+  it("speak the language of the inspector they are in", () => {
+    const arial = { family: "Arial", size: 9 };
+    const cells = (
+      <>
+        <InspectorText mixed value="" onValueChange={() => {}} />
+        <InspectorFont
+          value={{ ...arial, italic: true }}
+          families={["Arial"]}
+          fallback={arial}
+          onValueChange={() => {}}
+        />
+        <InspectorAlign value={{ vertical: "top", horizontal: "right" }} onValueChange={() => {}} />
+        <InspectorBorders value={[]} onValueChange={() => {}} />
+      </>
+    );
+    const inside = (cellLabels?: Parameters<typeof ObjectInspector>[0]["cellLabels"]) =>
+      renderToStaticMarkup(
+        <ObjectInspector
+          label="Özellikler"
+          groups={[{ id: "a", label: "A" }]}
+          properties={[{ id: "one", label: "Bir", group: "a", editor: cells }]}
+          cellLabels={cellLabels}
+        />,
+      );
+    expect(inside()).toContain("Arial, 9 pt, eğik");
+    expect(inside()).toContain("Üst sağ");
+    const english = inside({
+      mixed: "Mixed",
+      italic: "Italic",
+      top: "Top",
+      right: "Right",
+      allEdges: "All",
+      locale: "en",
+    });
+    expect(english).toContain('placeholder="Mixed"');
+    // In small letters of its own language: the Turkish ones make "ıtalic" of it.
+    expect(english).toContain("Arial, 9 pt, italic");
+    expect(english).toContain("Top right");
+    expect(english).toContain('aria-label="All"');
   });
 });

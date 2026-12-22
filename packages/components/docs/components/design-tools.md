@@ -32,7 +32,7 @@ const dock = useDock({ storageKey: "plan.panels", panels: places, defaultShown: 
 </DockLayout>;
 ```
 
-Its own width decides, not the window's: under 900px the panels lie over the
+Its own width decides, not the window's: under 1000px the panels lie over the
 work area one at a time, without a backdrop, so the drawing can still be used;
 under 600px they come from below and a bar at the bottom opens them. Rules:
 give it a height; declare `places` and `defaultShown` outside the component, so
@@ -46,7 +46,7 @@ and `reset()`, for the menu and the shortcuts of the application. `readDock`,
 `showPanel` and `foldSide` are its pure steps; `dockSizes` how large a side
 starts and how small it may be.
 
-## `common/object-inspector` — `ObjectInspector`, `useInspectorLabel`, types `InspectorProperty`, `InspectorMarker`, `ObjectInspectorHandle`
+## `common/object-inspector` — `ObjectInspector`, `useInspectorLabel`, `useInspectorCellLabels`, `inspectorCellLabels`, types `InspectorProperty`, `InspectorMarker`, `InspectorCellLabels`, `ObjectInspectorHandle`
 
 The properties of what is selected as names and cells: headings that fold,
 favourites first (and not repeated), a search, the alphabetical view, parts of a
@@ -67,7 +67,9 @@ property under it, and an explanation below (not on phones).
 Other props: `groups`, `label`, `header`, `storageKey` (view, width of the names
 and folded headings per browser), `emptyText`, and a `ref` with
 `focusProperty(id)`, which opens what hides a property and puts the caret into
-its cell. A control of your own takes its name from the row with
+its cell. `cellLabels` replaces the words of the cells that belong to no single
+property ("Karışık", "Kalın", "Sol"), for an application in another language. A
+control of your own takes its name from the row with
 `aria-labelledby={useInspectorLabel()}`. Tab goes from cell to cell, Ctrl with
 the up and down arrows from row to row.
 

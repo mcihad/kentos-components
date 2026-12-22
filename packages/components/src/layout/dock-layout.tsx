@@ -46,7 +46,7 @@ export type DockPanel = {
 };
 
 /** Below this width the panels lie over the work area, and below the second one they come from the bottom. */
-const NARROW = 900;
+const NARROW = 1000;
 const PHONE = 600;
 
 /** Panels around a work area: tabs, folding, resizing; sheets over it in a narrow window. */
