@@ -32,9 +32,10 @@ const dock = useDock({ storageKey: "plan.panels", panels: places, defaultShown: 
 </DockLayout>;
 ```
 
-Its own width decides, not the window's: under 1000px the panels lie over the
-work area one at a time, without a backdrop, so the drawing can still be used;
-under 600px they come from below and a bar at the bottom opens them. Rules:
+Its own width decides, not the window's: under 900px (`narrowBelow`) the panels
+lie over the work area one at a time, without a backdrop, so the drawing can
+still be used; under 600px they come from below and a bar at the bottom opens
+them. Rules:
 give it a height; declare `places` and `defaultShown` outside the component, so
 they stay the same between renders.
 

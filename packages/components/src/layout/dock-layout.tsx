@@ -45,8 +45,7 @@ export type DockPanel = {
   content: ReactNode;
 };
 
-/** Below this width the panels lie over the work area, and below the second one they come from the bottom. */
-const NARROW = 1000;
+/** Below this width the panels come from the bottom. */
 const PHONE = 600;
 
 /** Panels around a work area: tabs, folding, resizing; sheets over it in a narrow window. */
@@ -55,6 +54,7 @@ export function DockLayout({
   panels,
   label,
   status,
+  narrowBelow = 900,
   foldLabel = "Paneli gizle",
   resizeLabel = "Paneli boyutlandır",
   className,
@@ -67,6 +67,8 @@ export function DockLayout({
   label: string;
   /** At the end of the bar along the bottom: where the pointer is, whether the work is saved. */
   status?: ReactNode;
+  /** The layout's own width in pixels below which the panels lie over the work area. */
+  narrowBelow?: number;
   foldLabel?: string;
   resizeLabel?: string;
   children: ReactNode;
@@ -80,11 +82,11 @@ export function DockLayout({
     const watch = new ResizeObserver(([entry]) => {
       if (!entry) return;
       setWidth(entry.contentRect.width);
-      setNarrow(entry.contentRect.width < NARROW);
+      setNarrow(entry.contentRect.width < narrowBelow);
     });
     watch.observe(element);
     return () => watch.disconnect();
-  }, [setNarrow]);
+  }, [setNarrow, narrowBelow]);
 
   const phone = width !== null && width < PHONE;
   const at = (side: DockSide) =>
