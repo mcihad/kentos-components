@@ -10,6 +10,7 @@ import {
   FileCodeIcon,
   FileImageIcon,
   FileSpreadsheetIcon,
+  FilesIcon,
   FileTextIcon,
   LayoutGridIcon,
   ListTreeIcon,
@@ -159,6 +160,8 @@ export type ReportViewerLabels = {
   printFile: string;
   printNote: string;
   export: string;
+  /** Heads the kinds of files that few people take. */
+  otherFormats: string;
   exportOptions: string;
   exportOptionsTitle: string;
   exportNote: string;
@@ -245,6 +248,7 @@ export const reportViewerLabels: ReportViewerLabels = {
   printFile: "PDF'i yeni sekmede aç",
   printNote: "Ölçülü baskıda PDF'i açıp ölçeği “Gerçek boyut” ya da %100 seçin.",
   export: "Dışa aktar",
+  otherFormats: "Başka biçimler",
   exportOptions: "Seçeneklerle dışa aktar…",
   exportOptionsTitle: "Dışa aktarma seçenekleri",
   exportNote: "Veri biçimleri raporu satırlara indirger; kart, grafik ve barkod bantları taşınmaz.",
@@ -368,6 +372,12 @@ function downloadText(fileName: string, text: string, contentType: string): void
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
+
+/** The kinds of files that stand in the menu by themselves. */
+const USUAL_FORMATS: ReadonlySet<string> = new Set(["pdf", "xlsx", "docx"]);
+
+/** More kinds than this are a list to search through, and the rare ones go behind one entry. */
+const MOST_FORMATS = 6;
 
 const formatIcons: Record<string, ComponentType<{ className?: string }>> = {
   pdf: FileTextIcon,
@@ -904,16 +914,26 @@ export function ReportViewer({
   const formats = useMemo(() => orderFormats(state.form?.formats ?? []), [state.form]);
   const exportEntries: MenuEntry[] = [];
   if (tools.export !== false && result && formats.length > 0) {
-    exportEntries.push({ type: "label", label: labels.export });
-    for (const one of formats) {
+    const entryOf = (one: (typeof formats)[number]): MenuEntry => ({
+      label: pageCount > 1 && PAGE_PER_FILE_FORMATS.has(one.id) ? `${one.label} · ${labels.zip}` : one.label,
+      icon: formatIcons[one.id.toLowerCase()] ?? FileTextIcon,
+      onSelect: () => saveFile(outputHref(api, result, one.id)),
+    });
+    // What nearly everybody takes stands first: nobody finds Excel among a dozen kinds of files.
+    const usual = formats.filter((one) => USUAL_FORMATS.has(one.id.toLowerCase()));
+    const others =
+      usual.length > 0 && formats.length > MOST_FORMATS ? formats.filter((one) => !usual.includes(one)) : [];
+    exportEntries.push(
+      { type: "label", label: labels.export },
+      ...(others.length > 0 ? usual : formats).map(entryOf),
+    );
+    if (others.length > 0)
       exportEntries.push({
-        label: one.id.toUpperCase(),
-        description:
-          pageCount > 1 && PAGE_PER_FILE_FORMATS.has(one.id) ? `${one.label} · ${labels.zip}` : one.label,
-        icon: formatIcons[one.id.toLowerCase()] ?? FileTextIcon,
-        onSelect: () => saveFile(outputHref(api, result, one.id)),
+        type: "submenu",
+        label: labels.otherFormats,
+        icon: FilesIcon,
+        items: others.map(entryOf),
       });
-    }
     exportEntries.push(
       { type: "separator" },
       { label: labels.exportOptions, icon: SlidersHorizontalIcon, onSelect: () => setOptionsOpen(true) },
@@ -2148,7 +2168,7 @@ function ExportOptionsDialog({
               id="report-export-format"
               options={formats.map((one) => ({
                 value: one.id,
-                label: `${one.id.toUpperCase()} · ${one.label}`,
+                label: one.label,
               }))}
               value={format}
               onValueChange={(value) => value && setFormat(value)}

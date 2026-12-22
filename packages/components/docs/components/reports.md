@@ -61,7 +61,9 @@ const api = useMemo(() => createPortalApi(), []); // your adapter, see ReportVie
 
 The document is the service's HTML artifact in a sandboxed `iframe`, paged by
 `#kos-page-N` anchors. Queued runs show their progress and can be cancelled;
-exports follow the run status and download when ready. "Seçeneklerle dışa
+exports follow the run status and download when ready. The export menu names
+the kinds of files by the labels that the API gives; with more than six of them,
+PDF, Excel, and Word stand by themselves and the rest behind "Başka biçimler". "Seçeneklerle dışa
 aktar…" asks for a page range (and DPI for PNG).
 
 ## `common/report-parameter-form` — `ReportParameterForm`, `useReportParameterForm`, `ReportParameterFormState`, `ReportFormLabels`, `reportFormLabels`
