@@ -310,6 +310,7 @@ export function ActionMenu({
   mobile,
   showDescriptions = false,
   contentClassName,
+  onCloseAutoFocus,
   children,
 }: {
   entries: readonly MenuEntry[];
@@ -322,6 +323,8 @@ export function ActionMenu({
   /** Shows the entries' second lines in the dropdown too. */
   showDescriptions?: boolean;
   contentClassName?: string;
+  /** Where the focus goes when the dropdown closes: prevent the default and set it, or it is the trigger. */
+  onCloseAutoFocus?: (event: Event) => void;
   /** The trigger, e.g. a Button. */
   children: ReactElement;
 }) {
@@ -339,7 +342,11 @@ export function ActionMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className={cn("min-w-52", contentClassName)}>
+      <DropdownMenuContent
+        align={align}
+        className={cn("min-w-52", contentClassName)}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         {renderFloating(entries, dropdownParts, showDescriptions)}
       </DropdownMenuContent>
     </DropdownMenu>

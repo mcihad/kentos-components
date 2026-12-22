@@ -3283,6 +3283,26 @@ test.describe("design tools", () => {
     await expect(page.locator('[data-slot="toolbar-mark"]')).toHaveAttribute("style", /background/);
   });
 
+  test("a toolbar that keeps the focus leaves the caret in the text", async ({ page, isMobile }) => {
+    test.skip(isMobile, "There is no focus to keep under a finger.");
+    await openPage(page, "toolbox");
+    const text = page.getByRole("textbox", { name: "Başlık" });
+    const bar = page.getByRole("toolbar", { name: "Biçim" });
+    await text.focus();
+    await bar.getByRole("button", { name: "Kalın" }).click();
+    await expect(bar.getByRole("button", { name: "Kalın" })).toHaveAttribute("aria-pressed", "true");
+    await expect(text).toBeFocused();
+    await bar.getByRole("button", { name: "Hizalama" }).click();
+    await page.getByRole("button", { name: "Orta sağ" }).click();
+    await expect(text).toBeFocused();
+
+    // With the keyboard the focus is on the button, as in every toolbar.
+    await bar.getByRole("button", { name: "Hizalama" }).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(bar.getByRole("button", { name: "Hizalama" })).toBeFocused();
+  });
+
   test("code keeps its colours under the letters while it is typed", async ({ page }) => {
     await openPage(page, "code-field");
     const field = page.getByRole("textbox", { name: "SQL ifadesi" });

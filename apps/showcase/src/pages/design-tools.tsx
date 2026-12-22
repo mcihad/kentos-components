@@ -23,7 +23,7 @@ import {
 } from "@kentos/components/common/inspector-fields";
 import { type InspectorProperty, ObjectInspector } from "@kentos/components/common/object-inspector";
 import { RULER_SIZE, Ruler } from "@kentos/components/common/ruler";
-import { Toolbar, ToolbarPanel, ToolbarSeparator } from "@kentos/components/common/toolbar";
+import { Toolbar, ToolbarButton, ToolbarPanel, ToolbarSeparator } from "@kentos/components/common/toolbar";
 import { Toolbox, type ToolboxGroup } from "@kentos/components/common/toolbox";
 import { DockLayout } from "@kentos/components/layout/dock-layout";
 import { useDock } from "@kentos/components/lib/dock";
@@ -31,6 +31,7 @@ import { Button } from "@kentos/components/ui/button";
 import {
   AlignLeftIcon,
   BaselineIcon,
+  BoldIcon,
   BoxIcon,
   CircleIcon,
   ImageIcon,
@@ -131,9 +132,12 @@ function ToolboxDemo() {
 function ToolbarPanelDemo() {
   const [color, setColor] = useState<string | null>(null);
   const [place, setPlace] = useState<InspectorAlignment>({ vertical: "middle", horizontal: "left" });
+  const [bold, setBold] = useState(false);
   return (
     <div className="flex w-full flex-wrap items-center gap-6">
-      <Toolbar aria-label="Biçim">
+      <Toolbar aria-label="Biçim" keepFocus>
+        <ToolbarButton icon={BoldIcon} label="Kalın" pressed={bold} onClick={() => setBold(!bold)} />
+        <ToolbarSeparator />
         <ToolbarPanel icon={BaselineIcon} label="Yazı rengi" mark={color} contentClassName="p-0">
           <ColorPalette value={color} onValueChange={setColor} />
         </ToolbarPanel>
@@ -154,13 +158,16 @@ function ToolbarPanelDemo() {
         className="flex h-20 w-60 rounded-md border p-2 text-sm"
         style={{
           color: color ?? undefined,
+          fontWeight: bold ? 700 : undefined,
           alignItems: { top: "flex-start", middle: "center", bottom: "flex-end" }[place.vertical],
-          justifyContent: { left: "flex-start", center: "center", right: "flex-end", justify: "flex-start" }[
-            place.horizontal
-          ],
         }}
       >
-        Tahakkuk listesi
+        <input
+          aria-label="Başlık"
+          defaultValue="Tahakkuk listesi"
+          className="w-full bg-transparent outline-none"
+          style={{ textAlign: place.horizontal }}
+        />
       </div>
     </div>
   );
@@ -548,13 +555,16 @@ export function DesignToolsPage() {
       </Demo>
       <Demo
         title="Panel açan düğmeler"
-        description="Araç çubuğunda bir palet, bir resim ya da birkaç alan açan düğme; simgesinin altındaki çizgi seçili rengi gösterir."
-        code={`<ToolbarPanel icon={BaselineIcon} label="Yazı rengi" mark={color}>
-  <ColorPalette value={color} onValueChange={setColor} />
-</ToolbarPanel>
-<ToolbarPanel icon={AlignLeftIcon} label="Hizalama">
-  {(close) => <AlignmentPad value={place} onValueChange={(next) => { setPlace(next); close(); }} />}
-</ToolbarPanel>`}
+        description="Araç çubuğunda bir palet, bir resim ya da birkaç alan açan düğme; simgesinin altındaki çizgi seçili rengi gösterir. Fareyle basmak imleci yazıdan almaz."
+        code={`<Toolbar aria-label="Biçim" keepFocus>
+  <ToolbarButton icon={BoldIcon} label="Kalın" pressed={bold} onClick={toggleBold} />
+  <ToolbarPanel icon={BaselineIcon} label="Yazı rengi" mark={color}>
+    <ColorPalette value={color} onValueChange={setColor} />
+  </ToolbarPanel>
+  <ToolbarPanel icon={AlignLeftIcon} label="Hizalama">
+    {(close) => <AlignmentPad value={place} onValueChange={(next) => { setPlace(next); close(); }} />}
+  </ToolbarPanel>
+</Toolbar>`}
       >
         <ToolbarPanelDemo />
       </Demo>

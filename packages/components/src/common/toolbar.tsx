@@ -4,9 +4,11 @@ import {
   type ComponentProps,
   type ComponentType,
   createContext,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
   useContext,
+  useRef,
   useState,
 } from "react";
 import { useIsMobile } from "../lib/use-mobile";
@@ -51,6 +53,36 @@ export type ToolbarTone = "neutral" | "primary" | "danger";
 const SizeContext = createContext<Size>("sm");
 // Inside a bordered frame (inner corners) or standing alone (full corners).
 const FramedContext = createContext(true);
+const KeepFocusContext = createContext(false);
+
+/**
+ * What a control of a toolbar with `keepFocus` does about the focus: a press
+ * with the mouse leaves it where it is, and what the press opened gives it back
+ * there. With the keyboard the focus is on the control, as in every toolbar.
+ */
+function useKeptFocus() {
+  const keep = useContext(KeepFocusContext);
+  const from = useRef<HTMLElement | null>(null);
+  if (!keep) return { trigger: {}, content: {} };
+  return {
+    trigger: {
+      onMouseDown: (event: MouseEvent) => {
+        const { activeElement } = document;
+        from.current = activeElement instanceof HTMLElement ? activeElement : null;
+        event.preventDefault();
+      },
+    },
+    content: {
+      onCloseAutoFocus: (event: Event) => {
+        const back = from.current;
+        from.current = null;
+        if (!back?.isConnected || back === document.body) return;
+        event.preventDefault();
+        back.focus({ preventScroll: true });
+      },
+    },
+  };
+}
 
 // Written out in full so that Tailwind finds them: a toolbar or group with no
 // visible control left draws nothing.
@@ -99,6 +131,7 @@ function withTooltip(element: ReactElement, label: string, show: boolean) {
 export function Toolbar({
   size = "sm",
   framed = true,
+  keepFocus = false,
   className,
   children,
   ...props
@@ -107,26 +140,30 @@ export function Toolbar({
   size?: Size;
   /** One frame around every control (default); false: framed groups and standalone buttons side by side. */
   framed?: boolean;
+  /** A press with the mouse leaves the focus where the work is: in a text, on a drawing. */
+  keepFocus?: boolean;
 }) {
   return (
     <SizeContext.Provider value={size}>
       <FramedContext.Provider value={framed}>
-        <ToolbarPrimitive.Root
-          data-slot="toolbar"
-          data-size={size}
-          className={cn(
-            "inline-flex shrink-0 items-center",
-            // Phones: too many controls scroll inside the toolbar (DESIGN.md M7).
-            "max-md:scrollbar-none max-md:max-w-full max-md:shrink max-md:overflow-x-auto",
-            heights[size],
-            framed ? cn(frame, "gap-0.5") : "gap-2",
-            collapseEmpty,
-            className,
-          )}
-          {...props}
-        >
-          {children}
-        </ToolbarPrimitive.Root>
+        <KeepFocusContext.Provider value={keepFocus}>
+          <ToolbarPrimitive.Root
+            data-slot="toolbar"
+            data-size={size}
+            className={cn(
+              "inline-flex shrink-0 items-center",
+              // Phones: too many controls scroll inside the toolbar (DESIGN.md M7).
+              "max-md:scrollbar-none max-md:max-w-full max-md:shrink max-md:overflow-x-auto",
+              heights[size],
+              framed ? cn(frame, "gap-0.5") : "gap-2",
+              collapseEmpty,
+              className,
+            )}
+            {...props}
+          >
+            {children}
+          </ToolbarPrimitive.Root>
+        </KeepFocusContext.Provider>
       </FramedContext.Provider>
     </SizeContext.Provider>
   );
@@ -168,6 +205,7 @@ export function ToolbarButton({
   label,
   showLabel = false,
   tone = "neutral",
+  pressed,
   asChild = false,
   hidden = false,
   className,
@@ -178,16 +216,22 @@ export function ToolbarButton({
   label: string;
   showLabel?: boolean;
   tone?: ToolbarTone;
+  /** For a button that is on or off by itself, such as bold; several together are a ToolbarToggleGroup. */
+  pressed?: boolean;
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
+  const { trigger } = useKeptFocus();
   if (hidden) return null;
   const iconOnly = !!ButtonIcon && !showLabel;
   const Inner = asChild ? Slot.Root : "span";
   const element = (
     <ToolbarPrimitive.Button
+      {...trigger}
       data-slot="toolbar-button"
       data-tone={tone}
+      data-state={pressed === undefined ? undefined : pressed ? "on" : "off"}
+      aria-pressed={pressed}
       aria-label={iconOnly ? label : undefined}
       className={cn(controlClass(size, framed, tone), className)}
       asChild={asChild}
@@ -246,10 +290,12 @@ export function ToolbarMenu({
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
+  const focus = useKeptFocus();
   if (hidden) return null;
   const iconOnly = !!MenuIcon && !showLabel;
   const button = (
     <ToolbarPrimitive.Button
+      {...focus.trigger}
       data-slot="toolbar-menu"
       data-tone={tone}
       aria-label={iconOnly ? label : undefined}
@@ -273,6 +319,7 @@ export function ToolbarMenu({
         title={label}
         align={align}
         contentClassName={cn("min-w-52", contentClassName)}
+        {...focus.content}
       >
         {inner}
       </ActionMenu>
@@ -293,7 +340,7 @@ export function ToolbarMenu({
   return (
     <DropdownMenu>
       {withTooltip(trigger, label, iconOnly)}
-      <DropdownMenuContent align={align} className={cn("min-w-52", contentClassName)}>
+      <DropdownMenuContent align={align} className={cn("min-w-52", contentClassName)} {...focus.content}>
         {children}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -336,11 +383,13 @@ export function ToolbarPanel({
   const framed = useContext(FramedContext);
   const [open, setOpen] = useState(false);
   const sheet = useIsMobile();
+  const focus = useKeptFocus();
   if (hidden) return null;
   const iconOnly = !!PanelIcon && !showLabel;
   const content = typeof children === "function" ? children(() => setOpen(false)) : children;
   const button = (
     <ToolbarPrimitive.Button
+      {...focus.trigger}
       data-slot="toolbar-panel"
       data-tone={tone}
       aria-label={iconOnly ? label : undefined}
@@ -389,6 +438,7 @@ export function ToolbarPanel({
         sideOffset={6}
         aria-label={label}
         className={cn("w-auto p-3", contentClassName)}
+        {...focus.content}
       >
         {content}
       </PopoverContent>
@@ -424,9 +474,11 @@ export function ToolbarToggleItem({
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
+  const { trigger } = useKeptFocus();
   const iconOnly = !!ItemIcon && !showLabel;
   return withTooltip(
     <ToolbarPrimitive.ToggleItem
+      {...trigger}
       data-slot="toolbar-toggle-item"
       aria-label={iconOnly ? label : undefined}
       className={cn(controlClass(size, framed, "neutral"), className)}
