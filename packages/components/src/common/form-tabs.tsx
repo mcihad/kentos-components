@@ -89,8 +89,9 @@ export function FormTabs({
       <TabsList
         variant="line"
         aria-label={label}
-        // In sight while a long part scrolls under it, from edge to edge of the frame that it stands in.
-        rowClassName="sticky top-[calc(var(--shell-top,0px)-var(--form-tabs-rise,0px))] z-10 -mt-(--form-tabs-rise,0px) -mx-(--form-bleed,0px) bg-(--form-surface,var(--background)) px-[max(0px,calc(var(--form-bleed,0px)-0.875rem))]"
+        // In sight while a long part scrolls under it, from edge to edge of the frame that it stands in. Its tabs reach
+        // the width of a focus ring beyond the row, which must not make the frame scroll sideways.
+        rowClassName="sticky top-[calc(var(--shell-top,0px)-var(--form-tabs-rise,0px))] z-10 -mt-(--form-tabs-rise,0px) -mx-(--form-bleed,0px) bg-(--form-surface,var(--background)) px-[max(var(--ring-w),calc(var(--form-bleed,0px)-0.875rem))]"
       >
         {tabs.map((tab) => {
           const section = sections?.find((section) => section.id === sectionOf(tab));

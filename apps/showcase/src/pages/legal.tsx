@@ -1,5 +1,7 @@
+import { CheckField, Field } from "@kentos/components/common/field";
 import { KvkkChip } from "@kentos/components/common/kvkk-chip";
 import { type LegalArticle, LegalChip } from "@kentos/components/common/legal-chip";
+import { Checkbox } from "@kentos/components/ui/checkbox";
 import { Input } from "@kentos/components/ui/input";
 import { Label } from "@kentos/components/ui/label";
 import { Demo, Page } from "../demo";
@@ -112,6 +114,67 @@ export function LegalPage() {
           articles={building.slice(1, 2)}
         />
         <LegalChip law="4734 sayılı Kamu İhale Kanunu" label="KİK" kind="Kanun" articles={tender} />
+      </Demo>
+
+      <Demo
+        title="Etiketin yanında"
+        description="inline, bir alanın etiketinin ya da bir değerin yanında durur: telefonda metnin hemen ardında yalnızca simgesi görünür, masaüstünde alçak bir çip olur. Dokunma alanı parmağa göredir, ekran okuyucu ikisinde de aynı adı okur."
+        className="grid gap-4 sm:grid-cols-2"
+        code={`<Field
+  label="Vergi sınıfı"
+  htmlFor="sinif"
+  action={<LegalChip inline law="1319 sayılı Emlak Vergisi Kanunu" label="Emlak V. K." kind="Kanun" articles={…} />}
+>
+  <Input id="sinif" />
+</Field>
+<Field label="T.C. kimlik numarası" htmlFor="tckn" action={<KvkkChip inline notice="…" basis={["5/2-ç", "12"]} />}>
+  <Input id="tckn" />
+</Field>`}
+      >
+        <Field
+          label="İnşaat türü"
+          htmlFor="legal-inline-building"
+          action={
+            <LegalChip
+              inline
+              law="3194 sayılı İmar Kanunu"
+              label="İmar K."
+              kind="Kanun"
+              articles={building.slice(1, 2)}
+            />
+          }
+        >
+          <Input id="legal-inline-building" placeholder="Örneğin betonarme" />
+        </Field>
+        <Field
+          label="T.C. kimlik numarası"
+          htmlFor="legal-inline-tckn"
+          action={
+            <KvkkChip
+              inline
+              notice="T.C. kimlik numarası yalnızca işin gerektirdiği yerde kullanılır."
+              basis={["5/2-ç", "12"]}
+              categories={["Kimlik"]}
+            />
+          }
+        >
+          <Input id="legal-inline-tckn" inputMode="numeric" />
+        </Field>
+        <CheckField
+          label="Yapı ruhsata aykırı"
+          htmlFor="legal-inline-illegal"
+          action={
+            <LegalChip
+              inline
+              law="3194 sayılı İmar Kanunu"
+              label="İmar K."
+              kind="Kanun"
+              articles={building.filter((article) => article.severity === "critical").slice(0, 1)}
+            />
+          }
+        >
+          <Checkbox id="legal-inline-illegal" />
+        </CheckField>
       </Demo>
 
       <Demo

@@ -201,6 +201,7 @@
       padding-block-end: 0;
     }
     .form-grid[data-labels="end"] > [data-slot="field"]:not([data-labels="top"]) > [data-slot="field-label"] {
+      --label-action-mr: 0;
       justify-content: flex-end;
       text-align: end;
     }

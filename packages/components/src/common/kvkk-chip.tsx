@@ -1,4 +1,4 @@
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, ShieldUserIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { type LegalArticle, LegalChip, type LegalSeverity } from "./legal-chip";
 
@@ -128,6 +128,7 @@ export function KvkkChip({
       articlesLabel={basisLabel}
       severity={level}
       href={href ?? undefined}
+      icon={ShieldUserIcon}
       {...props}
       details={
         <>

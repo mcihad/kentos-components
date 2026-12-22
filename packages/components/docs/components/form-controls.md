@@ -231,7 +231,7 @@ A labelled control. An only-child control gets the label's id, the error
 | `htmlFor`                 | `string`              | id of the control; needed when it is not the only child, or is a `Select` (id on its `SelectTrigger`) |
 | `error`, `hint`           | `string`, `ReactNode` | the error replaces the hint, `role="alert"`                                                           |
 | `required`                | `boolean`             | asterisk, "zorunlu" for screen readers: on every field that a save needs                              |
-| `action`                  | `ReactNode`           | at the end of the label's row: a help button, a link (`Field`)                                        |
+| `action`                  | `ReactNode`           | at the end of the label's row, or after the label of a `CheckField`: a help button, a link            |
 | `group`                   | `boolean`             | several controls under one label (radio buttons, en × boy) (`Field`)                                  |
 | `span`, `short`, `labels` | `1…6 \| "full"`, …    | its place in a form's grid: columns taken; two short fields share a phone row; `labels="top"`         |
 | `labelHidden`             | `boolean`             | only screen readers hear the label: for a control that fills a tab of `FormTabs` (`Field`)            |

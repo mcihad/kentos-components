@@ -1,6 +1,13 @@
-import { CopyIcon, ExternalLinkIcon, LightbulbIcon, XIcon } from "lucide-react";
+import { CopyIcon, ExternalLinkIcon, LightbulbIcon, ScaleIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
-import { type ComponentProps, type MouseEvent, type ReactNode, useId, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  type MouseEvent,
+  type ReactNode,
+  useId,
+  useState,
+} from "react";
 import { usePortalContainer } from "../lib/fullscreen";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
@@ -280,6 +287,11 @@ function LegalPanel({
   );
 }
 
+// Beside a label: on a phone an icon right after the text, whose hit area is a finger's, and on a desktop a low chip.
+// form.css takes the margin away where the labels stand at the end of their column.
+const inlineClass =
+  "mr-(--label-action-mr,auto) h-5 w-5 justify-center rounded-full border-transparent bg-transparent p-0 text-(--tone-fg) hover:border-transparent aria-expanded:border-transparent aria-expanded:bg-(--tone-bg) max-md:after:-inset-2.5 md:-my-1 md:mr-0 md:h-5.5 md:w-auto md:border-(--tone-border) md:bg-(--tone-bg) md:px-2 md:text-2xs md:hover:border-(--tone-fg)/40";
+
 /** Stops clicks inside the chip and its panel (a portal) from reaching a clickable row. */
 const contain = (e: MouseEvent) => e.stopPropagation();
 
@@ -307,6 +319,8 @@ export function LegalChip({
   defaultOpen = false,
   onOpenChange,
   mobile,
+  inline = false,
+  icon: Icon = ScaleIcon,
   className,
   details,
   onClick,
@@ -339,6 +353,10 @@ export function LegalChip({
   onOpenChange?: (open: boolean) => void;
   /** Force the bottom sheet (true) or the popover (false). */
   mobile?: boolean;
+  /** Beside the label of a field or a value: only an icon on phones, and a low chip on desktop. */
+  inline?: boolean;
+  /** The icon of an `inline` chip on phones. */
+  icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   /** Extra panel sections, shown above the articles. */
   details?: ReactNode;
 }) {
@@ -377,17 +395,25 @@ export function LegalChip({
         "after:absolute after:inset-x-0 after:-inset-y-1 md:pointer-coarse:after:-inset-y-1.5 md:pointer-fine:after:hidden",
         level === "critical" &&
           "border-transparent bg-(--danger-bg) text-(--danger-fg) hover:border-transparent aria-expanded:border-transparent",
+        inline && inlineClass,
+        inline &&
+          level === "critical" &&
+          "md:border-transparent md:bg-(--danger-bg) md:text-(--danger-fg) md:hover:border-transparent",
         className,
       )}
       {...props}
     >
-      <SeverityMeter severity={level} />
-      <span className="truncate font-semibold">{name}</span>
+      {inline ? <Icon aria-hidden className="size-4 shrink-0 md:hidden" /> : null}
+      <SeverityMeter severity={level} className={inline ? "max-md:hidden" : undefined} />
+      <span className={cn("truncate font-semibold", inline && "max-md:sr-only")}>{name}</span>
       {refs ? (
         <>
-          <span aria-hidden className="h-3 w-px shrink-0 bg-current opacity-30" />
+          <span
+            aria-hidden
+            className={cn("h-3 w-px shrink-0 bg-current opacity-30", inline && "max-md:hidden")}
+          />
           {/* The leading space keeps "KVKK m. 6" apart in the accessible name; flex layout drops it on screen. */}
-          <span className="shrink-0 tabular">{` ${refs}`}</span>
+          <span className={cn("shrink-0 tabular", inline && "max-md:sr-only")}>{` ${refs}`}</span>
         </>
       ) : null}
       {/* The name is the visible text plus the severity, so speech and voice control match the label. */}

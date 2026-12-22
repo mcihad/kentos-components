@@ -283,6 +283,7 @@ export function CheckField({
   htmlFor,
   error,
   hint,
+  action,
   span = 1,
   short = false,
   required = false,
@@ -294,6 +295,8 @@ export function CheckField({
   label: ReactNode;
   /** The control's id. Not needed when the control is the only child. */
   htmlFor?: string;
+  /** After the label, outside it, so a click on it does not check the box: a help button, a link. */
+  action?: ReactNode;
   /** What a screen reader hears for the asterisk. */
   requiredLabel?: string;
   /** The `Checkbox` or `Switch`. */
@@ -325,6 +328,7 @@ export function CheckField({
             {label}
           </LabelText>
         </Label>
+        {action}
       </div>
       <FieldMessage id={message} error={error} hint={hint} />
     </div>

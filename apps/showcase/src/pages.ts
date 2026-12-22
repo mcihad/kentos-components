@@ -1112,7 +1112,7 @@ const sections: Section[] = [
             "Dayanak maddeyi ve önemini gösterir.",
             "LegalChip, mevzuat, kanun, madde, hukuk",
             LegalPage,
-            ["Önem dereceleri", "Birden fazla madde"],
+            ["Önem dereceleri", "Etiketin yanında", "Birden fazla madde"],
           ),
           part("kvkk-chip", "KVKK çipi", "Kişisel veri uyarısı.", "KvkkChip, KVKK, kişisel veri", LegalPage, [
             "KVKK çipi",
