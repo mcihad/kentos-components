@@ -85,6 +85,8 @@ type Remembered = {
   /** The width of the names in percent. */
   names: number;
   folded: string[];
+  /** Those of `foldedAtFirst` that somebody opened. */
+  opened: string[];
   explain: boolean;
 };
 
@@ -204,7 +206,10 @@ export function ObjectInspector({
   header?: ReactNode;
   /** Remembers the view, the width of the names and what is folded in the browser. */
   storageKey?: string;
-  /** Groups that are folded until somebody opens them: with only the favourites open there is little to read. */
+  /**
+   * Groups that are folded until somebody opens them, wherever there are favourites above them: with only those open there
+   * is little to read. A thing without any shows all it has.
+   */
   foldedAtFirst?: readonly string[];
   /** Whether the help area is there before anybody chose. */
   explainAtFirst?: boolean;
@@ -227,7 +232,7 @@ export function ObjectInspector({
   const outer = useInspectorCellLabels();
   const words = useMemo(() => ({ ...outer, ...cellLabels }), [outer, cellLabels]);
   const [kept, setKept] = useState(() =>
-    read(storageKey, { view: "grouped", names: NAMES, folded: [...foldedAtFirst], explain: explainAtFirst }),
+    read(storageKey, { view: "grouped", names: NAMES, folded: [], opened: [], explain: explainAtFirst }),
   );
   const [query, setQuery] = useState("");
   const [current, setCurrent] = useState<string | null>(null);
@@ -257,6 +262,16 @@ export function ObjectInspector({
     [properties, query, groups, kept.view, favoritesLabel],
   );
 
+  const favored = properties.some((one) => one.favorite);
+  const isFolded = (group: string) =>
+    kept.folded.includes(group) || (favored && foldedAtFirst.includes(group) && !kept.opened.includes(group));
+  const fold = (group: string, on: boolean) => {
+    const [folded, opened] = [kept.folded, kept.opened].map((list) => list.filter((one) => one !== group));
+    keep(
+      on ? { folded: [...(folded ?? []), group], opened } : { folded, opened: [...(opened ?? []), group] },
+    );
+  };
+
   const cellOf = (id: string) =>
     box.current?.querySelector<HTMLElement>(`[data-property="${CSS.escape(id)}"]`);
   const enter = (row: HTMLElement | null | undefined) => {
@@ -273,8 +288,7 @@ export function ObjectInspector({
       const top = properties.find((one) => one.id === id) ?? parent;
       setQuery("");
       if (parent) setOpen((before) => new Set([...before, parent.id]));
-      if (top?.group && kept.folded.includes(top.group) && !top.favorite)
-        keep({ folded: kept.folded.filter((group) => group !== top.group) });
+      if (top?.group && !top.favorite && isFolded(top.group)) fold(top.group, false);
       setCurrent(id);
       // After the row is there.
       requestAnimationFrame(() => {
@@ -386,7 +400,7 @@ export function ObjectInspector({
               </p>
             ) : null}
             {sections.map((section) => {
-              const folded = !searching && kept.folded.includes(section.id);
+              const folded = !searching && isFolded(section.id);
               return (
                 <section key={section.id} aria-label={section.label || undefined}>
                   {section.label ? (
@@ -394,13 +408,7 @@ export function ObjectInspector({
                       type="button"
                       aria-expanded={!folded}
                       disabled={searching}
-                      onClick={() =>
-                        keep({
-                          folded: folded
-                            ? kept.folded.filter((one) => one !== section.id)
-                            : [...kept.folded, section.id],
-                        })
-                      }
+                      onClick={() => fold(section.id, !folded)}
                       className="sticky top-0 z-10 flex h-7 w-full items-center gap-1 border-b bg-(--surface-muted) px-1.5 text-left font-medium text-foreground text-xs outline-none focus-visible:shadow-(--focus-shadow) pointer-coarse:h-10"
                     >
                       <ChevronDownIcon

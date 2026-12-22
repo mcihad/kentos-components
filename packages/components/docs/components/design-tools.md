@@ -67,7 +67,7 @@ property under it, and an explanation below (not on phones).
 
 Other props: `groups`, `label`, `header`, `storageKey` (view, width of the names
 and folded headings per browser), `foldedAtFirst` (the headings that wait to be
-opened: with only the favourites open there is little to read),
+opened wherever there are favourites above them, so there is little to read),
 `explainAtFirst`, `emptyText`, and a `ref` with
 `focusProperty(id)`, which opens what hides a property and puts the caret into
 its cell. `cellLabels` replaces the words of the cells that belong to no single
