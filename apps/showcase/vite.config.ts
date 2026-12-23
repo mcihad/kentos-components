@@ -6,5 +6,15 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { port: 5320, strictPort: true },
-  build: { target: "es2022", chunkSizeWarningLimit: 1000 },
+  build: {
+    target: "es2022",
+    chunkSizeWarningLimit: 1000,
+    rolldownOptions: {
+      output: {
+        // The bundler's own helpers in a file of their own. In the entry, ECharts would take them from there: its chunk
+        // would change with every change of the site, and scripts/bundle-check.mjs could not run it by itself.
+        codeSplitting: { groups: [{ name: "rolldown-runtime", test: /rolldown\/runtime/ }] },
+      },
+    },
+  },
 });
