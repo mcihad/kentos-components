@@ -129,7 +129,25 @@ type Placed = {
   tall: boolean;
 };
 
-/** The window: a modal dialog that moves, resizes and fills the screen on desktop. A click beside it does not close it. */
+/** Where a window stands, to the part of a pixel, or its own size would move it by one. */
+function frameOf(el: HTMLElement): WindowFrame {
+  const box = el.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = el;
+  // While the opening animation still scales it, only the middle of the box is right.
+  const scaled = Math.abs(box.width - width) >= 1;
+  return {
+    x: scaled ? box.left + (box.width - width) / 2 : box.left,
+    y: scaled ? box.top + (box.height - height) / 2 : box.top,
+    width,
+    height,
+  };
+}
+
+/**
+ * The window: a modal dialog that moves, resizes and fills the screen on desktop. A click beside it does not close it. It
+ * stands in the middle while its content comes, and stays where it is once the mouse has pressed something in it: a tab
+ * whose part is longer makes it grow downwards and does not take the tabs away from under the pointer.
+ */
 export function WindowDialog({
   open,
   onOpenChange,
@@ -271,16 +289,7 @@ export function WindowDialog({
       const handle = e.currentTarget;
       const pointer = e.pointerId;
       handle.setPointerCapture(pointer);
-      const box = el.getBoundingClientRect();
-      const width = el.offsetWidth;
-      const height = el.offsetHeight;
-      // The middle of the box is right even while the opening animation still scales it.
-      const start = {
-        x: box.left + (box.width - width) / 2,
-        y: box.top + (box.height - height) / 2,
-        width,
-        height,
-      };
+      const start = frameOf(el);
       const fromX = e.clientX;
       const fromY = e.clientY;
       let last: Placed | null = null;
@@ -433,6 +442,12 @@ export function WindowDialog({
           )}
           {...(described ? {} : { "aria-describedby": undefined })}
           {...props}
+          onPointerDownCapture={(e) => {
+            props.onPointerDownCapture?.(e);
+            // A finger may bring the on-screen keyboard, above which a window finds its own place.
+            if (floating && !placed && e.pointerType === "mouse")
+              setPlaced({ frame: frameOf(e.currentTarget), tall });
+          }}
           onCloseAutoFocus={(e) => {
             onCloseAutoFocus?.(e);
             focus.giveBack(e);

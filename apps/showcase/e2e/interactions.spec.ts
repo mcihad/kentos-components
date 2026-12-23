@@ -1431,6 +1431,16 @@ test.describe("Window dialog", () => {
 
   const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
 
+  test("keeps its top edge when what is in it grows after a press", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the sheet of a phone stands on its bottom edge");
+    const dialog = await openWindow(page, isMobile);
+    const before = await boxOf(dialog);
+    await dialog.getByRole("button", { name: "Kaydet" }).click();
+    await expect.poll(async () => (await boxOf(dialog)).height).toBeGreaterThan(before.height + 10);
+    near((await boxOf(dialog)).y, before.y);
+    near((await boxOf(dialog)).x, before.x);
+  });
+
   test("the header is one low row and moves the window, which never leaves the screen", async ({
     page,
     isMobile,

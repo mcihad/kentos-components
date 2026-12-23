@@ -210,6 +210,7 @@ export function Field({
   labels,
   labelHidden = false,
   group = false,
+  grows = false,
   requiredLabel = "zorunlu",
   children,
   className,
@@ -225,6 +226,11 @@ export function Field({
   labelHidden?: boolean;
   /** Several controls under one label (radio buttons, en × boy): the label names the group. */
   group?: boolean;
+  /**
+   * Takes the height that is left in a flex column, and its control with it: the statement in a window that can be pulled
+   * larger. The control says how high it is at least (`rows`) and has no most (`max-h-none`).
+   */
+  grows?: boolean;
   /** What a screen reader hears for the asterisk. */
   requiredLabel?: string;
   children: ReactNode;
@@ -252,6 +258,7 @@ export function Field({
       data-short={short || undefined}
       data-labels={labelHidden ? "top" : labels}
       data-invalid={error ? "" : undefined}
+      data-grows={grows ? "" : undefined}
       role={group ? "group" : undefined}
       aria-labelledby={group ? labelId : undefined}
       aria-describedby={group ? described : undefined}

@@ -3,6 +3,7 @@ import {
   type ComponentType,
   type KeyboardEvent,
   type Ref,
+  useEffect,
   useId,
   useImperativeHandle,
   useMemo,
@@ -146,6 +147,12 @@ export function CodeField({
       field.current?.setSelectionRange(from + caret, from + caret);
     });
   };
+  // It opens with the caret after what there is: what is added from beside it goes on from there.
+  useEffect(() => {
+    const area = field.current;
+    area?.setSelectionRange(area.value.length, area.value.length);
+  }, []);
+
   useImperativeHandle(ref, () => ({
     focus: () => field.current?.focus(),
     insert: (text, caret) => {

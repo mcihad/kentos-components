@@ -32,6 +32,16 @@
   [data-slot="field-control"] {
     display: contents;
   }
+  /* It takes the height that is left in a column, such as a window that was pulled larger, and its control fills it. */
+  [data-slot="field"][data-grows] {
+    flex: 1 0 auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-content: stretch;
+  }
+  /* A label that only screen readers hear takes no row. */
+  [data-slot="field"][data-grows]:has(> [data-slot="field-label"].sr-only) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
   /* A check box with its label beside it. */
   [data-slot="field"][data-check] > [data-slot="field-control"] {
     display: flex;

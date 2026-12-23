@@ -118,12 +118,13 @@ low without packing its fields. It stands inside a `WindowDialogForm` or a
 />
 ```
 
-| Prop                     | Type / values   | Notes                                                                                                |
-| ------------------------ | --------------- | ---------------------------------------------------------------------------------------------------- |
-| `label`                  | `string`        | required; what the tabs are the parts of, for screen readers                                         |
-| `tabs`                   | `FormTab[]`     | `id`, `title`, `icon`, `content`; `count` is how much the part holds, such as "12" chosen operations |
-| `value`, `onValueChange` | `string`        | the open part, where the application chooses it                                                      |
-| `errorLabel`             | `(n) => string` | what a screen reader hears after a title with errors ("3 hatalı alan")                               |
+| Prop                     | Type / values   | Notes                                                                                                                                    |
+| ------------------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                  | `string`        | required; what the tabs are the parts of, for screen readers                                                                             |
+| `tabs`                   | `FormTab[]`     | `id`, `title`, `icon`, `content`; `count` is how much the part holds, such as "12" chosen operations                                     |
+| `value`, `onValueChange` | `string`        | the open part, where the application chooses it                                                                                          |
+| `errorLabel`             | `(n) => string` | what a screen reader hears after a title with errors ("3 hatalı alan")                                                                   |
+| `grows`                  | `boolean`       | takes the height left in a flex column (`WindowDialogBody className="flex flex-col"`), for a part whose control fills it (`Field grows`) |
 
 Every part stays mounted, so nothing typed is lost. A tab counts the errors
 of its fields in red, and a refused submit opens the tab of the first one and

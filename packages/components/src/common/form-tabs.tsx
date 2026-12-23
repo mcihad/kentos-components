@@ -57,6 +57,7 @@ export function FormTabs({
   value,
   onValueChange,
   errorLabel = (n) => `${n} hatalı alan`,
+  grows = false,
   className,
 }: {
   /** What the tabs are the parts of, for screen readers. */
@@ -67,6 +68,8 @@ export function FormTabs({
   onValueChange?: (id: string) => void;
   /** What a screen reader hears after the title of a tab with errors. */
   errorLabel?: (count: number) => string;
+  /** Takes the height that is left in a flex column, and gives it to a part whose control fills it (`Field grows`). */
+  grows?: boolean;
   className?: string;
 }) {
   const auto = useId();
@@ -84,7 +87,11 @@ export function FormTabs({
       value={open}
       onValueChange={show}
       // At the top of a frame the tabs stand right below its header.
-      className={cn("gap-0 first:[--form-tabs-rise:var(--form-bleed-top,0px)]", className)}
+      className={cn(
+        "gap-0 first:[--form-tabs-rise:var(--form-bleed-top,0px)]",
+        grows && "flex shrink-0 grow flex-col",
+        className,
+      )}
     >
       <TabsList
         variant="line"
@@ -115,7 +122,7 @@ export function FormTabs({
       {/* All parts lie on one another, so the form is as high as its highest part and a window does not jump from tab to
           tab. A closed one counts only up to the height of a usual form, and never more than a window shows without
           scrolling: a long list must not leave an empty page, or an empty end to scroll to. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] pt-(--section-gap)">
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] pt-(--section-gap)", grows && "grow")}>
         {tabs.map((tab) => (
           <TabsContent
             key={tab.id}
@@ -123,9 +130,12 @@ export function FormTabs({
             mount="eager"
             // Its fields are the stops of the Tab key, not the part itself.
             tabIndex={-1}
-            className="col-start-1 row-start-1 data-[state=inactive]:invisible data-[state=inactive]:block data-[state=inactive]:max-h-[min(24rem,100dvh-14rem)] sm:data-[state=inactive]:max-h-[min(28rem,100dvh-14rem)] data-[state=inactive]:overflow-hidden"
+            className={cn(
+              "col-start-1 row-start-1 data-[state=inactive]:invisible data-[state=inactive]:block data-[state=inactive]:max-h-[min(24rem,100dvh-14rem)] sm:data-[state=inactive]:max-h-[min(28rem,100dvh-14rem)] data-[state=inactive]:overflow-hidden",
+              grows && "flex flex-col",
+            )}
           >
-            <FormTabPart id={sectionOf(tab)} title={tab.title} onReveal={() => show(tab.id)}>
+            <FormTabPart id={sectionOf(tab)} title={tab.title} grows={grows} onReveal={() => show(tab.id)}>
               {tab.content}
             </FormTabPart>
           </TabsContent>
@@ -139,11 +149,13 @@ export function FormTabs({
 function FormTabPart({
   id,
   title,
+  grows,
   onReveal,
   children,
 }: {
   id: string;
   title: string;
+  grows: boolean;
   /** An error in it, or a search, wants to be seen. */
   onReveal: () => void;
   children: ReactNode;
@@ -163,7 +175,14 @@ function FormTabPart({
   useEffect(() => form?.onReveal(id, () => reveal.current()), [form, id]);
   return (
     <FormSectionContext.Provider value={id}>
-      <div ref={root} data-slot="form-tab" className="grid grid-cols-[minmax(0,1fr)] gap-(--section-gap)">
+      <div
+        ref={root}
+        data-slot="form-tab"
+        className={cn(
+          "gap-(--section-gap)",
+          grows ? "flex min-w-0 grow flex-col" : "grid grid-cols-[minmax(0,1fr)]",
+        )}
+      >
         {children}
       </div>
     </FormSectionContext.Provider>
