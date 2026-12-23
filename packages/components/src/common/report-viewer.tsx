@@ -91,14 +91,6 @@ import { useIsNarrow } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Switch } from "../ui/switch";
@@ -123,6 +115,13 @@ import {
   ToolbarToggleGroup,
   ToolbarToggleItem,
 } from "./toolbar";
+import {
+  WindowDialog,
+  WindowDialogBody,
+  WindowDialogFooter,
+  WindowDialogForm,
+  WindowDialogHeader,
+} from "./window-dialog";
 
 /*
  * The report viewer: the parameter form beside (desktop) or in a sheet over
@@ -191,7 +190,10 @@ export type ReportViewerLabels = {
   queued: string;
   progressPages: (count: number) => string;
   progressRows: (count: number) => string;
+  /** Stops a run that waits or works. */
   cancel: string;
+  /** Leaves a window without doing anything. */
+  giveUp: string;
   /** How long something took, in the unit it can be read in: `87 msn`, `1,8 sn`. */
   duration: (milliseconds: number) => string;
   summary: (duration: string, pages: number, rows: string) => string;
@@ -280,7 +282,8 @@ export const reportViewerLabels: ReportViewerLabels = {
   queued: "Kuyrukta",
   progressPages: (count) => `${count} sayfa hazır`,
   progressRows: (count) => `${formatNumber(count)} satır okundu`,
-  cancel: "Vazgeç",
+  cancel: "İptal et",
+  giveUp: "Vazgeç",
   duration: (milliseconds) =>
     milliseconds < 1000
       ? `${Math.round(milliseconds)} msn`
@@ -2148,26 +2151,22 @@ function ExportOptionsDialog({
   const normalized = normalizePageRange(range, pageCount);
   const chosen = formats.find((one) => one.id === format);
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{labels.exportOptionsTitle}</DialogTitle>
-          {chosen?.fidelity === "data" ? <DialogDescription>{labels.exportNote}</DialogDescription> : null}
-        </DialogHeader>
-        <form
-          id="report-export-options"
-          className="grid gap-(--form-gap)"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (normalized === null) return;
-            onExport({
-              format,
-              ...(format === RASTER_FORMAT ? { dpi: Number(dpi) } : {}),
-              ...(normalized ? { pageRange: normalized } : {}),
-              ...(expandAll ? { expandAll: true } : {}),
-            });
-          }}
-        >
+    <WindowDialog variant="brand" size="sm" open onOpenChange={(open) => !open && onClose()}>
+      <WindowDialogForm
+        onSubmit={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (normalized === null) return;
+          onExport({
+            format,
+            ...(format === RASTER_FORMAT ? { dpi: Number(dpi) } : {}),
+            ...(normalized ? { pageRange: normalized } : {}),
+            ...(expandAll ? { expandAll: true } : {}),
+          });
+        }}
+      >
+        <WindowDialogHeader icon={DownloadIcon} title={labels.exportOptionsTitle} />
+        <WindowDialogBody className="grid content-start gap-(--form-gap)">
           <div className="grid gap-1.5">
             <Label htmlFor="report-export-format">{labels.format}</Label>
             <Combobox
@@ -2182,6 +2181,9 @@ function ExportOptionsDialog({
             />
             {pageCount > 1 && PAGE_PER_FILE_FORMATS.has(format) ? (
               <p className="text-muted-foreground text-xs">{labels.zipNote}</p>
+            ) : null}
+            {chosen?.fidelity === "data" ? (
+              <p className="text-muted-foreground text-xs">{labels.exportNote}</p>
             ) : null}
           </div>
           {format === RASTER_FORMAT ? (
@@ -2224,17 +2226,16 @@ function ExportOptionsDialog({
               <Switch id="report-export-expand" checked={expandAll} onCheckedChange={setExpandAll} />
             </div>
           ) : null}
-        </form>
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onClose}>
-            {labels.cancel}
+        </WindowDialogBody>
+        <WindowDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            {labels.giveUp}
           </Button>
-          <Button type="submit" form="report-export-options" disabled={busy || normalized === null}>
-            <DownloadIcon />
+          <Button type="submit" disabled={busy || normalized === null}>
             {labels.export}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </WindowDialogFooter>
+      </WindowDialogForm>
+    </WindowDialog>
   );
 }

@@ -1,4 +1,5 @@
 import {
+  BookmarkPlusIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -45,14 +46,6 @@ import { Alert, AlertDescription } from "../ui/alert";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Switch } from "../ui/switch";
@@ -65,6 +58,13 @@ import { PickerField } from "./picker-field";
 import { Spinner } from "./spinner";
 import { ErrorState } from "./states";
 import { TimePicker } from "./time-picker";
+import {
+  WindowDialog,
+  WindowDialogBody,
+  WindowDialogFooter,
+  WindowDialogForm,
+  WindowDialogHeader,
+} from "./window-dialog";
 
 /*
  * The parameter form of a report, drawn from the server's projection. The
@@ -137,9 +137,9 @@ export const reportFormLabels: ReportFormLabels = {
   lastRun: "Son çalıştırmam",
   saveSet: "Bu değerleri kaydet",
   saveSetConfirm: "Kaydet",
-  setName: "Set adı",
+  setName: "Adı",
   shareSet: "Herkesle paylaş",
-  shareSetHint: "Raporu çalıştırabilen herkes bu seti görür.",
+  shareSetHint: "Raporu çalıştırabilen herkes bu değerleri seçebilir.",
   sharedSet: "Paylaşılan",
   setOwner: (name) => `${name} paylaştı`,
   deleteSet: (name) => `${name} setini sil`,
@@ -1543,13 +1543,17 @@ function SaveSetDialog({
     }
   };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{labels.saveSet}</DialogTitle>
-          {mayShare ? <DialogDescription>{labels.shareSetHint}</DialogDescription> : null}
-        </DialogHeader>
-        <div className="grid gap-(--form-gap)">
+    <WindowDialog variant="brand" size="sm" open={open} onOpenChange={onOpenChange} busy={saving}>
+      <WindowDialogForm
+        onSubmit={(event) => {
+          event.preventDefault();
+          // The window stands in the form of the parameters, whose own submit runs the report.
+          event.stopPropagation();
+          void submit();
+        }}
+      >
+        <WindowDialogHeader icon={BookmarkPlusIcon} title={labels.saveSet.replace(/…$/, "")} />
+        <WindowDialogBody className="grid content-start gap-(--form-gap)">
           <div className="grid gap-(--field-gap)">
             <Label htmlFor="report-set-name">{labels.setName}</Label>
             <Input
@@ -1557,30 +1561,34 @@ function SaveSetDialog({
               value={name}
               autoFocus
               onChange={(event) => setName(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  void submit();
-                }
-              }}
             />
           </div>
           {mayShare ? (
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="report-set-share">{labels.shareSet}</Label>
-              <Switch id="report-set-share" checked={share} onCheckedChange={setShare} />
+            <div className="grid gap-(--field-gap)">
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="report-set-share">{labels.shareSet}</Label>
+                <Switch
+                  id="report-set-share"
+                  aria-describedby="report-set-share-hint"
+                  checked={share}
+                  onCheckedChange={setShare}
+                />
+              </div>
+              <p id="report-set-share-hint" className="text-muted-foreground text-xs">
+                {labels.shareSetHint}
+              </p>
             </div>
           ) : null}
-        </div>
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+        </WindowDialogBody>
+        <WindowDialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {labels.cancel}
           </Button>
-          <Button type="button" disabled={name.trim() === "" || saving} onClick={() => void submit()}>
+          <Button type="submit" disabled={name.trim() === ""} loading={saving}>
             {labels.saveSetConfirm}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </WindowDialogFooter>
+      </WindowDialogForm>
+    </WindowDialog>
   );
 }
