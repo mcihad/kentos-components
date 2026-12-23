@@ -1480,6 +1480,19 @@ test.describe("Window dialog", () => {
     near((await boxOf(dialog)).x, start.x);
   });
 
+  test("a window as tall as the screen does not move when somebody presses something in it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone has a sheet");
+    await page.setViewportSize({ width: 1100, height: 360 });
+    const dialog = await openWindow(page, isMobile);
+    const before = await dialog.boundingBox();
+    expect(before?.y).toBe(gap);
+    await dialog.locator("[data-slot=window-dialog-body]").click({ position: { x: 4, y: 4 } });
+    expect(await dialog.boundingBox()).toEqual(before);
+  });
+
   test("the window opens again at the size its user gave it, in the middle", async ({ page, isMobile }) => {
     test.skip(isMobile, "a phone does not resize it");
     const dialog = await openWindow(page, isMobile);

@@ -429,7 +429,8 @@ export function WindowDialog({
               "kentos-sheet inset-x-0 bottom-0 max-h-[92svh] rounded-t-2xl [--window-safe:env(safe-area-inset-bottom)] data-[keyboard]:bottom-(--kb-inset) data-[keyboard]:max-h-[calc(var(--vv-h)_-_0.75rem)] data-[keyboard]:[--window-safe:0px]",
             // Centred by its margins: half a pixel, which a transform leaves behind, blurs the edges.
             !phone &&
-              "inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-1rem)] rounded-xl transition-[top,max-height] duration-200 data-[keyboard]:max-h-[calc(var(--vv-h)_-_1rem)] data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+              // As near to the edges as when it is held in its place: one as tall as the screen would grow at the first press.
+              "inset-0 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] rounded-xl transition-[top,max-height] duration-200 data-[keyboard]:max-h-[calc(var(--vv-h)_-_1rem)] data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
             // Centred above the on-screen keyboard of a tablet.
             !phone && !full && "data-[keyboard]:top-(--vv-top) data-[keyboard]:bottom-(--kb-inset)",
             !phone && !full && sizes[size],
