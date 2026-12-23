@@ -411,7 +411,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/report-viewer` ReportViewer — KentOS Rapor viewer: parameter panel, paged HTML document, thumbnails, outline, search, drill-down and sort regions, export, print; sheets and a bottom bar on phones.
 - `common/report-parameter-form` ReportParameterForm, useReportParameterForm — the report's parameter form alone; every edit goes through the service.
 - `lib/report` ReportViewerApi, ReportViewerError… — the report service contract (implement it in the app) and form, tree, interaction and export helpers.
-- `lib/report-document` searchReportHtml, parseHtmlOutline, resolveReportScale… — search, outline and zoom for the paged HTML document.
+- `lib/report-document` searchReportHtml, parseHtmlOutline, documentUrlOfPage, resolveReportScale… — search, outline, parts and zoom for the paged HTML document.
 
 ## Legal references — [components/legal.md](components/legal.md)
 

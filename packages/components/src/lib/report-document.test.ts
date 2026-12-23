@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  documentUrlOfPage,
   flattenOutline,
   foldTurkishI,
+  LONG_DOCUMENT_PAGES,
   pageOfAnchor,
   parseHtmlOutline,
   pointsToPixels,
@@ -24,6 +26,21 @@ describe("report document", () => {
     expect(pageOfAnchor("kos-page-12")).toBe(12);
     expect(pageOfAnchor("other")).toBe(0);
     expect(pageOfAnchor("kos-page-x")).toBe(0);
+  });
+
+  it("reads a long document in parts that do not move while pages are turned", () => {
+    const pattern = "/c/1/html?sayfalar={from}-{to}";
+    const of = (page: number, pages = 1350) => documentUrlOfPage("/c/1/html", pattern, page, pages);
+    expect([1, 30, 31, 1350].map((page) => of(page))).toEqual([
+      "/c/1/html?sayfalar=1-30",
+      "/c/1/html?sayfalar=1-30",
+      "/c/1/html?sayfalar=31-60",
+      // As long as the others, although it has no more pages: its address is that of a link that leads there.
+      "/c/1/html?sayfalar=1321-1350",
+    ]);
+    // One that is short, or a service that has no parts, gives all of it.
+    expect(of(40, LONG_DOCUMENT_PAGES)).toBe("/c/1/html");
+    expect(documentUrlOfPage("/c/1/html", null, 40, 1350)).toBe("/c/1/html");
   });
 
   it("flattens an outline and leaves HTML parsing to the browser", () => {

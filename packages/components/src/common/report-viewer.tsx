@@ -75,7 +75,9 @@ import {
 import {
   DEFAULT_PAGE_HEIGHT_PT,
   DEFAULT_PAGE_WIDTH_PT,
+  documentUrlOfPage,
   flattenOutline,
+  LONG_DOCUMENT_PAGES,
   type OutlineEntry,
   PAGE_ANCHOR_PREFIX,
   parseHtmlOutline,
@@ -356,6 +358,14 @@ function writePanelState(open: boolean): void {
   }
 }
 
+function defaultSearchDocument(url: string): Promise<ReportSearchResult> {
+  return fetch(url, { credentials: "include", headers: { accept: "application/json" } }).then((response) =>
+    response.ok
+      ? (response.json() as Promise<ReportSearchResult>)
+      : Promise.reject(new Error(`${response.status}`)),
+  );
+}
+
 function defaultLoadDocument(url: string): Promise<string> {
   return fetch(url, { credentials: "include" }).then((response) =>
     response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`)),
@@ -585,6 +595,7 @@ export function ReportViewer({
   dpiChoices = REPORT_DPI_CHOICES,
   fitOnNarrow = true,
   loadDocument = defaultLoadDocument,
+  searchDocument = defaultSearchDocument,
   labels: labelsProp,
   formLabels,
   mobile,
@@ -635,6 +646,8 @@ export function ReportViewer({
   fitOnNarrow?: boolean;
   /** Reads the HTML document for search and outline; `fetch` with cookies by default. */
   loadDocument?: (url: string) => Promise<string>;
+  /** Asks the service for the places of a word in a long document (`searchUrlPattern`); `fetch` with cookies by default. */
+  searchDocument?: (url: string) => Promise<ReportSearchResult>;
   labels?: Partial<ReportViewerLabels>;
   formLabels?: Partial<ReportFormLabels>;
   /** Forces the phone (true) or desktop (false) layout; a viewer narrower than 44rem takes the phone's by itself. */
@@ -702,6 +715,16 @@ export function ReportViewer({
   const printPdfUrl = output?.printPdfUrl ?? null;
   const runId = output?.runId ?? null;
   const pageCount = Math.max(1, output?.pageCount ?? 0);
+
+  // A long document is searched where it lies: to search it here, all of it would have to come.
+  const searchPattern = pageCount > LONG_DOCUMENT_PAGES ? (output?.searchUrlPattern ?? null) : null;
+  const find = useCallback(
+    async (term: string): Promise<ReportSearchResult> => {
+      if (searchPattern) return searchDocument(searchPattern.replace("{text}", encodeURIComponent(term)));
+      return viewUrl ? searchReportHtml(await readDocument(viewUrl), term) : { hits: [], truncated: false };
+    },
+    [readDocument, searchDocument, searchPattern, viewUrl],
+  );
   const queued = run.queued || (result?.outcome === "queued" && run.status === null);
   const failure =
     result?.outcome === "failed"
@@ -815,10 +838,11 @@ export function ReportViewer({
       readDocument(viewUrl)
         .then((html) => flattenOutline(parseHtmlOutline(html)))
         .catch(() => []);
+    // The service's answer is the answer, also when there is no outline: to look for one in the document is to read all of it again.
     const ask = api.getOutline
       ? api
           .getOutline(runId, viewUrl)
-          .then((answer) => (answer.nodes.length > 0 ? flattenOutline(answer.nodes) : fromDocument()))
+          .then((answer) => flattenOutline(answer.nodes))
           .catch(fromDocument)
       : fromDocument();
     void ask.then((entries) => live && setServiceOutline(entries));
@@ -1137,9 +1161,8 @@ export function ReportViewer({
       />
     ) : openPanel === "search" && viewUrl ? (
       <SearchPanel
-        url={viewUrl}
+        find={find}
         page={page}
-        readDocument={readDocument}
         labels={labels}
         onGoTo={(next) => {
           goToPage(next);
@@ -1326,7 +1349,7 @@ export function ReportViewer({
             ) : viewUrl ? (
               <DocumentFrame
                 title={`${typeof reportName === "string" ? reportName : code} · ${labels.page(page)}`}
-                url={viewUrl}
+                urlOf={(number) => documentUrlOfPage(viewUrl, output?.pagesUrlPattern, number, pageCount)}
                 page={page}
                 pageCount={pageCount}
                 anchor={anchor}
@@ -1696,7 +1719,7 @@ function RunNotes({
 /** The HTML document at one page (or two), zoomed by scaling a frame laid out at the reciprocal size. */
 function DocumentFrame({
   title,
-  url,
+  urlOf,
   page,
   pageCount,
   anchor,
@@ -1709,7 +1732,8 @@ function DocumentFrame({
   overlay,
 }: {
   title: string;
-  url: string;
+  /** Where a page is read from: a long document comes in parts. */
+  urlOf: (page: number) => string;
   page: number;
   pageCount: number;
   anchor: string | null;
@@ -1777,7 +1801,7 @@ function DocumentFrame({
         <div className="relative min-w-0 flex-1">
           <iframe
             title={title}
-            src={`${url}#${anchor || `${PAGE_ANCHOR_PREFIX}${page}`}`}
+            src={`${urlOf(page)}#${anchor || `${PAGE_ANCHOR_PREFIX}${page}`}`}
             sandbox=""
             className="block size-full border-0"
           />
@@ -1787,7 +1811,7 @@ function DocumentFrame({
           <div className="relative min-w-0 flex-1 border-l">
             <iframe
               title={`${title} (${page + 1})`}
-              src={`${url}#${PAGE_ANCHOR_PREFIX}${page + 1}`}
+              src={`${urlOf(page + 1)}#${PAGE_ANCHOR_PREFIX}${page + 1}`}
               sandbox=""
               className="block size-full border-0"
             />
@@ -2008,15 +2032,14 @@ function OutlineList({
 }
 
 function SearchPanel({
-  url,
+  find,
   page,
-  readDocument,
   labels,
   onGoTo,
 }: {
-  url: string;
+  /** Where a word stands in the document. */
+  find: (term: string) => Promise<ReportSearchResult>;
   page: number;
-  readDocument: (url: string) => Promise<string>;
   labels: ReportViewerLabels;
   onGoTo: (page: number) => void;
 }) {
@@ -2036,7 +2059,7 @@ function SearchPanel({
       setBusy(true);
       let found: ReportSearchResult;
       try {
-        found = searchReportHtml(await readDocument(url), wanted);
+        found = await find(wanted);
       } catch {
         found = { hits: [], truncated: false };
       }
@@ -2046,7 +2069,7 @@ function SearchPanel({
         setBusy(false);
       }
     },
-    [readDocument, url],
+    [find],
   );
 
   // Found while it is typed: a search that waits for Enter looks like one that finds nothing.
@@ -2087,7 +2110,9 @@ function SearchPanel({
         ) : (
           <>
             <p className="px-3 pt-2 pb-1 text-muted-foreground text-xs">
-              {labels.searchHits(result.hits.length)}
+              {result.truncated
+                ? labels.searchTruncated(result.hits.length)
+                : labels.searchHits(result.hits.length)}
             </p>
             {result.hits.map((hit, index) => (
               <button
@@ -2109,11 +2134,6 @@ function SearchPanel({
                 ) : null}
               </button>
             ))}
-            {result.truncated ? (
-              <p className="px-3 py-2 text-muted-foreground text-xs">
-                {labels.searchTruncated(result.hits.length)}
-              </p>
-            ) : null}
           </>
         )}
       </div>
