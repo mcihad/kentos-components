@@ -4,6 +4,7 @@ import { APPEARANCE_KEY } from "./env";
 import {
   caretToLineEnd,
   caretToStart,
+  coloursIn,
   demo,
   line,
   mousePath,
@@ -4145,6 +4146,43 @@ test.describe("Toolbar", () => {
     await page.mouse.move(0, 0);
     // An icon has its name in a tooltip, which writes a state of its own on the same button.
     await expect.poll(async () => (await fill("Izgara")) === (await fill("Liste"))).toBe(false);
+  });
+});
+
+test.describe("Accordion", () => {
+  test("keeps its height in a column that is too short, and shows the focus of a heading within its card", async ({
+    page,
+  }) => {
+    await openPage(page, "accordion");
+    const card = demo(page, "Açılır bölümler").locator('[data-variant="contained"]');
+    // Such as the body of a drawer.
+    const cut = await card.evaluate((accordion) => {
+      const column = accordion.parentElement as HTMLElement;
+      Object.assign(column.style, {
+        display: "flex",
+        flexDirection: "column",
+        height: "8rem",
+        overflow: "auto",
+      });
+      return accordion.scrollHeight - accordion.clientHeight;
+    });
+    expect(cut).toBe(0);
+
+    const [first, second] = [card.getByRole("button").first(), card.getByRole("button").nth(1)];
+    const { x, y, width, height } = await boxOf(second);
+    const middle = Math.round(y + height / 2);
+    const edges = [Math.round(x) + 1, Math.round(x + width) - 2].map((left) => ({
+      x: left,
+      y: middle,
+      width: 1,
+      height: 1,
+    }));
+    const atRest = await Promise.all(edges.map((edge) => coloursIn(page, edge)));
+    await first.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(second).toBeFocused();
+    for (const [at, edge] of edges.entries())
+      await expect.poll(() => coloursIn(page, edge)).not.toEqual(atRest[at]);
   });
 });
 

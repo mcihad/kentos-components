@@ -29,7 +29,7 @@ function Accordion({
       data-variant={variant}
       className={cn(
         "group/accordion w-full",
-        variant === "contained" && "card overflow-hidden",
+        variant === "contained" && "card overflow-clip",
         variant === "separated" && "grid gap-2.5",
         className,
       )}
@@ -45,7 +45,8 @@ function AccordionItem({ className, ...props }: React.ComponentProps<typeof Acco
       className={cn(
         "group-data-[variant=plain]/accordion:border-b",
         "group-data-[variant=contained]/accordion:border-b group-data-[variant=contained]/accordion:last:border-b-0",
-        "group-data-[variant=separated]/accordion:card group-data-[variant=separated]/accordion:overflow-hidden",
+        "group-data-[variant=contained]/accordion:first:rounded-t-[inherit] group-data-[variant=contained]/accordion:last:rounded-b-[inherit]",
+        "group-data-[variant=separated]/accordion:card group-data-[variant=separated]/accordion:overflow-clip",
         className,
       )}
       {...props}
@@ -70,14 +71,16 @@ function AccordionTrigger({
   aside?: React.ReactNode;
 }) {
   return (
-    <AccordionPrimitive.Header className="flex">
+    <AccordionPrimitive.Header className="flex rounded-[inherit] data-[state=open]:rounded-b-none">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          "group/trigger flex min-h-12 flex-1 items-center gap-3 py-3 text-left outline-none transition-colors duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50",
+          "group/trigger flex min-h-12 flex-1 items-center gap-3 py-3 text-left outline-none transition-colors duration-(--duration-fast) disabled:pointer-events-none disabled:opacity-50",
+          // It fills its card, which cuts off what is drawn around it: the ring stands inside, with the corners of the card.
+          "rounded-[inherit] focus-visible:shadow-[inset_var(--focus-shadow)]",
           "group-data-[variant=contained]/accordion:px-(--card-p) group-data-[variant=separated]/accordion:px-(--card-p)",
           "group-data-[variant=contained]/accordion:hover:bg-(--surface-hover) group-data-[variant=separated]/accordion:hover:bg-(--surface-hover)",
-          "group-data-[variant=plain]/accordion:rounded-sm group-data-[variant=plain]/accordion:hover:text-(--text-brand)",
+          "group-data-[variant=plain]/accordion:rounded-sm group-data-[variant=plain]/accordion:focus-visible:shadow-(--focus-shadow) group-data-[variant=plain]/accordion:hover:text-(--text-brand)",
           className,
         )}
         {...props}
