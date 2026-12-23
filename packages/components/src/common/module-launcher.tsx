@@ -622,6 +622,9 @@ function Section({
 const ALL = "__all";
 const OTHER = "__other";
 
+/** One list for every render: with a new one the modules would be searched again each time. */
+const noGroups: readonly LauncherGroup[] = [];
+
 /**
  * The searchable module screen: a search box, group chips, favourites and
  * one section per group (in `groups` order; modules without a known group
@@ -629,7 +632,7 @@ const OTHER = "__other";
  */
 export function ModuleLauncher({
   modules,
-  groups = [],
+  groups = noGroups,
   favorites,
   onFavoritesChange,
   onOpen,

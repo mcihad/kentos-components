@@ -246,7 +246,9 @@ drawn under it, so selecting, undo and phones work as in any field. Props:
 `problems` (`{ start, length, message }`, underlined), `rows`, `lineNumbers`
 (each beside the first row of its line, however many rows the line takes),
 `invalid`. It grows with its text up to the height of `className` (24rem). Tab
-leaves it; Ctrl+] and Ctrl+[ indent. To show code use `CodeBlock`.
+leaves it; Ctrl+] and Ctrl+[ indent. To show code use `CodeBlock`. Keep
+`problems` and `tokenize` the same between renders (`useMemo`, or outside the
+component): with a new one the whole text is coloured again.
 
 `complete(text, caret, asked)` answers how the word at the caret may go on
 (`{ from, items }`, each with `label`, `insert`, `caret`, `icon`, `hint`,

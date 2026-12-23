@@ -3,6 +3,7 @@ import {
   type ComponentType,
   type CSSProperties,
   type KeyboardEvent,
+  memo,
   type Ref,
   useEffect,
   useId,
@@ -56,6 +57,9 @@ export type CodeFieldHandle = {
 /** A stretch of the text something is wrong with, underlined. */
 export type CodeProblem = { start: number; length: number; message: string };
 
+/** One list for every render: with a new one the text would be coloured again each time. */
+const noProblems: readonly CodeProblem[] = [];
+
 /** Splits the tokens of the lines at the edges of the problems, so that each piece is wrong as a whole or not at all. */
 function withProblems(lines: readonly Token[][], problems: readonly CodeProblem[]) {
   let offset = 0;
@@ -84,12 +88,60 @@ function withProblems(lines: readonly Token[][], problems: readonly CodeProblem[
   });
 }
 
+/** Every measure that decides where a letter stands: the field and the coloured text under it share them. */
+const textClass =
+  "whitespace-pre-wrap break-words px-2.5 py-2 font-mono text-base leading-relaxed md:text-sm";
+
 /**
  * The number of a line, beside the first of the rows that it takes. A box without height at the start of the line, so it
  * moves no letter, drawn back over the padding of the text and the edge of the column.
  */
 const numberClass =
   "before:-ml-[calc(var(--numbers-w)+0.625rem+1px)] before:block before:h-0 before:w-(--numbers-w) before:pr-2 before:text-right before:text-muted-foreground before:content-[attr(data-line)]";
+
+/** The text in its colours. It is the most of the field, and a key elsewhere in the form leaves it as it is. */
+const ColouredText = memo(function ColouredText({
+  ref,
+  lines,
+  lineNumbers,
+}: {
+  ref: Ref<HTMLPreElement>;
+  lines: ReturnType<typeof withProblems>;
+  lineNumbers: boolean;
+}) {
+  return (
+    <pre
+      ref={ref}
+      aria-hidden
+      className={cn(textClass, "pointer-events-none col-start-2 row-start-1 m-0 min-w-0")}
+    >
+      {lines.map((line, i) => (
+        <span
+          // biome-ignore lint/suspicious/noArrayIndexKey: a line has no name but its place.
+          key={i}
+          data-line={lineNumbers ? i + 1 : undefined}
+          className={cn("block", lineNumbers && numberClass)}
+        >
+          {line.map((piece, j) => (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: nor has a piece of one.
+              key={j}
+              title={piece.problem?.message}
+              className={cn(
+                tokenClass[piece.kind],
+                piece.problem &&
+                  "underline decoration-(--status-danger-border) decoration-2 decoration-wavy underline-offset-4",
+              )}
+            >
+              {piece.text}
+            </span>
+          ))}
+          {"\n"}
+        </span>
+      ))}
+    </pre>
+  );
+});
 
 /** A multi-line field for code, coloured as it is typed. */
 export function CodeField({
@@ -98,7 +150,7 @@ export function CodeField({
   label,
   language = "plain",
   tokenize,
-  problems = [],
+  problems = noProblems,
   rows = 6,
   lineNumbers = false,
   invalid,
@@ -217,9 +269,6 @@ export function CodeField({
     );
   };
 
-  // The two layers share every measure that decides where a letter stands.
-  const text = "whitespace-pre-wrap break-words px-2.5 py-2 font-mono text-base leading-relaxed md:text-sm";
-
   return (
     <div
       data-slot="code-field"
@@ -241,36 +290,7 @@ export function CodeField({
             className="row-start-1 box-content w-(--numbers-w) border-r bg-(--surface-muted) font-mono text-base md:text-sm"
           />
         ) : null}
-        <pre
-          ref={under}
-          aria-hidden
-          className={cn(text, "pointer-events-none col-start-2 row-start-1 m-0 min-w-0")}
-        >
-          {lines.map((line, i) => (
-            <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: a line has no name but its place.
-              key={i}
-              data-line={lineNumbers ? i + 1 : undefined}
-              className={cn("block", lineNumbers && numberClass)}
-            >
-              {line.map((piece, j) => (
-                <span
-                  // biome-ignore lint/suspicious/noArrayIndexKey: nor has a piece of one.
-                  key={j}
-                  title={piece.problem?.message}
-                  className={cn(
-                    tokenClass[piece.kind],
-                    piece.problem &&
-                      "underline decoration-(--status-danger-border) decoration-2 decoration-wavy underline-offset-4",
-                  )}
-                >
-                  {piece.text}
-                </span>
-              ))}
-              {"\n"}
-            </span>
-          ))}
-        </pre>
+        <ColouredText ref={under} lines={lines} lineNumbers={lineNumbers} />
         <textarea
           ref={field}
           aria-label={label}
@@ -306,7 +326,7 @@ export function CodeField({
             onBlur?.(e);
           }}
           className={cn(
-            text,
+            textClass,
             "col-start-2 row-start-1 h-full w-full resize-none overflow-hidden bg-transparent text-transparent caret-(--text-strong) outline-none selection:bg-(--surface-brand-subtle) placeholder:text-subtle",
           )}
           {...props}
