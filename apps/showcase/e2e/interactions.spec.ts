@@ -829,7 +829,7 @@ test.describe("ReportViewer", () => {
     const options = page.getByRole("dialog", { name: "Dışa aktarma seçenekleri" });
     await options.getByRole("textbox", { name: "Sayfa aralığı" }).fill("1-2");
     await press(options.getByRole("combobox"), isMobile);
-    await press(page.getByRole("option", { name: /^XLSX/ }), isMobile);
+    await press(page.getByRole("option", { name: /^Excel/ }), isMobile);
 
     // Leaving full screen keeps the open dialog and what was typed into it.
     await page.evaluate(() => document.exitFullscreen());
