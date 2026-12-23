@@ -77,6 +77,13 @@ Radix context menu (right-click, the menu key, long-press on touch) with
 the same look and API as the dropdown menu. Both menus have 40px rows below
 md (32px from md up), the hover surface for focus and a large shadow.
 
+It is not modal unless you say `modal`: a right click on the next thing opens
+the menu of that, and a press beside the menu closes it and does what it does.
+In both menus the release that ends the opening press chooses nothing
+(`lib/opening-press`): a tap of a touchpad lets go while the menu is still
+sliding past the pointer. Pressing, dragging onto an entry and letting go
+still chooses it.
+
 ## `common/action-menu` — `ActionMenu`, `ActionContextMenu`, type `MenuEntry`
 
 Menus described once as data and shown the right way for the device:

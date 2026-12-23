@@ -1,15 +1,24 @@
 // Right-click menus (long-press on touch screens), styled like the dropdown
 // menu. On phones prefer common/action-menu, which opens a bottom sheet.
+// Everything around stays in reach while one is open: a right click on the
+// next thing opens the menu of that, as the menus of a desktop do.
 import * as React from "react"
 import { usePortalContainer } from "../lib/fullscreen"
+import { endsOpeningPress, OpeningPress } from "../lib/opening-press"
 import { cn } from "../lib/utils"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import { ContextMenu as ContextMenuPrimitive } from "radix-ui"
 
 function ContextMenu({
+  modal = false,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Root>) {
-  return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
+  const opened = React.useRef(Number.NEGATIVE_INFINITY)
+  return (
+    <OpeningPress.Provider value={opened}>
+      <ContextMenuPrimitive.Root data-slot="context-menu" modal={modal} {...props} />
+    </OpeningPress.Provider>
+  )
 }
 
 function ContextMenuPortal({
@@ -22,11 +31,17 @@ function ContextMenuPortal({
 }
 
 function ContextMenuTrigger({
+  onContextMenu,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Trigger>) {
+  const opened = React.useContext(OpeningPress)
   return (
     <ContextMenuPrimitive.Trigger
       data-slot="context-menu-trigger"
+      onContextMenu={(event) => {
+        opened.current = event.timeStamp
+        onContextMenu?.(event)
+      }}
       {...props}
     />
   )
@@ -34,13 +49,19 @@ function ContextMenuTrigger({
 
 function ContextMenuContent({
   className,
+  onPointerUpCapture,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Content>) {
   const container = usePortalContainer()
+  const opened = React.useContext(OpeningPress)
   return (
     <ContextMenuPrimitive.Portal container={container}>
       <ContextMenuPrimitive.Content
         data-slot="context-menu-content"
+        onPointerUpCapture={(event) => {
+          onPointerUpCapture?.(event)
+          if (endsOpeningPress(opened, event)) event.stopPropagation()
+        }}
         className={cn(
           "z-50 max-h-(--radix-context-menu-content-available-height) min-w-[8rem] origin-(--radix-context-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-(--border-default) bg-popover p-1 text-popover-foreground shadow-(--shadow-lg) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
           className

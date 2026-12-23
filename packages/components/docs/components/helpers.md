@@ -158,6 +158,13 @@ stops the submit at the layer's edge. Toasts stand above every layer:
 when a toast is pressed or takes the focus. `isInToast(target)` tells whether
 an element is inside the toaster (`toasterSelector`).
 
+## `lib/opening-press` — `OpeningPress`, `endsOpeningPress`
+
+Tells the release that ends the press which opened a menu from one that
+chooses an entry; the two menus use it. A menu of your own that opens at a
+press puts the time of it (`event.timeStamp`) into `OpeningPress` and stops
+`onPointerUpCapture` of its content while `endsOpeningPress` is true.
+
 ## `lib/swipe-dismiss` — `attachSwipeDismiss`
 
 `attachSwipeDismiss(panel, { side, overlay, onDismiss })` adds swipe-to-close

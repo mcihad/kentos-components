@@ -3840,3 +3840,43 @@ test.describe("Fields with chips", () => {
     expect(await input.evaluate((el) => el.scrollWidth - el.clientWidth), "all of the text shows").toBe(0);
   });
 });
+
+test.describe("Menus of the right button", () => {
+  /** Two fingers on a touchpad: the button is down and up again before the menu has come to its place. */
+  const tap = async (page: Page, target: Locator) => {
+    const box = await boxOf(target);
+    const at = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down({ button: "right" });
+    await page.mouse.up({ button: "right" });
+    return at;
+  };
+
+  test("a tap opens the menu and chooses nothing of it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone opens a sheet with a long press");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    // At the foot of the window the menu comes up past the pointer.
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await openPage(page, "context-menu");
+    await tap(page, demo(page, "Satırlarda").locator("li").last());
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(menu).toBeVisible();
+  });
+
+  test("a right click on the next thing opens the menu of that", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone opens a sheet with a long press");
+    await openPage(page, "context-menu");
+    const rows = demo(page, "Satırlarda").locator("li");
+    await tap(page, rows.first());
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    const at = await tap(page, demo(page, "Sağ tık menüsü").getByText("Sağ tıklayın"));
+    await expect(menu).toHaveCount(1);
+    await expect.poll(async () => Math.round(((await menu.boundingBox())?.x ?? 0) - at.x)).toBe(2);
+    // And a press beside a menu does what it does: the menu is no wall.
+    await page.mouse.click(at.x - 200, at.y);
+    await expect(menu).toHaveCount(0);
+  });
+});

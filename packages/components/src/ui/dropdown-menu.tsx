@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { usePortalContainer } from "../lib/fullscreen"
+import { endsOpeningPress, OpeningPress } from "../lib/opening-press"
 import { cn } from "../lib/utils"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
@@ -9,7 +10,12 @@ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 function DropdownMenu({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+  const opened = React.useRef(Number.NEGATIVE_INFINITY)
+  return (
+    <OpeningPress.Provider value={opened}>
+      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+    </OpeningPress.Provider>
+  )
 }
 
 function DropdownMenuPortal({
@@ -22,11 +28,17 @@ function DropdownMenuPortal({
 }
 
 function DropdownMenuTrigger({
+  onPointerDown,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  const opened = React.useContext(OpeningPress)
   return (
     <DropdownMenuPrimitive.Trigger
       data-slot="dropdown-menu-trigger"
+      onPointerDown={(event) => {
+        opened.current = event.timeStamp
+        onPointerDown?.(event)
+      }}
       {...props}
     />
   )
@@ -35,13 +47,19 @@ function DropdownMenuTrigger({
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  onPointerUpCapture,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   const container = usePortalContainer()
+  const opened = React.useContext(OpeningPress)
   return (
     <DropdownMenuPrimitive.Portal container={container}>
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
+        onPointerUpCapture={(event) => {
+          onPointerUpCapture?.(event)
+          if (endsOpeningPress(opened, event)) event.stopPropagation()
+        }}
         sideOffset={sideOffset}
         className={cn(
           "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-(--border-default) bg-popover p-1 text-popover-foreground shadow-(--shadow-lg) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",

@@ -431,6 +431,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `lib/sheet-drag` useSheetDrag — pulls a bottom sheet down to close it.
 - `lib/sheet-viewport` followVisualViewport, focusSheetOnTouch — sheets above the keyboard.
 - `lib/fullscreen` usePortalContainer — overlays above an element shown full screen.
+- `lib/opening-press` endsOpeningPress — the release that opened a menu chooses nothing.
 - `lib/swipe-dismiss` attachSwipeDismiss — swipe to close side panels.
 - `lib/layers` stopSubmitAtEdge, keepOpenOnToast — a form in a layer never submits the one below, and a toast press never closes a layer.
 - `lib/table-file` tableFile, tableFileName — a table as an Excel, OpenOffice, CSV or text file, without a library.
