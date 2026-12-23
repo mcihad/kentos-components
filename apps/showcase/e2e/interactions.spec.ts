@@ -3664,6 +3664,43 @@ test.describe("PageWrapper", () => {
       expect(box.x + box.width, `ends in it at ${width}px`).toBeLessThanOrEqual(place.x + place.width + 1);
     }
   });
+
+  test("the search gives up its room before the filters leave the line of the title", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "on a phone they stand in a row of their own");
+    await openPage(page, "shell");
+    const example = demo(page, "Sayfa üst çubukta: süzgeçler başlık satırında");
+    const at = async (width: number) => {
+      await example
+        .locator('[data-slot="app-shell"]')
+        .evaluate((element, width) => element.style.setProperty("width", `${width}px`), width);
+      return {
+        row: await boxOf(example.locator('[data-slot="page-strip"] > div')),
+        title: await boxOf(example.locator('[data-slot="page-title"]')),
+        name: await boxOf(example.locator('[data-slot="page-title"] h1')),
+        search: await boxOf(example.locator('[data-slot="filter-bar-group"] [data-slot="input-group"]')),
+        actions: await boxOf(example.locator('[data-slot="page-toolbar"]')),
+      };
+    };
+    const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+
+    const wide = await at(990);
+    const narrow = await at(800);
+    for (const { name, search, actions } of [wide, narrow]) {
+      expect(Math.abs(middle(search) - middle(name)), "the search beside the title").toBeLessThanOrEqual(1);
+      expect(Math.abs(middle(actions) - middle(name)), "the actions beside the title").toBeLessThanOrEqual(1);
+    }
+    expect(narrow.search.width).toBeLessThan(wide.search.width);
+    expect(narrow.search.width).toBeGreaterThanOrEqual(160);
+
+    // No room even for the smallest search: the filters move above, and the title keeps the rule and the actions.
+    const { row, title, name, search, actions } = await at(700);
+    expect(search.y + search.height).toBeLessThanOrEqual(name.y);
+    expect(Math.abs(middle(actions) - middle(name))).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.y + row.height - (title.y + title.height))).toBeLessThanOrEqual(1);
+  });
 });
 
 test.describe("Toaster", () => {

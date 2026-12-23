@@ -432,10 +432,11 @@ export function PageBreadcrumb({ className, children }: { className?: string; ch
 // A page without its big header opens with a slim row. On desktop: the icon
 // and title on the left, standing on a thin rule with an accent line under
 // them like the current tab, the meta beside them, the filters and the
-// actions on the right. The row wraps upwards (wrap-reverse), so whatever
-// does not fit moves above and the title keeps its place on the rule. On
-// phones the app bar names the page: the meta, then the filters in a row
-// that scrolls sideways.
+// actions on the right. When the room gets short, the search of a joined
+// FilterBar gives up its own first. The row wraps upwards (wrap-reverse), so
+// whatever then does not fit moves above, the filters before the actions, and
+// the title keeps its place on the rule. On phones the app bar names the page:
+// the meta, then the filters in a row that scrolls sideways.
 function PageStrip({
   icon: TitleIcon,
   title,
@@ -477,11 +478,15 @@ function PageStrip({
   // the filters and the actions.
   const ruled = title !== null;
   const pad = ruled ? "pb-3" : undefined;
+  // With a joined FilterBar the filters may stand above the actions beside the title: the title and its meta then keep
+  // to the line of the actions, at the foot of the row, which is the start of a row that wraps upwards.
+  const foot =
+    "group-has-data-joined/strip:min-h-[calc(var(--control-h-md)+0.75rem)] group-has-data-joined/strip:self-start";
   return (
     <div data-slot="page-strip" className="px-4 pt-(--section-gap) md:px-(--gutter) print:hidden">
       <div
         className={cn(
-          "flex min-w-0 items-stretch gap-x-4",
+          "group/strip flex min-w-0 items-stretch gap-x-4",
           // A title keeps the actions on its line, wrapping the rest above it; a toolbar row keeps its order:
           // the filters first, the actions after them.
           ruled ? "flex-wrap-reverse border-(--border-default) border-b" : "flex-wrap gap-y-2",
@@ -490,7 +495,10 @@ function PageStrip({
         {title !== null ? (
           <div
             data-slot="page-title"
-            className="relative flex min-w-0 items-center gap-2.5 pb-3 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary"
+            className={cn(
+              "relative flex min-w-0 items-center gap-2.5 pb-3 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary",
+              foot,
+            )}
           >
             {TitleIcon ? (
               <span className="grid size-7 shrink-0 place-items-center rounded-md border border-(--border-brand)/25 bg-brand-subtle text-brand-ink">
@@ -504,7 +512,7 @@ function PageStrip({
           </div>
         ) : null}
         {meta !== null ? (
-          <div className={cn("flex min-w-0 flex-wrap items-center gap-2", pad)}>{meta}</div>
+          <div className={cn("flex min-w-0 flex-wrap items-center gap-2", pad, ruled && foot)}>{meta}</div>
         ) : null}
         {title === null ? (
           // Without a title the row is the page's own toolbar: what narrows the content (the search and
@@ -525,9 +533,19 @@ function PageStrip({
             ) : null}
           </>
         ) : filters !== null || actions !== null ? (
-          <div className={cn("ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2", pad)}>
+          // A joined FilterBar asks for its smallest width, with 10rem for the search, and grows from there to its own.
+          // So the search gives up its room before the filters move above the line of the title and the actions.
+          <div
+            className={cn(
+              "ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 has-data-joined:max-w-max has-data-joined:flex-[1_1_min-content]",
+              pad,
+            )}
+          >
             {filters !== null ? (
-              <div data-slot="page-filters" className="flex min-w-0 flex-wrap items-center gap-2">
+              <div
+                data-slot="page-filters"
+                className="flex min-w-0 flex-wrap items-center gap-2 has-data-joined:max-w-max has-data-joined:flex-[1_1_min-content] has-data-joined:flex-nowrap *:data-joined:flex-nowrap"
+              >
                 {filters}
               </div>
             ) : null}
