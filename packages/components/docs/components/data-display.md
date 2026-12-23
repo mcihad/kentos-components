@@ -356,9 +356,11 @@ takes the width it is given and goes by that, not by the screen: under 52rem
 "2 / 13" stands for the numbers and the arrows lose their words, under 28rem
 first and last go too (`compact` asks for this shortest form in any room). With
 a single page the navigation is left out (and in cursor mode the "Sayfa 1"
-label too). `summary={false}` leaves out "21–40 / 245" while there are pages to
-turn, for a narrow list that counts its records elsewhere, as `DataTable` does
-on a phone. `pageWindow(page, pageCount)` returns the numbers and gaps shown.
+label too), and with no more records than the smallest of the `pageSizes` that
+choice as well. `summary={false}` leaves out "21–40 / 245" while there are
+pages to turn, for a narrow list that counts its records elsewhere, as
+`DataTable` does on a phone. `pageWindow(page, pageCount)` returns the numbers
+and gaps shown.
 
 Type: `PaginationProps`.
 

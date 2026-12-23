@@ -571,12 +571,13 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
 
       <Demo
         title="Sayfalama"
-        description="Toplam biliniyorsa sayfa numaraları, ilk/son düğmeleri ve “21–40 / 245” özeti gösterilir; dar yerde (telefon, menünün yanındaki tablo, çekmece) numaralar “2 / 13” olur. Toplam bilinmiyorsa (sayfa belirteçli API'ler) yalnızca önceki ve sonraki vardır: hasNextPage."
+        description="Toplam biliniyorsa sayfa numaraları, ilk/son düğmeleri ve “21–40 / 245” özeti gösterilir; dar yerde (telefon, menünün yanındaki tablo, çekmece) numaralar “2 / 13” olur. Kayıtların hepsi bir sayfaya sığarsa yalnızca özet kalır. Toplam bilinmiyorsa (sayfa belirteçli API'ler) yalnızca önceki ve sonraki vardır: hasNextPage."
         className="grid w-full gap-5"
         code={`<Pagination page={page} onPageChange={setPage} pageSize={20} total={245} itemLabel="hata" />
 <Pagination page={page} onPageChange={setPage} pageSize={50} hasNextPage={!!data.nextPageToken} />`}
       >
-        <NumberedExample />
+        <NumberedExample start={7} total={245} />
+        <NumberedExample start={1} total={12} />
         <CursorExample />
       </Demo>
 
@@ -727,8 +728,8 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
   );
 }
 
-function NumberedExample() {
-  const [page, setPage] = useState(7);
+function NumberedExample({ start, total }: { start: number; total: number }) {
+  const [page, setPage] = useState(start);
   const [size, setSize] = useState(20);
   return (
     <Pagination
@@ -740,7 +741,7 @@ function NumberedExample() {
         setSize(s);
         setPage(1);
       }}
-      total={245}
+      total={total}
       itemLabel="hata"
       className="w-full"
     />
