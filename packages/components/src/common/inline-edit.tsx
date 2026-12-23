@@ -27,9 +27,7 @@ import { Textarea } from "../ui/textarea";
 
 /** What saving a draft comes to before `onSave` is called. */
 export type InlineEditCheck =
-  | { status: "unchanged" }
-  | { status: "invalid"; message: string }
-  | { status: "ready"; value: string };
+  { status: "unchanged" } | { status: "invalid"; message: string } | { status: "ready"; value: string };
 
 /** Decides what saving a draft comes to: trimmed, refused by `validate`, unchanged, or ready for `onSave`. */
 export function checkInlineEdit(

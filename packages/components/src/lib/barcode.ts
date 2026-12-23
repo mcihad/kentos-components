@@ -91,13 +91,7 @@ export function nextCamera(cameras: readonly CameraInfo[], currentId?: string): 
 
 /** Why the camera or the reader could not be used. */
 export type ScanProblem =
-  | "denied"
-  | "no-camera"
-  | "busy"
-  | "insecure"
-  | "unsupported"
-  | "no-reader"
-  | "unknown";
+  "denied" | "no-camera" | "busy" | "insecure" | "unsupported" | "no-reader" | "unknown";
 
 /** Sorts what `getUserMedia` threw (a `DOMException`, by its name) into a `ScanProblem`. */
 export function scanProblem(error: unknown): ScanProblem {

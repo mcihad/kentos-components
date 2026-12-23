@@ -82,8 +82,7 @@ export function stackTraceText(exceptions: StackException[]): string {
 }
 
 type Row =
-  | { kind: "frame"; frame: StackFrame; index: number }
-  | { kind: "folded"; frames: StackFrame[]; key: string };
+  { kind: "frame"; frame: StackFrame; index: number } | { kind: "folded"; frames: StackFrame[]; key: string };
 
 function rowsOf(frames: StackFrame[], newestFirst: boolean, all: boolean, unfolded: Set<string>): Row[] {
   const ordered = frames.map((frame, index) => ({ frame, index }));

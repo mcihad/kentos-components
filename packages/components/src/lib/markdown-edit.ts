@@ -10,14 +10,7 @@ export type MarkdownEdit = { from: number; to: number; insert: string; selStart:
 
 export type MarkdownMark = "bold" | "italic" | "strike" | "code";
 export type MarkdownLineStyle =
-  | "heading1"
-  | "heading2"
-  | "heading3"
-  | "paragraph"
-  | "quote"
-  | "bullet"
-  | "numbered"
-  | "task";
+  "heading1" | "heading2" | "heading3" | "paragraph" | "quote" | "bullet" | "numbered" | "task";
 export type MarkdownSnippet = "codeBlock" | "table" | "rule";
 export type MarkdownCallout = "NOTE" | "TIP" | "IMPORTANT" | "WARNING" | "CAUTION";
 
