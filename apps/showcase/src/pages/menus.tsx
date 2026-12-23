@@ -46,7 +46,8 @@ function useEntries(subject: string): MenuEntry[] {
       items: [
         { label: "Kent kart", onSelect: say("Kent kart'a taşındı") },
         { label: "Su faturası", onSelect: say("Su faturası'na taşındı") },
-        { label: "e-Belediye", onSelect: say("e-Belediye'ye taşındı") },
+        // It stands there already.
+        { label: "e-Belediye", disabled: subject === "e-Belediye", onSelect: say("e-Belediye'ye taşındı") },
       ],
     },
     {

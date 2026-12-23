@@ -1243,14 +1243,11 @@
     opacity: 0;
   }
 }
+/* Up to the look the entry has by itself: one that cannot be chosen is paler than the others. */
 @keyframes kentos-rise-in {
   from {
     opacity: 0;
     transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 @keyframes kentos-pop-in {
@@ -1307,7 +1304,7 @@
   }
   /* Items rise in one after another once the sheet is under way. */
   .kentos-sheet[data-state="open"] .kentos-sheet-item {
-    animation: kentos-rise-in var(--duration-sheet) var(--ease-sheet) both;
+    animation: kentos-rise-in var(--duration-sheet) var(--ease-sheet) backwards;
     animation-delay: calc(60ms + var(--i, 0) * 28ms);
   }
   @media (prefers-reduced-motion: reduce) {

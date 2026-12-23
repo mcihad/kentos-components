@@ -2761,6 +2761,20 @@ test.describe("NavRail", () => {
   });
 });
 
+test.describe("Menus on a phone", () => {
+  test("an entry that cannot be chosen is paler than the others", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the sheet is the phone's menu");
+    await openPage(page, "menus");
+    await demo(page, "Açılır menü").getByRole("button", { name: "Telefon görünümünde aç" }).tap();
+    const sheet = page.getByRole("dialog");
+    const entry = (name: string) => sheet.getByRole("button", { name, exact: true });
+    await expect(entry("e-Belediye")).toBeDisabled();
+    // The movement that brings the entries in ends at the look each has by itself.
+    await expect(entry("e-Belediye")).toHaveCSS("opacity", "0.5");
+    await expect(entry("Su faturası")).toHaveCSS("opacity", "1");
+  });
+});
+
 test.describe("Panels pulled to their edge on a phone", () => {
   const panels = [
     { id: "window-dialog", card: "Form penceresi", opener: "Parsel ekle", handle: "window-dialog-grab" },
