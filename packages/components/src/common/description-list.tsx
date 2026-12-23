@@ -108,7 +108,8 @@ export function DescriptionItem({
           // With less than 14rem beside the label it goes under it. An address without a space does not make the list
           // wider (wrap-anywhere).
           "group-data-[layout=rows]/dl:wrap-anywhere group-data-[layout=rows]/dl:grow-999 group-data-[layout=rows]/dl:basis-56",
-          mono && "font-mono text-xs",
+          // A smaller size on the line of its label: with the lower line of that size it would stand above it.
+          mono && "font-mono text-xs leading-[inherit]",
         )}
       >
         {empty ? (

@@ -4090,3 +4090,29 @@ test.describe("Code", () => {
     await expect(blocks).toHaveCount(3);
   });
 });
+
+test.describe("DescriptionList", () => {
+  test("a monospaced value stands on the line of its label", async ({ page, isMobile }) => {
+    test.skip(isMobile, "on a phone the value goes under its label");
+    await openPage(page, "description-list");
+    const list = demo(page, "Etiket–değer listesi").locator('[data-layout="rows"]');
+    const apart = (label: string) =>
+      list
+        .locator('[data-slot="description-item"]')
+        .filter({ has: page.getByText(label, { exact: true }) })
+        .evaluate((item) => {
+          // What has no text of its own stands with its lower edge on the line of the letters.
+          const lineOf = (part: Element | null) => {
+            const mark = document.createElement("span");
+            mark.style.display = "inline-block";
+            part?.prepend(mark);
+            const { bottom } = mark.getBoundingClientRect();
+            mark.remove();
+            return bottom;
+          };
+          return Math.abs(lineOf(item.querySelector("dt")) - lineOf(item.querySelector("dd")));
+        });
+    expect(await apart("Proje")).toBeLessThanOrEqual(1);
+    expect(await apart("DSN")).toBeLessThanOrEqual(1);
+  });
+});
