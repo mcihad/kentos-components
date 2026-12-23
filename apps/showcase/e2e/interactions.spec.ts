@@ -3012,6 +3012,42 @@ test.describe("Panels pulled to their edge on a phone", () => {
   }
 });
 
+test.describe("A resizable drawer", () => {
+  test("opens with the focus in its first field, and Tab reaches the grip after the close button", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "drawer");
+    const card = demo(page, "Modal olmayan inceleme paneli");
+    await press(card.getByRole("button", { name: "İnceleme panelini aç" }), isMobile);
+    const drawer = page.getByRole("dialog", { name: "Olay #8f2a1c" });
+    const grip = drawer.getByRole("separator", { name: "Boyutu değiştir" });
+    if (isMobile) {
+      // A sheet takes the focus itself, so the keyboard stays closed, and has a handle in place of the grip.
+      await expect(drawer).toBeFocused();
+      await expect(grip).toHaveCount(0);
+      return;
+    }
+    // Whoever types at once writes into the field.
+    const note = drawer.getByLabel("Not");
+    await expect(note).toBeFocused();
+    await page.keyboard.type("Ekip yolda");
+    await expect(note).toHaveValue("Ekip yolda");
+
+    const width = async () => (await boxOf(drawer)).width;
+    const start = await width();
+    await page.keyboard.press("Tab");
+    await expect(drawer.getByRole("button", { name: "Kapat" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(grip).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(width).toBe(start + 16);
+    const edge = within(await boxOf(grip), 0.5, 0.25);
+    await mousePath(page, line(edge, { x: edge.x - 40, y: edge.y }));
+    await expect.poll(width).toBe(start + 56);
+  });
+});
+
 test.describe("A drawer form with unsaved changes", () => {
   test("a refused close leaves it open and in place; Çık closes it", async ({ page, isMobile }) => {
     await openPage(page, "unsaved-changes");
