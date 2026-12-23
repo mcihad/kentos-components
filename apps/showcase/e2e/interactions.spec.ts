@@ -4231,3 +4231,25 @@ test.describe("Meter", () => {
     }
   });
 });
+
+test.describe("ModuleTile", () => {
+  test("a picture of the module stands whole in its plate, and gives way to the icon when it cannot be loaded", async ({
+    page,
+  }) => {
+    await openPage(page, "launcher");
+    const card = demo(page, "Uygulamanın kendi resmi");
+    await card.scrollIntoViewIfNeeded();
+    const tile = (name: string) => card.locator('[data-slot="module-tile"]').filter({ hasText: name });
+
+    const picture = tile("Veritabanı").locator("img");
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    const [inner, plate] = [await boxOf(picture), await boxOf(picture.locator(".."))];
+    expect(inner.x - plate.x).toBeGreaterThanOrEqual(4);
+    expect(inner.y - plate.y).toBeGreaterThanOrEqual(4);
+    expect(inner.width).toBe(inner.height);
+
+    const broken = tile("İleti kuyruğu");
+    await expect(broken.locator("img")).toHaveCount(0);
+    await expect(broken.locator("[data-module-action] svg")).toBeVisible();
+  });
+});

@@ -24,8 +24,9 @@ import { avatarTone } from "./user-avatar";
 /*
  * The applications (modules) a user can open, as a searchable grid of tiles:
  * the home screen of a KentOS installation, or an app switcher in a popover.
- * Each tile shows the module's icon on a plate in its colour, its name, a
- * short description and, when there is work waiting, a count on the icon.
+ * Each tile shows the module's icon on a plate in its colour (or a picture of
+ * its own on a neutral one), its name, a short description and, when there is
+ * work waiting, a count on the icon.
  *
  * Search is Turkish-aware and ignores diacritics ("cevre" finds "Çevre
  * Temizlik Vergisi"); every word must match the name, a keyword, the group or
@@ -55,6 +56,11 @@ export type LauncherModule = {
   name: string;
   description?: string;
   icon: Icon;
+  /**
+   * The address of a square picture (also `data:`), such as the logo of the application. It stands whole on a light
+   * plate in place of the icon, which shows when the picture cannot be loaded.
+   */
+  picture?: string;
   /** Id of a LauncherGroup. */
   group?: string;
   /** Extra search terms that are not shown ("iskân", "ÇTV"). */
@@ -223,9 +229,9 @@ const layouts = {
     auto: "pr-12 @xl/modules:pr-4",
   },
   plate: {
-    row: "size-10 rounded-md [&>svg]:size-5",
-    card: "size-11 rounded-lg [&>svg]:size-[1.375rem]",
-    auto: "size-10 rounded-md [&>svg]:size-5 @xl/modules:size-11 @xl/modules:rounded-lg @xl/modules:[&>svg]:size-[1.375rem]",
+    row: "size-10 rounded-md [&>img]:size-6 [&>svg]:size-5",
+    card: "size-11 rounded-lg [&>img]:size-7 [&>svg]:size-[1.375rem]",
+    auto: "size-10 rounded-md [&>img]:size-6 [&>svg]:size-5 @xl/modules:size-11 @xl/modules:rounded-lg @xl/modules:[&>img]:size-7 @xl/modules:[&>svg]:size-[1.375rem]",
   },
   text: {
     row: "content-center",
@@ -289,6 +295,8 @@ export function ModuleTile({
   className?: string;
 }) {
   const tokens = tokensOf(query);
+  const [brokenPicture, setBrokenPicture] = useState<string>();
+  const picture = m.picture && m.picture !== brokenPicture ? m.picture : undefined;
   const ModuleIcon = m.icon;
   const enabled = !m.disabled;
   const style = { "--tone": toneOf(m.tone ?? tone, m.name) } as CSSProperties;
@@ -321,17 +329,35 @@ export function ModuleTile({
       className={cn(
         "grid shrink-0 place-items-center transition-[background-color,color,box-shadow] duration-(--duration-base) ease-(--ease-out)",
         layouts.plate[layout],
-        enabled
+        picture
           ? [
-              "bg-[color-mix(in_oklab,var(--tone)_13%,var(--surface-card))] text-[color-mix(in_oklab,var(--tone)_78%,var(--text-strong))]",
-              "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--tone)_20%,transparent)]",
-              "group-hover/tile:bg-(--tone) group-hover/tile:text-white group-hover/tile:shadow-none",
-              "group-has-[[data-module-action]:focus-visible]/tile:bg-(--tone) group-has-[[data-module-action]:focus-visible]/tile:text-white",
+              // Most pictures are drawn for a white page and would sink into a dark plate: it stays light in the dark.
+              "bg-(--surface-muted) shadow-[inset_0_0_0_1px_var(--border-subtle)] dark:bg-foreground dark:shadow-none",
+              !enabled && "opacity-50 grayscale",
             ]
-          : "bg-(--surface-muted) text-muted-foreground",
+          : enabled
+            ? [
+                "bg-[color-mix(in_oklab,var(--tone)_13%,var(--surface-card))] text-[color-mix(in_oklab,var(--tone)_78%,var(--text-strong))]",
+                "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--tone)_20%,transparent)]",
+                "group-hover/tile:bg-(--tone) group-hover/tile:text-white group-hover/tile:shadow-none",
+                "group-has-[[data-module-action]:focus-visible]/tile:bg-(--tone) group-has-[[data-module-action]:focus-visible]/tile:text-white",
+              ]
+            : "bg-(--surface-muted) text-muted-foreground",
       )}
     >
-      <ModuleIcon strokeWidth={1.75} />
+      {picture ? (
+        <img
+          src={picture}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={() => setBrokenPicture(picture)}
+          className="object-contain"
+        />
+      ) : (
+        <ModuleIcon strokeWidth={1.75} />
+      )}
     </span>
   );
 
