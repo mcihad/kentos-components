@@ -1,7 +1,17 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { APPEARANCE_KEY } from "./env";
-import { demo, line, mousePath, openPage, openTables, touchPath, within } from "./support";
+import {
+  caretToLineEnd,
+  caretToStart,
+  demo,
+  line,
+  mousePath,
+  openPage,
+  openTables,
+  touchPath,
+  within,
+} from "./support";
 
 // Real-browser behaviour that unit tests cannot see: touch and pointer input,
 // focus, sheets against popovers, drag and drop, file inputs. Every test works
@@ -3788,8 +3798,8 @@ test.describe("design tools", () => {
     const bar = page.getByRole("toolbar", { name: "Yazı: biçim" });
     const letters = page.getByRole("paragraph").filter({ hasText: "Ruhsat başvurunuz" });
     await field.click();
-    await page.keyboard.press("Control+Home");
-    await page.keyboard.press("End");
+    await caretToStart(page);
+    await caretToLineEnd(page);
     await page.keyboard.press("Enter");
     // A letter goes on in the look that a button gave it, and the button says so.
     await bar.getByRole("button", { name: "Kalın" }).click();
@@ -3837,8 +3847,8 @@ test.describe("design tools", () => {
         .getByRole("menuitem", { name, exact: true })
         .or(page.getByRole("dialog").getByRole("button", { name, exact: true }));
     await field.click();
-    await page.keyboard.press("Control+Home");
-    await page.keyboard.press("End");
+    await caretToStart(page);
+    await caretToLineEnd(page);
     await page.keyboard.press("Enter");
     await bar.getByRole("button", { name: "Kalın" }).click();
     await bar.getByRole("button", { name: "Punto" }).click();
@@ -3865,7 +3875,7 @@ test.describe("design tools", () => {
       .filter({ hasText: "Sayın Ad soyad, yazınız elimize ulaştı." });
     await expect(summary).toBeVisible();
     await field.click();
-    await page.keyboard.press("Control+Home");
+    await caretToStart(page);
     await page.keyboard.type("Not: ");
     await page.getByRole("button", { name: "Adres", exact: true }).click();
     await expect(field).toHaveText("Not: AdresSayın Ad soyad, yazınız elimize ulaştı.");
@@ -3876,7 +3886,7 @@ test.describe("design tools", () => {
     await page.keyboard.press("Control+z");
     await expect(field.locator("[data-token]")).toHaveCount(2);
     // Everything can go, and what is typed then is all there is.
-    await page.keyboard.press("Control+a");
+    await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("Backspace");
     await expect(field).toHaveAttribute("data-empty", "true");
     await page.keyboard.type("Sayın yetkili");

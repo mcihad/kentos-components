@@ -246,3 +246,12 @@ export async function unevenRowsIn(page: Page, clip: Clip): Promise<string[]> {
     return first && last && !isSame(first, last) ? [`row ${y}: ${first.join(",")} | ${last.join(",")}`] : [];
   });
 }
+
+// A Mac has keys of its own for the caret: Control+Home does nothing there, and End moves the page.
+const mac = process.platform === "darwin";
+
+/** Puts the caret at the very start of the field that has the focus. */
+export const caretToStart = (page: Page) => page.keyboard.press(mac ? "Meta+ArrowUp" : "Control+Home");
+
+/** Puts the caret at the end of the line it is in. */
+export const caretToLineEnd = (page: Page) => page.keyboard.press(mac ? "Meta+ArrowRight" : "End");
