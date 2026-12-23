@@ -47,7 +47,7 @@ const chipClass = cn(
 const segmentClass = cn(
   "group/chip inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap px-3 font-medium text-sm outline-none",
   "text-foreground transition-[color,background-color] duration-(--duration-fast)",
-  "hover:bg-(--input-hover) focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid focus-visible:-outline-offset-2 active:bg-(--surface-active)",
+  "hover:bg-(--input-hover) focus-visible:shadow-[inset_var(--focus-shadow)] active:bg-(--surface-active)",
   "disabled:pointer-events-none disabled:opacity-50",
   "data-[state=on]:bg-(--surface-brand-subtle) data-[state=on]:text-(--text-brand)",
   "aria-pressed:bg-(--surface-brand-subtle) aria-pressed:text-(--text-brand)",

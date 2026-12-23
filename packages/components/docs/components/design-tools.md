@@ -102,7 +102,8 @@ the up and down arrows from row to row.
 ## `common/inspector-fields` — `InspectorText`, `InspectorNumber`, `InspectorSwitch`, `InspectorSelect`, `InspectorChoice`, `InspectorColor`, `InspectorFont`, `InspectorBorders`, `InspectorPadding`, `InspectorAlign`, `InspectorFlags`, `InspectorWindow`, `InspectorPanelField`
 
 The cells of an `ObjectInspector`: controls without a frame, as high as a small
-control, named by their row (outside one give `aria-label`). All take `value`
+control (in a `WindowDialogBody` as high as the fields of a form), named by
+their row (outside one give `aria-label`). All take `value`
 (`undefined` is empty), `onValueChange`, `mixed` ("Karışık": the things selected
 differ), `readOnly`, `placeholder`.
 

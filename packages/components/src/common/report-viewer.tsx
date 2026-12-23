@@ -192,7 +192,9 @@ export type ReportViewerLabels = {
   progressPages: (count: number) => string;
   progressRows: (count: number) => string;
   cancel: string;
-  summary: (seconds: string, pages: number, rows: string) => string;
+  /** How long something took, in the unit it can be read in: `87 msn`, `1,8 sn`. */
+  duration: (milliseconds: number) => string;
+  summary: (duration: string, pages: number, rows: string) => string;
   fromCache: string;
   rendering: string;
   filterSummary: (text: string) => string;
@@ -279,7 +281,11 @@ export const reportViewerLabels: ReportViewerLabels = {
   progressPages: (count) => `${count} sayfa hazır`,
   progressRows: (count) => `${formatNumber(count)} satır okundu`,
   cancel: "Vazgeç",
-  summary: (seconds, pages, rows) => `${seconds} sn · ${pages} sayfa · ${rows} satır`,
+  duration: (milliseconds) =>
+    milliseconds < 1000
+      ? `${Math.round(milliseconds)} msn`
+      : `${secondsFormat.format(milliseconds / 1000)} sn`,
+  summary: (duration, pages, rows) => `${duration} · ${pages} sayfa · ${rows} satır`,
   fromCache: "Önbellekten",
   rendering: "Yeniden çiziliyor",
   filterSummary: (text) => `Filtre: ${text}`,
@@ -1048,7 +1054,7 @@ export function ReportViewer({
   // A queued run finishes in its status; the result still carries the filter and warnings.
   const summary = output
     ? labels.summary(
-        secondsFormat.format(output.durationMs / 1000),
+        labels.duration(output.durationMs),
         output.pageCount,
         formatNumber(ready?.rowCount ?? run.status?.rowsRead ?? result?.rowCount ?? 0),
       )
@@ -1193,8 +1199,9 @@ export function ReportViewer({
             {reportName}
           </h2>
           {!phone && panelOpen ? <span className="flex-1" /> : null}
-          {/* The panel holds the button that runs the report; without the panel it stands here. */}
-          {!phone && !panelOpen && !forbidden && state.form ? (
+          {/* The panel holds the button that runs the report. Without the panel it stands here, once there is a page to
+              stand over: until then it is on the empty page. */}
+          {!phone && !panelOpen && !forbidden && state.form && hasDocument ? (
             <Button type="button" variant="outline" size="sm" loading={run.starting} onClick={execute}>
               <PlayIcon />
               {labels.run}
@@ -1273,14 +1280,17 @@ export function ReportViewer({
                 </ToolbarGroup>
               ) : null}
               {!phone && exportEntries.length > 0 ? (
-                <ToolbarMenu
-                  icon={DownloadIcon}
-                  label={labels.export}
-                  showLabel
-                  tone="primary"
-                  entries={exportEntries}
-                  contentClassName="min-w-64"
-                />
+                // Beside an open form its own button is the main one of the screen, and one is enough.
+                <ToolbarGroup framed={panelOpen}>
+                  <ToolbarMenu
+                    icon={DownloadIcon}
+                    label={labels.export}
+                    showLabel
+                    tone={panelOpen ? "neutral" : "primary"}
+                    entries={exportEntries}
+                    contentClassName="min-w-64"
+                  />
+                </ToolbarGroup>
               ) : null}
               {moreEntries.length > 0 ? (
                 <ToolbarGroup framed>
@@ -1348,7 +1358,7 @@ export function ReportViewer({
                 labels={labels}
                 onRun={execute}
                 onCancel={run.cancel}
-                onParameters={phone ? () => setSheetOpen(true) : undefined}
+                offersRun={!phone && !panelOpen}
               />
             )}
           </div>
@@ -1498,7 +1508,7 @@ function PageBox({
             go();
           }
         }}
-        className="h-7 w-9 rounded-sm border border-(--input-border) bg-(--input-bg) text-center text-base text-foreground outline-none focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) md:w-10 md:text-xs"
+        className="h-7 w-9 rounded-sm border border-(--input-border) max-md:h-9 bg-(--input-bg) text-center text-base text-foreground outline-none focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) md:w-10 md:text-xs"
       />
       <span aria-hidden>/ {pageCount}</span>
     </span>
@@ -1517,7 +1527,7 @@ function StageMessage({
   labels,
   onRun,
   onCancel,
-  onParameters,
+  offersRun,
 }: {
   state: ReportParameterFormState;
   forbidden: boolean;
@@ -1528,7 +1538,8 @@ function StageMessage({
   labels: ReportViewerLabels;
   onRun: () => void;
   onCancel: () => void;
-  onParameters?: () => void;
+  /** Neither the form beside the page nor the bar under it has the button. */
+  offersRun: boolean;
 }) {
   let body: ReactNode;
   if (forbidden) {
@@ -1576,12 +1587,7 @@ function StageMessage({
         icon={FileTextIcon}
         title={labels.idleTitle}
         action={
-          onParameters ? (
-            <Button type="button" variant="outline" onClick={onParameters}>
-              <SlidersHorizontalIcon />
-              {labels.parameters}
-            </Button>
-          ) : state.form ? (
+          offersRun && state.form ? (
             <Button type="button" onClick={onRun}>
               <PlayIcon />
               {labels.run}

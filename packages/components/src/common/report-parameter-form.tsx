@@ -464,9 +464,7 @@ export function ReportParameterForm({
             {sections.map((section) => (
               <fieldset key={section.key} className="flex min-w-0 flex-col gap-(--form-gap)">
                 {section.caption ? (
-                  <legend className="mb-1 font-semibold text-muted-foreground text-xs uppercase tracking-wide">
-                    {section.caption}
-                  </legend>
+                  <legend className="mb-1 font-semibold text-sm text-strong">{section.caption}</legend>
                 ) : null}
                 {section.fields.map((field) => (
                   <ReportField

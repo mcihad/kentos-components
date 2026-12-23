@@ -61,8 +61,14 @@ type FieldBase = {
   className?: string;
 };
 
+// In a grid of properties the row is low and has no frame. In a window (`WindowDialogBody`) the same field stands among the
+// inputs of a form: it takes their height and corners, and with `border` their frame.
 const cellBase =
-  "h-(--control-h-sm) w-full min-w-0 rounded-sm bg-transparent px-2 text-base text-foreground outline-none transition-[box-shadow,background-color] duration-(--duration-fast) placeholder:text-subtle max-md:h-10 md:text-sm hover:bg-(--surface-hover) focus-visible:bg-(--input-bg) focus-visible:shadow-[inset_var(--focus-shadow)] disabled:cursor-not-allowed disabled:opacity-60";
+  "h-(--inspector-h,var(--control-h-sm)) w-full min-w-0 rounded-(--inspector-r,var(--radius-sm)) border-(--input-border) bg-transparent px-2 text-base text-foreground outline-none transition-[box-shadow,background-color] duration-(--duration-fast) placeholder:text-subtle max-md:h-10 md:text-sm hover:bg-(--surface-hover) focus-visible:bg-(--input-bg) focus-visible:shadow-[inset_var(--focus-shadow)] disabled:cursor-not-allowed disabled:opacity-60";
+
+/** Around a cell with something of its own beside it - a unit, a caret - which takes the frame then. */
+const wrapClass =
+  "relative flex w-full min-w-0 items-center rounded-(--inspector-r,var(--radius-sm)) border-(--input-border)";
 
 const cellClass = cn(cellBase, "read-only:text-muted-foreground");
 
@@ -271,7 +277,7 @@ export function InspectorNumber({
   );
   const typed = useTyped({ shown, read, onWrite: onValueChange, delay: null });
   return (
-    <div className={cn("relative flex w-full min-w-0 items-center", className)}>
+    <div className={cn(wrapClass, className)}>
       <input
         type="text"
         inputMode="decimal"
@@ -329,7 +335,9 @@ export function InspectorSwitch({
 }: FieldBase & { value: boolean | undefined; onValueChange: (value: boolean) => void }) {
   const name = useName(aria["aria-label"]);
   return (
-    <div className={cn("flex h-(--control-h-sm) items-center px-2 max-md:h-10", className)}>
+    <div
+      className={cn("flex h-(--inspector-h,var(--control-h-sm)) items-center px-2 max-md:h-10", className)}
+    >
       <Checkbox
         data-slot="inspector-switch"
         checked={mixed ? "indeterminate" : !!value}
@@ -382,7 +390,7 @@ export function InspectorSelect({
         data-slot="inspector-select"
         className={cn(
           cellButtonClass,
-          "w-full border-0 max-md:data-[size=sm]:h-10 md:data-[size=sm]:text-sm [&>svg]:size-3.5 [&>svg]:opacity-100",
+          "w-full border-0 max-md:data-[size=sm]:h-10 md:data-[size=sm]:h-(--inspector-h,var(--control-h-sm)) md:data-[size=sm]:text-sm [&>svg]:size-3.5 [&>svg]:opacity-100",
           className,
         )}
         {...name}
@@ -468,7 +476,7 @@ export function InspectorChoice({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div className={cn("group/choice relative flex w-full min-w-0 items-center", className)}>
+        <div className={cn("group/choice", wrapClass, className)}>
           <input
             type="text"
             role="combobox"
@@ -783,7 +791,7 @@ function PanelButton({
       aria-pressed={pressed}
       onClick={onPress}
       className={cn(
-        "flex h-(--control-h-sm) flex-1 items-center justify-center rounded-sm px-2 text-sm outline-none hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) max-md:h-10",
+        "flex h-(--inspector-h,var(--control-h-sm)) flex-1 items-center justify-center rounded-sm px-2 text-sm outline-none hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) max-md:h-10",
         pressed && "bg-(--surface-brand-subtle) text-(--text-brand) hover:bg-(--surface-brand-subtle)",
       )}
     >
@@ -1004,7 +1012,7 @@ export function InspectorBorders({
       role="group"
       data-slot="inspector-borders"
       className={cn(
-        "flex h-(--control-h-sm) items-center px-1 max-md:h-10",
+        "flex h-(--inspector-h,var(--control-h-sm)) items-center px-1 max-md:h-10",
         readOnly && "pointer-events-none opacity-60",
         className,
       )}

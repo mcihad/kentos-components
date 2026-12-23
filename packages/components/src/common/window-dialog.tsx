@@ -695,7 +695,7 @@ export function WindowDialogBody({ className, ...props }: ComponentProps<"div">)
       data-slot="window-dialog-body"
       className={cn(
         // A frame that scrolls by itself: what sticks to the bars of the page sticks to its own edges.
-        "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 [--form-bleed-top:0.875rem] [--form-bleed:1rem] [--form-surface:var(--card)] [--shell-bottom:0px] [--shell-top:0px]",
+        "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 [--form-bleed-top:0.875rem] [--form-bleed:1rem] [--inspector-h:var(--control-h-md)] [--inspector-r:var(--radius-md)] [--form-surface:var(--card)] [--shell-bottom:0px] [--shell-top:0px]",
         className,
       )}
       {...props}

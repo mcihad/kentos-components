@@ -396,7 +396,8 @@ export function ObjectInspector({
             data-slot="inspector-rows"
             onKeyDown={onKeyDown}
             onPointerLeave={() => setHovered(null)}
-            className="absolute inset-0 overflow-y-auto overscroll-contain"
+            // A row keeps its own height in a window as well, whose other fields are as tall as those of a form.
+            className="absolute inset-0 overflow-y-auto overscroll-contain [--inspector-h:var(--control-h-sm)] [--inspector-r:var(--radius-sm)]"
           >
             {sections.length === 0 ? (
               <p className="px-4 py-8 text-center text-muted-foreground text-sm">
