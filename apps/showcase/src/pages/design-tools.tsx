@@ -124,25 +124,27 @@ function ToolboxDemo() {
     [],
   );
   return (
-    <div className="grid w-full gap-4 md:grid-cols-[16rem_1fr]">
-      <div className="rounded-md border">
-        <Toolbox
-          label="Araç kutusu"
-          groups={groups}
-          armed={armed}
-          onArmedChange={setArmed}
-          onAdd={(tool) => setLast(`${tool.label} eklendi.`)}
-          onDrag={(tool, step) => {
-            if (step.phase === "end")
-              setLast(`${tool.label}, ${Math.round(step.x)} × ${Math.round(step.y)} noktasına bırakıldı.`);
-          }}
-        />
+    <div className="@container w-full">
+      <div className="grid gap-4 @xl:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="rounded-md border">
+          <Toolbox
+            label="Araç kutusu"
+            groups={groups}
+            armed={armed}
+            onArmedChange={setArmed}
+            onAdd={(tool) => setLast(`${tool.label} eklendi.`)}
+            onDrag={(tool, step) => {
+              if (step.phase === "end")
+                setLast(`${tool.label}, ${Math.round(step.x)} × ${Math.round(step.y)} noktasına bırakıldı.`);
+            }}
+          />
+        </div>
+        <p className="self-center text-muted-foreground text-sm">
+          {armed
+            ? `Elde: ${tools.flatMap((group) => group.items).find((tool) => tool.id === armed)?.label}`
+            : last}
+        </p>
       </div>
-      <p className="self-center text-muted-foreground text-sm">
-        {armed
-          ? `Elde: ${tools.flatMap((group) => group.items).find((tool) => tool.id === armed)?.label}`
-          : last}
-      </p>
     </div>
   );
 }
@@ -168,18 +170,20 @@ const columns: ToolboxGroup[] = [
 function FieldsDemo() {
   const [taken, setTaken] = useState<string[]>([]);
   return (
-    <div className="grid w-full gap-4 md:grid-cols-[16rem_1fr]">
-      <div className="rounded-md border">
-        <Toolbox
-          layout="list"
-          label="Alanlar"
-          groups={columns}
-          onAdd={(field) => setTaken((now) => [...now, field.label])}
-        />
+    <div className="@container w-full">
+      <div className="grid gap-4 @xl:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="rounded-md border">
+          <Toolbox
+            layout="list"
+            label="Alanlar"
+            groups={columns}
+            onAdd={(field) => setTaken((now) => [...now, field.label])}
+          />
+        </div>
+        <p className="self-center text-muted-foreground text-sm">
+          {taken.length === 0 ? "Bir ada iki kez basın." : taken.join(", ")}
+        </p>
       </div>
-      <p className="self-center text-muted-foreground text-sm">
-        {taken.length === 0 ? "Bir ada iki kez basın." : taken.join(", ")}
-      </p>
     </div>
   );
 }

@@ -150,45 +150,43 @@ function ReportTree() {
         ],
       }));
   return (
-    <Card className="w-full overflow-clip">
-      <DataTable
-        flush
-        caption="Raporlar"
-        columns={[
-          {
-            id: "name",
-            header: "Rapor",
-            value: (row: Row) => row.name,
-            cell: (row) => (
-              <span className="flex items-center gap-2">
-                {row.report ? null : <FolderGlyph sheets={0} className="h-4.5 w-6" />}
-                <span className={row.report ? undefined : "font-semibold text-strong"}>{row.name}</span>
-              </span>
-            ),
-          },
-          {
-            id: "kind",
-            header: "Tür",
-            value: (row) => kinds.find(([kind]) => kind === row.report?.kind)?.[1] ?? null,
-          },
-        ]}
-        rows={rows(null)}
-        getRowId={(row) => row.id}
-        getSubRows={(row) => row.below}
-        expanded={expanded}
-        onExpandedChange={setExpanded}
-        subRowsLabel="Dizindekiler"
-        togglesBranches
-        onRowClick={(row) => toast(`${row.name} açıldı`)}
-        indicator
-        manual
-        mobileSkipEmpty
-        exportable={{
-          columns: [{ header: "Dizin", value: (row) => (row.report ? place(row.report.folder) : null) }],
-          loadAll: async () => first.map((report) => ({ id: report.id, name: report.name, report })),
-        }}
-      />
-    </Card>
+    <DataTable
+      flush
+      caption="Raporlar"
+      columns={[
+        {
+          id: "name",
+          header: "Rapor",
+          value: (row: Row) => row.name,
+          cell: (row) => (
+            <span className="flex items-center gap-2">
+              {row.report ? null : <FolderGlyph sheets={0} className="h-4.5 w-6" />}
+              <span className={row.report ? undefined : "font-semibold text-strong"}>{row.name}</span>
+            </span>
+          ),
+        },
+        {
+          id: "kind",
+          header: "Tür",
+          value: (row) => kinds.find(([kind]) => kind === row.report?.kind)?.[1] ?? null,
+        },
+      ]}
+      rows={rows(null)}
+      getRowId={(row) => row.id}
+      getSubRows={(row) => row.below}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+      subRowsLabel="Dizindekiler"
+      togglesBranches
+      onRowClick={(row) => toast(`${row.name} açıldı`)}
+      indicator
+      manual
+      mobileSkipEmpty
+      exportable={{
+        columns: [{ header: "Dizin", value: (row) => (row.report ? place(row.report.folder) : null) }],
+        loadAll: async () => first.map((report) => ({ id: report.id, name: report.name, report })),
+      }}
+    />
   );
 }
 
