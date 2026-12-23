@@ -342,11 +342,21 @@ export function CheckField({
   );
 }
 
-/** A form-level error block. */
+/** What is wrong with the whole form. After a submit it comes into view, unless a field has an error. */
 export function FormError({ message }: { message?: string }) {
+  const form = useContext(FormLayoutContext);
+  const section = useContext(FormSectionContext);
+  const root = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!message || !form || !element || !form.contains(element)) return;
+    return form.index.putMessage({ section, element });
+  }, [form, section, message]);
   if (!message) return null;
   return (
     <p
+      ref={root}
+      data-slot="form-error"
       role="alert"
       className="rounded-md border border-destructive/30 bg-destructive/8 px-3 py-2 text-sm text-destructive"
     >

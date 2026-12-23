@@ -233,12 +233,19 @@ export function sectionNeighbours(
   return { index, previous: sections[index - 1]?.id ?? null, next: sections[index + 1]?.id ?? null };
 }
 
+/** A message about the whole form (`FormError`), and the section it stands in. */
+export type FormIndexMessage = { section: string | null; element: HTMLElement };
+
 /** The live index of a form: FormLayout makes one, sections and fields report to it. */
 export type FormIndex = {
   putField: (field: FormIndexField) => void;
   dropField: (id: string) => void;
   putSection: (section: FormIndexSection) => void;
   dropSection: (id: string) => void;
+  /** Reports a message about the whole form; the function it returns takes it back. */
+  putMessage: (message: FormIndexMessage) => () => void;
+  /** The first message about the whole form; null without one. */
+  readMessage: () => FormIndexMessage | null;
   /** The section on screen (or, page by page, the one shown). */
   setActive: (id: string | null) => void;
   subscribe: (listener: () => void) => () => void;
@@ -262,6 +269,7 @@ function inPageOrder<T extends { element: HTMLElement | null }>(items: Iterable<
 export function createFormIndex(): FormIndex {
   const fields = new Map<string, FormIndexField>();
   const sections = new Map<string, FormIndexSection>();
+  const messages = new Set<FormIndexMessage>();
   const listeners = new Set<() => void>();
   let summary = emptySummary;
   let active: string | null = null;
@@ -297,6 +305,14 @@ export function createFormIndex(): FormIndex {
     dropSection: (id) => {
       if (sections.delete(id)) touch();
     },
+    putMessage: (message) => {
+      messages.add(message);
+      touch();
+      return () => {
+        if (messages.delete(message)) touch();
+      };
+    },
+    readMessage: () => inPageOrder(messages)[0] ?? null,
     setActive: (id) => {
       if (id === active) return;
       active = id;

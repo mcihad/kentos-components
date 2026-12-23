@@ -204,6 +204,29 @@ describe("createFormIndex", () => {
     expect(index.read().sections[0]?.fields).toHaveLength(300);
   });
 
+  it("gives the first message on the page until it is taken back", () => {
+    const at = (place: number) =>
+      ({
+        place,
+        compareDocumentPosition: (other: { place: number }) => (other.place > place ? 4 : 2),
+      }) as unknown as HTMLElement;
+    const index = createFormIndex();
+    const listener = vi.fn();
+    index.subscribe(listener);
+    expect(index.readMessage()).toBeNull();
+    const lower = { section: "b", element: at(2) };
+    const upper = { section: null, element: at(1) };
+    const dropLower = index.putMessage(lower);
+    const dropUpper = index.putMessage(upper);
+    index.flush();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(index.readMessage()).toBe(upper);
+    dropUpper();
+    expect(index.readMessage()).toBe(lower);
+    dropLower();
+    expect(index.readMessage()).toBeNull();
+  });
+
   it("gives the same summary until something changes", () => {
     const index = createFormIndex();
     index.putField(field("1"));

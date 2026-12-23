@@ -1,11 +1,11 @@
 import { type RefObject, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { createFormIndex, type FormLayoutState } from "./form-layout";
+import { createFormIndex, type FormIndexMessage, type FormLayoutState } from "./form-layout";
 
 /*
  * What makes a `<form>` a form of the kit (FormLayout, WindowDialogForm): the
  * live index that its fields and sections report to, the ways to move in it,
- * and the step to the first error after a submit, whether the error is there
- * at once or comes back from the server.
+ * and the step to the first error after a submit, or to the message about the
+ * whole form, whether it is there at once or comes back from the server.
  */
 
 const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -24,6 +24,13 @@ function scrollTo(element: HTMLElement, block: ScrollLogicalPosition) {
   const { top, bottom } = element.getBoundingClientRect();
   const far = Math.max(-bottom, top - innerHeight) > innerHeight * 1.5;
   element.scrollIntoView({ block, behavior: far || calm() ? "auto" : "smooth" });
+}
+
+/** Whether an element shows from top to bottom: nothing that scrolls cuts it off, and no bar stands over it. */
+function isInView(element: HTMLElement): boolean {
+  const { left, top, right, bottom } = element.getBoundingClientRect();
+  const middle = (left + right) / 2;
+  return [top + 1, bottom - 1].every((y) => element.contains(document.elementFromPoint(middle, y)));
 }
 
 const focusable =
@@ -62,6 +69,12 @@ function onceShown(element: HTMLElement, go: () => void, frames = 20) {
 }
 
 /**
+ * How long a message about the whole form waits, in ms: a field with an error goes first, and a message of the last time
+ * is often taken back as the form is sent again.
+ */
+const messageWait = 100;
+
+/**
  * The state of the form in `root`, for its `FormLayoutContext`. The `<form>` carries `id` as its `data-form`, and calls
  * `submitted` after the application's own `onSubmit` and `typed` on every input.
  */
@@ -74,7 +87,7 @@ export function useFormState(
   }: {
     flow?: FormLayoutState["flow"];
     onSectionChange?: (section: string) => void;
-    /** Goes to the first error after a submit. */
+    /** Goes to the first error after a submit, or to the message about the whole form. */
     focusErrors?: boolean;
   } = {},
 ) {
@@ -84,11 +97,13 @@ export function useFormState(
   /** A section chosen from the menu holds the mark until the person scrolls. */
   const pinned = useRef(false);
   const checking = useRef(false);
+  /** The message that the last submit has shown already: whoever scrolls on is not fetched back. */
+  const shown = useRef<FormIndexMessage | null>(null);
   const lastField = useRef<Element | null>(null);
   const changed = useRef(onSectionChange);
   changed.current = onSectionChange;
 
-  const state = useMemo<FormLayoutState>(() => {
+  const { state, goToMessage } = useMemo(() => {
     const reveal = (section: string) => {
       for (const listener of listeners.current.get(section) ?? []) listener();
     };
@@ -97,7 +112,17 @@ export function useFormState(
       index.setActive(section);
       changed.current?.(section);
     };
-    return {
+    /** Opens the section around an element and goes on once the element shows. */
+    const open = (section: string | null, element: HTMLElement, go: () => void) => {
+      if (section !== null) {
+        show(section);
+        reveal(section);
+        pinned.current = true;
+        index.setActive(section);
+      }
+      setTimeout(() => onceShown(element, go));
+    };
+    const state: FormLayoutState = {
       index,
       flow,
       // Asked while the page is being built, before the form's own ref is set.
@@ -108,23 +133,15 @@ export function useFormState(
         const element = field?.element;
         if (!field || !element) return;
         lastField.current = element;
-        if (field.section !== null) {
-          show(field.section);
-          reveal(field.section);
-          pinned.current = true;
-          index.setActive(field.section);
-        }
-        setTimeout(() =>
-          onceShown(element, () => {
-            scrollTo(element, "center");
-            controlsOf(element)[0]?.focus({ preventScroll: true });
-            // A wrong field is red already and has the focus.
-            if (field.error) return;
-            element.removeAttribute("data-flash");
-            requestAnimationFrame(() => element.setAttribute("data-flash", ""));
-            setTimeout(() => element.removeAttribute("data-flash"), 1700);
-          }),
-        );
+        open(field.section, element, () => {
+          scrollTo(element, "center");
+          controlsOf(element)[0]?.focus({ preventScroll: true });
+          // A wrong field is red already and has the focus.
+          if (field.error) return;
+          element.removeAttribute("data-flash");
+          requestAnimationFrame(() => element.setAttribute("data-flash", ""));
+          setTimeout(() => element.removeAttribute("data-flash"), 1700);
+        });
       },
       goToSection: (wanted) => {
         show(wanted);
@@ -149,6 +166,12 @@ export function useFormState(
         };
       },
     };
+    // The focus stays where it is: the message is an alert, which a screen reader reads out by itself.
+    const goToMessage = ({ section, element }: FormIndexMessage) =>
+      open(section, element, () => {
+        if (!isInView(element)) scrollTo(element, "center");
+      });
+    return { state, goToMessage };
   }, [index, flow, id]);
 
   useEffect(() => {
@@ -166,16 +189,26 @@ export function useFormState(
   }, [root]);
 
   const goToFirstError = useCallback(() => {
+    if (!focusErrors || !checking.current) return;
     const first = index.read().errors[0];
-    if (!focusErrors || !checking.current || !first) return;
-    checking.current = false;
-    state.goToField(first.id);
-  }, [focusErrors, index, state]);
+    if (first) {
+      checking.current = false;
+      state.goToField(first.id);
+      return;
+    }
+    const message = index.readMessage();
+    if (!message || message === shown.current) return;
+    shown.current = message;
+    setTimeout(() => {
+      if (checking.current && index.readMessage() === message) goToMessage(message);
+    }, messageWait);
+  }, [focusErrors, index, state, goToMessage]);
   // The errors of the server come later than the submit.
   useEffect(() => index.subscribe(goToFirstError), [index, goToFirstError]);
 
   const submitted = useCallback(() => {
     checking.current = true;
+    shown.current = null;
     // Errors that were already there bring no news.
     setTimeout(goToFirstError);
   }, [goToFirstError]);

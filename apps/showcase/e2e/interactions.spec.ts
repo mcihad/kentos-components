@@ -2111,6 +2111,46 @@ test.describe("Form layout", () => {
     }
   });
 
+  test("a message about the whole form comes into view, unless a field is wrong or somebody writes on", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "form-errors");
+    const part = demo(page, "Formun bütünüyle ilgili hata");
+    await press(part.getByRole("button", { name: "İşyeri açma başvurusu" }), isMobile);
+    const dialog = page.getByRole("dialog", { name: "İşyeri açma başvurusu" });
+    const send = dialog.getByRole("button", { name: "Gönder" });
+    const message = dialog.getByRole("alert").filter({ hasText: "sonuçlanmamış bir başvurusu var" });
+    const last = dialog.getByLabel("Adres");
+
+    // Sent from the end of the form. The answer comes later and stands above the first field.
+    await last.scrollIntoViewIfNeeded();
+    await expect(dialog.getByLabel("TC kimlik no")).not.toBeInViewport();
+    await press(send, isMobile);
+    await expect(message).toBeInViewport({ ratio: 1 });
+
+    // The same again, while somebody already writes on: nothing moves under them.
+    await last.scrollIntoViewIfNeeded();
+    await press(send, isMobile);
+    await expect(message).toBeHidden();
+    await last.fill("Özlüce Mah. Gül Sok. No: 16");
+    await expect(message).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(message).not.toBeInViewport();
+    await expect(last).toBeFocused();
+
+    // A field with an error goes first.
+    const unvan = dialog.getByLabel("İşyeri unvanı");
+    await unvan.fill("");
+    await last.scrollIntoViewIfNeeded();
+    await press(send, isMobile);
+    await expect(unvan).toBeFocused();
+    await expect(message).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(message).not.toBeInViewport();
+    await expect(unvan).toBeFocused();
+  });
+
   test("a form in tabs keeps its height, counts the errors of closed tabs and opens the first one", async ({
     page,
     isMobile,

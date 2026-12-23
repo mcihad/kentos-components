@@ -677,9 +677,9 @@ const sections: Section[] = [
             "form-errors",
             "Form hataları",
             "Hata özeti ve hep görünen kaydetme çubuğu.",
-            "FormErrorSummary, FormActions, hata, kaydet",
+            "FormErrorSummary, FormActions, FormError, hata, kaydet",
             FormLayoutPage,
-            ["Hatalar ve alt çubuk"],
+            ["Hatalar ve alt çubuk", "Formun bütünüyle ilgili hata"],
           ),
           part(
             "wizard",

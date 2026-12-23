@@ -140,7 +140,8 @@ button gives the window more room.
 
 `WindowDialogForm` knows its fields as a `FormLayout` does: after a submit it
 goes to the first field with an `error`, also when the server finds it later
-or when it stands in a closed tab (`focusErrors`, on). A crowded form is
+or when it stands in a closed tab (`focusErrors`, on). Without such a field it
+brings a `FormError` into view. A crowded form is
 divided with [`FormTabs`](form-layout.md) rather than scrolled.
 
 Phones: a bottom sheet from edge to edge, as high as its content, above the
