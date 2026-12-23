@@ -204,7 +204,12 @@ function inline(nodes: readonly MarkdownInline[], o: Options, inLink = false): R
           </strong>
         );
       case "emphasis":
-        return <em key={key}>{inline(node.children, o, inLink)}</em>;
+        return (
+          // The typeface has no slanted letters of its own, and the ones the browser leans over reach into the space behind them.
+          <em key={key} className="pr-[0.14em]">
+            {inline(node.children, o, inLink)}
+          </em>
+        );
       case "delete":
         return (
           <del key={key} className="text-muted-foreground">
