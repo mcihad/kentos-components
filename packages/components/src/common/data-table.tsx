@@ -169,9 +169,12 @@ export type DataTableExport<T> = {
   fileName?: string;
   /**
    * Loads every record of a list whose table has only a page of them (`manual`), with the same search,
-   * filters and sort. Without it such a table saves the rows on the screen.
+   * filters and sort. Without it such a table saves the rows on the screen. Of a tree whose branches
+   * load when they open it brings the records alone, and the file has no levels.
    */
   loadAll?: (load: TableExportLoad) => Promise<readonly T[]>;
+  /** Columns that only the file has, before those of the table: what the screen shows by the place of a row. */
+  columns?: readonly { header: string; value: (row: T) => TableFileValue }[];
   /** The most records that `loadAll` brings into one file. */
   maxRows?: number;
   /** Runs before the file is saved, in place of the handler of `TableExportProvider`. */
@@ -182,6 +185,7 @@ export type DataTableExport<T> = {
 type TreeDraw = {
   info: ReadonlyMap<string, TreeRowInfo>;
   toggle: (id: string, open: boolean) => void;
+  togglesBranches: boolean;
   label: string;
 };
 
@@ -295,6 +299,11 @@ export type DataTableProps<T> = {
   expanded?: readonly string[];
   defaultExpanded?: readonly string[];
   onExpandedChange?: (expanded: string[]) => void;
+  /**
+   * A click on a row with rows below it opens and closes them, and `onRowClick` is for the others: folders and what is
+   * in them. Without it a branch opens as any row does, and only its toggle shows what is below.
+   */
+  togglesBranches?: boolean;
   /** The name of the toggle that shows the rows under a row, for screen readers ("Alt departmanlar"). */
   subRowsLabel?: string;
   /** The row that a panel beside the table shows: marked, and announced as the current one. */
@@ -365,6 +374,7 @@ export function DataTable<T>({
   expanded: expandedProp,
   defaultExpanded = [],
   onExpandedChange,
+  togglesBranches = false,
   subRowsLabel = "Alt satırlar",
   selectedRowId = null,
   onRowClick,
@@ -455,7 +465,12 @@ export function DataTable<T>({
   );
   const drawn = flat ? flat.map((entry) => entry.row) : shown;
   const tree: TreeDraw | undefined = flat
-    ? { info: new Map(flat.map((entry) => [entry.id, entry.info])), toggle: toggleRow, label: subRowsLabel }
+    ? {
+        info: new Map(flat.map((entry) => [entry.id, entry.info])),
+        toggle: toggleRow,
+        label: subRowsLabel,
+        togglesBranches,
+      }
     : undefined;
   const noun = itemLabel ?? "kayıt";
   const total = manual ? pagination?.total : getSubRows ? countTreeRows(sorted, getSubRows) : sorted.length;
@@ -531,12 +546,15 @@ export function DataTable<T>({
     );
   }
 
-  // What a file holds: the columns on the screen that have a value, and, of a tree, the level of each row.
+  // What a file holds: its own columns, those on the screen that have a value, and, of a tree, the level of each row.
   const saving = exportable === true ? {} : exportable;
-  const fields = visible.flatMap((c) => {
-    const get = c.exportValue === undefined ? c.value : c.exportValue;
-    return get ? [{ header: c.header, get }] : [];
-  });
+  const fields = [
+    ...(saving ? (saving.columns ?? []) : []).map(({ header, value }) => ({ header, get: value })),
+    ...visible.flatMap((c) => {
+      const get = c.exportValue === undefined ? c.value : c.exportValue;
+      return get ? [{ header: c.header, get }] : [];
+    }),
+  ];
   const valuesOf = (list: readonly T[]) => list.map((row) => fields.map((field) => field.get(row)));
   const treeValuesOf = (list: NonNullable<typeof flat>) =>
     list.map(({ row, info }) => [info.depth + 1, ...fields.map((field) => field.get(row))]);
@@ -554,6 +572,16 @@ export function DataTable<T>({
     rows: () => (flat ? treeValuesOf(flat) : valuesOf(drawn)),
   };
   const loadAll = saving ? saving.loadAll : undefined;
+  // The branches of a server's tree load when they open, so what is on the screen is never the whole of it.
+  const treeScope: TableExportScope | null =
+    getSubRows && manual && saving && loadAll
+      ? {
+          id: "all",
+          label: "Tüm kayıtlar",
+          limit: saving.maxRows,
+          rows: async (load) => valuesOf(await loadAll(load)),
+        }
+      : null;
   const allScope: TableExportScope | null =
     whole || (manual && !loadAll)
       ? null
@@ -574,8 +602,8 @@ export function DataTable<T>({
       <TableExport
         title={caption ?? "Tablo"}
         fileName={saving.fileName}
-        columns={[...(getSubRows ? ["Düzey"] : []), ...fields.map((field) => field.header)]}
-        scopes={allScope ? [shownScope, allScope] : [shownScope]}
+        columns={[...(getSubRows && !treeScope ? ["Düzey"] : []), ...fields.map((field) => field.header)]}
+        scopes={treeScope ? [treeScope] : allScope ? [shownScope, allScope] : [shownScope]}
         onExport={saving.onExport}
         disabled={refreshing}
         // Beside the arrows of a pager or the button that adds rows, a phone keeps the icon.
@@ -1028,7 +1056,10 @@ function WideTable<T>({
                         />
                       </button>
                     ) : (
-                      <span>{c.header}</span>
+                      // The column of the actions often stands without a word, and is still read out as one.
+                      <span className={c.header ? undefined : "sr-only"}>
+                        {c.header || (c.mobile === "actions" ? "İşlemler" : "")}
+                      </span>
                     )}
                   </th>
                 );
@@ -1065,6 +1096,7 @@ function WideTable<T>({
               : rows.map((row) => {
                   const id = getRowId(row);
                   const place = tree?.info.get(id);
+                  const togglesHere = !!tree?.togglesBranches && !!place?.branch;
                   const current = selectedRowId === id;
                   return (
                     <tr
@@ -1077,7 +1109,8 @@ function WideTable<T>({
                         renderLink || onRowClick
                           ? (e) => {
                               if (fromControl(e)) return;
-                              if (renderLink) followRowLink(e);
+                              if (togglesHere) tree?.toggle(id, !place?.open);
+                              else if (renderLink) followRowLink(e);
                               else onRowClick?.(row);
                             }
                           : undefined
@@ -1086,7 +1119,10 @@ function WideTable<T>({
                         onRowClick || place?.branch
                           ? (e) => {
                               if (e.target !== e.currentTarget) return;
-                              if (e.key === "Enter") onRowClick?.(row);
+                              if (e.key === "Enter") {
+                                if (togglesHere) tree?.toggle(id, !place?.open);
+                                else onRowClick?.(row);
+                              }
                               // The arrows open and close the rows below, as in a tree.
                               if (place?.branch && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
                                 e.preventDefault();
@@ -1357,6 +1393,7 @@ function MobileList<T>({
             const place = tree?.info.get(id);
             const current = selectedRowId === id;
             const lead = leading.length > 0 || !!place;
+            const togglesHere = !!tree?.togglesBranches && !!place?.branch;
             const rowTrailing = trailing.filter(filled(row));
             const rowSubtitles = subtitles.filter(filled(row));
             const expanded = open.has(id);
@@ -1364,6 +1401,10 @@ function MobileList<T>({
             const folded = fields.length - detailLimit;
             const rowDetails = expanded || folded <= 1 ? fields : fields.slice(0, detailLimit);
             const heading = title ? cell(title, row) : null;
+            // A row that has nothing to do gets no empty line for it.
+            const rowActions = actions
+              .map((c) => [c.id, cell(c, row)] as const)
+              .filter(([, action]) => action !== null && action !== undefined && action !== false);
             return (
               <li
                 key={id}
@@ -1394,7 +1435,8 @@ function MobileList<T>({
                   </div>
                 ) : null}
                 <RowBody stacked={lead}>
-                  <div className="flex min-w-0 items-start gap-3">
+                  {/* A branch is one line: its name stands level with its toggle and its actions. */}
+                  <div className={cn("flex min-w-0 gap-3", togglesHere ? "items-center" : "items-start")}>
                     <div className="min-w-0 flex-1">
                       {renderLink ? (
                         renderLink(row, { className: rowOpener, children: heading, "data-row-open": "" })
@@ -1402,7 +1444,8 @@ function MobileList<T>({
                         <button
                           type="button"
                           data-row-open=""
-                          onClick={() => onRowClick(row)}
+                          aria-expanded={togglesHere ? place?.open : undefined}
+                          onClick={() => (togglesHere ? tree?.toggle(id, !place?.open) : onRowClick(row))}
                           className={rowOpener}
                         >
                           {heading}
@@ -1429,7 +1472,7 @@ function MobileList<T>({
                         ))}
                       </div>
                     ) : null}
-                    {(onRowClick || renderLink) && chevron ? (
+                    {(onRowClick || renderLink) && chevron && !togglesHere ? (
                       <ChevronRightIcon aria-hidden className="mt-0.5 -mr-1 size-4 shrink-0 text-subtle" />
                     ) : null}
                   </div>
@@ -1460,10 +1503,10 @@ function MobileList<T>({
                       {expanded ? "Daha az göster" : `${formatNumber(folded)} alan daha`}
                     </button>
                   ) : null}
-                  {actions.length ? (
+                  {rowActions.length ? (
                     <div className="relative z-[1] flex flex-wrap items-center justify-end gap-2">
-                      {actions.map((c) => (
-                        <Fragment key={c.id}>{cell(c, row)}</Fragment>
+                      {rowActions.map(([id, action]) => (
+                        <Fragment key={id}>{action}</Fragment>
                       ))}
                     </div>
                   ) : null}

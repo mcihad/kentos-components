@@ -35,6 +35,30 @@ describe("DataTable", () => {
     expect(table.match(/scale-y-50/g)).toHaveLength(rows.length);
   });
 
+  it("reads out the column of the actions that stands without a header", () => {
+    const actions: DataColumn<Row> = { id: "actions", header: "", mobile: "actions", cell: () => "…" };
+    expect(html({ columns: [...columns, actions] })).toContain('<span class="sr-only">İşlemler</span>');
+    expect(html()).not.toContain("İşlemler");
+  });
+
+  it("lets a branch on a phone say whether it stands open, when a tap on it opens it", () => {
+    const [folder, file] = rows as [Row, Row];
+    const tree = {
+      mobile: true,
+      rows: [folder],
+      getSubRows: (row: Row) => (row === folder ? [file] : undefined),
+      expanded: [folder.id],
+      onRowClick: () => {},
+    };
+    const opener = (table: string) =>
+      [...table.matchAll(/<button[^>]*data-row-open=""[^>]*>/g)].map(([tag]) => tag);
+    const [branch, leaf] = opener(html({ ...tree, togglesBranches: true }));
+    expect(branch).toContain('aria-expanded="true"');
+    expect(leaf).not.toContain("aria-expanded");
+    // Without it a branch opens as any row does, and its toggle alone says so.
+    expect(opener(html(tree))[0]).not.toContain("aria-expanded");
+  });
+
   it("counts the rows under them only when asked, and leaves it to the pager", () => {
     expect(html({ count: true })).toContain('data-slot="data-table-count"');
     expect(html({ count: true })).toMatch(/2 kişi<\/p>/);
