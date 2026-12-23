@@ -943,6 +943,28 @@ test.describe("DataTable", () => {
     await expect(tip).toHaveCount(0);
   });
 
+  test("a badge or a toggle leaves a row as high as a text does, at every density and text size", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the wide table");
+    await openTables(page);
+    const tree = demo(page, "Ağaç satırları").locator("tbody tr");
+    const texts = demo(page, "Tek satır hücreler").locator("tbody tr");
+    const looks = { standard: 40, "density-compact": 34, "density-roomy": 44, "textsize-larger": 50 };
+    for (const [look, height] of Object.entries(looks)) {
+      await page.evaluate((name) => {
+        const { classList } = document.documentElement;
+        classList.remove("density-compact", "density-roomy", "textsize-larger");
+        if (name !== "standard") classList.add(name);
+      }, look);
+      const heights = await tree
+        .or(texts)
+        .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+      expect(heights, look).toEqual(heights.map(() => height));
+    }
+  });
+
   test("the footer saves all records, or those on the screen, as a file", async ({ page, isMobile }) => {
     await openTables(page);
     const table = demo(page, "Dışa aktarma").locator('[data-slot="data-table"]');

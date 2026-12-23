@@ -31,7 +31,7 @@ import { ActionMenu, type MenuEntry } from "./action-menu";
 import { OverflowTip } from "./overflow-tip";
 import { Pagination, type PaginationProps } from "./pagination";
 import { EmptyState } from "./states";
-import { thClass, trClass } from "./table";
+import { tdClass, thClass, trClass } from "./table";
 import {
   TableExport,
   type TableExportHandler,
@@ -807,7 +807,7 @@ export function DataTable<T>({
 const edgeCell = "first:pl-(--cell-edge) last:pr-(--cell-edge)";
 // The last row keeps the room of its rule, where the line above the footer lies.
 const rowRule = "border-(--border-subtle) border-b [tr:last-child>&]:border-transparent";
-const bodyCell = cn(rowRule, "px-4 py-2", edgeCell);
+const bodyCell = cn(rowRule, tdClass, edgeCell);
 const headCell = cn(thClass, "border-(--border-default) border-b bg-(--table-header-bg)");
 // The indicator column is as narrow as its button allows, a finger's width on a touch screen; the first
 // column starts close after it and, in a table that scrolls sideways, stays in place beside it.
@@ -1210,7 +1210,7 @@ function TreePlace({
             // A phone indents less, so that deep rows keep their width.
             phone
               ? "w-4"
-              : "-my-2 w-6 before:absolute before:inset-y-0 before:left-1/2 before:w-px before:bg-(--border-subtle)",
+              : "-my-(--cell-y) w-6 before:absolute before:inset-y-0 before:left-1/2 before:w-px before:bg-(--border-subtle)",
           )}
         />
       ))}

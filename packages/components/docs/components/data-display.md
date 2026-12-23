@@ -368,11 +368,12 @@ Type: `PaginationProps`.
 
 Class strings for native tables, matching `DataTable`: a header band of
 sentence-case labels (light fill, muted `text-xs`, a firm rule under it),
-16px cell inset, density-driven row height, quiet hover. Numbers:
-`text-right tabular whitespace-nowrap`. Put the table in a box of its own
-(`overflow-x-auto`, focusable with `useScrolls`), so that a narrow screen
-scrolls it instead of cutting it off; for more than a few columns render a
-list on phones (`md:hidden` list + `hidden md:block` table).
+16px cell inset, density-driven row height (`--row-h`, also with a badge or a
+small picture in the row), quiet hover. Numbers: `text-right tabular
+whitespace-nowrap`. Put the table in a box of its own (`overflow-x-auto`,
+focusable with `useScrolls`), so that a narrow screen scrolls it instead of
+cutting it off; for more than a few columns render a list on phones
+(`md:hidden` list + `hidden md:block` table).
 
 ## `ui/avatar` — `Avatar`, `AvatarImage`, `AvatarFallback`, `AvatarStatusDot`, `AvatarBadge`, `AvatarGroup`, `AvatarGroupCount`
 
