@@ -14,6 +14,7 @@ import {
   CalendarHeartIcon,
   ChartColumnIcon,
   ChartPieIcon,
+  DatabaseIcon,
   FileCheck2Icon,
   Flower2Icon,
   GavelIcon,
@@ -23,13 +24,16 @@ import {
   KeyRoundIcon,
   LandmarkIcon,
   LandPlotIcon,
+  LayersIcon,
   LayoutGridIcon,
+  MailIcon,
   MapPinnedIcon,
   MegaphoneIcon,
   MessagesSquareIcon,
   PackageIcon,
   RecycleIcon,
   ScaleIcon,
+  SearchIcon,
   ShieldCheckIcon,
   ShoppingCartIcon,
   SignpostIcon,
@@ -303,6 +307,55 @@ function greeting(): string {
   return "İyi akşamlar";
 }
 
+const picture = (drawing: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${drawing}</svg>`)}`;
+
+// Applications with a logo of their own; the last one cannot be loaded.
+const withPicture: LauncherModule[] = [
+  {
+    id: "database",
+    name: "Veritabanı",
+    description: "Kayıtları tutar",
+    icon: DatabaseIcon,
+    picture: picture(
+      `<path d="M6 12v24c0 4 8 7 18 7s18-3 18-7V12" fill="royalblue"/><ellipse cx="24" cy="12" rx="18" ry="7" fill="lightskyblue"/><path d="M6 24c0 4 8 7 18 7s18-3 18-7" fill="none" stroke="white" stroke-width="2.5"/>`,
+    ),
+    tone: 3,
+    count: 1,
+    countLabel: "bekleyen güncelleme",
+  },
+  {
+    id: "search",
+    name: "Arama motoru",
+    description: "Belgelerin içinde arar",
+    icon: SearchIcon,
+    picture: picture(
+      `<circle cx="20" cy="20" r="13" fill="none" stroke="black" stroke-width="7"/><path d="M30 30l13 13" stroke="black" stroke-width="8"/>`,
+    ),
+    tone: 4,
+  },
+  {
+    id: "cache",
+    name: "Önbellek",
+    description: "Sık okunanı tutar",
+    icon: LayersIcon,
+    picture: picture(
+      `<path d="M3 16 24 6l21 10-21 10Z" fill="crimson"/><path d="M3 25l21 10 21-10v7L24 42 3 32Z" fill="darkred"/>`,
+    ),
+    tone: 6,
+    disabled: true,
+    note: "Bakımda",
+  },
+  {
+    id: "queue",
+    name: "İleti kuyruğu",
+    description: "Resmi yüklenemedi",
+    icon: MailIcon,
+    picture: "data:image/png;base64,",
+    tone: 2,
+  },
+];
+
 const open = (m: LauncherModule) => toast(`${m.name} açılıyor`);
 const waiting = modules.filter((m) => m.count && !m.disabled);
 const waitingTotal = waiting.reduce((sum, m) => sum + (m.count ?? 0), 0);
@@ -451,6 +504,28 @@ export function LauncherPage() {
             />
           ))}
         </ul>
+      </Demo>
+
+      <Demo
+        title="Uygulamanın kendi resmi"
+        description="picture, uygulamanın kendi resmini (kare bir SVG ya da PNG) simgenin yerine kırpmadan koyar. Zemini renksizdir ve koyu görünümde de açık kalır, çünkü resimlerin çoğu beyaz sayfa için çizilir. Resim yüklenemezse simge görünür."
+        className="block"
+        code={`<ModuleTile
+  module={{
+    id: "database",
+    name: "Veritabanı",
+    description: "Kayıtları tutar",
+    icon: DatabaseIcon,
+    picture: "/resimler/veritabani.svg",
+    href: "/veritabani",
+  }}
+/>`}
+      >
+        <ModuleGrid label="Kendi resmi olan uygulamalar">
+          {withPicture.map((m) => (
+            <ModuleTile key={m.id} module={m} onOpen={open} />
+          ))}
+        </ModuleGrid>
       </Demo>
     </Page>
   );

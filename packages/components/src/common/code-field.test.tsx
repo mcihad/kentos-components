@@ -24,7 +24,10 @@ describe("CodeField", () => {
     expect(html.match(/decoration-wavy/g)).toHaveLength(1);
   });
 
-  it("numbers its lines when asked to", () => {
-    expect(field("a\nb\nc", { lineNumbers: true })).toContain("<div>3</div>");
+  it("numbers its lines when asked to, and the numbers are no letters of the text", () => {
+    const html = field("a\nb\nc", { lineNumbers: true });
+    expect(html.match(/data-line="\d+"/g)).toEqual(['data-line="1"', 'data-line="2"', 'data-line="3"']);
+    expect(drawn(html)).toBe("a\nb\nc\n");
+    expect(field("a\nb\nc")).not.toContain("data-line");
   });
 });

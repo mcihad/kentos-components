@@ -1,5 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type LauncherModule, searchModules } from "./module-launcher";
+import { type LauncherModule, ModuleTile, searchModules } from "./module-launcher";
 
 const icon = () => null;
 const modules: LauncherModule[] = [
@@ -47,5 +49,28 @@ describe("searchModules", () => {
 
   it("matches the group label", () => {
     expect(ids(searchModules(modules, "gelir", groups))).toEqual(["ctv", "emlak"]);
+  });
+});
+
+describe("ModuleTile", () => {
+  const tile = (more: Partial<LauncherModule>) =>
+    renderToStaticMarkup(
+      createElement(ModuleTile, {
+        module: { id: "db", name: "Veritabanı", icon: () => createElement("svg"), tone: 3, ...more },
+      }),
+    );
+  const plate = (html: string) => html.match(/<span aria-hidden[^>]*>/)?.[0];
+
+  it("shows the icon on a plate in the colour of the module", () => {
+    expect(tile({})).toContain("<svg");
+    expect(plate(tile({}))).toContain("var(--tone)");
+  });
+
+  it("shows a picture of the module in place of the icon, for the eye only and on a plate without that colour", () => {
+    const html = tile({ picture: "/modules/db.svg" });
+    expect(html).toContain('<img src="/modules/db.svg" alt=""');
+    expect(html).not.toContain("<svg");
+    expect(plate(html)).toBeDefined();
+    expect(plate(html)).not.toContain("--tone");
   });
 });

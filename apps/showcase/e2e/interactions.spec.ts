@@ -4,6 +4,7 @@ import { APPEARANCE_KEY } from "./env";
 import {
   caretToLineEnd,
   caretToStart,
+  coloursIn,
   demo,
   line,
   mousePath,
@@ -3012,6 +3013,42 @@ test.describe("Panels pulled to their edge on a phone", () => {
   }
 });
 
+test.describe("A resizable drawer", () => {
+  test("opens with the focus in its first field, and Tab reaches the grip after the close button", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "drawer");
+    const card = demo(page, "Modal olmayan inceleme paneli");
+    await press(card.getByRole("button", { name: "İnceleme panelini aç" }), isMobile);
+    const drawer = page.getByRole("dialog", { name: "Olay #8f2a1c" });
+    const grip = drawer.getByRole("separator", { name: "Boyutu değiştir" });
+    if (isMobile) {
+      // A sheet takes the focus itself, so the keyboard stays closed, and has a handle in place of the grip.
+      await expect(drawer).toBeFocused();
+      await expect(grip).toHaveCount(0);
+      return;
+    }
+    // Whoever types at once writes into the field.
+    const note = drawer.getByLabel("Not");
+    await expect(note).toBeFocused();
+    await page.keyboard.type("Ekip yolda");
+    await expect(note).toHaveValue("Ekip yolda");
+
+    const width = async () => (await boxOf(drawer)).width;
+    const start = await width();
+    await page.keyboard.press("Tab");
+    await expect(drawer.getByRole("button", { name: "Kapat" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(grip).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(width).toBe(start + 16);
+    const edge = within(await boxOf(grip), 0.5, 0.25);
+    await mousePath(page, line(edge, { x: edge.x - 40, y: edge.y }));
+    await expect.poll(width).toBe(start + 56);
+  });
+});
+
 test.describe("A drawer form with unsaved changes", () => {
   test("a refused close leaves it open and in place; Çık closes it", async ({ page, isMobile }) => {
     await openPage(page, "unsaved-changes");
@@ -3542,6 +3579,31 @@ test.describe("AppShellMain", () => {
   });
 });
 
+test.describe("PageWrapper", () => {
+  test("filters wider than the title row narrow in it instead of sliding under the menu", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "on a phone they stand in a row of their own, which scrolls");
+    await openPage(page, "shell");
+    const example = demo(page, "Sayfa üst çubukta: süzgeçler başlık satırında");
+    await example.getByRole("button", { name: "Proje", exact: true }).click();
+    await page.getByRole("dialog", { name: "Proje" }).getByRole("option", { name: "Nikâh randevu" }).click();
+    await expect(example.getByRole("button", { name: "Filtreleri temizle" })).toBeVisible();
+    const shell = example.locator('[data-slot="app-shell"]');
+    const row = example.locator('[data-slot="page-strip"] > div');
+    const bar = example.locator('[data-slot="filter-bar"]');
+    // Beside its menu a page has far less room than the window.
+    for (const width of [900, 800, 700]) {
+      await shell.evaluate((element, width) => element.style.setProperty("width", `${width}px`), width);
+      const place = await boxOf(row);
+      const box = await boxOf(bar);
+      expect(box.x, `starts in the row of a shell of ${width}px`).toBeGreaterThanOrEqual(place.x - 1);
+      expect(box.x + box.width, `ends in it at ${width}px`).toBeLessThanOrEqual(place.x + place.width + 1);
+    }
+  });
+});
+
 test.describe("Toaster", () => {
   test("the close button of a toast is a target for a mouse and a finger", async ({ page, isMobile }) => {
     await openPage(page, "toast");
@@ -3911,6 +3973,51 @@ test.describe("design tools", () => {
     });
     expect(layers[0]).toEqual(layers[1]);
   });
+
+  test("the number of a line of code stands beside its first row, also when the line grows over the edge", async ({
+    page,
+  }) => {
+    await openPage(page, "code-field");
+    const field = page.getByRole("textbox", { name: "SQL ifadesi" });
+    await field.fill(`${"ad, ".repeat(40)}soyad\n\nfrom kisi`);
+    await caretToStart(page);
+    await page.keyboard.type(`select ${"tutar, ".repeat(20)}`);
+    await field.scrollIntoViewIfNeeded();
+    // The column of the numbers, cut into the rows of each line.
+    const lines = await field.evaluate((area) => {
+      const under = area.previousElementSibling as HTMLElement;
+      const column = under.previousElementSibling as HTMLElement;
+      const { x, width } = column.getBoundingClientRect();
+      const height = Number.parseFloat(getComputedStyle(under).lineHeight);
+      return [...under.children].map((one) => {
+        const box = one.getBoundingClientRect();
+        // Without the edges, where it meets the row above, the row below, and the text.
+        return Array.from({ length: Math.round(box.height / height) }, (_, row) => ({
+          x: x + 1,
+          y: box.y + row * height + 2,
+          width: width - 3,
+          height: height - 4,
+        }));
+      });
+    });
+    expect(lines).toHaveLength(3);
+    expect(lines[0]?.length, "rows of the long line").toBeGreaterThan(2);
+    for (const [index, rows] of lines.entries())
+      for (const [row, beside] of rows.entries()) {
+        const { length } = await coloursIn(page, beside);
+        expect(length > 1, `a number beside line ${index + 1}, row ${row + 1}`).toBe(row === 0);
+      }
+
+    // The column goes on to the end of a text that scrolls.
+    await field.fill("a\n".repeat(60));
+    const ends = await field.evaluate((area) => {
+      const box = area.closest<HTMLElement>("[data-slot=code-field]") as HTMLElement;
+      box.scrollTop = box.scrollHeight;
+      const column = (area.previousElementSibling as HTMLElement).previousElementSibling as HTMLElement;
+      return [column.getBoundingClientRect().bottom, area.getBoundingClientRect().bottom];
+    });
+    expect(ends[0]).toBe(ends[1]);
+  });
 });
 
 test.describe("Long lists", () => {
@@ -4087,6 +4194,43 @@ test.describe("Toolbar", () => {
   });
 });
 
+test.describe("Accordion", () => {
+  test("keeps its height in a column that is too short, and shows the focus of a heading within its card", async ({
+    page,
+  }) => {
+    await openPage(page, "accordion");
+    const card = demo(page, "Açılır bölümler").locator('[data-variant="contained"]');
+    // Such as the body of a drawer.
+    const cut = await card.evaluate((accordion) => {
+      const column = accordion.parentElement as HTMLElement;
+      Object.assign(column.style, {
+        display: "flex",
+        flexDirection: "column",
+        height: "8rem",
+        overflow: "auto",
+      });
+      return accordion.scrollHeight - accordion.clientHeight;
+    });
+    expect(cut).toBe(0);
+
+    const [first, second] = [card.getByRole("button").first(), card.getByRole("button").nth(1)];
+    const { x, y, width, height } = await boxOf(second);
+    const middle = Math.round(y + height / 2);
+    const edges = [Math.round(x) + 1, Math.round(x + width) - 2].map((left) => ({
+      x: left,
+      y: middle,
+      width: 1,
+      height: 1,
+    }));
+    const atRest = await Promise.all(edges.map((edge) => coloursIn(page, edge)));
+    await first.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(second).toBeFocused();
+    for (const [at, edge] of edges.entries())
+      await expect.poll(() => coloursIn(page, edge)).not.toEqual(atRest[at]);
+  });
+});
+
 test.describe("Code", () => {
   test("an empty line is as tall as the others, with a number beside it or without", async ({ page }) => {
     await openPage(page, "code-block");
@@ -4124,5 +4268,71 @@ test.describe("DescriptionList", () => {
         });
     expect(await apart("Proje")).toBeLessThanOrEqual(1);
     expect(await apart("DSN")).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe("Meter", () => {
+  test("in one line: the bars of a column line up, and on a phone the value stands on the line of its label", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "meter");
+    const card = demo(page, "Satır içinde");
+    if (isMobile) {
+      const pairs = card.locator("dl > div");
+      await expect(pairs).toHaveCount(12);
+      for (const pair of await pairs.all()) {
+        const apart = await pair.evaluate((item) => {
+          // What has no text of its own stands with its lower edge on the line of the letters.
+          const lineOf = (part: Element | null) => {
+            const mark = document.createElement("span");
+            mark.style.display = "inline-block";
+            part?.prepend(mark);
+            const { bottom } = mark.getBoundingClientRect();
+            mark.remove();
+            return bottom;
+          };
+          return Math.abs(
+            lineOf(item.querySelector("dt")) - lineOf(item.querySelector('[role="meter"] + span')),
+          );
+        });
+        expect(apart).toBeLessThanOrEqual(1);
+      }
+      return;
+    }
+    // Beside "%3", "%41", and "%100" with a sign before it, the bars begin and end at the same places.
+    const rows = await card.locator("tbody tr").all();
+    expect(rows).toHaveLength(4);
+    for (const column of [0, 1, 2]) {
+      const places = await Promise.all(
+        rows.map(async (row) => {
+          const { x, width } = await boxOf(row.getByRole("meter").nth(column));
+          return `${Math.round(x)}-${Math.round(x + width)}`;
+        }),
+      );
+      expect(new Set(places).size, places.join(", ")).toBe(1);
+    }
+  });
+});
+
+test.describe("ModuleTile", () => {
+  test("a picture of the module stands whole in its plate, and gives way to the icon when it cannot be loaded", async ({
+    page,
+  }) => {
+    await openPage(page, "launcher");
+    const card = demo(page, "Uygulamanın kendi resmi");
+    await card.scrollIntoViewIfNeeded();
+    const tile = (name: string) => card.locator('[data-slot="module-tile"]').filter({ hasText: name });
+
+    const picture = tile("Veritabanı").locator("img");
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    const [inner, plate] = [await boxOf(picture), await boxOf(picture.locator(".."))];
+    expect(inner.x - plate.x).toBeGreaterThanOrEqual(4);
+    expect(inner.y - plate.y).toBeGreaterThanOrEqual(4);
+    expect(inner.width).toBe(inner.height);
+
+    const broken = tile("İleti kuyruğu");
+    await expect(broken.locator("img")).toHaveCount(0);
+    await expect(broken.locator("[data-module-action] svg")).toBeVisible();
   });
 });

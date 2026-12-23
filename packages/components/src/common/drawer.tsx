@@ -281,6 +281,23 @@ export function DrawerContent({
             <div aria-hidden className="h-1.5 w-10 rounded-full bg-(--border-strong)" />
           </div>
         ) : null}
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        {showClose ? (
+          <DialogPrimitive.Close
+            aria-label={closeLabel}
+            className={cn(
+              "absolute right-3 grid size-10 place-items-center md:size-9 rounded-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
+              effective === "bottom"
+                ? "top-3"
+                : // Centred in a header as high as the top bar (DrawerHeader bar).
+                  "top-[calc(0.75rem+env(safe-area-inset-top))] group-has-[[data-slot=drawer-header][data-bar]]/drawer:top-[calc((var(--topbar-h)-2.5rem)/2+env(safe-area-inset-top))] md:group-has-[[data-slot=drawer-header][data-bar]]/drawer:top-[calc((var(--topbar-h)-2.25rem)/2+env(safe-area-inset-top))]",
+            )}
+          >
+            <XIcon className="size-4" />
+          </DialogPrimitive.Close>
+        ) : null}
+        {/* Last: a drawer that opens gives the focus to the first element that takes it, which should be a field and
+            not the grip. The grip is placed on the edge, wherever it stands here. */}
         {resizable && effective !== "bottom" ? (
           <ResizeHandle
             side={effective}
@@ -300,21 +317,6 @@ export function DrawerContent({
             }}
             onDone={(px) => saved.save({ size: Math.round(px) })}
           />
-        ) : null}
-        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-        {showClose ? (
-          <DialogPrimitive.Close
-            aria-label={closeLabel}
-            className={cn(
-              "absolute right-3 grid size-10 place-items-center md:size-9 rounded-md text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
-              effective === "bottom"
-                ? "top-3"
-                : // Centred in a header as high as the top bar (DrawerHeader bar).
-                  "top-[calc(0.75rem+env(safe-area-inset-top))] group-has-[[data-slot=drawer-header][data-bar]]/drawer:top-[calc((var(--topbar-h)-2.5rem)/2+env(safe-area-inset-top))] md:group-has-[[data-slot=drawer-header][data-bar]]/drawer:top-[calc((var(--topbar-h)-2.25rem)/2+env(safe-area-inset-top))]",
-            )}
-          >
-            <XIcon className="size-4" />
-          </DialogPrimitive.Close>
         ) : null}
         <DialogPrimitive.Close ref={closer} tabIndex={-1} aria-hidden className="hidden" />
       </DialogPrimitive.Content>

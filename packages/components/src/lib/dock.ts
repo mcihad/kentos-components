@@ -155,10 +155,13 @@ function write(key: string | undefined, state: DockState) {
   }
 }
 
+/** One object for every render: with a new one the dock itself would be a new one each time. */
+const nothingShown: Partial<Record<DockSide, string | null>> = {};
+
 /** The panels around a work area: which are open, how large, remembered under `storageKey`. */
 export function useDock({
   panels: home,
-  defaultShown = {},
+  defaultShown = nothingShown,
   storageKey,
 }: {
   panels: readonly DockPlace[];
