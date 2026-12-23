@@ -3578,6 +3578,31 @@ test.describe("AppShellMain", () => {
   });
 });
 
+test.describe("PageWrapper", () => {
+  test("filters wider than the title row narrow in it instead of sliding under the menu", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "on a phone they stand in a row of their own, which scrolls");
+    await openPage(page, "shell");
+    const example = demo(page, "Sayfa üst çubukta: süzgeçler başlık satırında");
+    await example.getByRole("button", { name: "Proje", exact: true }).click();
+    await page.getByRole("dialog", { name: "Proje" }).getByRole("option", { name: "Nikâh randevu" }).click();
+    await expect(example.getByRole("button", { name: "Filtreleri temizle" })).toBeVisible();
+    const shell = example.locator('[data-slot="app-shell"]');
+    const row = example.locator('[data-slot="page-strip"] > div');
+    const bar = example.locator('[data-slot="filter-bar"]');
+    // Beside its menu a page has far less room than the window.
+    for (const width of [900, 800, 700]) {
+      await shell.evaluate((element, width) => element.style.setProperty("width", `${width}px`), width);
+      const place = await boxOf(row);
+      const box = await boxOf(bar);
+      expect(box.x, `starts in the row of a shell of ${width}px`).toBeGreaterThanOrEqual(place.x - 1);
+      expect(box.x + box.width, `ends in it at ${width}px`).toBeLessThanOrEqual(place.x + place.width + 1);
+    }
+  });
+});
+
 test.describe("Toaster", () => {
   test("the close button of a toast is a target for a mouse and a finger", async ({ page, isMobile }) => {
     await openPage(page, "toast");

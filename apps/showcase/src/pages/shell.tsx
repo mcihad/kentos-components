@@ -305,10 +305,10 @@ const issueColumns: DataColumn<Issue>[] = [
 ];
 
 /**
- * A page in tabs mode: no title (the tab names it); its toolbar row holds the search and the filters at
- * the start and the actions at the end, and the table under it only shows the rows.
+ * The page of a list: its search and its filters stand in the row above the table, which only shows the
+ * rows. In tabs mode that row has no title (the tab names the page), in bar mode they stand beside it.
  */
-function TabsPage({ section }: { section: string }) {
+function ListPage({ section }: { section: string }) {
   const s = sections.find((x) => x.id === section) ?? sections[0];
   const [search, setSearch] = useState("");
   const [values, setValues] = useState<FilterValues>({});
@@ -363,7 +363,7 @@ function TabsPage({ section }: { section: string }) {
 }
 
 /** pageHeader="bar" with a sidebar: the breadcrumb in the app bar, a slim title row on the page. */
-function BarExample() {
+function BarExample({ list = false }: { list?: boolean }) {
   const [section, setSection] = useState("issues");
   const current = sections.find((x) => x.id === section);
   return (
@@ -413,9 +413,7 @@ function BarExample() {
           <Bell />
         </AppShellActions>
       </AppShellHeader>
-      <AppShellMain>
-        <BarPage section={section} />
-      </AppShellMain>
+      <AppShellMain>{list ? <ListPage section={section} /> : <BarPage section={section} />}</AppShellMain>
     </ExampleShell>
   );
 }
@@ -536,7 +534,7 @@ function TabsExample({ corner = false }: { corner?: boolean }) {
         {corner ? <AppShellPageActions /> : null}
       </AppShellHeader>
       <AppShellMain>
-        <TabsPage section={current} />
+        <ListPage section={current} />
       </AppShellMain>
     </ExampleShell>
   );
@@ -721,6 +719,44 @@ export function ShellPage() {
       >
         <div className="isolate">
           <BarExample />
+        </div>
+      </Demo>
+
+      <Demo
+        title="Sayfa üst çubukta: süzgeçler başlık satırında"
+        description="Listenin araması ve süzgeçleri filters ile başlık satırının sağına, işlemlerin yanına gelir; tablo yalnızca satırları gösterir. Satıra sığmayan üste geçer, başlık çizginin üstünde kalır. Yer yine yetmezse arama daralır, süzgeçler kendi içinde kayar. Telefonda arama ve süzgeçler sayfanın başında, bütün genişliktedir."
+        className="block p-0 md:p-0"
+        code={`<AppShell pageHeader="bar">
+  …
+  <AppShellMain>
+    <PageWrapper
+      title="Hatalar"
+      filters={
+        <FilterBar
+          joined
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Hata ya da proje ara"
+          searchLabel="Hatalarda ara"
+          facets={[{ id: "project", label: "Proje", icon: BoxesIcon, options: projects }]}
+          values={values}
+          onValuesChange={setValues}
+        />
+      }
+      actions={
+        <>
+          <PageAction icon={RefreshCwIcon} label="Yenile" hideLabel onClick={refetch} />
+          <PageAction icon={PlusIcon} label="Ekle" variant="default" onClick={create} />
+        </>
+      }
+    >
+      <DataTable … />
+    </PageWrapper>
+  </AppShellMain>
+</AppShell>`}
+      >
+        <div className="isolate">
+          <BarExample list />
         </div>
       </Demo>
 

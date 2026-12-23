@@ -369,7 +369,7 @@ export function PageHeader({
         {!isMobile && (filters || actions) ? (
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 print:hidden">
             {filters ? (
-              <div data-slot="page-filters" className="flex flex-wrap items-center gap-2">
+              <div data-slot="page-filters" className="flex min-w-0 flex-wrap items-center gap-2">
                 {filters}
               </div>
             ) : null}
@@ -527,7 +527,7 @@ function PageStrip({
         ) : filters !== null || actions !== null ? (
           <div className={cn("ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2", pad)}>
             {filters !== null ? (
-              <div data-slot="page-filters" className="flex flex-wrap items-center gap-2">
+              <div data-slot="page-filters" className="flex min-w-0 flex-wrap items-center gap-2">
                 {filters}
               </div>
             ) : null}

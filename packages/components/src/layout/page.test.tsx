@@ -201,6 +201,15 @@ describe("PageWrapper header", () => {
     expect(pageTag(noActions)).not.toContain("overflow-y-clip");
   });
 
+  it("the filters narrow with their row instead of sliding under the menu; on phones their row scrolls", () => {
+    const rowOf = (html: string) => html.match(/<div data-slot="page-filters"[^>]*>/)?.[0];
+    const page = usersPage({ filters: <input aria-label="Kullanıcılarda ara" /> });
+    for (const pageHeader of ["page", "bar", "tabs"] as const) {
+      expect(rowOf(render(page, { pageHeader })), pageHeader).toContain("min-w-0");
+      expect(rowOf(render(page, { pageHeader, mobile: true })), pageHeader).toContain("overflow-x-auto");
+    }
+  });
+
   it("a page without a title outside bar mode moves nothing", () => {
     const html = render(usersPage({ title: undefined }));
     expect(html).not.toContain('data-slot="page-strip"');

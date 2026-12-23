@@ -43,9 +43,10 @@ the right the filters and the actions as a `Toolbar` (`common/toolbar`): the sec
 frame (`PageAction` a labelled button unless `hideLabel`, `PageActionMenu` a
 dropdown, `PageActionToolbar` a group of icon buttons, `PageActionSeparator`
 a divider), the primary action (`variant="default"`, passed directly) beside
-it as a filled button. On phones the meta and filters open the page and the
-actions are the floating button. In bar mode a header drawn with
-`showHeader` shows its actions as the same toolbar.
+it as a filled button. What has no room beside the title moves above it, and a
+`FilterBar` wider than the row narrows in it. On phones the meta and filters
+open the page and the actions are the floating button. In bar mode a header
+drawn with `showHeader` shows its actions as the same toolbar.
 
 Every action takes `hidden` (left out everywhere, e.g. `hidden={!can("…")}`)
 and `disabled` (shown inactive); a disabled `PageActionMenu` disables its
