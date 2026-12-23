@@ -142,6 +142,26 @@ work under way (that is `Progress`).
 | `valueText`             | the value in words ("640 / 800 m³"); the percentage by default                                                                                                                                                          |
 | `target`, `targetLabel` | a mark where the value should be by now                                                                                                                                                                                 |
 | `hint`, `size`          | a line under the bar; `sm`, `default`, `lg`                                                                                                                                                                             |
+| `layout`                | `stacked`, or `inline`: one line for the cell of a table or a dense row (below)                                                                                                                                         |
+
+`layout="inline"` is the bar and behind it the value, in the colour of its level
+and with its icon. The label is for screen readers only, the words of a level
+for them and under the pointer; `hint` and the mark of `target` are not drawn.
+Every row keeps the same room for the value, enough for "%100" and the icon, so
+the bars of a column line up; a longer `valueText` takes its room from the bar.
+A column of a table needs `9rem`:
+
+```tsx
+{
+  id: "memory",
+  header: "Bellek",
+  value: (server) => server.memory,
+  width: "9rem",
+  cell: (server) => (
+    <Meter layout="inline" label={`${server.name}, Bellek`} value={server.memory} levels={load} />
+  ),
+}
+```
 
 ## `common/states` — `EmptyState`, `ErrorState`, `SuccessState`
 

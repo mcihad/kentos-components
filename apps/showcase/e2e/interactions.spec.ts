@@ -4187,3 +4187,47 @@ test.describe("DescriptionList", () => {
     expect(await apart("DSN")).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe("Meter", () => {
+  test("in one line: the bars of a column line up, and on a phone the value stands on the line of its label", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "meter");
+    const card = demo(page, "Satır içinde");
+    if (isMobile) {
+      const pairs = card.locator("dl > div");
+      await expect(pairs).toHaveCount(12);
+      for (const pair of await pairs.all()) {
+        const apart = await pair.evaluate((item) => {
+          // What has no text of its own stands with its lower edge on the line of the letters.
+          const lineOf = (part: Element | null) => {
+            const mark = document.createElement("span");
+            mark.style.display = "inline-block";
+            part?.prepend(mark);
+            const { bottom } = mark.getBoundingClientRect();
+            mark.remove();
+            return bottom;
+          };
+          return Math.abs(
+            lineOf(item.querySelector("dt")) - lineOf(item.querySelector('[role="meter"] + span')),
+          );
+        });
+        expect(apart).toBeLessThanOrEqual(1);
+      }
+      return;
+    }
+    // Beside "%3", "%41", and "%100" with a sign before it, the bars begin and end at the same places.
+    const rows = await card.locator("tbody tr").all();
+    expect(rows).toHaveLength(4);
+    for (const column of [0, 1, 2]) {
+      const places = await Promise.all(
+        rows.map(async (row) => {
+          const { x, width } = await boxOf(row.getByRole("meter").nth(column));
+          return `${Math.round(x)}-${Math.round(x + width)}`;
+        }),
+      );
+      expect(new Set(places).size, places.join(", ")).toBe(1);
+    }
+  });
+});

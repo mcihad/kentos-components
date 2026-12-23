@@ -204,7 +204,7 @@ Shared conventions:
 - `ui/sonner` Toaster, ToastTone — toasts (mount once).
 - `common/spinner` Spinner — rotating indicator.
 - `ui/progress` Progress — progress bar, indeterminate with `null`.
-- `common/meter` Meter — how full a quota, budget or tank is; changes colour past its limits.
+- `common/meter` Meter — how full a quota, budget or tank is; changes colour past its limits; one line in a table (`inline`).
 - `common/states` EmptyState, ErrorState, SuccessState — nothing to show / failed with retry / done, with a reference to keep.
 
 ## Overlays — [components/overlays.md](components/overlays.md)

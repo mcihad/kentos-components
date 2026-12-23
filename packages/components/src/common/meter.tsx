@@ -12,6 +12,8 @@ import { cn } from "../lib/utils";
  *
  *   <Meter label="Akaryakıt ödeneği" value={spent} max={budget}
  *     levels={[{ from: 0.8, tone: "warning", label: "Sınıra yaklaştı" }, { from: 1, tone: "danger", label: "Aşıldı" }]} />
+ *
+ * In the cell of a table it is one line, the bar and the value: layout="inline".
  */
 
 export type MeterTone = "brand" | "success" | "warning" | "danger";
@@ -55,7 +57,8 @@ export function Meter({
   hint,
   target,
   targetLabel,
-  size = "default",
+  layout = "stacked",
+  size = layout === "inline" ? "sm" : "default",
   className,
   ...props
 }: Omit<ComponentProps<"div">, "children"> & {
@@ -73,6 +76,13 @@ export function Meter({
   /** A mark on the bar: where the value should be by now. */
   target?: number;
   targetLabel?: string;
+  /**
+   * "inline" is one line for the cell of a table or a dense row: the bar, and behind it the value in the colour of its
+   * level. The label is there for screen readers only, the words of a level for them and under the pointer; `hint` and
+   * the mark of `target` are not drawn.
+   */
+  layout?: "stacked" | "inline";
+  /** How thick the bar is; an inline one is "sm" unless it is told otherwise. */
   size?: keyof typeof heights;
 }) {
   const id = useId();
@@ -84,9 +94,63 @@ export function Meter({
   const mark =
     target === undefined || max <= min ? null : clampNumber((target - min) / (max - min), 0, 1) * 100;
   const spoken = [text, level?.label, mark === null ? null : targetLabel].filter(Boolean).join(", ");
+  const inline = layout === "inline";
+  const bar = (
+    // biome-ignore lint/a11y/useSemanticElements: the browsers' own <meter> cannot be drawn alike.
+    <div
+      role="meter"
+      aria-labelledby={id}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={clampNumber(value, min, max)}
+      aria-valuetext={spoken}
+      className={cn(
+        "overflow-hidden rounded-full",
+        heights[size],
+        // A row takes other colours under the pointer and when it is chosen: there the track is a veil over them.
+        inline ? "min-w-12 grow basis-14 bg-foreground/12" : "bg-(--surface-active)",
+      )}
+    >
+      {/* As long as the track and slid out of it on the left: a transform moves on the GPU, a width does not. */}
+      <div
+        className={cn(
+          "h-full w-full rounded-full transition-[transform,background-color] duration-(--duration-base) ease-(--ease-out)",
+          barTone[tone],
+        )}
+        style={{ transform: `translate3d(${(clampNumber(ratio, 0, 1) - 1) * 100}%, 0, 0)` }}
+      />
+    </div>
+  );
+  if (inline)
+    return (
+      <div
+        data-slot="meter"
+        data-layout={layout}
+        data-tone={tone}
+        title={spoken === text ? undefined : spoken}
+        className={cn("relative flex w-full items-center gap-1.5", className)}
+        {...props}
+      >
+        <span id={id} className="sr-only">
+          {label}
+        </span>
+        {bar}
+        {/* Every row keeps the room of "%100" and the icon, so the bars of a column end at one place. */}
+        <span
+          className={cn(
+            "min-w-[4em] shrink-0 self-baseline whitespace-nowrap text-end tabular",
+            tone !== "brand" && ["font-medium", textTone[tone]],
+          )}
+        >
+          {Icon ? <Icon aria-hidden className="mr-[0.15em] inline size-[0.875em] align-[-0.1em]" /> : null}
+          {text}
+        </span>
+      </div>
+    );
   return (
     <div
       data-slot="meter"
+      data-layout={layout}
       data-tone={tone}
       className={cn("grid w-full min-w-0 gap-1.5", className)}
       {...props}
@@ -98,25 +162,7 @@ export function Meter({
         <span className="ml-auto font-medium tabular">{text}</span>
       </div>
       <div className="relative">
-        {/* biome-ignore lint/a11y/useSemanticElements: the browsers' own <meter> cannot be drawn alike. */}
-        <div
-          role="meter"
-          aria-labelledby={id}
-          aria-valuemin={min}
-          aria-valuemax={max}
-          aria-valuenow={clampNumber(value, min, max)}
-          aria-valuetext={spoken}
-          className={cn("overflow-hidden rounded-full bg-(--surface-active)", heights[size])}
-        >
-          {/* As long as the track and slid out of it on the left: a transform moves on the GPU, a width does not. */}
-          <div
-            className={cn(
-              "h-full w-full rounded-full transition-[transform,background-color] duration-(--duration-base) ease-(--ease-out)",
-              barTone[tone],
-            )}
-            style={{ transform: `translate3d(${(clampNumber(ratio, 0, 1) - 1) * 100}%, 0, 0)` }}
-          />
-        </div>
+        {bar}
         {mark === null ? null : (
           <span
             aria-hidden
