@@ -2840,11 +2840,15 @@ test.describe("FoldingToolbar", () => {
     await expect(tools.getByRole("button", { name: "Geri al" })).toBeVisible();
     await expect(tools.getByRole("button", { name: "Alt çizgi" })).toHaveCount(0);
 
+    const { height } = await boxOf(tools.getByRole("button", { name: "Geri al" }));
+
     // The same control in the panel, lit as it was, and it does the same.
     await press(tools.getByRole("button", { name: "Diğer araçlar" }), isMobile);
     const more = page.getByRole("dialog");
     const line = more.getByRole("button", { name: "Alt çizgi" });
     await expect(line).toHaveAttribute("aria-pressed", "false");
+    // As high as in the bar, and not only as high as its icon.
+    expect((await boxOf(line)).height).toBeGreaterThanOrEqual(Math.min(height, 36));
     await press(line, isMobile);
     await expect(line).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
@@ -2852,6 +2856,36 @@ test.describe("FoldingToolbar", () => {
     await bar.getByText("Geniş", { exact: true }).click();
     await expect(tools.getByRole("button", { name: "Alt çizgi" })).toHaveAttribute("aria-pressed", "true");
     await expect(tools.getByRole("button", { name: "Diğer araçlar" })).toHaveCount(0);
+  });
+});
+
+test.describe("Tooltips", () => {
+  test("one that opens does not come over what it names, so no press is lost to it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a tooltip opens under a pointer");
+    await openPage(page, "toolbar");
+    const button = demo(page, "Katlanan araç çubuğu").getByRole("button", { name: "Kalın" });
+    const { x, y, width, height } = await boxOf(button);
+    const at = { x: x + width / 2, y: y + height - 1 };
+    // What lies under the pointer in every frame, from before it comes until the tooltip stands.
+    await page.evaluate(({ x, y }) => {
+      const under: string[] = [];
+      Object.assign(window, { under });
+      const look = () => {
+        under.push(
+          document.elementFromPoint(x, y)?.closest("[data-slot]")?.getAttribute("data-slot") ?? "nothing",
+        );
+        requestAnimationFrame(look);
+      };
+      look();
+    }, at);
+    await page.mouse.move(at.x, at.y);
+    await expect(page.locator('[data-slot="tooltip-content"]')).toBeVisible();
+    await page.waitForTimeout(300);
+    const under = await page.evaluate(() => (window as unknown as { under: string[] }).under);
+    expect([...new Set(under)]).toEqual(["toolbar-button"]);
   });
 });
 

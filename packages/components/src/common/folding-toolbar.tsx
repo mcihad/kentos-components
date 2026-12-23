@@ -119,7 +119,12 @@ export function FoldingToolbar({
             {more.map(({ id, label, content }) => (
               <div key={id} className="grid justify-items-start gap-1.5 empty:hidden">
                 <span className="text-muted-foreground text-xs">{label}</span>
-                <Toolbar aria-label={label} framed={false} className="h-auto flex-wrap gap-0.5 md:h-auto">
+                {/* A row that wraps has no height of its own for its controls to fill: they have that of the bar. */}
+                <Toolbar
+                  aria-label={label}
+                  framed={false}
+                  className="h-auto flex-wrap gap-0.5 *:h-[max(var(--control-h-sm),2.25rem)] md:h-auto md:*:h-(--control-h-sm)"
+                >
                   {content}
                 </Toolbar>
               </div>
