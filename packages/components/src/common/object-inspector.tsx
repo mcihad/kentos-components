@@ -356,7 +356,7 @@ export function ObjectInspector({
 
   return (
     <CellLabels.Provider value={words}>
-      <div data-slot="object-inspector" className={cn("flex min-h-0 flex-1 flex-col", className)}>
+      <div data-slot="object-inspector" className={cn("flex min-h-0 min-w-0 flex-1 flex-col", className)}>
         {header}
         <div className="flex shrink-0 items-center gap-1 border-b p-1.5">
           <SearchInput

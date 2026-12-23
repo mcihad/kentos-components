@@ -545,7 +545,7 @@ export function ExplorerPath({
   const step =
     "min-w-0 truncate rounded-sm px-1.5 py-1 text-sm outline-none focus-visible:shadow-(--focus-shadow)";
   return (
-    <div data-slot="explorer-path" className={cn("flex min-w-0 items-center gap-1", className)}>
+    <div data-slot="explorer-path" className={cn("flex min-w-0 flex-wrap items-center gap-1", className)}>
       <Button
         variant="ghost"
         size="icon-sm"
@@ -556,16 +556,20 @@ export function ExplorerPath({
       >
         <ArrowUpIcon />
       </Button>
-      <nav aria-label={label} className="min-w-0 flex-1">
+      {/* Where the way would get less than this, what stands at the end goes under it. */}
+      <nav aria-label={label} className="min-w-0 flex-1 basis-32">
         <ol className="flex min-w-0 items-center">
-          <Step dropId={path.length === 0 ? undefined : ""} className="shrink-0">
+          <Step
+            dropId={path.length === 0 ? undefined : ""}
+            className={path.length === 0 ? undefined : "shrink-0"}
+          >
             {path.length === 0 ? (
               <span
                 aria-current="page"
                 className={cn(step, "inline-flex items-center gap-1.5 font-semibold text-strong")}
               >
                 <HouseIcon className="size-4 shrink-0 text-muted-foreground" />
-                {root}
+                <span className="truncate">{root}</span>
               </span>
             ) : (
               <button
@@ -605,7 +609,9 @@ export function ExplorerPath({
         </ol>
       </nav>
       {end ? (
-        <div className="flex shrink-0 items-center gap-2 text-muted-foreground text-sm tabular">{end}</div>
+        <div className="ml-auto flex shrink-0 items-center gap-2 text-muted-foreground text-sm tabular">
+          {end}
+        </div>
       ) : null}
     </div>
   );

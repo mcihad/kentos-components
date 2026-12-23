@@ -1012,7 +1012,8 @@ export function InspectorBorders({
       role="group"
       data-slot="inspector-borders"
       className={cn(
-        "flex h-(--inspector-h,var(--control-h-sm)) items-center px-1 max-md:h-10",
+        // In a narrow cell its buttons get narrower, so that all of them stay in it.
+        "flex h-(--inspector-h,var(--control-h-sm)) min-w-0 items-center px-1 max-md:h-10",
         readOnly && "pointer-events-none opacity-60",
         className,
       )}
@@ -1030,7 +1031,7 @@ export function InspectorBorders({
           className="size-6 max-md:size-9 pointer-coarse:size-9"
         />
       ))}
-      <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+      <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
       <IconToggle
         icon={AllEdgesIcon}
         label={allLabel ?? labels.allEdges}
