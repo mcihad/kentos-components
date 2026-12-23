@@ -113,7 +113,8 @@ function controlClass(size: Size, framed: boolean, tone: ToolbarTone) {
       : "min-w-[calc(max(var(--control-h-md),2.875rem)-6px)] px-2.5 text-sm md:min-w-[calc(var(--control-h-md)-6px)] md:pointer-coarse:min-w-(--control-h-md)",
     tone === "neutral" &&
       cn(
-        "hover:bg-(--surface-hover) hover:text-foreground data-[state=on]:bg-(--surface-selected) data-[state=open]:bg-(--surface-selected) data-[state=on]:text-strong data-[state=open]:text-strong",
+        // By what is said to everybody and not by data-state: the tooltip of an icon writes its own over that.
+        "hover:bg-(--surface-hover) hover:text-foreground aria-checked:bg-(--surface-selected) aria-expanded:bg-(--surface-selected) aria-pressed:bg-(--surface-selected) aria-checked:text-strong aria-expanded:text-strong aria-pressed:text-strong",
         size === "sm"
           ? "text-muted-foreground"
           : "text-foreground [&_svg]:text-muted-foreground hover:[&_svg]:text-foreground",

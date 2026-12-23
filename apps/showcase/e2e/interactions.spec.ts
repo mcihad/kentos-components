@@ -3880,3 +3880,16 @@ test.describe("Menus of the right button", () => {
     await expect(menu).toHaveCount(0);
   });
 });
+
+test.describe("Toolbar", () => {
+  test("the chosen one of several icons looks chosen", async ({ page, isMobile }) => {
+    await openPage(page, "toolbar");
+    const bar = demo(page, "Araç çubuğu").getByRole("toolbar", { name: "Liste" }).first();
+    const fill = (name: string) =>
+      bar.getByRole("radio", { name }).evaluate((el) => getComputedStyle(el).backgroundColor);
+    await press(bar.getByRole("radio", { name: "Izgara" }), isMobile);
+    await page.mouse.move(0, 0);
+    // An icon has its name in a tooltip, which writes a state of its own on the same button.
+    await expect.poll(async () => (await fill("Izgara")) === (await fill("Liste"))).toBe(false);
+  });
+});
