@@ -4285,6 +4285,29 @@ test.describe("Code", () => {
   });
 });
 
+test.describe("Card", () => {
+  test("a small button in the header stands level with the title and adds no height", async ({ page }) => {
+    await openPage(page, "card");
+    const card = (title: string) =>
+      demo(page, "Kart")
+        .locator('[data-slot="card"]')
+        .filter({ has: page.getByRole("heading", { name: title }) });
+    const header = (title: string) => boxOf(card(title).locator('[data-slot="card-header"]'));
+    expect((await header("Sunucular")).height).toBeCloseTo((await header("Yedekler")).height, 1);
+
+    const title = await boxOf(card("Sunucular").getByRole("heading"));
+    const button = card("Sunucular").getByRole("button", { name: "Sunucu ekle" });
+    const box = await boxOf(button);
+    expect(box.y + box.height / 2).toBeCloseTo(title.y + title.height / 2, 0);
+    // It reaches into the room of the content below, which leaves it its presses down to its lower edge.
+    await button.evaluate((element) =>
+      element.addEventListener("click", () => element.setAttribute("data-pressed", "")),
+    );
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height - 1);
+    await expect(button).toHaveAttribute("data-pressed", "");
+  });
+});
+
 test.describe("RecordRow", () => {
   test("a row is one link wherever it is pressed, and what stands on it keeps its own use", async ({
     page,

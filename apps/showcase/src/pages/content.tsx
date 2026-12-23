@@ -270,7 +270,7 @@ export function ContentPage() {
     >
       <Demo
         title="Kart"
-        description="Başlık, açıklama, sağ üstte eylem, içerik ve alt bilgi. divider başlığın altına ya da alt bilginin üstüne çizgi koyar; flush içeriğin yan boşluğunu kaldırır (tablolar için)."
+        description="Başlık, açıklama, sağ üstte eylem, içerik ve alt bilgi. Küçük bir düğme başlıkla aynı hizada durur ve kartı yükseltmez. divider başlığın altına ya da alt bilginin üstüne çizgi koyar; flush içeriğin yan boşluğunu kaldırır (tablolar için)."
         className="grid w-full items-start gap-4 lg:grid-cols-2"
         code={`<Card>
   <CardHeader>
@@ -331,6 +331,23 @@ export function ContentPage() {
               ))}
             </ul>
           </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Sunucular</CardTitle>
+            <CardAction>
+              <Button size="sm" variant="outline">
+                Sunucu ekle
+              </Button>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="text-sm">3 sunucunun hepsi çalışıyor.</CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Yedekler</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm">Son yedek bugün 03.00'te alındı.</CardContent>
         </Card>
         <Card asChild interactive>
           <a href="#/card">

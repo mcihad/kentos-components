@@ -34,6 +34,10 @@ padding.
 | `CardContent` | `flush` (no side padding: tables, row lists that pad themselves with `px-(--card-p)`; around a `RecordList` or a `DataTable` none above and below either) |
 | `CardFooter`  | `divider` (rule above)                                                                                                                                    |
 
+A small control in the `CardAction` (`size="sm"`, `icon-sm`, a badge) stands
+level with the title and adds no height, so the cards of a row line up whether
+they have one or not.
+
 A whole-card link: `<Card asChild interactive><Link …>…</Link></Card>`.
 
 ## `ui/accordion` — `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent`

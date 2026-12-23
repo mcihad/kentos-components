@@ -60,6 +60,8 @@ function CardHeader({ className, divider = false, ...props }: React.ComponentPro
       data-slot="card-header"
       className={cn(
         "grid auto-rows-min grid-cols-[1fr_auto] items-start gap-x-3 gap-y-0.5 px-(--card-p) pt-(--card-p) [&:last-child]:pb-(--card-p)",
+        // The action reaches over the description. Without one it must not make a second row, whose gap adds height.
+        "has-[>:nth-child(3)]:*:data-[slot=card-action]:row-end-3",
         divider && "border-b pb-(--card-p)",
         className,
       )}
@@ -90,12 +92,18 @@ function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
   );
 }
 
-/** Buttons or a menu at the header's top right. */
+/** Buttons or a menu at the header's top right. A small control stands level with the title and adds no height. */
 function CardAction({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-action"
-      className={cn("col-start-2 row-span-2 row-start-1 flex items-center gap-1 self-start", className)}
+      className={cn(
+        "col-start-2 row-start-1 flex min-h-(--control-h-sm) items-center gap-1 self-start",
+        // What a small control has more than the title's line goes above and below it, into the padding of the card and
+        // of its content, which must not take the presses there: `relative`.
+        "relative -my-[calc((var(--control-h-sm)-var(--text-md)*var(--leading-snug))/2)]",
+        className,
+      )}
       {...props}
     />
   );
