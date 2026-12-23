@@ -147,7 +147,7 @@ describe("PageWrapper header", () => {
       /<button[^>]*disabled=""[^>]*data-tone="danger"|data-tone="danger"[^>]*disabled=""/,
     );
     // The primary action closes the frame and stands after it.
-    expect(frame.slice(0, frameEnd)).toMatch(/<\/div><button[^>]*data-tone="primary"[^>]*>$/);
+    expect(frame.slice(0, frameEnd)).toMatch(/<\/div><button[^>]*data-tone="primary"[^>]*><span[^>]*>$/);
   });
 
   it("leaves hidden actions out; with none left there is no toolbar and no floating button", () => {

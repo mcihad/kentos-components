@@ -7,6 +7,8 @@ import {
   ActionSheetTrigger,
 } from "@kentos/components/common/action-sheet";
 import { Fab } from "@kentos/components/common/fab";
+import { FoldingToolbar } from "@kentos/components/common/folding-toolbar";
+import { Segmented } from "@kentos/components/common/segmented";
 import {
   Toolbar,
   ToolbarButton,
@@ -25,11 +27,16 @@ import {
 } from "@kentos/components/layout/page";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
+import { Card } from "@kentos/components/ui/card";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@kentos/components/ui/dropdown-menu";
 import { Label } from "@kentos/components/ui/label";
 import { Switch } from "@kentos/components/ui/switch";
 import {
+  AlignCenterIcon,
+  AlignLeftIcon,
+  AlignRightIcon,
   ArchiveIcon,
+  BoldIcon,
   BoxesIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -39,13 +46,19 @@ import {
   FileSpreadsheetIcon,
   FileTextIcon,
   FilterIcon,
+  ItalicIcon,
   LayoutGridIcon,
   ListIcon,
+  PanelBottomIcon,
+  PanelTopIcon,
   PencilIcon,
   PlusIcon,
+  Redo2Icon,
   RefreshCwIcon,
   Share2Icon,
   Trash2Icon,
+  UnderlineIcon,
+  Undo2Icon,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -450,6 +463,20 @@ export function PageLayoutPage() {
         <PageToolbarExample />
       </Demo>
       <Demo
+        title="Katlanan araç çubuğu"
+        description="Bir düzenleyicinin çubuğu: eldekine göre değişir ve hep tek satırdır. Sığmayan bölümler, en az gerekenden başlayarak sondaki düğmenin altına katlanır; yer açılınca geri gelir."
+        className="block"
+        code={`<FoldingToolbar aria-label="Düzenleme araçları" keepFocus parts={[
+  { id: "history", label: "Geri al ve yinele", content: <History /> },
+  { id: "marks", label: "Yazı", folds: 1, content: <Marks /> },
+  { id: "place", label: "Metin hizası", folds: 2, content: <Place /> },
+  { id: "lines", label: "Kenarlıklar", folds: 3, content: <Lines /> },
+]} />`}
+      >
+        <EditorBar />
+      </Demo>
+
+      <Demo
         title="Araç çubuğu"
         description="İçerikteki sık işlemler için sıkışık araç çubuğu: görünüm değiştirme, yenileme. Simgeli düğmelerin adı ipucunda görünür."
         code={`<Toolbar aria-label="Liste">
@@ -494,5 +521,84 @@ export function PageLayoutPage() {
         </PartList>
       </OnPage>
     </Page>
+  );
+}
+
+/** The bar of an editor, in a frame whose width can be tried. */
+function EditorBar() {
+  const [on, setOn] = useState<string[]>(["Kalın", "Sola yasla"]);
+  const [wide, setWide] = useState(true);
+  const toggle = (name: string) =>
+    setOn((now) => (now.includes(name) ? now.filter((one) => one !== name) : [...now, name]));
+  const buttons = (tools: readonly (readonly [string, typeof BoldIcon])[]) =>
+    tools.map(([name, icon]) => (
+      <ToolbarButton
+        key={name}
+        icon={icon}
+        label={name}
+        pressed={on.includes(name)}
+        onClick={() => toggle(name)}
+      />
+    ));
+  return (
+    <div className="grid gap-3">
+      <Segmented
+        label="Çubuğun genişliği"
+        value={wide ? "wide" : "narrow"}
+        onValueChange={(next) => setWide(next === "wide")}
+        options={[
+          { value: "wide", label: "Geniş" },
+          { value: "narrow", label: "Dar" },
+        ]}
+      />
+      <Card className={wide ? "p-1.5" : "max-w-72 p-1.5"}>
+        <div className="flex">
+          <FoldingToolbar
+            aria-label="Düzenleme araçları"
+            parts={[
+              {
+                id: "history",
+                label: "Geri al ve yinele",
+                content: (
+                  <>
+                    <ToolbarButton icon={Undo2Icon} label="Geri al" />
+                    <ToolbarButton icon={Redo2Icon} label="Yinele" disabled />
+                  </>
+                ),
+              },
+              {
+                id: "marks",
+                label: "Yazı",
+                folds: 1,
+                content: buttons([
+                  ["Kalın", BoldIcon],
+                  ["İtalik", ItalicIcon],
+                  ["Altı çizili", UnderlineIcon],
+                ]),
+              },
+              {
+                id: "place",
+                label: "Metin hizası",
+                folds: 2,
+                content: buttons([
+                  ["Sola yasla", AlignLeftIcon],
+                  ["Ortala", AlignCenterIcon],
+                  ["Sağa yasla", AlignRightIcon],
+                ]),
+              },
+              {
+                id: "lines",
+                label: "Kenarlıklar",
+                folds: 3,
+                content: buttons([
+                  ["Üst çizgi", PanelTopIcon],
+                  ["Alt çizgi", PanelBottomIcon],
+                ]),
+              },
+            ]}
+          />
+        </div>
+      </Card>
+    </div>
   );
 }

@@ -13,6 +13,7 @@ export const english: KitDictionary = {
   "Açık sayfalar": "Open pages",
   "Alt menü": "Bottom menu",
   "Ana menü": "Main menu",
+  "Diğer araçlar": "More tools",
   "Diğerlerini kapat": "Close the others",
   "Eşleşen sayfa yok": "No page matches",
   "İçeriğe geç": "Skip to the content",

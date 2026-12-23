@@ -1519,9 +1519,9 @@ const sections: Section[] = [
             "toolbar",
             "Araç çubuğu",
             "Sayfanın ya da listenin işlem düğmeleri.",
-            "Toolbar, PageActionToolbar",
+            "Toolbar, PageActionToolbar, FoldingToolbar, katlanan araç çubuğu",
             PageLayoutPage,
-            ["Sayfa araç çubuğu", "Araç çubuğu"],
+            ["Sayfa araç çubuğu", "Araç çubuğu", "Katlanan araç çubuğu"],
           ),
           whole(
             "tabs",

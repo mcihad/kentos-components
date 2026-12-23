@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DropdownMenuItem } from "../ui/dropdown-menu";
 import { TooltipProvider } from "../ui/tooltip";
-import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarMenu, ToolbarSeparator } from "./toolbar";
+import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarMenu, ToolbarPanel, ToolbarSeparator } from "./toolbar";
 
 function render(node: ReactNode) {
   return renderToStaticMarkup(<TooltipProvider>{node}</TooltipProvider>);
@@ -58,5 +58,18 @@ describe("Toolbar", () => {
     expect(html).toMatch(/data-tone="danger"[^>]*disabled=""|disabled=""[^>]*data-tone="danger"/);
     expect(html).toContain('data-tone="primary"');
     expect(html).toContain('role="group"');
+  });
+
+  it("cuts a label that is longer than the width it is given, instead of running over its neighbours", () => {
+    const html = render(
+      <Toolbar aria-label="Araçlar">
+        <ToolbarPanel label="SplitToList" className="max-w-44">
+          Liste
+        </ToolbarPanel>
+        <ToolbarButton label="Uzun bir ad" />
+      </Toolbar>,
+    );
+    expect(html).toContain('<span class="min-w-0 truncate">SplitToList</span>');
+    expect(html).toContain('<span class="min-w-0 truncate">Uzun bir ad</span>');
   });
 });

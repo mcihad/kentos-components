@@ -263,12 +263,12 @@ export function ToolbarButton({
         <Inner>
           {ButtonIcon ? <ButtonIcon /> : null}
           <Slot.Slottable>{children}</Slot.Slottable>
-          {iconOnly ? null : label}
+          {iconOnly ? null : <span className="min-w-0 truncate">{label}</span>}
         </Inner>
       ) : (
         <>
           {ButtonIcon ? <ButtonIcon /> : null}
-          {iconOnly ? null : label}
+          {iconOnly ? null : <span className="min-w-0 truncate">{label}</span>}
         </>
       )}
     </ToolbarPrimitive.Button>
@@ -327,7 +327,7 @@ export function ToolbarMenu({
       {MenuIcon ? <MenuIcon /> : null}
       {iconOnly ? null : (
         <>
-          {label}
+          <span className="min-w-0 truncate">{label}</span>
           <ChevronDownIcon className="-mr-0.5 size-3.5 opacity-60" />
         </>
       )}
@@ -438,7 +438,7 @@ export function ToolbarPanel({
       ) : null}
       {iconOnly ? null : (
         <>
-          {label}
+          <span className="min-w-0 truncate">{label}</span>
           <ChevronDownIcon className="-mr-0.5 size-3.5 opacity-60" />
         </>
       )}

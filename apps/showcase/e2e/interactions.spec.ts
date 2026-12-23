@@ -2821,6 +2821,30 @@ test.describe("Explorer", () => {
   });
 });
 
+test.describe("FoldingToolbar", () => {
+  test("folds what does not fit behind a button, and takes it back", async ({ page, isMobile }) => {
+    await openPage(page, "toolbar");
+    const bar = demo(page, "Katlanan araç çubuğu");
+    const tools = bar.getByRole("toolbar", { name: "Düzenleme araçları" });
+    await press(bar.getByText("Dar", { exact: true }), isMobile);
+    await expect(tools.getByRole("button", { name: "Geri al" })).toBeVisible();
+    await expect(tools.getByRole("button", { name: "Alt çizgi" })).toHaveCount(0);
+
+    // The same control in the panel, lit as it was, and it does the same.
+    await press(tools.getByRole("button", { name: "Diğer araçlar" }), isMobile);
+    const more = page.getByRole("dialog");
+    const line = more.getByRole("button", { name: "Alt çizgi" });
+    await expect(line).toHaveAttribute("aria-pressed", "false");
+    await press(line, isMobile);
+    await expect(line).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    if (isMobile) return;
+    await bar.getByText("Geniş", { exact: true }).click();
+    await expect(tools.getByRole("button", { name: "Alt çizgi" })).toHaveAttribute("aria-pressed", "true");
+    await expect(tools.getByRole("button", { name: "Diğer araçlar" })).toHaveCount(0);
+  });
+});
+
 test.describe("Folders as a list", () => {
   const table = (page: Page) => demo(page, "Aynı dizinler tek listede").locator('[data-slot="data-table"]');
 

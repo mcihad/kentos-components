@@ -254,6 +254,7 @@ Shared conventions:
 - `common/action-sheet` ActionSheet… — bottom sheet of actions.
 - `common/fab` Fab, useHideOnScroll, hiddenAfterScroll — floating action button.
 - `common/toolbar` Toolbar, ToolbarButton, ToolbarMenu, ToolbarPanel… — one-tab-stop toolbar; scrolls inside on phones.
+- `common/folding-toolbar` FoldingToolbar, foldedParts — an editor's toolbar that follows what is in hand: one line, and what does not fit folds behind a button, the least needed first.
 
 ## Content layout — [components/content.md](components/content.md)
 

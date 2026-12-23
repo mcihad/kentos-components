@@ -180,3 +180,45 @@ A toolbar or group with no visible control left draws nothing, so a user
 without any of the permissions sees no empty frame. Leave controls out with
 `hidden` or by not rendering them; only `hidden` ones count as absent for
 the separators when they would otherwise render.
+
+A label that is longer than the width its button is given (`className="max-w-44"`)
+ends with "…" instead of running over its neighbours.
+
+## `common/folding-toolbar` — `FoldingToolbar`, `ToolbarPart`, `foldedParts`
+
+The toolbar of an editor: its controls change with what is in hand, and it
+stays one line however much there is to offer. The parts that do not fit fold
+behind one button at its end ("Diğer araçlar"), each under its label, and come
+back when there is room. For a row of the same few buttons use `Toolbar`.
+
+```tsx
+<FoldingToolbar
+  aria-label="Düzenleme araçları"
+  keepFocus
+  parts={[
+    {
+      id: "history",
+      label: "Geri al ve yinele",
+      content: (
+        <>
+          <Undo />
+          <Redo />
+        </>
+      ),
+    },
+    { id: "font", label: "Yazı tipi", folds: 1, content: <FontTools /> },
+    { id: "lines", label: "Kenarlıklar", folds: 2, content: <LineTools /> },
+  ]}
+/>;
+```
+
+| Prop        | Meaning                                                                                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parts`     | `ToolbarPart[]`: `id`, `label` (its group's name, and the heading once it has folded), `content`, `folds` (the highest number goes first; without one the part stays) |
+| `moreLabel` | the button that holds what did not fit                                                                                                                                |
+
+It takes the width of its flex parent (`flex-1`), so give it a row of its own or
+one it shares with fixed controls. A part whose content draws nothing leaves no
+line behind. The controls are those of `common/toolbar`; the same ones stand in
+the panel, so nothing has to be written twice. `foldedParts(parts, widths, room)`
+is the rule alone.
