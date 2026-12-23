@@ -121,7 +121,8 @@ export function CodeBlock({
                   key={i}
                   data-highlighted={hl || undefined}
                   className={cn(
-                    "flex border-l-2 border-transparent",
+                    // As tall as the others when it is empty, also without a number beside it.
+                    "flex min-h-6 border-l-2 border-transparent",
                     underButton && i < 2 ? "pr-12" : "pr-4",
                     hl && "border-(--code-line-hl-border) bg-(--code-line-hl)",
                   )}

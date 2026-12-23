@@ -41,6 +41,11 @@ describe("Markdown", () => {
     expect(html("[x](/\\\\iz.example/p)")).toContain('target="_blank"');
   });
 
+  it("draws no frame around the code of dense text", () => {
+    expect(html("`a`")).toMatch(/<code class="[^"]*\bborder\b/);
+    expect(html("`a`", { variant: "compact" })).not.toMatch(/<code class="[^"]*\bborder\b/);
+  });
+
   it("keeps numbers on numbered tasks and joined lines apart", () => {
     expect(html("1. [ ] bir\n2. [x] iki")).not.toContain("list-none");
     expect(html("- a\n  <!-- n -->\n  b")).toContain("a<br/>b");

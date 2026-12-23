@@ -184,6 +184,15 @@ function makeLine(i: number, at: number): LogLine {
 const start = Date.now() - 2_000 * 60_000;
 const initialLines = Array.from({ length: 2000 }, (_, i) => makeLine(i, start + i * 60_000));
 
+const request = `POST https://sentry.example/api/7/store/
+X-Sentry-Auth: Sentry sentry_version=7
+Content-Type: application/json
+
+{
+  "level": "error",
+  "platform": "csharp"
+}`;
+
 /** CodeBlock, JsonViewer, StackTrace and LogViewer. */
 export function CodePage() {
   const [lines, setLines] = useState(initialLines);
@@ -202,13 +211,15 @@ export function CodePage() {
     >
       <Demo
         title="Kod bloğu"
-        description="Satır numarası (bir dosyanın ortasından başlayabilir), vurgulu satırlar, dosya adı başlığı, kopyalama ve satır kaydırma. Dil dosya adından anlaşılır; language ile verilebilir (js, ts, json, csharp, python, bash, go, sql, plain). Uzun bloklar maxHeight içinde kayar."
+        description="Satır numarası (bir dosyanın ortasından başlayabilir), vurgulu satırlar, dosya adı başlığı, kopyalama ve satır kaydırma. Dil dosya adından anlaşılır; language ile verilebilir (js, ts, json, csharp, python, bash, go, sql, http, plain). Uzun bloklar maxHeight içinde kayar."
         className="grid w-full gap-4"
         code={`<CodeBlock code={snippet} filename="Program.cs" highlight={[5, 6, 7, 8, 9]} />
-<CodeBlock code={'dotnet add package Sentry.AspNetCore'} language="bash" lineNumbers={false} />`}
+<CodeBlock code={'dotnet add package Sentry.AspNetCore'} language="bash" lineNumbers={false} />
+<CodeBlock code={request} title="HTTP" language="http" lineNumbers={false} />`}
       >
         <CodeBlock code={snippet} filename="Program.cs" highlight={[5, 6, 7, 8, 9]} />
         <CodeBlock code="dotnet add package Sentry.AspNetCore" language="bash" lineNumbers={false} />
+        <CodeBlock code={request} title="HTTP" language="http" lineNumbers={false} />
       </Demo>
 
       <Demo

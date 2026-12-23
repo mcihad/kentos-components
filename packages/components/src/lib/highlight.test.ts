@@ -112,6 +112,23 @@ describe("highlightLines", () => {
     expect(lines[2]).toEqual([{ kind: "keyword", text: "<a/>" }]);
   });
 
+  it("reads an HTTP message: its first line, its headers and the JSON it carries", () => {
+    const lines = highlightLines('POST /run\nX-Key: 5 yıl\n\n{\n  "yil": 2026\n}', "http");
+    expect(lines[0]).toEqual([
+      { kind: "keyword", text: "POST" },
+      { kind: "plain", text: " /run" },
+    ]);
+    // A header is a name and whatever follows it: a number in it is not one to look at.
+    expect(lines[1]).toEqual([
+      { kind: "type", text: "X-Key" },
+      { kind: "plain", text: ": 5 yıl" },
+    ]);
+    expect(lines[2]).toEqual([]);
+    expect(lines[4]?.map((t) => t.kind)).toEqual(["plain", "type", "plain", "number"]);
+    expect(highlightLines("GET /\n\nmerhaba 5", "http")[2]).toEqual([{ kind: "plain", text: "merhaba 5" }]);
+    expect(languageOf("http")).toBe("http");
+  });
+
   it("leaves plain text alone", () => {
     expect(highlightLines("if 1", "plain")).toEqual([[{ kind: "plain", text: "if 1" }]]);
   });

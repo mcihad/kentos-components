@@ -25,10 +25,11 @@ export type Language =
   | "rust"
   | "yaml"
   | "ini"
-  | "xml";
+  | "xml"
+  | "http";
 
 /** Languages read as keys, values and markup instead of keywords. */
-type Markup = "plain" | "json" | "yaml" | "ini" | "xml";
+type Markup = "plain" | "json" | "yaml" | "ini" | "xml" | "http";
 
 const keywords: Record<Exclude<Language, Markup>, string> = {
   js: "async await break case catch class const continue debugger default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while with yield",
@@ -120,6 +121,8 @@ export function languageOf(name: string | undefined | null): Language {
     case "csproj":
     case "plist":
       return "xml";
+    case "http":
+      return "http";
     default:
       return "plain";
   }
@@ -287,8 +290,30 @@ function tokenizeLine(line: string, lang: Language, inBlock: boolean): { tokens:
   return { tokens, inBlock };
 }
 
+/**
+ * An HTTP message as it is sent: the request or status line, the headers, and
+ * after the empty line what it carries, which is JSON more often than not.
+ */
+function httpLines(code: string): Token[][] {
+  const lines = code.split("\n");
+  const empty = lines.indexOf("");
+  const head = (empty < 0 ? lines : lines.slice(0, empty)).map((line, i): Token[] => {
+    const parts = i === 0 ? /^(\S+)(.*)$/.exec(line) : /^([\w-]+)(:.*)$/.exec(line);
+    return parts
+      ? [
+          { kind: i === 0 ? "keyword" : "type", text: parts[1] ?? "" },
+          { kind: "plain", text: parts[2] ?? "" },
+        ]
+      : [{ kind: "plain", text: line }];
+  });
+  if (empty < 0) return head;
+  const body = lines.slice(empty).join("\n");
+  return [...head, ...highlightLines(body, /^\s*[[{]/.test(body) ? "json" : "plain")];
+}
+
 /** Tokens per line. */
 export function highlightLines(code: string, lang: Language): Token[][] {
+  if (lang === "http") return httpLines(code);
   const out: Token[][] = [];
   let inBlock = false;
   for (const line of code.split("\n")) {

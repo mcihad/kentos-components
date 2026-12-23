@@ -4063,3 +4063,17 @@ test.describe("Toolbar", () => {
     await expect.poll(async () => (await fill("Izgara")) === (await fill("Liste"))).toBe(false);
   });
 });
+
+test.describe("Code", () => {
+  test("an empty line is as tall as the others, with a number beside it or without", async ({ page }) => {
+    await openPage(page, "code-block");
+    const blocks = demo(page, "Kod bloğu").locator("[data-slot=code-block]");
+    for (const block of await blocks.all()) {
+      const heights = await block
+        .locator("code")
+        .evaluate((el) => [...el.children].map((line) => Math.round(line.getBoundingClientRect().height)));
+      expect(new Set(heights).size).toBe(1);
+    }
+    await expect(blocks).toHaveCount(3);
+  });
+});

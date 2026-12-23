@@ -12,11 +12,12 @@ A small line-based highlighter, not a parser: comments, strings, numbers,
 keywords, literals (`true`, `null`, `None`…) and capitalised type names for
 `js`, `ts`, `csharp`, `python`, `bash`, `go`, `sql`, `dart`, `java`,
 `kotlin`, `rust`; keys apart from values for `json`, `yaml` and `ini`
-(`.env`, TOML, nginx too); tags and attributes for `xml`; `plain` turns it
-off. Block comments carry across lines. `languageOf(fileName)` picks the
+(`.env`, TOML, nginx too); tags and attributes for `xml`; the first line, the
+headers and the JSON body of a message for `http`; `plain` turns it off. Block
+comments carry across lines. `languageOf(fileName)` picks the
 language from an extension or a name. No grammar library is shipped.
 
-Types: `Language` (`plain | js | ts | json | csharp | python | bash | go | sql | dart | java | kotlin | rust | yaml | ini | xml`), `Token` (`{ kind, text }`), `TokenKind`.
+Types: `Language` (`plain | js | ts | json | csharp | python | bash | go | sql | dart | java | kotlin | rust | yaml | ini | xml | http`), `Token` (`{ kind, text }`), `TokenKind`.
 
 ## `common/code-block` — `CodeBlock`
 

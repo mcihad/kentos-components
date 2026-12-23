@@ -106,6 +106,7 @@ const languageNames: Partial<Record<Language, string>> = {
   rust: "Rust",
   yaml: "YAML",
   xml: "XML",
+  http: "HTTP",
 };
 
 function sameOrigin(src: string, base: string): boolean {
@@ -187,7 +188,11 @@ function inline(nodes: readonly MarkdownInline[], o: Options, inLink = false): R
         return (
           <code
             key={key}
-            className="rounded-sm border border-(--border-subtle) bg-(--surface-muted) px-1.5 py-px font-mono text-[0.875em] text-strong"
+            className={cn(
+              "rounded-sm bg-(--surface-muted) py-px font-mono text-[0.875em] text-strong",
+              // Dense text has many of them, and a frame around each would be all there is to see.
+              o.compact ? "px-1" : "border border-(--border-subtle) px-1.5",
+            )}
           >
             {node.value}
           </code>

@@ -31,7 +31,7 @@ line: ` ```ts src/a.ts `).
 | Prop            | Behaviour                                                                                                                                       |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `source`        | Markdown text, or blocks from `parseMarkdown`.                                                                                                  |
-| `variant`       | `"document"` (default) or `"compact"` for cards, reports and messages.                                                                          |
+| `variant`       | `"document"` (default) or `"compact"` for cards, reports and messages: smaller, and code without a frame.                                       |
 | `headingOffset` | Added to heading levels so they nest under the page's own.                                                                                      |
 | `idPrefix`      | Put before heading ids; set it when a page shows several documents.                                                                             |
 | `renderLink`    | Gets `MarkdownLink` (`href`, `title`, `className`, `children`); return the router's link or a plain span, or undefined for the default.         |
