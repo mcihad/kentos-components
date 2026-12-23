@@ -256,7 +256,7 @@ as an unexpected error, which `reportError` hands to the page.
 the same handler, such as one that records each export on the server. A table
 with an `onExport` of its own does not call it.
 
-## `common/record-list` — `RecordList`, `RecordRow`
+## `common/record-list` — `RecordList`, `RecordRow`, type `RecordLinkProps`
 
 A few records that need no columns, sorting or paging: API keys, members, open
 sessions, linked accounts. Every row has the same order, so lists on one page
@@ -286,6 +286,12 @@ line up.
 | `description` | muted text under the title                                                         |
 | `actions`     | buttons, a switch, a select at the end; under the text where the row is too narrow |
 | `children`    | more about the record under the row (an `Alert`)                                   |
+| `renderLink`  | makes the whole row one link: `(props) => <Link to={…} {...props} />`              |
+
+`renderLink` is for a row that opens its record: a press anywhere on it follows
+the link, also into a new tab, and an arrow at its end shows that. The link is
+one stop of the Tab key and is named by the `title`, which holds no link of its
+own then. Buttons, switches and other links on the row keep their own use.
 
 `RecordList flush` drops the list's own frame, for a list that fills a titled
 card edge to edge; its rows line up with the card's title.

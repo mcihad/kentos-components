@@ -4285,6 +4285,57 @@ test.describe("Code", () => {
   });
 });
 
+test.describe("RecordRow", () => {
+  test("a row is one link wherever it is pressed, and what stands on it keeps its own use", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "record-list");
+    const rows = demo(page, "Kaydı açan satırlar").getByRole("listitem");
+    // The showcase has no pages of these records: the address that a press opens is only noted.
+    await page.evaluate(() => {
+      document.addEventListener("click", (event) => {
+        event.preventDefault();
+        const link = (event.target as Element).closest("a");
+        document.body.dataset.opened = link?.getAttribute("href") ?? "nothing";
+      });
+    });
+    // Presses the place itself, as a person does: the link behind a text takes the press.
+    const opens = async (target: Locator) => {
+      const { x, y, width, height } = await boxOf(target);
+      const at = [x + width / 2, y + height / 2] as const;
+      await (isMobile ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+      return page.evaluate(() => document.body.dataset.opened);
+    };
+    expect(await opens(rows.first().getByText("Sürüm 4.2, 3 sunucuda"))).toBe("#/record-list/kurumsal-site");
+    expect(await opens(rows.last().getByText("Durdu"))).toBe("#/record-list/veritabani");
+    expect(await opens(rows.last().getByRole("link", { name: "sunucu 2" }))).toBe("#/record-list/sunucu-2");
+    expect(await opens(rows.last().getByRole("button", { name: "Başlat" }))).toBe("nothing");
+    await expect(page.getByText("Veritabanı başlatılıyor")).toBeVisible();
+    if (isMobile) return;
+
+    // One stop of the Tab key for the record, whose ring runs around the whole row and is not cut off.
+    await rows.first().getByRole("link").focus();
+    await page.keyboard.press("Tab");
+    await expect(rows.last().getByRole("link", { name: "Veritabanı" })).toBeFocused();
+    const box = await boxOf(rows.last());
+    const edge = { x: Math.round(box.x), width: Math.round(box.width) };
+    const middle = Math.round(box.y + box.height / 2);
+    const ring = await coloursIn(page, { x: edge.x, y: middle, width: 1, height: 1 });
+    for (const place of [
+      { x: edge.x + edge.width - 1, y: middle },
+      { x: edge.x + edge.width / 2, y: Math.round(box.y + box.height) - 1 },
+    ]) {
+      expect(await coloursIn(page, { ...place, width: 1, height: 1 })).toEqual(ring);
+    }
+    expect(await coloursIn(page, { x: edge.x + 6, y: middle, width: 1, height: 1 })).not.toEqual(ring);
+    await page.keyboard.press("Tab");
+    await expect(rows.last().getByRole("link", { name: "sunucu 2" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(rows.last().getByRole("button", { name: "Başlat" })).toBeFocused();
+  });
+});
+
 test.describe("Skeleton", () => {
   test("shows on the page as well as on a card, in the light and in the dark", async ({ page }) => {
     await openPage(page, "skeleton");

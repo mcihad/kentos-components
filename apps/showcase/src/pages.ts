@@ -870,7 +870,7 @@ const sections: Section[] = [
             "Birkaç kaydı, adı, açıklaması ve işlemleriyle satır satır gösterir.",
             "RecordList, RecordRow, liste, satır, üye, anahtar, oturum",
             DataPage,
-            ["Kayıt satırları"],
+            ["Kayıt satırları", "Kaydı açan satırlar"],
           ),
           part(
             "pagination",

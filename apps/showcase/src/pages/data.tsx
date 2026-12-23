@@ -18,9 +18,11 @@ import { Alert, AlertDescription } from "@kentos/components/ui/alert";
 import { Avatar, AvatarFallback } from "@kentos/components/ui/avatar";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@kentos/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Switch } from "@kentos/components/ui/switch";
-import { TriangleAlertIcon } from "lucide-react";
+import { DatabaseIcon, GlobeIcon, TriangleAlertIcon } from "lucide-react";
+import { toast } from "sonner";
 import { Demo, Page } from "../demo";
 
 const hour = 3_600_000;
@@ -230,6 +232,69 @@ const { ref, scrolls } = useScrolls();
             </Alert>
           </RecordRow>
         </RecordList>
+      </Demo>
+
+      <Demo
+        title="Kaydı açan satırlar"
+        description="renderLink satırın tamamını tek bir bağlantı yapar: satırın neresine basılırsa basılsın kayıt açılır. Satırdaki düğmeler ve öteki bağlantılar kendi işini yapar."
+        className="w-full max-w-2xl"
+        code={`<Card>
+  <CardHeader>
+    <CardTitle>Son kurulumlar</CardTitle>
+  </CardHeader>
+  <CardContent flush>
+    <RecordList flush aria-label="Son kurulumlar">
+      <RecordRow
+        leading={<GlobeIcon className="size-5" />}
+        title="Kurumsal site"
+        badge={<Badge variant="success">Çalışıyor</Badge>}
+        description="Sürüm 4.2, 3 sunucuda"
+        renderLink={(props) => <Link to="/installations/$id" params={{ id }} {...props} />}
+      />
+    </RecordList>
+  </CardContent>
+</Card>`}
+      >
+        <Card>
+          <CardHeader>
+            <CardTitle>Son kurulumlar</CardTitle>
+          </CardHeader>
+          <CardContent flush>
+            <RecordList flush aria-label="Son kurulumlar">
+              <RecordRow
+                leading={<GlobeIcon className="size-5 text-muted-foreground" />}
+                title="Kurumsal site"
+                badge={<Badge variant="success">Çalışıyor</Badge>}
+                description="Sürüm 4.2, 3 sunucuda"
+                renderLink={(props) => <a href="#/record-list/kurumsal-site" {...props} />}
+              />
+              <RecordRow
+                leading={<DatabaseIcon className="size-5 text-muted-foreground" />}
+                title="Veritabanı"
+                badge={<Badge variant="danger">Durdu</Badge>}
+                description={
+                  <>
+                    Sürüm 18.1,{" "}
+                    <a href="#/record-list/sunucu-2" className="text-link underline underline-offset-4">
+                      sunucu 2
+                    </a>{" "}
+                    üzerinde
+                  </>
+                }
+                actions={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => toast.success("Veritabanı başlatılıyor")}
+                  >
+                    Başlat
+                  </Button>
+                }
+                renderLink={(props) => <a href="#/record-list/veritabani" {...props} />}
+              />
+            </RecordList>
+          </CardContent>
+        </Card>
       </Demo>
 
       <Demo

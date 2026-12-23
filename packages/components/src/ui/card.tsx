@@ -115,8 +115,9 @@ function CardContent({ className, flush = false, ...props }: React.ComponentProp
         !flush && "px-(--card-p)",
         // A list or a table of rows that pad themselves needs no room of the card above or below it.
         flush && "has-[>[data-slot=record-list]]:py-0 has-[>[data-slot=data-table]]:py-0",
-        // The tint of a table's last row keeps inside the card's rounded corners.
-        flush && "has-[>[data-slot=data-table]]:overflow-clip has-[>[data-slot=data-table]]:rounded-b-[inherit]",
+        // The tint of the first and the last row keeps inside the card's rounded corners.
+        flush && "has-[>[data-slot=record-list]]:overflow-clip has-[>[data-slot=data-table]]:overflow-clip",
+        flush && "first:rounded-t-[inherit] last:rounded-b-[inherit]",
         className,
       )}
       {...props}
