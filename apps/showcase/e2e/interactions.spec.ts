@@ -4245,6 +4245,29 @@ test.describe("Code", () => {
   });
 });
 
+test.describe("Skeleton", () => {
+  test("shows on the page as well as on a card, in the light and in the dark", async ({ page }) => {
+    await openPage(page, "skeleton");
+    const shape = demo(page, "İskelet").locator('[data-slot="skeleton"]').last();
+    await shape.evaluate((element) => {
+      element.style.animation = "none";
+    });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      for (const surface of ["page", "card", "muted", "sunken"]) {
+        await shape.evaluate((element, name) => {
+          (element.parentElement as HTMLElement).style.background = `var(--surface-${name})`;
+        }, surface);
+        const { x, y, width } = await boxOf(shape);
+        // Over its upper edge: what it stands on, then the shape.
+        const edge = { x: Math.round(x + width / 2), y: Math.round(y) - 4, width: 2, height: 8 };
+        const colours = await coloursIn(page, edge);
+        expect(colours.length, `${surface}, ${colorScheme}: ${colours.join(" ")}`).toBeGreaterThan(1);
+      }
+    }
+  });
+});
+
 test.describe("DescriptionList", () => {
   test("a monospaced value stands on the line of its label", async ({ page, isMobile }) => {
     test.skip(isMobile, "on a phone the value goes under its label");
