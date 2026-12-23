@@ -119,9 +119,10 @@ function useWindow(part: string): WindowContext {
 /** Presses on these do their own work; a press on the rest of the header moves the window. */
 const controls = "a,button,input,select,textarea,label,[role=button],[data-no-drag]";
 
-// The tabs of a form stand before its fields: neither a tab, their row, nor an open part is a field.
+// The tabs of a form stand before its fields: neither a tab, their row, nor an open part is a field, and neither is the
+// line between two panes that is pulled.
 const fields =
-  "input:not([type=hidden]):not(:disabled),textarea:not(:disabled),select:not(:disabled),button:not(:disabled):not([role^=tab]),[role=combobox],[tabindex='0']:not([role^=tab])";
+  "input:not([type=hidden]):not(:disabled),textarea:not(:disabled),select:not(:disabled),button:not(:disabled):not([role^=tab]),[role=combobox],[tabindex='0']:not([role^=tab],[role=separator])";
 
 type Placed = {
   frame: WindowFrame;

@@ -135,7 +135,7 @@ prevents the default). `WindowDialogHeader` is one line, 40px high: `icon`,
 and small `actions`. `WindowDialogFooter` keeps the buttons at the bottom;
 its `status` is a few words beside them, such as "3 hatalı alan", and on a
 phone a line above them. On opening, the first field of the body gets the
-focus. Moving and resizing need a pointer; with the keyboard the full screen
+focus, not a tab before it nor the line between two panes. Moving and resizing need a pointer; with the keyboard the full screen
 button gives the window more room.
 
 `WindowDialogForm` knows its fields as a `FormLayout` does: after a submit it
