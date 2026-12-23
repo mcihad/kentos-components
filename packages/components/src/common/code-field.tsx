@@ -1,6 +1,7 @@
 import {
   type ComponentProps,
   type ComponentType,
+  type CSSProperties,
   type KeyboardEvent,
   type Ref,
   useEffect,
@@ -82,6 +83,13 @@ function withProblems(lines: readonly Token[][], problems: readonly CodeProblem[
     return pieces;
   });
 }
+
+/**
+ * The number of a line, beside the first of the rows that it takes. A box without height at the start of the line, so it
+ * moves no letter, drawn back over the padding of the text and the edge of the column.
+ */
+const numberClass =
+  "before:-ml-[calc(var(--numbers-w)+0.625rem+1px)] before:block before:h-0 before:w-(--numbers-w) before:pr-2 before:text-right before:text-muted-foreground before:content-[attr(data-line)]";
 
 /** A multi-line field for code, coloured as it is typed. */
 export function CodeField({
@@ -221,26 +229,30 @@ export function CodeField({
         className,
       )}
     >
-      {lineNumbers ? (
-        <div
-          aria-hidden
-          className="shrink-0 select-none border-r bg-(--surface-muted) px-2 py-2 text-right font-mono text-base text-muted-foreground leading-relaxed md:text-sm"
-        >
-          {lines.map((_, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the number of a line is its place.
-            <div key={i}>{i + 1}</div>
-          ))}
-        </div>
-      ) : null}
-      <div className="relative grid min-w-0 flex-1">
+      <div
+        className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)]"
+        // As wide as the last number.
+        style={{ "--numbers-w": `calc(${String(lines.length).length}ch + 1rem)` } as CSSProperties}
+      >
+        {/* The column of the numbers goes on to the end of the text; each number is drawn by its line. */}
+        {lineNumbers ? (
+          <div
+            aria-hidden
+            className="row-start-1 box-content w-(--numbers-w) border-r bg-(--surface-muted) font-mono text-base md:text-sm"
+          />
+        ) : null}
         <pre
           ref={under}
           aria-hidden
-          className={cn(text, "pointer-events-none col-start-1 row-start-1 m-0 min-w-0")}
+          className={cn(text, "pointer-events-none col-start-2 row-start-1 m-0 min-w-0")}
         >
           {lines.map((line, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a line has no name but its place.
-            <span key={i}>
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: a line has no name but its place.
+              key={i}
+              data-line={lineNumbers ? i + 1 : undefined}
+              className={cn("block", lineNumbers && numberClass)}
+            >
               {line.map((piece, j) => (
                 <span
                   // biome-ignore lint/suspicious/noArrayIndexKey: nor has a piece of one.
@@ -295,7 +307,7 @@ export function CodeField({
           }}
           className={cn(
             text,
-            "col-start-1 row-start-1 h-full w-full resize-none overflow-hidden bg-transparent text-transparent caret-(--text-strong) outline-none selection:bg-(--surface-brand-subtle) placeholder:text-subtle",
+            "col-start-2 row-start-1 h-full w-full resize-none overflow-hidden bg-transparent text-transparent caret-(--text-strong) outline-none selection:bg-(--surface-brand-subtle) placeholder:text-subtle",
           )}
           {...props}
         />

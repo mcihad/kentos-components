@@ -3973,6 +3973,51 @@ test.describe("design tools", () => {
     });
     expect(layers[0]).toEqual(layers[1]);
   });
+
+  test("the number of a line of code stands beside its first row, also when the line grows over the edge", async ({
+    page,
+  }) => {
+    await openPage(page, "code-field");
+    const field = page.getByRole("textbox", { name: "SQL ifadesi" });
+    await field.fill(`${"ad, ".repeat(40)}soyad\n\nfrom kisi`);
+    await caretToStart(page);
+    await page.keyboard.type(`select ${"tutar, ".repeat(20)}`);
+    await field.scrollIntoViewIfNeeded();
+    // The column of the numbers, cut into the rows of each line.
+    const lines = await field.evaluate((area) => {
+      const under = area.previousElementSibling as HTMLElement;
+      const column = under.previousElementSibling as HTMLElement;
+      const { x, width } = column.getBoundingClientRect();
+      const height = Number.parseFloat(getComputedStyle(under).lineHeight);
+      return [...under.children].map((one) => {
+        const box = one.getBoundingClientRect();
+        // Without the edges, where it meets the row above, the row below, and the text.
+        return Array.from({ length: Math.round(box.height / height) }, (_, row) => ({
+          x: x + 1,
+          y: box.y + row * height + 2,
+          width: width - 3,
+          height: height - 4,
+        }));
+      });
+    });
+    expect(lines).toHaveLength(3);
+    expect(lines[0]?.length, "rows of the long line").toBeGreaterThan(2);
+    for (const [index, rows] of lines.entries())
+      for (const [row, beside] of rows.entries()) {
+        const { length } = await coloursIn(page, beside);
+        expect(length > 1, `a number beside line ${index + 1}, row ${row + 1}`).toBe(row === 0);
+      }
+
+    // The column goes on to the end of a text that scrolls.
+    await field.fill("a\n".repeat(60));
+    const ends = await field.evaluate((area) => {
+      const box = area.closest<HTMLElement>("[data-slot=code-field]") as HTMLElement;
+      box.scrollTop = box.scrollHeight;
+      const column = (area.previousElementSibling as HTMLElement).previousElementSibling as HTMLElement;
+      return [column.getBoundingClientRect().bottom, area.getBoundingClientRect().bottom];
+    });
+    expect(ends[0]).toBe(ends[1]);
+  });
 });
 
 test.describe("Long lists", () => {
