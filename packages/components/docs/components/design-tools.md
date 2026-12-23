@@ -135,7 +135,9 @@ The things that can be put on a drawing. A press arms a tool (`armed`,
 `onArmedChange`), so the next press on the drawing puts it there; a double press
 or Enter adds it (`onAdd`); with a mouse or a pen it is dragged out of the box
 (`onDrag(item, { phase, x, y, altKey })`, in window coordinates, `phase` is
-`move`, `end` or `cancel`). One tab stop, arrow keys walk. `groups` hold items
+`move`, `end` or `cancel`). Its name follows the pointer, except where `onDrag`
+answers `true`: there the drawing shows the tool itself, as large as it will be.
+One tab stop, arrow keys walk. `groups` hold items
 (`id`, `label`, `icon`, `description`, `keywords`, `disabled`), `query` narrows
 them. A tool that has to ask something first brings a `panel`: `(close) => …`,
 opened beside it by a press in place of arming it; such a tool can still be

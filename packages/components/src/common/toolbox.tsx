@@ -89,7 +89,11 @@ export function Toolbox({
   onArmedChange?: (id: string | null) => void;
   /** A double press or Enter. */
   onAdd: (item: ToolboxItem) => void;
-  onDrag?: (item: ToolboxItem, step: ToolboxDrag) => void;
+  /**
+   * The tool is on its way to the drawing. Answers `true` where the drawing shows the tool itself: its name does not
+   * follow the pointer there.
+   */
+  onDrag?: (item: ToolboxItem, step: ToolboxDrag) => unknown;
   /** Shows only the tools that match. */
   query?: string;
   emptyText?: string;
@@ -240,8 +244,8 @@ export function Toolbox({
                       cursor: "grabbing",
                       onStart: () => onArmedChange?.(null),
                       onMove: ({ x, y, altKey }) => {
-                        setDragged({ item, x, y });
-                        onDrag(item, { phase: "move", x, y, altKey });
+                        const shown = onDrag(item, { phase: "move", x, y, altKey }) === true;
+                        setDragged(shown ? null : { item, x, y });
                       },
                       onEnd: ({ x, y, altKey }) => {
                         setDragged(null);
