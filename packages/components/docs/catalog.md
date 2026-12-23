@@ -41,6 +41,7 @@ Shared conventions:
 | Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                                               |
 | Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)                          |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
+| Folders to go through              | `Explorer` + `ExplorerPath` (tiles, dragging, keys); as one list: `DataTable` `getSubRows`    |
 | Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`                          |
 | Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`                                 |
 | Phone, TC kimlik no, IBAN          | `PhoneInput` / `TcknInput` / `IbanInput`; KVKK display: `maskPhone`                           |
@@ -280,11 +281,13 @@ Shared conventions:
 
 ## Files and images — [components/files.md](components/files.md)
 
+- `common/explorer` Explorer, ExplorerItem, ExplorerPath, ExplorerMoves, FolderGlyph, SheetGlyph — folders and what is in them as tiles that are entered in place, with the path above, a menu on each, moving by dragging, and pictures of folders and kinds of pages.
 - `common/file-upload` FileUpload, validateFiles, matchesAccept, describeAccept… — attach files: tap box (drop zone on desktop), camera, type/size/count checks, per-file progress, retry, cancel.
 - `common/image-viewer` ImageViewer, ImageGallery, clampView, zoomAt, swipeDecision… — full-screen photo viewer (swipe, pinch, double-tap, keys) and a thumbnail grid that opens it.
 - `common/photo-capture` PhotoCapture — field photos from the camera, stamped with time, location and a note, scaled before upload; tiles open full screen.
 - `common/barcode-scanner` BarcodeScanner, BarcodeFallback — read QR codes and barcodes with the camera (browser `BarcodeDetector`); torch, camera switch, typed code and photo fallback; sheet on phones.
 - `common/pdf-viewer` PdfViewer — PDF pages in a scrolling frame: counter "3 / 12", page buttons, zoom, fit width, pinch, download; pdf.js loads lazily.
+- `lib/grid-focus` tileAfter, nameAfter — where a key leads in a grid of tiles that wraps, and to the next name that begins with what was typed.
 - `lib/barcode` barcodeFormats, usableFormats, scanProblem, scanMode, shouldReport… — the scanner's pure helpers and the detector wrapper.
 - `lib/pdf` openPdf, pdfProblem, stepZoom, pageBox, currentPage… — the only module that imports pdf.js, and the viewer's pure maths.
 

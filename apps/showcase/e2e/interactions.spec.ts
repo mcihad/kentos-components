@@ -2761,6 +2761,94 @@ test.describe("NavRail", () => {
   });
 });
 
+test.describe("Explorer", () => {
+  const card = (page: Page) => demo(page, "Klasörler arasında");
+  const tile = (page: Page, name: string) => card(page).getByRole("button", { name: new RegExp(`^${name}`) });
+  const where = (page: Page) => card(page).getByRole("navigation", { name: "Bulunduğunuz yer" });
+
+  test("a folder opens in place, and the path leads back", async ({ page, isMobile }) => {
+    await openPage(page, "explorer");
+    await press(tile(page, "Tahsilat"), isMobile);
+    await expect(where(page)).toContainText("Tahsilat");
+    await press(tile(page, "Dönemsel Özetler"), isMobile);
+    await expect(tile(page, "Aylık Değişim")).toBeVisible();
+    await press(where(page).getByRole("button", { name: "Tahsilat" }), isMobile);
+    await expect(tile(page, "Günlük İşlemler")).toBeVisible();
+    await press(card(page).getByRole("button", { name: "Üst dizin" }), isMobile);
+    await expect(tile(page, "Harita")).toBeVisible();
+  });
+
+  test("the keys go from tile to tile, into a folder and out of it again", async ({ page, isMobile }) => {
+    test.skip(isMobile, "keyboard only");
+    await openPage(page, "explorer");
+    await tile(page, "Emlak").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tile(page, "Tahsilat")).toBeFocused();
+    await page.keyboard.press("Enter");
+    // The focus goes on in the folder that was entered.
+    await expect(tile(page, "Dönemsel Özetler")).toBeFocused();
+    await page.keyboard.press("b");
+    await expect(tile(page, "Birim Bütçe Grafiği")).toBeFocused();
+    await page.keyboard.press("Backspace");
+    // And on the way up it is on the folder that was left.
+    await expect(tile(page, "Tahsilat")).toBeFocused();
+  });
+
+  test("a report is dragged into a folder, and onto a step of the path", async ({ page, isMobile }) => {
+    test.skip(isMobile, "dragging is for the mouse");
+    await openPage(page, "explorer");
+    await tile(page, "Tahsilat").click();
+    await tile(page, "Birim Bütçe Grafiği").dragTo(tile(page, "Dönemsel Özetler"));
+    await expect(tile(page, "Birim Bütçe Grafiği")).toHaveCount(0);
+    await tile(page, "Dönemsel Özetler").click();
+    await tile(page, "Birim Bütçe Grafiği").dragTo(where(page).getByRole("button", { name: "Tahsilat" }));
+    await expect(tile(page, "Birim Bütçe Grafiği")).toHaveCount(0);
+    await where(page).getByRole("button", { name: "Tahsilat" }).click();
+    await expect(tile(page, "Birim Bütçe Grafiği")).toBeVisible();
+  });
+
+  test("the menu opens on the dots, and with the right button or a long press", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "explorer");
+    await press(card(page).getByRole("button", { name: "İşlemler: Emlak" }), isMobile);
+    await expect(page.getByRole(isMobile ? "dialog" : "menu")).toContainText("Yeniden adlandır");
+    await page.keyboard.press("Escape");
+    if (isMobile) return;
+    await tile(page, "Arşiv").click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: "Sil" })).toBeEnabled();
+  });
+});
+
+test.describe("Folders as a list", () => {
+  const table = (page: Page) => demo(page, "Aynı dizinler tek listede").locator('[data-slot="data-table"]');
+
+  test("a folder opens where it stands, and a report opens itself", async ({ page, isMobile }) => {
+    await openPage(page, "explorer");
+    await expect(table(page).getByText("Emlak Vergisi Tahakkuk Listesi")).toHaveCount(0);
+    await press(table(page).getByText("Emlak", { exact: true }), isMobile);
+    await press(table(page).getByText("Emlak Vergisi Tahakkuk Listesi"), isMobile);
+    await expect(page.getByText("Emlak Vergisi Tahakkuk Listesi açıldı")).toBeVisible();
+    await press(table(page).getByText("Emlak", { exact: true }), isMobile);
+    await expect(table(page).getByText("Emlak Vergisi Tahakkuk Listesi")).toHaveCount(0);
+  });
+
+  test("the file has every report with its folder, whatever stands open", async ({ page, isMobile }) => {
+    await openPage(page, "explorer");
+    await press(table(page).getByRole("button", { name: "Dışa aktar", exact: true }), isMobile);
+    const file = page.waitForEvent("download");
+    const menu = page.getByRole(isMobile ? "dialog" : "menu");
+    await press(menu.getByRole(isMobile ? "button" : "menuitem", { name: /^CSV/ }), isMobile);
+    const lines = readFileSync(await (await file).path(), "utf8")
+      .trimEnd()
+      .split("\r\n");
+    expect(lines).toHaveLength(8);
+    expect(lines[0]).toBe("\uFEFFDizin;Rapor;Tür");
+    expect(lines).toContain("Tahsilat › Dönemsel Özetler;Aylık Değişim;Grafik");
+  });
+});
+
 test.describe("Menus on a phone", () => {
   test("an entry that cannot be chosen is paler than the others", async ({ page, isMobile }) => {
     test.skip(!isMobile, "the sheet is the phone's menu");

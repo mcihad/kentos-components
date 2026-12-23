@@ -1,5 +1,80 @@
 # Files and images
 
+## `common/explorer` — `Explorer`, `ExplorerItem`, `ExplorerPath`, `ExplorerStep`, `ExplorerMoves`, `ExplorerDoorProps`, `FolderGlyph`, `SheetGlyph`, `SheetKind`
+
+Folders and what is in them side by side, gone through as on a desktop: a
+folder opens in place, and the path above says where one is and leads back.
+For records that nobody has put into folders use `DataTable`; the same folders
+as one list are its tree rows (`getSubRows` with `togglesBranches`).
+
+```tsx
+<ExplorerMoves accepts={mayMove} onMove={move}>
+  <Card className="overflow-clip">
+    <ExplorerPath
+      className="border-b px-2 py-1.5"
+      root="Raporlar"
+      path={path}
+      onGo={open}
+      end="3 dizin, 12 rapor"
+    />
+    <Explorer label={folder.name} onUp={up} className="p-2">
+      <ExplorerItem
+        glyph={<FolderGlyph sheets={2} />}
+        name="Dönemsel Özetler"
+        detail="9 rapor"
+        entries={entries}
+        moveId="f:7"
+        dropId="7"
+        onOpen={() => open(7)}
+      />
+      <ExplorerItem
+        glyph={<SheetGlyph kind="chart" />}
+        name="Birim Bütçe Grafiği"
+        hint="Grafik"
+        entries={entries}
+        moveId="r:BIRIM-BUTCE"
+        onOpen={show}
+      />
+    </Explorer>
+  </Card>
+</ExplorerMoves>;
+```
+
+| Prop of `ExplorerItem`  | Meaning                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `glyph`, `name`         | the picture and the name below it (two lines, whole under the pointer)                     |
+| `detail`                | a few words below the name: how much it holds, or its place where it was found by a search |
+| `hint`                  | what the pointer shows after the name, such as the kind and the description                |
+| `mark`, `markLabel`     | a small sign at the foot of the picture, and its meaning for screen readers                |
+| `current`               | what a panel beside the tiles shows                                                        |
+| `entries`, `menuLabel`  | the menu (`MenuEntry[]`): three dots, right button, menu key, long press                   |
+| `onOpen` / `renderLink` | what a press does, or the link that the tile is                                            |
+| `moveId`, `dropId`      | inside `ExplorerMoves`: what `onMove(what, into)` and `accepts(what, into)` are told       |
+
+One tab stop. The arrows go from tile to tile, Home and End to both ends, a
+letter to the next name that begins with it, Enter opens, Backspace calls
+`onUp`. When the folder changes under somebody's keys the focus goes on: to the
+first tile, and on the way up to the folder that was left, so give `Explorer`
+the name of the folder as its `label`.
+
+Dragging is for the mouse. Give a tile that can be moved an entry for it as
+well, for a finger and for the keyboard. A step of `ExplorerPath` takes what is
+dropped on it with its `id`, the root with `""`.
+
+`FolderGlyph` has papers in it (`sheets` 0–2) when it holds something and opens
+a little under the pointer; at the start of a row give it `h-4.5 w-6`.
+`SheetGlyph` shows from afar what stands on a page: `document`, `list`,
+`crossTab`, `chart`, `map`, `label`, `letter`. Both follow the accent colour
+through the `--folder-…` and `--paper-…` tokens, and the paper stays white in
+the dark. `--folder-ink` is that colour for a small icon beside a name.
+
+## `lib/grid-focus` — `tileAfter`, `nameAfter`, `TilePlace`
+
+What the keys of `Explorer` do, for another grid of tiles: `tileAfter(places,
+from, key)` is the tile that an arrow, Home or End leads to in a grid that
+wraps, `nameAfter(names, from, typed)` the next name that begins with what was
+typed (Turkish İ and I apart), or -1.
+
 ## `common/file-upload` — `FileUpload`, `FileUploadItem`, `FileUploadStatus`, `FileUploadContext`, `FileUploadLabels`, `FileRejection`, `FileLike`, `FileKind`, `validateFiles`, `matchesAccept`, `describeAccept`, `describeFileLimits`, `fileKind`, `createFileUploadItem`, `nextUploads`
 
 Attaches files to a form (petitions, documents, field photos): a tap box, an

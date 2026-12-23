@@ -77,6 +77,7 @@ const DatesPage = area(() => import("./pages/dates"), "DatesPage");
 const DesignToolsPage = area(() => import("./pages/design-tools"), "DesignToolsPage");
 const DialogsPage = area(() => import("./pages/dialogs"), "DialogsPage");
 const DrawerPage = area(() => import("./pages/drawer"), "DrawerPage");
+const ExplorerPage = area(() => import("./pages/explorer"), "ExplorerPage");
 const FeedbackPage = area(() => import("./pages/feedback"), "FeedbackPage");
 const FieldWorkPage = area(() => import("./pages/field-work"), "FieldWorkPage");
 const FilesPage = area(() => import("./pages/files"), "FilesPage");
@@ -993,6 +994,12 @@ const sections: Section[] = [
         label: "Dosya ve medya",
         icon: PaperclipIcon,
         pages: [
+          whole(
+            "explorer",
+            "Dizinler",
+            "Explorer, ExplorerItem, ExplorerPath, FolderGlyph, SheetGlyph, klasör, dizin, dosya gezgini, taşıma",
+            ExplorerPage,
+          ),
           part(
             "file-upload",
             "Dosya yükleme",

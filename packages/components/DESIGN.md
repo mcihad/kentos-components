@@ -130,6 +130,11 @@ and `compact` density.
   download of the records is the table's own, at the start of its footer,
   never an action of the page. On phones a list: title, "label value"
   pairs, a sort sheet.
+- **Records in folders.** Records that people have put into folders stand in
+  them, not in one long list: `Explorer` under its `ExplorerPath`, or the
+  folders as the branches of a `DataTable` (`togglesBranches`), with a switch
+  between the two. What can be done to a folder or a record is in the menu on
+  it, not in the header of the page. A search says where each match stands.
 - **Lists.** A `card` with `divide-y` rows.
 - **One frame.** A part that fills a card from edge to edge has no frame of
   its own: `flush` on a `DataTable` or a `RecordList`. Where two frames meet,

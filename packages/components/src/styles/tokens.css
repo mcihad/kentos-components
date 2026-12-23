@@ -275,6 +275,18 @@
   --border-brand: var(--navy-800);
   --focus-ring: var(--navy-600);
   --focus-shadow: var(--shadow-focus);
+
+  /* Pictures of folders and pages (common/explorer): a folder in tones of the brand, and paper that is paper in the dark. */
+  --folder-back: oklch(from var(--brand-bg) 0.5 calc(c * 1.25) h);
+  --folder-front: oklch(from var(--brand-bg) 0.71 calc(c * 1.15) h);
+  --folder-edge: oklch(from var(--brand-bg) 0.82 calc(c * 0.8) h);
+  --folder-ink: var(--folder-back); /* a small sign in the colour of the folders, beside a name */
+  --paper: white;
+  --paper-edge: oklch(from var(--brand-bg) 0.8 calc(c * 0.35) h);
+  --paper-line: oklch(from var(--brand-bg) 0.85 calc(c * 0.3) h);
+  --paper-shade: oklch(from var(--brand-bg) 0.93 calc(c * 0.25) h);
+  --paper-tint: oklch(from var(--brand-bg) 0.82 calc(c * 0.65) h);
+  --paper-ink: oklch(from var(--brand-bg) 0.56 calc(c * 1.3) h);
   --scrollbar-thumb: color-mix(in oklab, var(--tint-900) 18%, transparent);
   --scrollbar-thumb-hover: color-mix(in oklab, var(--tint-900) 32%, transparent);
   --scrollbar-thumb-inverse: rgb(255 255 255 / 0.22);
@@ -436,6 +448,7 @@
   --selection-bg: var(--navy-700);
   --selection-text: #ffffff;
 
+  --folder-ink: var(--folder-front);
   --brand-bg: var(--navy-600);
   --brand-bg-hover: var(--navy-500);
   --brand-bg-active: var(--navy-700);
