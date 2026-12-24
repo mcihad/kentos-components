@@ -88,6 +88,8 @@ export function readChartTheme(element: HTMLElement): ChartTheme {
   const page = element.ownerDocument;
   const probe = page.createElement("span");
   probe.style.display = "none";
+  // Else every colour is the text colour of the system in a high contrast theme.
+  probe.style.setProperty("forced-color-adjust", "none");
   element.appendChild(probe);
   const canvas = page.createElement("canvas");
   canvas.width = canvas.height = 1;
@@ -115,7 +117,7 @@ export function readChartTheme(element: HTMLElement): ChartTheme {
     dark: page.documentElement.classList.contains("dark"),
     palette: chartHues.map((token) => color(token)),
     sequence: sequenceTokens.map((token) => color(token)),
-    text: color("--text-default"),
+    text: color("--text-body"),
     strong: color("--text-strong"),
     muted: color("--text-muted"),
     surface,

@@ -350,7 +350,7 @@ const badgeClass = cva(
         danger: "bg-(--status-danger-bg) text-(--status-danger-fg)",
         warning: "bg-(--status-warning-bg) text-(--status-warning-fg)",
         success: "bg-(--status-success-bg) text-(--status-success-fg)",
-        dot: "h-2 w-2 min-w-0 animate-pulse bg-primary p-0",
+        dot: "h-2 w-2 min-w-0 animate-pulse bg-primary p-0 forced-colors:bg-[CanvasText]",
       },
     },
     defaultVariants: { variant: "default" },
@@ -509,6 +509,8 @@ function TabsContent({
       forceMount={mount === "active" ? undefined : true}
       className={cn(
         "min-w-0 flex-1 outline-none data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:duration-200 data-[state=inactive]:hidden",
+        // The Tab key stops at the panel itself as well.
+        "focus-visible:rounded-sm focus-visible:shadow-(--focus-shadow)",
         className,
       )}
       {...props}

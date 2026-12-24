@@ -3,8 +3,9 @@
 import type { LucideIcon } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
 
-export type ExampleTone = "neutral" | "info" | "warning";
+export type ExampleTone = "neutral" | "info" | "warning"; // also "success" and "danger", never other names
 
 /** One line: what it is and when to use it (copied into the docs). */
 export function Example({
@@ -13,7 +14,7 @@ export function Example({
   tone = "neutral",
   value,
   onValueChange,
-  clearLabel = "Temizle", // Turkish default, overridable
+  clearLabel,
   className,
   children,
   ...props
@@ -23,8 +24,11 @@ export function Example({
   tone?: ExampleTone;
   value?: string;
   onValueChange?: (value: string) => void;
+  /** Name of the button that empties the value (default "Temizle"). */
   clearLabel?: string;
 }) {
+  // The part's own words: Turkish here, English in lib/english.ts.
+  const say = useKitWords();
   return (
     <div
       data-slot="example"
@@ -48,7 +52,7 @@ export function Example({
           // Touch size below md, density height from md.
           className="h-[max(var(--control-h-sm),2.25rem)] rounded-md px-(--control-px-sm) text-muted-foreground text-sm outline-none hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow) md:h-(--control-h-sm)"
         >
-          {clearLabel}
+          {clearLabel ?? say("Temizle")}
         </button>
       ) : null}
     </div>

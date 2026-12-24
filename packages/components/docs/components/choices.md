@@ -177,11 +177,11 @@ type ComboboxOption = {
 | `onSearchChange`, `loading`                                 | server-side search                                              |
 | `id`, `disabled`, `aria-label`, `aria-invalid`, `className` | on the field                                                    |
 
-The field button is described by its value (`aria-describedby`), so a
-screen reader hears "İlçe, Çankaya" when a `<label>` names it. The highlighted
-row stays on a row that exists while options arrive or change (a server
-search): the picked one when the list opens, else the first, so Enter always
-picks something visible. On touch screens that highlight is not drawn (a
+The field button is described by its value and by the message of its `Field`
+(`aria-describedby`), so a screen reader hears "İlçe, Çankaya" when a `<label>`
+names it. The highlighted row stays on a row that exists while options arrive or
+change (a server search): the picked one when the list opens, which is in sight
+then, else the first, so Enter always picks something visible. On touch screens that highlight is not drawn (a
 finger never moves it on purpose); a pressed row lights up instead.
 
 Pick with Enter or a click; Combobox closes, MultiSelect stays open (its
@@ -218,6 +218,44 @@ the arrow keys work), `sheet` (phone rows), `searchPlaceholder`,
 `emptyText`, `onSearchChange`, `loading`, `onCreate(query)` and
 `createLabel` (a last row "“Koli” ekle" while no option reads like the
 query; `KeyValueSelect` adds values with it).
+
+## `common/tree-select` — `TreeSelect`, `treeChoices`, type `TreeSelectProps`
+
+A field for one item of a tree: an account of the chart of accounts, a unit,
+a code of the filing plan. A dropdown with a search and a `TreeView` on
+desktop, a bottom sheet on phones. It opens on its choice, whose branches
+are open and whose row stands in the middle.
+
+```tsx
+<Field label="Hesap">
+  <TreeSelect
+    nodes={accounts} // { id, label, code, children, disabled, aside, icon }
+    value={account}
+    onValueChange={setAccount}
+    leavesOnly
+    placeholder="Hesap seçin"
+    searchPlaceholder="Hesap adı ya da kodu"
+    clearable
+  />
+</Field>;
+```
+
+| Prop                                                                                                    | Notes                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nodes`                                                                                                 | `TreeNode[]` as for `TreeView`; the `code` shows beside the name, in the field too, and is searched                                                        |
+| `value`, `onValueChange`                                                                                | the id or `null`; the second argument is the item                                                                                                          |
+| `leavesOnly`                                                                                            | only items with nothing below them can be chosen, a press on the others opens them; without it a press on the name chooses a branch and its arrow opens it |
+| `defaultExpanded`, `onExpandedChange`                                                                   | open branches; load what is below one (`hasChildren`) when its id comes                                                                                    |
+| `valueText`                                                                                             | the field's text while the chosen item is not in `nodes` (not loaded, closed since)                                                                        |
+| `searchable`, `searchPlaceholder`, `emptyText`, `loading`, `title`, `clearable`, `clearLabel`, `mobile` | as in `Combobox`                                                                                                                                           |
+
+Keys: Down goes from the search into the tree, Up from its first row back.
+Enter in the search chooses the only match, and with several moves to the
+first (`treeChoices(nodes, query, leavesOnly)` says which). The place of the
+choice in the tree is the field's tooltip, for items of the same name.
+
+Rules: a flat list is a `Combobox`, people and units for a referral an
+`AssigneePicker`, several items at once a `TreeView` with `checkable`.
 
 ## `common/assignee-picker` — `AssigneePicker`, `assigneeOptions`, type `AssigneePickerProps`
 

@@ -213,13 +213,15 @@ export function PhotoCapture({
           {value.map((photo, i) => (
             <li
               key={photo.id}
-              className="relative aspect-square overflow-hidden rounded-md border bg-(--surface-muted)"
+              // The picture fills its frame, so the frame shows that it has the focus.
+              className="relative aspect-square overflow-hidden rounded-md border bg-(--surface-muted) has-[>[data-slot=photo-open]:focus-visible]:shadow-(--focus-shadow)"
             >
               <button
                 type="button"
+                data-slot="photo-open"
                 aria-label={texts.open(i + 1)}
                 onClick={() => setViewing(i)}
-                className="block size-full outline-none focus-visible:shadow-(--focus-shadow)"
+                className="block size-full outline-none"
               >
                 <img src={photo.url} alt="" className="size-full object-cover" />
               </button>

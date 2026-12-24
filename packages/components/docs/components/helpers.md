@@ -1,8 +1,12 @@
 # Helpers
 
-## `lib/utils` — `cn(...classes)`
+## `lib/utils` — `cn`, `idRefs`, `ariaOn`
 
-`clsx` + `tailwind-merge`: later classes win over earlier conflicting ones.
+`cn(...classes)`: `clsx` + `tailwind-merge`, later classes win over earlier
+conflicting ones. `idRefs(...ids)` joins the ids of an `aria-describedby` or an
+`aria-labelledby` and leaves out the parts that are not there.
+`ariaOn(props["aria-invalid"])` is true for `true` and for `"true"`: a control
+takes the state so, as a `Field` hands it down.
 
 ## `lib/format` (tr-TR)
 
@@ -43,11 +47,14 @@ and capital letters alike. It keeps its collator, where `a.localeCompare(b,
 ## `lib/theme`
 
 `useAppearance()`, `setAppearance`, `resetAppearance`, `setTheme`,
-`configureAppearance`, `classesOf`, `defaultAppearance` and the types
-`Appearance`, `ThemeMode`, `FontChoice`, `Density`, `Radius`, `Accent`,
+`configureAppearance` (`AppearanceOptions`: storage key, the institution's
+`brandColor`, `defaults`, and `choices` as `AppearanceChoices`),
+`setBrandColor(color)` for a colour that arrives later, `classesOf`,
+`defaultAppearance` and the types `Appearance`, `ThemeMode`, `FontChoice`, `Density`, `Radius`, `Accent`,
 `Elevation`. `onAppearanceChange(listener)` tells an application each change
-the user makes, and `restoreAppearance(value)` applies one kept elsewhere
-(the user's settings on its server). See [theming.md](../theming.md).
+the user makes, with the parts they chose as the second argument, and
+`restoreAppearance(value)` applies one kept elsewhere (the user's settings on
+its server). See [theming.md](../theming.md).
 
 Also `MonoChoice` and `TextSize`.
 
@@ -230,11 +237,14 @@ of a file.
 The words of the components in English, for `KitWords`, by the Turkish ones.
 `pnpm lint` fails when a component asks for a word that is missing here.
 
-## `lib/focus-return` — `useFocusReturn`, `FocusOrigin`, `focusOrigin`
+## `lib/focus-return` — `useFocusReturn`, `FocusOrigin`, `focusOrigin`, `focusPlace`
 
 Gives the focus back when a window closes that no trigger opened, which Radix
 leaves to the application: `<FocusOrigin remember={…} />` as the first thing in
 the layer notes where it was, and `giveBack(event)` in `onCloseAutoFocus` returns
 it. The dialogs, sheets, and drawers of the library do this already; it is
 for a layer of your own. An entry of a menu is gone by then, so the focus goes to
-what opened the menu.
+what opened the menu. Where the button has gone with what was confirmed (the row
+that was deleted), the focus goes to the nearest part around it that is still
+there. `focusPlace(element)` does that by hand: the part takes the focus until it
+moves on, and Tab continues from it.

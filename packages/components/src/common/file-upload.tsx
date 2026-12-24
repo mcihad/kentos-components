@@ -26,7 +26,7 @@ import {
   useState,
 } from "react";
 import { formatBytes, formatPercent } from "../lib/format";
-import { cn } from "../lib/utils";
+import { cn, idRefs } from "../lib/utils";
 import { type KitSay, sayTurkish, useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Progress } from "../ui/progress";
@@ -860,16 +860,12 @@ export function FileUpload({
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledby}
           aria-invalid={ariaInvalid}
-          aria-describedby={
-            [
-              // A label (or aria-label) takes over the button's name: keep "Dosya seçin" as its description.
-              ariaLabel || ariaLabelledby || id ? choiceId : undefined,
-              hintText ? hintId : undefined,
-              ariaDescribedby,
-            ]
-              .filter(Boolean)
-              .join(" ") || undefined
-          }
+          aria-describedby={idRefs(
+            // A label (or aria-label) takes over the button's name: keep "Dosya seçin" as its description.
+            (ariaLabel || ariaLabelledby || id) && choiceId,
+            hintText && hintId,
+            ariaDescribedby,
+          )}
           data-slot="file-upload-trigger"
           data-dragging={dragging ? "" : undefined}
           onClick={() => {

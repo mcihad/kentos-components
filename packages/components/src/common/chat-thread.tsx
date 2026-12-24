@@ -43,7 +43,7 @@ export function ChatThread({
         role="log"
         aria-label={label}
         tabIndex={scroll.scrolls ? 0 : undefined}
-        className="h-full overflow-y-auto overscroll-contain outline-none focus-visible:shadow-(--focus-shadow)"
+        className="h-full overflow-y-auto overscroll-contain outline-none focus-visible:shadow-(--focus-shadow-inset)"
       >
         <div
           data-slot="chat-thread-content"

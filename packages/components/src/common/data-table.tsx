@@ -7,12 +7,14 @@ import {
   Columns3Icon,
   InboxIcon,
   RotateCcwIcon,
+  XIcon,
 } from "lucide-react";
 import {
   type CSSProperties,
   Fragment,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
   useId,
   useLayoutEffect,
@@ -20,12 +22,15 @@ import {
   useRef,
   useState,
 } from "react";
+import { focusPlace } from "../lib/focus-return";
 import { formatNumber } from "../lib/format";
 import { compareText } from "../lib/search";
+import { optionRun, type Selectable, selectionState, selectMany } from "../lib/selection";
 import type { TableFileValue } from "../lib/table-file";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
+import { Checkbox } from "../ui/checkbox";
 import { Skeleton } from "../ui/skeleton";
 import { ActionMenu, type MenuEntry } from "./action-menu";
 import { OverflowTip } from "./overflow-tip";
@@ -45,7 +50,8 @@ import {
  * card list on phones. Sorting and paging run in the browser, or on the
  * server with `manual` (the table then only reports what the user asked for).
  * A cell is one line, a long text whole under the pointer, and the footer
- * saves the records as a file.
+ * saves the records as a file. With `checkable` rows are checked to do
+ * something with several of them, and a column's `total` stands under it.
  *
  *   <DataTable
  *     columns={[
@@ -94,6 +100,12 @@ export type DataColumn<T> = {
    * than its column ends in "…" and shows in full under the pointer.
    */
   wrap?: boolean;
+  /**
+   * The sum of the column, in a row of its own at the end (phones: under the list). A function gets every
+   * row of the list, also those on other pages; of a tree the top rows. With `manual` it knows only the
+   * rows of the page, and the row says so: pass the value that the server counted instead.
+   */
+  total?: ReactNode | ((rows: readonly T[]) => ReactNode);
   /**
    * Where the column goes on phone cards: the title; a muted line under it
    * (subtitle); beside the title, e.g. a status badge or a code (trailing);
@@ -188,6 +200,23 @@ type TreeDraw = {
   togglesBranches: boolean;
   label: string;
 };
+
+/** What the rows of a checkable table need to draw their check boxes. */
+type CheckDraw = {
+  ids: ReadonlySet<string>;
+  /** The rows on the screen that can be checked. */
+  free: ReadonlySet<string>;
+  check: (id: string, on: boolean, range: boolean) => void;
+  /** All rows on the screen: checked, none, or some. */
+  all: boolean | "indeterminate";
+  checkAll: () => void;
+  allLabel: string;
+  /** Other rows are on their way, so nothing can be checked for the moment. */
+  locked: boolean;
+};
+
+/** The sums under the columns: the word before them, and what each column shows. */
+type Totals = { label: string; of: ReadonlyMap<string, ReactNode> };
 
 function compare(a: SortValue, b: SortValue): number {
   if (a === b) return 0;
@@ -308,6 +337,23 @@ export type DataTableProps<T> = {
   subRowsLabel?: string;
   /** The row that a panel beside the table shows: marked, and announced as the current one. */
   selectedRowId?: string | null;
+  /**
+   * A check box before every row and one for all of them, to do something with several rows; a function
+   * says which rows can be checked. Shift checks every row up to the last one pressed, and the space bar
+   * the row that has the focus.
+   */
+  checkable?: boolean | ((row: T) => boolean);
+  /** Controlled: the ids of the checked rows, also of those on other pages; pair with onCheckedChange. */
+  checked?: readonly string[];
+  defaultChecked?: readonly string[];
+  onCheckedChange?: (checked: string[]) => void;
+  /**
+   * What can be done with the checked rows: buttons in a bar at the end of the table, which stays in view
+   * while rows are checked. Empty `checked` once it is done.
+   */
+  bulkActions?: ReactNode;
+  /** The word before the sums of the columns that have a `total` ("Toplam"). */
+  totalLabel?: string;
   onRowClick?: (row: T) => void;
   /**
    * Rows that open a page: draws the row's title as a real link (the router's),
@@ -377,6 +423,12 @@ export function DataTable<T>({
   togglesBranches = false,
   subRowsLabel = "Alt satırlar",
   selectedRowId = null,
+  checkable = false,
+  checked: checkedProp,
+  defaultChecked = [],
+  onCheckedChange,
+  bulkActions,
+  totalLabel = "Toplam",
   onRowClick,
   renderLink,
   rowClassName,
@@ -472,8 +524,62 @@ export function DataTable<T>({
         togglesBranches,
       }
     : undefined;
+  const [innerChecked, setInnerChecked] = useState<readonly string[]>(defaultChecked);
+  const checkedIds = checkedProp ?? innerChecked;
+  const lastChecked = useRef<string | null>(null);
+  const setChecked = (next: string[]) => {
+    if (checkedProp === undefined) setInnerChecked(next);
+    onCheckedChange?.(next);
+  };
+  const boxOf = (row: T): Selectable => ({
+    value: getRowId(row),
+    disabled: typeof checkable === "function" && !checkable(row),
+  });
   const noun = itemLabel ?? "kayıt";
   const total = manual ? pagination?.total : getSubRows ? countTreeRows(sorted, getSubRows) : sorted.length;
+  // Whether the rows on the screen are the whole list, as far as the table knows it.
+  const whole = !manual
+    ? drawn.length === total
+    : pagination
+      ? pagination.total !== undefined
+        ? drawn.length >= pagination.total
+        : pagination.page === 1 && !pagination.hasNextPage
+      : !onLoadMore;
+  // All rows that the table has, on other pages, behind "daha göster" and in closed branches too.
+  const everyRow = (): readonly T[] =>
+    getSubRows ? treeRows(sorted, getSubRows, getRowId, "all", order).map((entry) => entry.row) : sorted;
+  const inPages = (clientPaging && !isMobile) || !!pagination;
+  const checking: CheckDraw | undefined = checkable
+    ? checkDraw(
+        drawn.map(boxOf),
+        checkedIds,
+        // It checks what is on the screen, and says so. The closed branches of a server's tree may hold more.
+        whole && !(manual && getSubRows)
+          ? "Tümünü seç"
+          : inPages
+            ? "Bu sayfadakileri seç"
+            : "Görünenleri seç",
+        lastChecked,
+        // Nothing can be checked while other rows are on their way. The boxes are not disabled meanwhile: one that has
+        // the focus would lose it.
+        refreshing ? null : setChecked,
+      )
+    : undefined;
+  // The bar goes with the last checked row, and with it the button that emptied them or did something with them. The
+  // focus goes back to the box that was pressed last, else to the one above the rows, and not to the top of the page.
+  const root = useRef<HTMLDivElement>(null);
+  const barHadFocus = useRef<"keys" | "pointer" | null>(null);
+  const anyChecked = checking !== undefined && checkedIds.length > 0;
+  useLayoutEffect(() => {
+    const had = barHadFocus.current;
+    barHadFocus.current = null;
+    if (anyChecked || !had || !root.current) return;
+    const boxes = Array.from(root.current.querySelectorAll<HTMLElement>("[data-checks]:enabled"));
+    const box = boxes.find((one) => one.dataset.checks === lastChecked.current) ?? boxes[0];
+    // Somebody with a mouse looks at the bar: the page does not move for them.
+    if (box) box.focus({ preventScroll: had === "pointer" });
+    else focusPlace(root.current);
+  }, [anyChecked]);
 
   // What stands under the rows: a pager or the count of the rows, or the button that adds rows, in the middle.
   let footer: ReactNode = null;
@@ -558,16 +664,32 @@ export function DataTable<T>({
   const valuesOf = (list: readonly T[]) => list.map((row) => fields.map((field) => field.get(row)));
   const treeValuesOf = (list: NonNullable<typeof flat>) =>
     list.map(({ row, info }) => [info.depth + 1, ...fields.map((field) => field.get(row))]);
-  const whole = !manual
-    ? drawn.length === total
-    : pagination
-      ? pagination.total !== undefined
-        ? drawn.length >= pagination.total
-        : pagination.page === 1 && !pagination.hasNextPage
-      : !onLoadMore;
+  // The sums under the columns. A function that has only the rows of a page must not pass for the whole: the row says
+  // so, or the sum itself where the server gave the others.
+  const summed = loading || error || drawn.length === 0 ? [] : visible.filter((c) => c.total !== undefined);
+  const ofPart = manual && !whole ? summed.filter((c) => typeof c.total === "function") : [];
+  const totalOf = ({ total: sum }: DataColumn<T>) => {
+    if (typeof sum !== "function") return sum;
+    if (!ofPart.length || ofPart.length === summed.length) return sum(sorted);
+    return (
+      <>
+        {sum(sorted)}
+        <span className="block font-normal text-2xs text-muted-foreground">
+          {pagination ? "bu sayfa" : "görünenler"}
+        </span>
+      </>
+    );
+  };
+  const totals: Totals | undefined = summed.length
+    ? {
+        label:
+          ofPart.length < summed.length ? totalLabel : pagination ? "Sayfa toplamı" : "Görünenlerin toplamı",
+        of: new Map(summed.map((c) => [c.id, totalOf(c)])),
+      }
+    : undefined;
   const shownScope: TableExportScope = {
     id: whole ? "all" : "shown",
-    label: whole ? "Tüm kayıtlar" : (clientPaging && !isMobile) || pagination ? "Bu sayfa" : "Görünenler",
+    label: whole ? "Tüm kayıtlar" : inPages ? "Bu sayfa" : "Görünenler",
     count: drawn.length,
     rows: () => (flat ? treeValuesOf(flat) : valuesOf(drawn)),
   };
@@ -656,7 +778,10 @@ export function DataTable<T>({
           <Columns3Icon className="size-3.5" />
           {/* A dot says that some columns are hidden. */}
           {hiddenCount ? (
-            <span aria-hidden className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary" />
+            <span
+              aria-hidden
+              className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary forced-colors:bg-[CanvasText]"
+            />
           ) : null}
         </Button>
       ) : (
@@ -691,6 +816,8 @@ export function DataTable<T>({
         columns={visible}
         rows={drawn}
         tree={tree}
+        checking={checking}
+        totals={totals}
         selectedRowId={selectedRowId}
         getRowId={getRowId}
         loading={loading}
@@ -720,6 +847,8 @@ export function DataTable<T>({
         columns={visible}
         rows={drawn}
         tree={tree}
+        checking={checking}
+        totals={totals}
         selectedRowId={selectedRowId}
         getRowId={getRowId}
         caption={caption}
@@ -745,9 +874,10 @@ export function DataTable<T>({
 
   return (
     <div
+      ref={root}
       data-slot="data-table"
       className={cn(
-        "min-w-0 overflow-hidden",
+        "min-w-0 overflow-clip",
         flush ? "[--cell-edge:var(--card-p)]" : "card [--cell-edge:--spacing(4)]",
         fill && !isMobile && "flex h-full min-h-0 flex-col",
         className,
@@ -796,6 +926,138 @@ export function DataTable<T>({
           {more ? <div className={cn("col-start-2", isMobile && whileSaving)}>{more}</div> : null}
         </div>
       ) : null}
+      {checking ? (
+        // Here before anything is checked: a part that comes together with its words is not read out.
+        <p role="status" className="sr-only">
+          {checkedIds.length ? `${formatNumber(checkedIds.length)} ${noun} seçildi` : null}
+        </p>
+      ) : null}
+      {anyChecked ? (
+        <CheckedBar
+          // While the rows load none of them is there to be counted.
+          away={
+            loading ? 0 : checkedIds.length - drawn.filter((row) => checking?.ids.has(getRowId(row))).length
+          }
+          list={whole || manual ? undefined : everyRow().map(boxOf)}
+          checked={checkedIds}
+          noun={noun}
+          phone={isMobile}
+          hadFocus={barHadFocus}
+          onChange={setChecked}
+        >
+          {bulkActions}
+        </CheckedBar>
+      ) : null}
+    </div>
+  );
+}
+
+function checkDraw(
+  rows: readonly Selectable[],
+  checked: readonly string[],
+  allLabel: string,
+  last: RefObject<string | null>,
+  /** Null while nothing can be checked. */
+  set: ((next: string[]) => void) | null,
+): CheckDraw {
+  const all = selectionState(rows, checked);
+  return {
+    ids: new Set(checked),
+    free: new Set(rows.filter((row) => !row.disabled).map((row) => row.value)),
+    all,
+    allLabel,
+    locked: set === null,
+    check: (id, on, range) => {
+      if (!set) return;
+      const run = range && last.current !== null ? optionRun(rows, last.current, id) : [id];
+      set(selectMany(rows, checked, run, on));
+      last.current = id;
+    },
+    checkAll: () => {
+      if (!set) return;
+      const every = rows.map((row) => row.value);
+      set(selectMany(rows, checked, every, all !== true));
+      last.current = null;
+    },
+  };
+}
+
+// The bar of the checked rows: how many, the rest of the list, and what can be done with them. It is the last part of
+// the table, so no row moves when it comes, and it stays at the lower edge of the screen while the table goes on below.
+function CheckedBar({
+  checked,
+  away,
+  list,
+  noun,
+  phone,
+  hadFocus,
+  onChange,
+  children,
+}: {
+  checked: readonly string[];
+  /** How many of them are not on the screen: on another page, or left out by a search. */
+  away: number;
+  /** All rows of a list that shows only some of them, where the table has them; in a tree those below too. */
+  list?: readonly Selectable[];
+  noun: string;
+  phone: boolean;
+  /** Told as the bar goes: whether the focus was in it, and who had put it there. */
+  hadFocus: RefObject<"keys" | "pointer" | null>;
+  onChange: (checked: string[]) => void;
+  children?: ReactNode;
+}) {
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = bar.current;
+    return () => {
+      const active = document.activeElement;
+      if (!active || !element?.contains(active)) return;
+      hadFocus.current = active.matches(":focus-visible") ? "keys" : "pointer";
+    };
+  }, [hadFocus]);
+  const offered = list && selectionState(list, checked) !== true ? list.filter((row) => !row.disabled) : [];
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a <fieldset> cannot lay out its legend in a row.
+    <div
+      ref={bar}
+      role="group"
+      aria-label="Seçilenler"
+      data-slot="data-table-checked"
+      className="sticky bottom-(--shell-bottom,0px) z-[5] flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--border-brand) bg-(--surface-selected) px-(--cell-edge) pt-2 pb-[max(0.5rem,var(--page-safe-bottom,env(safe-area-inset-bottom)))] text-sm print:hidden"
+    >
+      <p className="min-w-0 font-medium text-strong tabular">
+        {formatNumber(checked.length)} {noun} seçildi
+        {away > 0 ? (
+          <span className="font-normal text-muted-foreground"> · {formatNumber(away)} tanesi görünmüyor</span>
+        ) : null}
+      </p>
+      {list && offered.length ? (
+        <Button
+          variant="link"
+          size="sm"
+          onClick={() => {
+            const every = offered.map((row) => row.value);
+            onChange(selectMany(list, checked, every, true));
+          }}
+        >
+          Tümünü seç ({formatNumber(offered.length)})
+        </Button>
+      ) : null}
+      <Button
+        variant="ghost"
+        size={phone ? "icon-sm" : "sm"}
+        aria-label={phone ? "Seçimi temizle" : undefined}
+        className={cn(phone && "ml-auto")}
+        onClick={() => onChange([])}
+      >
+        <XIcon />
+        {phone ? null : "Seçimi temizle"}
+      </Button>
+      {children ? (
+        <div className={cn("flex flex-wrap items-center gap-2", phone ? "w-full" : "ml-auto")}>
+          {children}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -813,9 +1075,30 @@ const headCell = cn(thClass, "border-(--border-default) border-b bg-(--table-hea
 // column starts close after it and, in a table that scrolls sideways, stays in place beside it.
 const indicatorWidth = "w-7 min-w-7 pointer-coarse:w-9 pointer-coarse:min-w-9";
 const afterIndicator = "left-7 pointer-coarse:left-9";
+// The column of the check boxes: beside the indicator as narrow as a box and its room, at the table's edge with the
+// room of the edge. The first column starts after them all (--lead).
+const checkWidth = "w-8 min-w-8 pointer-coarse:w-10 pointer-coarse:min-w-10";
+const checkEdgeWidth = "w-(--lead) min-w-(--lead)";
+const leadWidth = {
+  both: "[--lead:--spacing(15)] pointer-coarse:[--lead:--spacing(19)]",
+  check:
+    "[--lead:calc(var(--cell-edge)+--spacing(7))] pointer-coarse:[--lead:calc(var(--cell-edge)+--spacing(9))]",
+};
 // The shadow of a column that stays in place, once the others slide under it (data-slid on the box that scrolls).
 const slidEdge =
   "[[data-slid]>table>*>tr>&]:shadow-[inset_-1px_0_0_var(--border-default),6px_0_8px_-6px_rgb(0_0_0/0.18)]";
+// Where the keyboard is: the ring of the focus inside the row.
+const focusedRow = cn(
+  "outline-none focus-visible:bg-(--table-row-hover)",
+  // kit-lint-ignore focus-ring: an outline, since the shadow of a row lies under its cells
+  "focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid",
+);
+// A cell that stays in place is opaque, so it follows its row's hover, focus and selection by itself.
+const frozenRow = cn(
+  "bg-card group-hover/row:bg-(--table-row-hover) group-focus-visible/row:bg-(--table-row-hover) group-data-checked/row:bg-(--surface-selected)! group-data-current/row:bg-(--surface-selected)!",
+  // Its part of the ring, which it covers. A cell with a long text cuts off what leaves it, so its own line is the lower half.
+  "group-focus-visible/row:border-ring! group-focus-visible/row:after:pointer-events-none group-focus-visible/row:after:absolute group-focus-visible/row:after:inset-0 group-focus-visible/row:after:border-ring group-focus-visible/row:after:border-t-2 group-focus-visible/row:after:border-b group-focus-visible/row:first:after:border-l-2",
+);
 // A cell is one line. No cell asks for more than 28rem, though its column grows with the room there is;
 // what is still too long ends in "…".
 const oneLine = "max-w-md truncate";
@@ -844,13 +1127,16 @@ function followRowLink(e: MouseEvent<HTMLElement>) {
 
 /**
  * Whether a click inside a row was for something else: a link or button in a
- * cell acts on its own (as on phones), and so does a menu or dialog opened
- * from one, whose clicks reach the row only through React.
+ * cell acts on its own (as on phones), a press beside a check box was meant
+ * for the box, and a menu or dialog opened from a cell reaches the row only
+ * through React.
  */
 function fromControl(e: MouseEvent<HTMLElement>): boolean {
   const target = e.target as Element;
   if (!e.currentTarget.contains(target)) return true;
-  const control = target.closest("a, button, input, select, textarea, label, summary, [role='button']");
+  const control = target.closest(
+    "a, button, input, select, textarea, label, summary, [role='button'], [data-slot='data-table-check']",
+  );
   return control !== null && e.currentTarget.contains(control);
 }
 
@@ -877,12 +1163,16 @@ function WideTable<T>({
   indicator,
   indicatorHead,
   tree,
+  checking,
+  totals,
   selectedRowId,
 }: {
   columns: DataColumn<T>[];
   rows: readonly T[];
   getRowId: (row: T) => string;
   tree?: TreeDraw;
+  checking?: CheckDraw;
+  totals?: Totals;
   selectedRowId: string | null;
   caption?: string;
   loading: boolean;
@@ -918,10 +1208,16 @@ function WideTable<T>({
   const frozen = freezeFirstColumn && wide;
   // The first column stays in place after the indicator column, which stays too; the edge's shadow is its.
   const sticky = (first: boolean) =>
-    first && frozen ? cn("sticky z-[1]", indicator ? afterIndicator : "left-0", slidEdge) : undefined;
+    first && frozen
+      ? cn("sticky z-[1]", checking ? "left-(--lead)" : indicator ? afterIndicator : "left-0", slidEdge)
+      : undefined;
   const opens = !!onRowClick || !!renderLink;
-  // The content of a cell; the first column carries the row's link and its place in a tree.
-  const cell = (c: DataColumn<T>, row: T, first: boolean) => {
+  // After the indicator or the check boxes the first column needs no edge of its own.
+  const led = indicator || !!checking;
+  const nameId = useId();
+  // The content of a cell; the first column carries the row's link and its place in a tree. `named` is the id of what
+  // calls the check box of the row, without the toggle before it.
+  const cell = (c: DataColumn<T>, row: T, first: boolean, named?: string) => {
     const text = content(c, row);
     const long = !c.wrap && isLongText(c.value?.(row));
     const place = first ? tree?.info.get(getRowId(row)) : undefined;
@@ -935,7 +1231,12 @@ function WideTable<T>({
       );
     const placed =
       place && tree ? (
-        <TreePlace place={place} label={tree.label} onToggle={(open) => tree.toggle(getRowId(row), open)}>
+        <TreePlace
+          place={place}
+          label={tree.label}
+          contentId={named}
+          onToggle={(open) => tree.toggle(getRowId(row), open)}
+        >
           {inner}
         </TreePlace>
       ) : (
@@ -951,6 +1252,13 @@ function WideTable<T>({
   };
   // The indicator column: no text of its own, no room around it.
   const indicatorCell = cn(indicatorWidth, "p-0 text-center", frozen && "sticky left-0 z-[1]");
+  const checkCell = cn(
+    indicator ? checkWidth : checkEdgeWidth,
+    // The box stands in the middle of its column, or at the table's edge.
+    "p-0 align-middle",
+    indicator ? "[&>*]:mx-auto" : "pl-(--cell-edge)",
+    frozen && cn("sticky z-[1]", indicator ? afterIndicator : "left-0"),
+  );
   // The classes of a cell are those of its column: worked out once, not again in every row.
   const cellClasses = columns.map((c, index) =>
     cn(
@@ -960,12 +1268,10 @@ function WideTable<T>({
       c.mobile === "actions" ? "whitespace-nowrap" : !c.wrap && oneLine,
       // The first column names the row.
       index === 0 && "font-medium text-strong",
-      index === 0 && indicator && "pl-2",
+      index === 0 && led && "pl-2",
       c.align === "end" && "tabular",
       // A frozen cell is opaque, so it follows the row's hover and focus itself.
-      index === 0 &&
-        frozen &&
-        "bg-card group-hover/row:bg-(--table-row-hover) group-focus-visible/row:bg-(--table-row-hover) group-data-current/row:bg-(--surface-selected)!",
+      index === 0 && frozen && frozenRow,
       sticky(index === 0),
       c.className,
     ),
@@ -979,6 +1285,7 @@ function WideTable<T>({
         ref={box}
         className={cn(
           "overflow-x-auto",
+          checking && leadWidth[indicator ? "both" : "check"],
           scrollsY && "overflow-y-auto overscroll-contain",
           fill && "min-h-0 flex-1",
         )}
@@ -1007,6 +1314,29 @@ function WideTable<T>({
                   {indicatorHead ?? <span className="sr-only">Satır</span>}
                 </th>
               ) : null}
+              {checking ? (
+                <th
+                  scope="col"
+                  data-slot="data-table-check"
+                  className={cn(
+                    headCell,
+                    checkCell,
+                    scrollsY && "sticky top-0 z-[2]",
+                    scrollsY && frozen && "z-[3]",
+                  )}
+                >
+                  <Checkbox
+                    size="sm"
+                    className="block"
+                    data-checks=""
+                    aria-label={checking.allLabel}
+                    checked={checking.all}
+                    disabled={loading || checking.free.size === 0}
+                    aria-disabled={checking.locked || undefined}
+                    onCheckedChange={checking.checkAll}
+                  />
+                </th>
+              ) : null}
               {columns.map((c, index) => {
                 const active = sort?.id === c.id;
                 const ariaSort = active
@@ -1026,7 +1356,7 @@ function WideTable<T>({
                     className={cn(
                       headCell,
                       alignClass[c.align ?? "start"],
-                      c.sortable ? "p-0" : cn(edgeCell, index === 0 && indicator && "pl-2"),
+                      c.sortable ? "p-0" : cn(edgeCell, index === 0 && led && "pl-2"),
                       scrollsY && "sticky top-0 z-[2]",
                       sticky(index === 0),
                       scrollsY && index === 0 && frozen && "z-[3]",
@@ -1038,8 +1368,8 @@ function WideTable<T>({
                         onClick={() => onCycle(c.id)}
                         disabled={refreshing}
                         className={cn(
-                          "group/sort inline-flex h-9 w-full items-center gap-1.5 px-4 outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow) [th:first-child>&]:pl-(--cell-edge) [th:last-child>&]:pr-(--cell-edge)",
-                          index === 0 && indicator && "pl-2",
+                          "group/sort inline-flex h-9 w-full items-center gap-1.5 px-4 outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow-inset) [th:first-child>&]:pl-(--cell-edge) [th:last-child>&]:pr-(--cell-edge)",
+                          index === 0 && led && "pl-2",
                           c.align === "end" && "flex-row-reverse",
                           c.align === "center" && "justify-center",
                           active && "text-strong",
@@ -1076,12 +1406,13 @@ function WideTable<T>({
               ? skeletonRows.map((i) => (
                   <tr key={i} className="h-(--row-h)">
                     {indicator ? <td className={cn(rowRule, indicatorCell, frozen && "bg-card")} /> : null}
+                    {checking ? <td className={cn(rowRule, checkCell, frozen && "bg-card")} /> : null}
                     {columns.map((c, index) => (
                       <td
                         key={c.id}
                         className={cn(
                           bodyCell,
-                          index === 0 && indicator && "pl-2",
+                          index === 0 && led && "pl-2",
                           sticky(index === 0),
                           frozen && "bg-card",
                         )}
@@ -1093,16 +1424,19 @@ function WideTable<T>({
                     ))}
                   </tr>
                 ))
-              : rows.map((row) => {
+              : rows.map((row, at) => {
                   const id = getRowId(row);
                   const place = tree?.info.get(id);
                   const togglesHere = !!tree?.togglesBranches && !!place?.branch;
                   const current = selectedRowId === id;
+                  const checked = !!checking?.ids.has(id);
+                  const checks = checking?.free.has(id);
                   return (
                     <tr
                       key={id}
                       aria-current={current || undefined}
                       data-current={current || undefined}
+                      data-checked={checked || undefined}
                       // A row link takes the focus itself.
                       tabIndex={onRowClick && !renderLink ? 0 : undefined}
                       onClick={
@@ -1123,6 +1457,10 @@ function WideTable<T>({
                                 if (togglesHere) tree?.toggle(id, !place?.open);
                                 else onRowClick?.(row);
                               }
+                              if (e.key === " " && checks) {
+                                e.preventDefault();
+                                checking?.check(id, !checked, e.shiftKey);
+                              }
                               // The arrows open and close the rows below, as in a tree.
                               if (place?.branch && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
                                 e.preventDefault();
@@ -1134,21 +1472,13 @@ function WideTable<T>({
                       className={cn(
                         "group/row",
                         trClass,
-                        (onRowClick || renderLink) &&
-                          "cursor-pointer outline-none focus-visible:bg-(--table-row-hover)",
-                        current && "bg-(--surface-selected) hover:bg-(--surface-selected)",
+                        (onRowClick || renderLink) && ["cursor-pointer", focusedRow],
+                        (current || checked) && "bg-(--surface-selected) hover:bg-(--surface-selected)",
                         rowClassName?.(row),
                       )}
                     >
                       {indicator ? (
-                        <td
-                          className={cn(
-                            rowRule,
-                            indicatorCell,
-                            frozen &&
-                              "bg-card group-hover/row:bg-(--table-row-hover) group-focus-visible/row:bg-(--table-row-hover) group-data-current/row:bg-(--surface-selected)!",
-                          )}
-                        >
+                        <td className={cn(rowRule, indicatorCell, frozen && frozenRow)}>
                           {opens || current ? (
                             // The row the pointer or the focus is on, where a click goes; it stays on the current row.
                             <span
@@ -1163,15 +1493,66 @@ function WideTable<T>({
                           ) : null}
                         </td>
                       ) : null}
+                      {checking ? (
+                        <td
+                          data-slot="data-table-check"
+                          className={cn(rowRule, checkCell, frozen && frozenRow)}
+                        >
+                          <RowCheck
+                            checking={checking}
+                            id={id}
+                            checked={checked}
+                            disabled={!checks}
+                            nameId={`${nameId}-${at}`}
+                          />
+                        </td>
+                      ) : null}
                       {columns.map((c, index) => (
-                        <td key={c.id} className={cellClasses[index]}>
-                          {cell(c, row, index === 0)}
+                        <td
+                          key={c.id}
+                          id={checking && !place && index === 0 ? `${nameId}-${at}` : undefined}
+                          className={cellClasses[index]}
+                        >
+                          {cell(c, row, index === 0, checking ? `${nameId}-${at}` : undefined)}
                         </td>
                       ))}
                     </tr>
                   );
                 })}
           </tbody>
+          {totals ? (
+            <tfoot>
+              <tr data-slot="data-table-total" className="h-(--row-h)">
+                {indicator ? <td className={cn(totalCell, indicatorCell, scrollsY && totalStays)} /> : null}
+                {checking ? <td className={cn(totalCell, checkCell, scrollsY && totalStays)} /> : null}
+                {columns.map((c, index) => {
+                  const sum = totals.of.get(c.id);
+                  const classes = cn(
+                    totalCell,
+                    tdClass,
+                    "whitespace-nowrap tabular",
+                    edgeCell,
+                    alignClass[c.align ?? "start"],
+                    index === 0 && led && "pl-2",
+                    sticky(index === 0),
+                    scrollsY && totalStays,
+                    scrollsY && index === 0 && frozen && "z-[3]",
+                  );
+                  // The word stands in the first column, before a sum of its own.
+                  return index === 0 ? (
+                    <th key={c.id} scope="row" className={cn(classes, "text-left")}>
+                      {totals.label}
+                      {sum === undefined ? null : <span className="ml-3">{sum}</span>}
+                    </th>
+                  ) : (
+                    <td key={c.id} className={classes}>
+                      {sum}
+                    </td>
+                  );
+                })}
+              </tr>
+            </tfoot>
+          ) : null}
         </table>
         {!loading && rows.length === 0 ? empty : null}
       </div>
@@ -1181,23 +1562,69 @@ function WideTable<T>({
   );
 }
 
+// The row of the sums, on the band of the header; it stays in place under rows that scroll in the table.
+const totalCell = "border-(--border-default) border-t bg-(--table-header-bg) font-semibold text-strong";
+const totalStays = "sticky bottom-0 z-[2]";
+
+/** The check box of a row; it is called by the row's first cell. */
+function RowCheck({
+  checking,
+  id,
+  checked,
+  disabled,
+  nameId,
+  size = "sm",
+}: {
+  checking: CheckDraw;
+  id: string;
+  checked: boolean;
+  disabled: boolean;
+  nameId: string;
+  size?: "sm" | "default";
+}) {
+  const range = useRef(false);
+  return (
+    <Checkbox
+      size={size}
+      className="block"
+      data-checks={id}
+      aria-labelledby={nameId}
+      checked={checked}
+      disabled={disabled}
+      aria-disabled={checking.locked || undefined}
+      // Shift would select the text between the two rows as well.
+      onMouseDown={(e) => {
+        if (e.shiftKey) e.preventDefault();
+      }}
+      onClick={(e) => {
+        range.current = e.shiftKey;
+      }}
+      onCheckedChange={(on) => checking.check(id, on === true, range.current)}
+    />
+  );
+}
+
 // The start of a tree row's first cell: a guide for each level above it, then the toggle of the rows below
 // it (or its room on a row without any), then the cell's content.
 function TreePlace({
   place,
   label,
+  contentId,
   onToggle,
   phone = false,
   children,
 }: {
   place: TreeRowInfo;
   label: string;
+  /** The id of the content, for what else is called by it. */
+  contentId?: string;
   onToggle: (open: boolean) => void;
   phone?: boolean;
   children?: ReactNode;
 }) {
   const room = phone ? "w-[max(var(--touch-min),1.5rem)]" : "w-6";
-  const nameId = useId();
+  const ownId = useId();
+  const nameId = contentId ?? ownId;
   return (
     <div data-slot="data-table-tree" className="flex min-w-0 items-center">
       {Array.from({ length: place.depth }, (_, level) => (
@@ -1279,12 +1706,16 @@ function MobileList<T>({
   skipEmpty,
   chevron,
   tree,
+  checking,
+  totals,
   selectedRowId,
 }: {
   columns: DataColumn<T>[];
   rows: readonly T[];
   getRowId: (row: T) => string;
   tree?: TreeDraw;
+  checking?: CheckDraw;
+  totals?: Totals;
   selectedRowId: string | null;
   loading: boolean;
   skeletonRows: number[];
@@ -1303,6 +1734,7 @@ function MobileList<T>({
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const { title, subtitles, trailing, leading, details, actions } = mobileLayout(columns);
+  const nameId = useId();
   const cell = content<T>;
   // A subtitle or trailing column whose value is empty is left out instead
   // of showing a lone dash.
@@ -1348,9 +1780,24 @@ function MobileList<T>({
 
   return (
     <div>
-      {count || sortable.length ? (
+      {count || sortable.length || checking ? (
         <div className="flex min-h-11 items-center justify-between gap-3 border-b py-1 pr-2 pl-(--cell-edge) text-sm">
-          <span className="text-muted-foreground tabular" aria-live="polite">
+          {checking ? (
+            // Where no count stands beside it, the box says what it does.
+            // biome-ignore lint/a11y/noLabelWithoutControl: the box in it is a button, which a label can name.
+            <label className={cn("flex items-center gap-3", !count && "min-h-9 text-muted-foreground")}>
+              <Checkbox
+                data-checks=""
+                aria-label={checking.allLabel}
+                checked={checking.all}
+                disabled={loading || checking.free.size === 0}
+                aria-disabled={checking.locked || undefined}
+                onCheckedChange={checking.checkAll}
+              />
+              {count ? null : checking.allLabel}
+            </label>
+          ) : null}
+          <span className={cn("text-muted-foreground tabular", checking && "mr-auto")} aria-live="polite">
             {count}
           </span>
           {sortable.length ? (
@@ -1388,11 +1835,12 @@ function MobileList<T>({
             refreshing && "pointer-events-none opacity-55",
           )}
         >
-          {rows.map((row) => {
+          {rows.map((row, at) => {
             const id = getRowId(row);
             const place = tree?.info.get(id);
             const current = selectedRowId === id;
-            const lead = leading.length > 0 || !!place;
+            const checked = !!checking?.ids.has(id);
+            const lead = leading.length > 0 || !!place || !!checking;
             const togglesHere = !!tree?.togglesBranches && !!place?.branch;
             const rowTrailing = trailing.filter(filled(row));
             const rowSubtitles = subtitles.filter(filled(row));
@@ -1414,14 +1862,28 @@ function MobileList<T>({
                   // A leading column (a check box, an avatar, a tree's toggle) runs down the row's start; the
                   // rest stacks beside it.
                   lead ? "flex items-start gap-3" : "grid gap-3",
-                  current && "bg-(--surface-selected)",
+                  (current || checked) && "bg-(--surface-selected)",
                   // Links and buttons in any cell rise above the row's stretched button.
                   "[&_a:not([data-row-open])]:relative [&_a:not([data-row-open])]:z-[1] [&_button:not([data-row-open])]:relative [&_button:not([data-row-open])]:z-[1]",
                   onRowClick &&
                     "transition-colors duration-(--duration-fast) has-[[data-row-open]:active]:bg-(--table-row-hover) has-[[data-row-open]:focus-visible]:bg-(--table-row-hover)",
+                  // The opener fills the row, so the row shows its focus.
+                  "has-[[data-row-open]:focus-visible]:shadow-(--focus-shadow-inset)",
                   rowClassName?.(row),
                 )}
               >
+                {checking ? (
+                  <div className="relative z-[1] flex shrink-0 items-center">
+                    <RowCheck
+                      checking={checking}
+                      id={id}
+                      checked={checked}
+                      disabled={!checking.free.has(id)}
+                      nameId={`${nameId}-${at}`}
+                      size="default"
+                    />
+                  </div>
+                ) : null}
                 {place && tree ? (
                   <div className="relative z-[1] -my-2.5 -ml-2.5 flex shrink-0 self-stretch">
                     <TreePlace place={place} label={tree.label} onToggle={(o) => tree.toggle(id, o)} phone />
@@ -1438,23 +1900,25 @@ function MobileList<T>({
                   {/* A branch is one line: its name stands level with its toggle and its actions. */}
                   <div className={cn("flex min-w-0 gap-3", togglesHere ? "items-center" : "items-start")}>
                     <div className="min-w-0 flex-1">
-                      {renderLink ? (
-                        renderLink(row, { className: rowOpener, children: heading, "data-row-open": "" })
-                      ) : onRowClick ? (
-                        <button
-                          type="button"
-                          data-row-open=""
-                          aria-expanded={togglesHere ? place?.open : undefined}
-                          onClick={() => (togglesHere ? tree?.toggle(id, !place?.open) : onRowClick(row))}
-                          className={rowOpener}
-                        >
-                          {heading}
-                        </button>
-                      ) : heading !== null ? (
-                        <div className="break-words font-medium text-md text-strong leading-snug">
-                          {heading}
-                        </div>
-                      ) : null}
+                      <div id={checking ? `${nameId}-${at}` : undefined}>
+                        {renderLink ? (
+                          renderLink(row, { className: rowOpener, children: heading, "data-row-open": "" })
+                        ) : onRowClick ? (
+                          <button
+                            type="button"
+                            data-row-open=""
+                            aria-expanded={togglesHere ? place?.open : undefined}
+                            onClick={() => (togglesHere ? tree?.toggle(id, !place?.open) : onRowClick(row))}
+                            className={rowOpener}
+                          >
+                            {heading}
+                          </button>
+                        ) : heading !== null ? (
+                          <div className="break-words font-medium text-md text-strong leading-snug">
+                            {heading}
+                          </div>
+                        ) : null}
+                      </div>
                       {rowSubtitles.length ? (
                         <div className="mt-0.5 grid gap-0.5 text-muted-foreground text-sm">
                           {rowSubtitles.map((c) => (
@@ -1516,6 +1980,26 @@ function MobileList<T>({
           })}
         </ul>
       )}
+      {totals ? (
+        <div
+          data-slot="data-table-total"
+          className="grid gap-1.5 border-t border-(--border-default) bg-(--table-header-bg) px-(--cell-edge) py-3 text-sm"
+        >
+          <p className="font-semibold text-strong">{totals.label}</p>
+          <dl className="grid gap-1">
+            {columns
+              .filter((c) => totals.of.has(c.id))
+              .map((c) => (
+                <div key={c.id} className="flex min-w-0 items-baseline justify-between gap-3">
+                  <dt className="min-w-0 text-muted-foreground">{c.header}</dt>
+                  <dd className="shrink-0 text-end font-semibold text-strong tabular">
+                    {totals.of.get(c.id)}
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        </div>
+      ) : null}
     </div>
   );
 }

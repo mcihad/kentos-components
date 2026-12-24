@@ -236,7 +236,7 @@ function CheckRow({
         "flex cursor-pointer select-none items-start gap-2.5 text-sm has-[:disabled]:cursor-not-allowed",
         variant === "plain"
           ? "min-h-10 py-2.5 md:pointer-fine:min-h-8 md:pointer-fine:py-1.5"
-          : "min-h-12 bg-card px-3.5 py-3 transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) has-[[data-state=checked]]:bg-(--surface-brand-subtle) has-[:focus-visible]:relative has-[:focus-visible]:shadow-(--focus-shadow) md:pointer-fine:min-h-10 md:pointer-fine:py-2.5",
+          : "min-h-12 bg-card px-3.5 py-3 transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) has-[[data-state=checked]]:bg-(--surface-brand-subtle) has-[:focus-visible]:shadow-(--focus-shadow-inset) md:pointer-fine:min-h-10 md:pointer-fine:py-2.5",
       )}
     >
       {box}

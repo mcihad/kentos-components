@@ -58,7 +58,7 @@ export type RecordLinkProps = {
 const linkedRow = cn(
   "relative isolate first:rounded-t-[inherit] last:rounded-b-[inherit]",
   "transition-colors duration-(--duration-fast) hover:bg-(--table-row-hover) has-[[data-row-open]:active]:bg-(--table-row-hover)",
-  "has-[[data-row-open]:focus-visible]:shadow-[inset_var(--focus-shadow)]",
+  "has-[[data-row-open]:focus-visible]:shadow-(--focus-shadow-inset)",
   "[&>*]:pointer-events-none [&_:is(a,button,input,select,textarea,label,summary,[tabindex])]:pointer-events-auto",
 );
 

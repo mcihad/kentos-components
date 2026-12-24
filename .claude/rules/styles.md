@@ -21,7 +21,10 @@ shadcn bridge exposed with `@theme inline`.
 - Anything navy-tinted mixes `--tint-900` (`color-mix(in oklab,
   var(--tint-900) N%, transparent)`) so every accent recolours it.
 - Durations must drop under `prefers-reduced-motion`.
-- New appearance choice or value: change `lib/theme.ts` (`allowed`,
+- A pair of tokens that can meet (text on a fill, in each of its states) goes
+  into the list of `styles/contrast.test.ts`; it also tries the colours of
+  institutions (`.accent-brand`, derived from `--brand-seed`).
+- New appearance choice or value: change `lib/theme.ts` (`every`,
   `defaultAppearance`, `classesOf`), `theme-init.js`, then copy it to
   `apps/showcase/public/theme-init.js` (`pnpm docs:check` compares them),
   the scope in `tokens.css`, `AppearancePanel` (Turkish labels),

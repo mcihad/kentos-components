@@ -24,6 +24,7 @@ export function Sparkline({
   const step = 4;
   return (
     <svg
+      data-slot="sparkline"
       role="img"
       aria-label={label ?? `Toplam ${formatNumber(total)}`}
       viewBox={`0 0 ${points.length * step} ${height}`}

@@ -170,7 +170,7 @@ A column of a table needs `9rem`:
 <EmptyState icon={SearchXIcon} title="Eşleşen hata yok" action={<Button size="sm">Filtreleri temizle</Button>}>
   Aramayı genişletin.
 </EmptyState>
-<ErrorState message="Sunucuya ulaşılamadı." onRetry={refetch} retryLabel="Yeniden dene" />
+<ErrorState title="Hatalar yüklenemedi" message="Sunucuya ulaşılamadı." onRetry={refetch} />
 <SuccessState
   title="Başvurunuz alındı"
   reference={{ label: "Takip no", value: "2026-000123" }}
@@ -181,6 +181,8 @@ A column of a table needs `9rem`:
 ```
 
 `ErrorState` takes a ready `message`; applications map their errors to text.
+`title` says what could not be loaded, `message` why; `icon` and `retryLabel`
+("Yeniden dene") have defaults.
 
 `SuccessState` closes a flow that finished (the end of a `Wizard`, a payment).
 It has `role="status"`; the title is a `string`, the description its children.

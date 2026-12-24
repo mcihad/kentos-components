@@ -32,6 +32,7 @@
     "!src/**/*.test.tsx",
     "docs",
     "AGENTS.md",
+    "CHANGELOG.md",
     "DESIGN.md",
     "README.md"
   ],

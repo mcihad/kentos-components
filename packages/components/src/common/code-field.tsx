@@ -13,7 +13,7 @@ import {
   useState,
 } from "react";
 import { highlightLines, type Language, type Token, tokenClass } from "../lib/highlight";
-import { cn } from "../lib/utils";
+import { ariaOn, cn } from "../lib/utils";
 import { Popover, PopoverAnchor, PopoverContent } from "../ui/popover";
 
 /*
@@ -159,6 +159,7 @@ export function CodeField({
   className,
   onKeyDown,
   onBlur,
+  "aria-invalid": ariaInvalid,
   ...props
 }: Omit<ComponentProps<"textarea">, "value" | "onChange" | "children" | "ref"> & {
   value: string;
@@ -172,6 +173,7 @@ export function CodeField({
   /** The least it is high; it grows with the text up to the height `className` allows. */
   rows?: number;
   lineNumbers?: boolean;
+  /** Whether the text is wrong; without it `problems` say so, or the `aria-invalid` that a `Field` gives. */
   invalid?: boolean;
   /** How the word at the caret may go on; null for nothing. `asked` is true for Ctrl+Space, where no letter is needed. */
   complete?: (text: string, caret: number, asked: boolean) => CodeCompletions | null;
@@ -186,7 +188,7 @@ export function CodeField({
     () => withProblems(tokenize ? tokenize(value) : highlightLines(value, language), problems),
     [value, language, tokenize, problems],
   );
-  const wrong = invalid ?? problems.length > 0;
+  const wrong = invalid ?? (ariaOn(ariaInvalid) || problems.length > 0);
 
   // What waits for the next frame is about the text as it was: whatever is done meanwhile takes its place.
   const frame = useRef(0);
@@ -274,7 +276,7 @@ export function CodeField({
       data-slot="code-field"
       data-invalid={wrong || undefined}
       className={cn(
-        "relative flex max-h-96 min-h-0 w-full overflow-auto rounded-md border border-(--input-border) bg-(--input-bg) transition-[box-shadow,border-color] duration-(--duration-fast) hover:border-(--input-border-hover) focus-within:border-(--input-border-focus) focus-within:shadow-(--focus-shadow) data-[invalid]:border-(--input-border-invalid) data-[invalid]:focus-within:shadow-(--shadow-focus-danger)",
+        "relative flex max-h-96 min-h-0 w-full overflow-auto rounded-md border border-(--input-border) bg-(--input-bg) transition-[box-shadow,border-color] duration-(--duration-fast) hover:border-(--input-border-hover) focus-within:border-(--input-border-focus) focus-within:shadow-(--focus-shadow-bordered) data-[invalid]:border-(--input-border-invalid) data-[invalid]:focus-within:shadow-(--shadow-focus-danger-bordered)",
         className,
       )}
     >

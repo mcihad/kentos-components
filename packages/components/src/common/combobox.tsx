@@ -6,6 +6,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,7 +14,7 @@ import {
 import { usePortalContainer } from "../lib/fullscreen";
 import { foldText, matchesQuery } from "../lib/search";
 import { useIsMobile } from "../lib/use-mobile";
-import { cn } from "../lib/utils";
+import { ariaOn, cn, idRefs } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Badge } from "../ui/badge";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
@@ -71,16 +72,17 @@ type PickerBase = PickerText & {
   className?: string;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 };
 
 const triggerClass = cn(
   "flex w-full min-w-0 items-center gap-2 rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 text-left text-base text-foreground outline-none md:text-sm transition-[color,box-shadow,border-color] duration-(--duration-fast)",
-  "hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow)",
+  "hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow-bordered)",
   "data-[state=open]:border-(--input-border-focus)",
   "disabled:cursor-not-allowed disabled:bg-(--surface-muted) disabled:opacity-70",
-  "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
+  "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger-bordered)",
   "[&_svg]:pointer-events-none [&_svg]:shrink-0",
 );
 
@@ -163,11 +165,16 @@ export function ComboboxList({
     .flatMap(([, items]) => items.filter((o) => !o.disabled).map((o) => o.value))
     .concat(canCreate ? [createValue] : []);
   const rowsKey = rowValues.join("\u0001");
+  const list = useRef<HTMLDivElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: rowsKey stands for rowValues; the query and the pick are read when rows change.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (rowValues.includes(active)) return;
     const picked = typed ? undefined : rowValues.find(isSelected);
     setActive(picked ?? rowValues[0] ?? "");
+    // cmdk scrolls to the row that the keys reach, not to one that it is given: a long list opened at its top.
+    const box = list.current;
+    const row = picked === undefined ? null : box?.querySelector<HTMLElement>("[data-checked]");
+    if (box && row) box.scrollTop = row.offsetTop - (box.clientHeight - row.offsetHeight) / 2;
   }, [rowsKey, active]);
   // Without a search box nothing in the list takes focus, and the arrow keys
   // are handled on the list's root: focus it so the keyboard works at once.
@@ -199,7 +206,10 @@ export function ComboboxList({
           className={cn(sheet && "text-base")}
         />
       ) : null}
-      <CommandList className={cn(sheet ? "max-h-none min-h-0 flex-1" : "max-h-72", !searchable && "p-1")}>
+      <CommandList
+        ref={list}
+        className={cn("relative", sheet ? "max-h-none min-h-0 flex-1" : "max-h-72", !searchable && "p-1")}
+      >
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
             <Spinner />
@@ -401,7 +411,7 @@ export function Combobox({
           aria-expanded={open}
           aria-haspopup="listbox"
           aria-label={aria["aria-label"]}
-          aria-describedby={valueId}
+          aria-describedby={idRefs(valueId, aria["aria-describedby"])}
           aria-invalid={aria["aria-invalid"]}
           disabled={disabled}
           data-placeholder={selected ? undefined : ""}
@@ -507,6 +517,15 @@ export function MultiSelect({
   const chosen = value.map((v) => byValue.get(v) ?? { value: v, label: v });
   const shown = chosen.slice(0, maxBadges);
   const hidden = chosen.length - shown.length;
+  const names = chosen.map((o) => o.label).join(", ");
+  const valueId = useId();
+  // A <label> names the field by its id: then what is chosen describes it, as in a Combobox. An id that no label points
+  // at leaves it the name of its own.
+  const [hasLabel, setHasLabel] = useState(true);
+  useEffect(() => {
+    if (id) setHasLabel(!!button.current?.labels?.length);
+  }, [id]);
+  const ownName = aria["aria-label"] === undefined && !(id && hasLabel);
   const toggle = (v: string) =>
     onValueChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
 
@@ -516,11 +535,11 @@ export function MultiSelect({
       className={cn(
         triggerClass,
         "relative min-h-[max(var(--control-h-md),2.5rem)] flex-wrap gap-1 py-[3px] pr-16 md:min-h-(--control-h-md) md:pr-14",
-        "has-[[data-trigger]:focus-visible]:border-(--input-border-focus) has-[[data-trigger]:focus-visible]:shadow-(--focus-shadow)",
+        "has-[[data-trigger]:focus-visible]:border-(--input-border-focus) has-[[data-trigger]:focus-visible]:shadow-(--focus-shadow-bordered)",
         open && "border-(--input-border-focus)",
         disabled && "cursor-not-allowed bg-(--surface-muted) opacity-70",
-        aria["aria-invalid"] &&
-          "border-(--input-border-invalid) bg-(--input-bg-invalid) has-[[data-trigger]:focus-visible]:border-destructive has-[[data-trigger]:focus-visible]:shadow-(--shadow-focus-danger)",
+        ariaOn(aria["aria-invalid"]) &&
+          "border-(--input-border-invalid) bg-(--input-bg-invalid) has-[[data-trigger]:focus-visible]:border-destructive has-[[data-trigger]:focus-visible]:shadow-(--shadow-focus-danger-bordered)",
         className,
       )}
     >
@@ -558,10 +577,8 @@ export function MultiSelect({
           data-trigger
           aria-expanded={open}
           aria-haspopup="listbox"
-          aria-label={
-            aria["aria-label"] ??
-            (chosen.length ? `${placeholder}: ${chosen.map((o) => o.label).join(", ")}` : placeholder)
-          }
+          aria-label={ownName ? (names ? `${placeholder}: ${names}` : placeholder) : aria["aria-label"]}
+          aria-describedby={idRefs(!ownName && valueId, aria["aria-describedby"])}
           aria-invalid={aria["aria-invalid"]}
           disabled={disabled}
           className={cn(
@@ -572,7 +589,9 @@ export function MultiSelect({
               : "min-w-16 flex-1 self-stretch before:absolute before:inset-0 before:content-['']",
           )}
         >
-          {chosen.length === 0 ? <span className="text-subtle">{placeholder}</span> : null}
+          <span id={valueId} className={names ? "sr-only" : "text-subtle"}>
+            {names || placeholder}
+          </span>
         </button>
       </TriggerSlot>
       {chosen.length > 0 && !disabled ? (
@@ -732,7 +751,7 @@ export function MultiSelectButton({
             aria-pressed={all}
             onClick={() => onValueChange([])}
             className={cn(
-              "flex w-full shrink-0 items-center gap-2 text-left outline-none hover:bg-(--surface-hover) focus-visible:shadow-[inset_var(--focus-shadow)] aria-pressed:font-semibold [&_svg]:size-4 [&_svg]:text-(--text-brand)",
+              "flex w-full shrink-0 items-center gap-2 text-left outline-none hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow-inset) aria-pressed:font-semibold [&_svg]:size-4 [&_svg]:text-(--text-brand)",
               sheet
                 ? "mb-1 min-h-11 rounded-lg px-3 text-md"
                 : "min-h-[max(var(--control-h-md),2.25rem)] border-b px-3 text-sm",

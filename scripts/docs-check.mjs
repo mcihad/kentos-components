@@ -7,7 +7,9 @@
 //   2. every export of a module is named (in backticks) in its doc section;
 //   3. every relative link in the package docs points to an existing file;
 //   4. copies stay identical: the showcase's theme-init.js, the plugin's
-//      kit-scout agent.
+//      kit-scout agent;
+//   5. the version of the package has its notes in CHANGELOG.md, and the
+//      docs tell applications to install that one.
 // Run: node scripts/docs-check.mjs   (part of `pnpm check`)
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -106,6 +108,8 @@ const linkFiles = [
     .map((f) => join(docs, "components", f)),
   join(pkg, "AGENTS.md"),
   join(pkg, "DESIGN.md"),
+  join(pkg, "README.md"),
+  join(pkg, "CHANGELOG.md"),
   join(root, "AGENTS.md"),
 ].filter(existsSync);
 for (const file of linkFiles) {
@@ -150,6 +154,24 @@ for (const [file, titles] of placed) {
   }
   for (const title of titles) {
     if (!demos.includes(title)) problems.push(`showcase pages.ts: no demo "${title}" in ${file}.tsx`);
+  }
+}
+
+// A release says what changed, and the docs name the version that is there.
+const { version } = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"));
+const changelog = readFileSync(join(pkg, "CHANGELOG.md"), "utf8");
+if (!changelog.split("\n").some((line) => line.split(" ").slice(0, 2).join(" ") === `## ${version}`)) {
+  problems.push(
+    `packages/components/CHANGELOG.md: no "## ${version}" (the version in package.json); name "Unreleased" after it`,
+  );
+}
+for (const m of readFileSync(join(docs, "integration.md"), "utf8").matchAll(
+  /npm:@mcihad\/kentos-components@\^([\d.]+)/g,
+)) {
+  if (m[1] !== version) {
+    problems.push(
+      `packages/components/docs/integration.md: names version ${m[1]}, package.json has ${version}`,
+    );
   }
 }
 

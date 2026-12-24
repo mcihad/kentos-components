@@ -287,7 +287,7 @@ export function TemplateField({
       className={cn(
         "wrap-anywhere min-w-0 cursor-text whitespace-pre-wrap outline-none data-[empty]:before:pointer-events-none data-[empty]:before:text-subtle data-[empty]:before:content-[attr(data-placeholder)]",
         !bare &&
-          "w-full rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 py-1.5 text-base transition-[box-shadow,border-color] duration-(--duration-fast) hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) md:text-sm",
+          "w-full rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 py-1.5 text-base transition-[box-shadow,border-color] duration-(--duration-fast) hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow-bordered) md:text-sm",
         onTokenPress && "[&_[data-token]]:cursor-pointer",
         className,
       )}

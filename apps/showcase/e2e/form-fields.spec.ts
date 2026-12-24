@@ -46,6 +46,43 @@ test("what stands after a label stays in its cell in every layout", async ({ pag
   }
 });
 
+test("what is chosen has an outline in the high contrast themes of Windows", async ({ page }) => {
+  // There every element gets a few colours of the system: a choice that only a fill tells cannot be seen.
+  await page.emulateMedia({ forcedColors: "active" });
+  await openPage(page, "form-fields");
+  const part = demo(page, "Bütün alanlar bir formda");
+  await part.getByRole("radiogroup", { name: "Alanların durumu" }).getByText("Dolu", { exact: true }).click();
+  const outlineOf = (label: string, option: string) =>
+    part
+      .locator('[data-slot="field"]', { has: page.getByText(label, { exact: true }) })
+      .last()
+      .getByText(option, { exact: true })
+      .first()
+      .evaluate((text) => {
+        const system = document.createElement("i");
+        system.style.color = "Highlight";
+        document.body.append(system);
+        const highlight = getComputedStyle(system).color;
+        system.remove();
+        for (let at: Element | null = text; at; at = at.parentElement) {
+          const { outlineStyle, outlineColor } = getComputedStyle(at);
+          if (outlineStyle !== "none") return outlineColor === highlight ? "the system's" : outlineColor;
+          if (at.getAttribute("data-slot") === "field-control") break;
+        }
+        return "none";
+      });
+  for (const [label, chosen, other] of [
+    ["Görev türü", "Vekil", "Asil"],
+    ["Günler", "Pzt", "Sal"],
+    ["Roller", "Tapu senedi", "Mimari proje"],
+    ["Hizalama", "Sol", "Orta"],
+    ["Tarife", "Konut", "Ticari"],
+  ] as const) {
+    await expect.soft.poll(() => outlineOf(label, chosen), `${label}: ${chosen}`).toBe("the system's");
+    expect.soft(await outlineOf(label, other), `${label}: ${other}`).toBe("none");
+  }
+});
+
 test("the focus of every control shows in a ruled form", async ({ page, isMobile }) => {
   test.skip(isMobile, "a phone has no focus of a keyboard");
   await openPage(page, "form-fields");

@@ -403,6 +403,75 @@ test.describe("Combobox", () => {
     await expect(trigger).toHaveText("Kadıköy");
     await expect(card.getByText("Değer: kadikoy")).toBeVisible();
   });
+
+  test("a list that is longer than its box opens on the choice", async ({ page, isMobile }) => {
+    await openPage(page, "combobox");
+    const trigger = demo(page, "Combobox").locator("#cb-district");
+    const last = page.getByRole("option", { name: "Bornova" });
+    await press(trigger, isMobile);
+    await expect(last).not.toBeInViewport();
+    await page.getByRole("combobox", { name: "İlçe ya da plaka ara", exact: true }).fill("bornova");
+    await press(last, isMobile);
+    await expect(trigger).toHaveText("Bornova");
+    await press(trigger, isMobile);
+    await expect(last).toBeInViewport({ ratio: 0.9 });
+  });
+});
+
+test.describe("TreeSelect", () => {
+  test("desktop: opens on its choice, and Enter in the search picks the only match", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a keyboard is the desktop behaviour");
+    await openPage(page, "tree-select");
+    const card = demo(page, "Ağaçtan seçim");
+    const field = card.getByLabel("Hesap", { exact: true });
+    await expect(field).toContainText("Vadesiz mevduat");
+    await field.click();
+    const search = page.getByRole("searchbox", { name: "Hesap adı ya da kodu" });
+    await expect(search).toBeFocused();
+    await expect(page.getByRole("treeitem", { name: /Vadesiz mevduat/, selected: true })).toBeInViewport();
+
+    await search.fill("tasitlar");
+    await search.press("Enter");
+    await expect(search).toBeHidden();
+    await expect(card.getByText("Değer: 254")).toBeVisible();
+    await expect(field).toBeFocused();
+
+    // Several matches: Enter goes to the first of them, and the arrows walk on from there and back.
+    await field.press("Enter");
+    // Far down in the tree, and in its closed branch before: the field opens on it.
+    await expect(page.locator('[role="treeitem"][data-node="254"]')).toBeInViewport({ ratio: 0.9 });
+    await search.fill("depozito");
+    await search.press("Enter");
+    await expect(page.locator('[role="treeitem"][data-node="126"]')).toBeFocused();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowUp");
+    await expect(search).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(field).toBeFocused();
+    await expect(card.getByText("Değer: 254")).toBeVisible();
+  });
+
+  test("a branch opens with leavesOnly and is chosen without it", async ({ page, isMobile }) => {
+    await openPage(page, "tree-select");
+    const card = demo(page, "Ağaçtan seçim");
+    const account = card.getByLabel("Hesap", { exact: true });
+    await press(account, isMobile);
+    const panel = page.locator('[data-slot="tree-select-panel"]');
+    await press(panel.getByText("Stoklar", { exact: true }), isMobile);
+    await press(panel.getByText("İlk madde ve malzeme"), isMobile);
+    await expect(panel).toBeHidden();
+    await expect(card.getByText("Değer: 150")).toBeVisible();
+
+    const unit = card.getByLabel("Birim", { exact: true });
+    await expect(unit).toHaveText("İdari İşler");
+    await press(unit, isMobile);
+    await press(panel.getByText("Fen İşleri Müdürlüğü"), isMobile);
+    await expect(panel).toBeHidden();
+    await expect(unit).toHaveText("Fen İşleri Müdürlüğü");
+  });
 });
 
 test.describe("ScheduleView", () => {
@@ -703,8 +772,8 @@ test.describe("Municipal fields", () => {
   test("the assignee search finds people by unvan, Turkish-aware", async ({ page, isMobile }) => {
     await openPage(page, "assignee-picker");
     const card = demo(page, "Personel ve birim seçici");
-    // The badges lie over the trigger; press the free space at its end.
-    const trigger = card.getByRole("combobox", { name: /Kişi ya da birim seçin/ });
+    // The badges lie over the trigger; press the free space at its end. Its name is the label of its field.
+    const trigger = card.getByRole("combobox", { name: "Havale", exact: true });
     await trigger.scrollIntoViewIfNeeded();
     const box = await trigger.boundingBox();
     if (!box) throw new Error("no trigger");
@@ -981,6 +1050,7 @@ test.describe("DataTable", () => {
     await openTables(page);
     const tree = demo(page, "Ağaç satırları").locator("tbody tr");
     const texts = demo(page, "Tek satır hücreler").locator("tbody tr");
+    const totals = demo(page, "Toplam satırı").locator("tfoot tr");
     const looks = { standard: 40, "density-compact": 34, "density-roomy": 44, "textsize-larger": 50 };
     for (const [look, height] of Object.entries(looks)) {
       await page.evaluate((name) => {
@@ -990,6 +1060,7 @@ test.describe("DataTable", () => {
       }, look);
       const heights = await tree
         .or(texts)
+        .or(totals)
         .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
       expect(heights, look).toEqual(heights.map(() => height));
     }
@@ -1098,6 +1169,120 @@ test.describe("DataTable", () => {
   });
 });
 
+test.describe("The checked rows of a DataTable", () => {
+  const parts = (page: Page) => {
+    const table = demo(page, "Çoklu seçim ve toplu işlem").locator('[data-slot="data-table"]');
+    return { table, bar: table.locator('[data-slot="data-table-checked"]') };
+  };
+
+  test("desktop: Shift checks a run, locked rows stay out, and pages keep what is checked", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse and a keyboard");
+    await openTables(page);
+    const { table, bar } = parts(page);
+    const box = (name: string) => table.getByRole("checkbox", { name, exact: true });
+    await box("HK-118").click();
+    const before = await boxOf(table.locator("tbody tr").first());
+    await box("HK-114").click({ modifiers: ["Shift"] });
+    // HK-116 between them is approved already.
+    await expect(bar).toContainText("4 hakediş seçildi");
+    await expect(box("HK-116")).toBeDisabled();
+    await expect(box("HK-116")).not.toBeChecked();
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe("");
+    // The bar comes under the rows: none of them moves.
+    expect((await boxOf(table.locator("tbody tr").first())).y).toBe(before.y);
+
+    await table.getByRole("button", { name: "Sonraki sayfa" }).click();
+    await expect(bar).toContainText("4 hakediş seçildi · 4 tanesi görünmüyor");
+    await box("Bu sayfadakileri seç").click();
+    await expect(bar).toContainText("7 hakediş seçildi");
+    await bar.getByRole("button", { name: "Tümünü seç (8)" }).click();
+    await expect(bar).toContainText("8 hakediş seçildi");
+    await bar.getByRole("button", { name: "Seçimi temizle" }).click();
+    await expect(bar).toHaveCount(0);
+
+    await box("HK-110").focus();
+    await page.keyboard.press("Space");
+    await bar.getByRole("button", { name: "Onayla" }).click();
+    await expect(page.getByText("1 hakediş onaylandı")).toBeVisible();
+    await expect(bar).toHaveCount(0);
+    await expect(box("HK-110")).toBeDisabled();
+    // The box that was pressed is locked now, so the focus is on the one above the rows.
+    await expect(box("Bu sayfadakileri seç")).toBeFocused();
+  });
+
+  test("desktop: a press on the row opens the record, one beside its box does not, and Space checks it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse and a keyboard");
+    await openTables(page);
+    const { table } = parts(page);
+    const row = table.locator("tbody tr").filter({ hasText: "HK-117" });
+    const opened = page.getByText("HK-117 açıldı");
+    const cell = await boxOf(row.locator('[data-slot="data-table-check"]'));
+    await page.mouse.click(cell.x + 2, cell.y + 3);
+    await expect(row.getByRole("checkbox")).not.toBeChecked();
+    await row.focus();
+    await page.keyboard.press("Space");
+    await expect(row.getByRole("checkbox")).toBeChecked();
+    await expect(opened).toHaveCount(0);
+    await row.getByText("Ege Peyzaj").click();
+    await expect(opened).toBeVisible();
+  });
+
+  test("desktop: the focus stays at the table when what had it goes", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a keyboard is the desktop behaviour");
+    await openTables(page);
+    const { table, bar } = parts(page);
+    const box = table.getByRole("checkbox", { name: "HK-118", exact: true });
+    await box.focus();
+    await page.keyboard.press("Space");
+    await bar.getByRole("button", { name: "Seçimi temizle" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(bar).toHaveCount(0);
+    await expect(box).toBeFocused();
+
+    // The dialog was opened by a button of the bar, which is gone when the dialog closes.
+    await page.keyboard.press("Space");
+    await bar.getByRole("button", { name: "İade et" }).focus();
+    await page.keyboard.press("Enter");
+    const ask = page.getByRole("alertdialog", { name: "1 hakediş iade edilsin mi?" });
+    await expect(ask.getByRole("button", { name: "Vazgeç" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(ask).toHaveCount(0);
+    await expect(bar).toHaveCount(0);
+    await expect(table).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(table.getByRole("button", { name: "Sütunlar" })).toBeFocused();
+    await expect(table).not.toHaveAttribute("tabindex");
+  });
+
+  test("phones: a tap checks a row, and what can be done stays at the lower edge", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the phone list");
+    await openTables(page);
+    const { table, bar } = parts(page);
+    const first = table.getByRole("checkbox", { name: "Yıldız Altyapı" }).first();
+    await first.scrollIntoViewIfNeeded();
+    await first.tap();
+    await expect(bar).toContainText("1 hakediş seçildi");
+    // The table goes on below the screen, and the bar stands at the screen's edge.
+    await expect(bar).toBeInViewport({ ratio: 1 });
+    const height = page.viewportSize()?.height ?? 0;
+    expect((await table.boundingBox())?.height).toBeGreaterThan(height);
+    const box = await bar.boundingBox();
+    expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(height);
+    await bar.getByRole("button", { name: "Seçimi temizle" }).tap();
+    await expect(first).not.toBeChecked();
+  });
+});
+
 test.describe("DataTable on a wide touch screen", () => {
   test.use({ viewport: { width: 1100, height: 800 }, hasTouch: true });
 
@@ -1140,6 +1325,42 @@ test.describe("Layers", () => {
     await expect(page.getByRole("textbox", { name: "Etiket" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(opener).toBeFocused();
+    // Radix gives the focus of an alert dialog to its cancel button; one that only tells something has none.
+    for (const [name, first] of [
+      ["confirm()", "Vazgeç"],
+      ["alert()", "Tamam"],
+    ] as const) {
+      const button = page.getByRole("button", { name });
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("alertdialog").getByRole("button", { name: first })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
+      await expect(button).toBeFocused();
+    }
+  });
+
+  test("a window that opens while somebody types puts no key on a button that ends something", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a keyboard is the desktop behaviour");
+    const box = page.getByRole("alertdialog");
+    // The countdown: to stay, not to leave.
+    await openPage(page, "countdown-dialog");
+    await page.getByRole("button", { name: "Oturum zaman aşımı" }).click();
+    await expect(box.getByRole("button", { name: "Oturumda kal" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(box).toHaveCount(0);
+    // Work under way: the panel, and at its end the button that closes it.
+    await openPage(page, "progress-dialog");
+    await page.getByRole("button", { name: "İçe aktar", exact: true }).click();
+    await expect(box).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(box).toBeVisible();
+    await expect(box.getByRole("button", { name: "Kapat" })).toBeFocused({ timeout: 20_000 });
+    await page.keyboard.press("Enter");
+    await expect(box).toHaveCount(0);
   });
 
   test("a form in a dialog over a drawer submits only itself, and Escape closes only the top", async ({
@@ -1498,10 +1719,24 @@ test.describe("Window dialog", () => {
     test.skip(isMobile, "the sheet of a phone stands on its bottom edge");
     const dialog = await openWindow(page, isMobile);
     const before = await boxOf(dialog);
+    // The example saves for 0.7 seconds and closes. The page itself looks at the window in every frame: a slow computer
+    // would ask for its box when it is gone.
+    const grown = dialog.evaluate(
+      (el, height) =>
+        new Promise<{ x: number; y: number }>((done) => {
+          const look = () => {
+            const box = el.getBoundingClientRect();
+            if (box.height > height + 10) done({ x: box.x, y: box.y });
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+      before.height,
+    );
     await dialog.getByRole("button", { name: "Kaydet" }).click();
-    await expect.poll(async () => (await boxOf(dialog)).height).toBeGreaterThan(before.height + 10);
-    near((await boxOf(dialog)).y, before.y);
-    near((await boxOf(dialog)).x, before.x);
+    const after = await grown;
+    near(after.y, before.y);
+    near(after.x, before.x);
   });
 
   test("the header is one low row and moves the window, which never leaves the screen", async ({
@@ -2900,7 +3135,7 @@ test.describe("Explorer", () => {
     await expect(tile(page, "Aylık Değişim")).toBeVisible();
     await press(where(page).getByRole("button", { name: "Tahsilat" }), isMobile);
     await expect(tile(page, "Günlük İşlemler")).toBeVisible();
-    await press(card(page).getByRole("button", { name: "Üst dizin" }), isMobile);
+    await press(card(page).getByRole("button", { name: "Üst klasör" }), isMobile);
     await expect(tile(page, "Harita")).toBeVisible();
   });
 
@@ -3257,7 +3492,7 @@ test.describe("TreeView with check boxes", () => {
 test.describe("FilterBar joined", () => {
   test("a space typed before a pause stays when the app keeps the search trimmed", async ({ page }) => {
     await openPage(page, "filter-bar");
-    const card = demo(page, "Süzgeç çubuğu: bitişik");
+    const card = demo(page, "Filtre çubuğu: bitişik");
     const field = card.getByRole("searchbox", { name: "Ad ara" });
 
     // The demo stores the text trimmed; the count shows that "Ayşe " reached it.
@@ -3271,7 +3506,7 @@ test.describe("FilterBar joined", () => {
 
   test("the chips sit beside the field on desktop and under it on a phone", async ({ page, isMobile }) => {
     await openPage(page, "filter-bar");
-    const card = demo(page, "Süzgeç çubuğu: bitişik");
+    const card = demo(page, "Filtre çubuğu: bitişik");
     const field = await boxOf(card.locator('[data-slot="input-group"]').first());
     const chip = await boxOf(card.locator('[data-slot="filter-facet"]').first());
 
@@ -3344,7 +3579,7 @@ test.describe("FilterBar joined row", () => {
   test("fades at its end only while chips are hidden there", async ({ page, isMobile }) => {
     test.skip(!isMobile, "On desktop the chips of the demo fit beside the field.");
     await openPage(page, "filter-bar");
-    const row = demo(page, "Süzgeç çubuğu: bitişik").locator('[data-slot="filter-bar-chips"]').first();
+    const row = demo(page, "Filtre çubuğu: bitişik").locator('[data-slot="filter-bar-chips"]').first();
     await row.scrollIntoViewIfNeeded();
 
     await expect(row).toHaveClass(/fade-end/);
@@ -3360,7 +3595,7 @@ test.describe("FilterBar joined row", () => {
   }) => {
     test.skip(!isMobile, "On desktop the chips of the demo fit beside the field.");
     await openPage(page, "filter-bar");
-    const card = demo(page, "Süzgeç çubuğu: bitişik");
+    const card = demo(page, "Filtre çubuğu: bitişik");
     // Found by its slot: an open sheet hides the page from role queries.
     const row = card.locator('[data-slot="filter-bar-chips"]').first();
     await row.scrollIntoViewIfNeeded();
@@ -3678,7 +3913,7 @@ test.describe("PageWrapper", () => {
   }) => {
     test.skip(isMobile, "on a phone they stand in a row of their own, which scrolls");
     await openPage(page, "shell");
-    const example = demo(page, "Sayfa üst çubukta: süzgeçler başlık satırında");
+    const example = demo(page, "Sayfa üst çubukta: filtreler başlık satırında");
     await example.getByRole("button", { name: "Proje", exact: true }).click();
     await page.getByRole("dialog", { name: "Proje" }).getByRole("option", { name: "Nikâh randevu" }).click();
     await expect(example.getByRole("button", { name: "Filtreleri temizle" })).toBeVisible();
@@ -3701,7 +3936,7 @@ test.describe("PageWrapper", () => {
   }) => {
     test.skip(isMobile, "on a phone they stand in a row of their own");
     await openPage(page, "shell");
-    const example = demo(page, "Sayfa üst çubukta: süzgeçler başlık satırında");
+    const example = demo(page, "Sayfa üst çubukta: filtreler başlık satırında");
     const at = async (width: number) => {
       await example
         .locator('[data-slot="app-shell"]')
@@ -3746,6 +3981,41 @@ test.describe("PageWrapper", () => {
     await expect(off.getByText("Arşivlenmiş proje yok")).toBeVisible();
     // An action that works has no second line here.
     await expect(menu.getByText("Geri alınamaz")).toHaveCount(0);
+  });
+});
+
+test.describe("High contrast themes of Windows", () => {
+  // They draw every fill in the colour of the page: a dot is gone, and all series of a chart look alike.
+  test.beforeEach(({ page }) => page.emulateMedia({ forcedColors: "active" }));
+  const fillOf = (target: Locator) => target.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+  test("the dot of what is new and the colour that was picked still show", async ({ page }) => {
+    await openPage(page, "notifications");
+    const ground = await fillOf(page.locator("body"));
+    expect(await fillOf(page.locator('[data-slot="notification-dot"]').first())).not.toBe(ground);
+    await openPage(page, "color-picker");
+    const swatch = page.locator('[data-slot="color-field"]', { hasText: "Turkuaz" }).locator("[aria-hidden]");
+    const [red = 0, green = 0, blue = 0] = ((await fillOf(swatch.first())).match(/\d+/g) ?? []).map(Number);
+    expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeGreaterThan(60);
+  });
+
+  test("the series of a chart have their own colours", async ({ page }) => {
+    await openPage(page, "charts");
+    const chart = demo(page, "Su tüketimi").locator('[data-slot="echart"] canvas').first();
+    const huesOf = () =>
+      chart.evaluate((element) => {
+        const { width, height } = element as HTMLCanvasElement;
+        const drawn = (element as HTMLCanvasElement).getContext("2d")?.getImageData(0, 0, width, height).data;
+        const hues = new Set<string>();
+        for (let at = 0; drawn && at < drawn.length; at += 4) {
+          const [red = 0, green = 0, blue = 0, alpha = 0] = drawn.subarray(at, at + 4);
+          const most = Math.max(red, green, blue);
+          if (alpha > 200 && most - Math.min(red, green, blue) > 60)
+            hues.add(most === red ? "red" : most === green ? "green" : "blue");
+        }
+        return [...hues].sort();
+      });
+    await expect.poll(huesOf).toEqual(["blue", "green"]);
   });
 });
 
@@ -4554,6 +4824,36 @@ test.describe("Meter", () => {
       );
       expect(new Set(places).size, places.join(", ")).toBe(1);
     }
+  });
+});
+
+test.describe("Fab", () => {
+  test("slides away while the page scrolls down, but not from under the keyboard", async ({ page }) => {
+    await openPage(page, "page");
+    const frame = demo(page, "Telefon").locator(".overflow-y-auto").first();
+    const button = frame.locator(".kentos-fab");
+    const scrollTo = (top: number) => frame.evaluate((box, y) => box.scrollTo(0, y), top);
+
+    await scrollTo(120);
+    await expect(button).toHaveAttribute("data-hidden", "true");
+    // Tab does not stop at a button that nobody sees.
+    await expect(button).toHaveAttribute("tabindex", "-1");
+    await scrollTo(0);
+    await expect(button).not.toHaveAttribute("data-hidden");
+
+    // What a script focuses shows it only while the keyboard is in use.
+    await page.keyboard.press("Shift");
+    await button.focus();
+    await scrollTo(120);
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    await expect(button).not.toHaveAttribute("data-hidden");
+    await expect(button).toBeFocused();
+
+    await button.blur();
+    await scrollTo(240);
+    await expect(button).toHaveAttribute("data-hidden", "true");
   });
 });
 

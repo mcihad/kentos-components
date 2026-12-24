@@ -452,7 +452,7 @@ export function FilterBar({
           // "Filtreleri temizle" and the controls beside it leave the row; only below 20rem do they wrap.
           className={cn(
             "flex min-w-0 flex-col rounded-md border border-(--input-border) bg-(--input-bg) transition-[box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md) md:max-w-max md:flex-[1_1_20rem] md:flex-row",
-            "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
+            "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow-bordered)",
           )}
         >
           {field ? (

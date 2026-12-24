@@ -22,7 +22,7 @@ import {
   today,
 } from "../lib/date";
 import { useIsMobile } from "../lib/use-mobile";
-import { cn } from "../lib/utils";
+import { ariaOn, cn, idRefs } from "../lib/utils";
 import { Calendar } from "./calendar";
 import { PickerField, pickerInputClass } from "./picker-field";
 
@@ -57,6 +57,7 @@ type FieldBase = {
   className?: string;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 };
@@ -175,7 +176,7 @@ export function DatePicker({
     setOpen(false);
   };
 
-  const externalInvalid = aria["aria-invalid"] === true || aria["aria-invalid"] === "true";
+  const externalInvalid = ariaOn(aria["aria-invalid"]);
   const input = editable ? (
     <input
       ref={inputRef}
@@ -190,7 +191,7 @@ export function DatePicker({
       disabled={disabled}
       aria-label={aria["aria-label"]}
       aria-invalid={!!problem || externalInvalid || undefined}
-      aria-describedby={problem ? messageId : undefined}
+      aria-describedby={idRefs(problem && messageId, aria["aria-describedby"])}
       onFocus={() => {
         typing.current = true;
       }}
@@ -233,6 +234,7 @@ export function DatePicker({
       className={editable ? undefined : className}
       ariaLabel={aria["aria-label"]}
       ariaInvalid={aria["aria-invalid"]}
+      ariaDescribedby={aria["aria-describedby"]}
       sheet={sheet}
       input={input}
       inputRef={inputRef}
@@ -346,6 +348,7 @@ export function DateRangePicker({
       className={className}
       ariaLabel={aria["aria-label"]}
       ariaInvalid={aria["aria-invalid"]}
+      ariaDescribedby={aria["aria-describedby"]}
       sheet={sheet}
       sheetProps={{ bodyClassName: "items-center" }}
     >

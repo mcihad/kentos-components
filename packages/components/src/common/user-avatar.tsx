@@ -28,7 +28,7 @@ function toneStyle(name: string): CSSProperties {
   return { ["--avatar-tone" as string]: `var(--cat-${avatarTone(name)})` };
 }
 const toneClass =
-  "bg-[color-mix(in_oklab,var(--avatar-tone)_18%,var(--surface-card))] text-[color-mix(in_oklab,var(--avatar-tone)_70%,var(--text-strong))]";
+  "bg-[color-mix(in_oklab,var(--avatar-tone)_18%,var(--surface-card))] text-[color-mix(in_oklab,var(--avatar-tone)_66%,var(--text-strong))]";
 
 /**
  * A person (or, square, an organization): the picture, or the initials in a

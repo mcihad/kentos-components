@@ -23,7 +23,7 @@ function Pending({ label }: { label: string }) {
         <span
           key={i}
           aria-hidden
-          className="size-1.5 rounded-full bg-(--text-subtle) motion-safe:animate-pulse"
+          className="size-1.5 rounded-full bg-(--text-subtle) forced-colors:bg-[CanvasText] motion-safe:animate-pulse"
           style={{ animationDelay: `${i * 160}ms` }}
         />
       ))}

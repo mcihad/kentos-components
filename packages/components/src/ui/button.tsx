@@ -14,7 +14,7 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground hover:bg-(--brand-bg-hover) active:bg-(--brand-bg-active)",
         destructive:
-          "bg-(--danger-bg) text-(--danger-fg) hover:bg-(--danger-bg-hover) focus-visible:shadow-(--shadow-focus-danger)",
+          "bg-(--danger-bg) text-(--danger-fg) hover:bg-(--danger-bg-hover) focus-visible:shadow-(--shadow-focus-danger) active:bg-(--danger-bg-active)",
         outline:
           "border-(--border-default) bg-(--neutral-bg) text-foreground hover:border-(--border-strong) hover:bg-(--surface-hover) active:bg-(--surface-active)",
         secondary:

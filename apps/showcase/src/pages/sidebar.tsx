@@ -14,6 +14,7 @@ import {
   SidebarUser,
   useSidebar,
 } from "@kentos/components/layout/sidebar";
+import { formatShortcut } from "@kentos/components/lib/shortcut";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -215,7 +216,7 @@ const fullCode = `<SidebarProvider storageKey="app-sidebar">
 const parts: [string, string][] = [
   [
     "SidebarProvider",
-    "Durumu tutar, menüyü sayfanın yanına yerleştirir. storageKey daraltılmış hâli hatırlar; ⌘B kısayolu açıp kapatır.",
+    `Durumu tutar, menüyü sayfanın yanına yerleştirir. storageKey daraltılmış hâli hatırlar; ${formatShortcut("mod+b")} kısayolu açıp kapatır.`,
   ],
   ["Sidebar", "Masaüstünde yapışkan koyu ray, md altında soldan açılan çekmece."],
   ["SidebarHeader", "Üst bölüm. Telefonda çekmecenin kapatma düğmesini ekler."],
@@ -225,7 +226,7 @@ const parts: [string, string][] = [
   ],
   [
     "SidebarSearch",
-    "Öğeleri süzer (Türkçe karakterlere duyarsız: “musteri” → Müşteriler). Enter ilk sonucu açar, oklar listeye iner, Esc temizler.",
+    "Öğeleri filtreler (Türkçe karakterlere duyarsız: “musteri” → Müşteriler). Enter ilk sonucu açar, oklar listeye iner, Esc temizler.",
   ],
   ["SidebarContent", "Kayan liste; sonuç yoksa boş durum gösterir. Oklar, Home ve End ile gezilir."],
   ["SidebarGroup", "Başlıklı grup; collapsible ile katlanır, daraltılmış rayda ince çizgiye döner."],

@@ -43,7 +43,7 @@ function Switch({
         else onClick?.(event)
       }}
       className={cn(
-        "peer group/switch relative inline-flex h-(--switch-h) w-(--switch-w) shrink-0 cursor-pointer items-center rounded-full bg-(--choice-off) p-(--switch-p) transition-colors duration-(--duration-base) outline-none after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] hover:bg-(--choice-off-hover) focus-visible:shadow-(--focus-shadow) disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress aria-invalid:shadow-(--shadow-focus-danger) data-[state=checked]:bg-primary data-[state=checked]:hover:bg-(--brand-bg-hover)",
+        "peer group/switch relative inline-flex h-(--switch-h) w-(--switch-w) shrink-0 cursor-pointer items-center rounded-full bg-(--choice-off) p-(--switch-p) transition-colors duration-(--duration-base) outline-none after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] hover:bg-(--choice-off-hover) focus-visible:shadow-(--focus-shadow) disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress aria-invalid:shadow-[0_0_0_1px_var(--danger-ink)] aria-invalid:focus-visible:shadow-(--shadow-focus-danger) data-[state=checked]:bg-primary data-[state=checked]:hover:bg-(--brand-bg-hover)",
         sizes[size],
         className
       )}

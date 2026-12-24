@@ -3,7 +3,10 @@
 ## `ui/alert-dialog` — `AlertDialog`, `AlertDialogTrigger`, `AlertDialogContent`, `AlertDialogHeader`, `AlertDialogFooter`, `AlertDialogTitle`, `AlertDialogDescription`, `AlertDialogAction`, `AlertDialogCancel`
 
 Radix alert dialog: focus trapped, closes only through its buttons or
-Escape (never a click outside). `AlertDialogAction` takes
+Escape (never a click outside). The focus goes to `AlertDialogCancel`; without
+one to the panel, where a key meant for the page does nothing. Give `autoFocus`
+to a button that such a key may press, as `CountdownDialog` does with the one
+that stays. `AlertDialogAction` takes
 `variant="default" | "destructive"`. The ready-made dialogs below build on it.
 
 Also exported for custom compositions: `AlertDialogPortal`, `AlertDialogOverlay`.

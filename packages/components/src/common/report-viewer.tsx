@@ -292,7 +292,7 @@ export const reportViewerLabels: ReportViewerLabels = {
   fromCache: "Önbellekten",
   rendering: "Yeniden çiziliyor",
   filterSummary: (text) => `Filtre: ${text}`,
-  reportFilter: "Rapor süzgeci",
+  reportFilter: "Rapor filtresi",
   filterEmptied: (field) => `${field}: boş olanlar`,
   filterDropped: (count) => `${count} alan boş bırakıldı, rapor bu alanlara göre daraltılmadı.`,
   warnings: "Uyarılar",
@@ -1511,7 +1511,7 @@ function PageBox({
             go();
           }
         }}
-        className="h-7 w-9 rounded-sm border border-(--input-border) max-md:h-9 bg-(--input-bg) text-center text-base text-foreground outline-none focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) md:w-10 md:text-xs"
+        className="h-7 w-9 rounded-sm border border-(--input-border) max-md:h-9 bg-(--input-bg) text-center text-base text-foreground outline-none focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow-bordered) md:w-10 md:text-xs"
       />
       <span aria-hidden>/ {pageCount}</span>
     </span>

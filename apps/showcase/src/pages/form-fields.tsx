@@ -42,6 +42,8 @@ import { type SignatureData, SignaturePad } from "@kentos/components/common/sign
 import { TagInput } from "@kentos/components/common/tag-input";
 import { TcknInput } from "@kentos/components/common/tckn-input";
 import { TimePicker } from "@kentos/components/common/time-picker";
+import { TreeSelect } from "@kentos/components/common/tree-select";
+import type { TreeNode } from "@kentos/components/common/tree-view";
 import { VknInput } from "@kentos/components/common/vkn-input";
 import { emptyAddress } from "@kentos/components/lib/address";
 import type { DateRange } from "@kentos/components/lib/date";
@@ -104,6 +106,23 @@ const org: OrgUnit[] = [
   },
 ];
 
+const accounts: TreeNode[] = [
+  {
+    id: "10",
+    code: "10",
+    label: "Hazır değerler",
+    children: [
+      { id: "100", code: "100", label: "Kasa hesabı" },
+      { id: "102", code: "102", label: "Banka hesabı" },
+    ],
+  },
+  {
+    id: "15",
+    code: "15",
+    label: "Stoklar",
+    children: [{ id: "150", code: "150", label: "İlk madde ve malzeme" }],
+  },
+];
 const neighbourhoods = ["Atatürk", "Görükle", "Özlüce", "Fethiye"].map((label) => ({ value: label, label }));
 const papers = [
   { value: "kimlik", label: "Kimlik fotokopisi" },
@@ -318,14 +337,8 @@ const groups: { title: string; items: Item[] }[] = [
         label: "Etiketler",
         draw: (look) => (
           <Held look={look} empty={[] as string[]} sample={["yol", "su"]}>
-            {(value, set, { "aria-invalid": invalid, "aria-describedby": _, ...wired }) => (
-              <TagInput
-                placeholder="Etiket ekleyin"
-                value={value}
-                onValueChange={set}
-                invalid={invalid}
-                {...wired}
-              />
+            {(value, set, wired) => (
+              <TagInput placeholder="Etiket ekleyin" value={value} onValueChange={set} {...wired} />
             )}
           </Held>
         ),
@@ -475,6 +488,24 @@ const groups: { title: string; items: Item[] }[] = [
                 placeholder="Mahalle seçin"
                 value={value}
                 onValueChange={set}
+                clearable
+                {...wired}
+              />
+            )}
+          </Held>
+        ),
+      },
+      {
+        label: "Hesap (ağaç)",
+        draw: (look) => (
+          <Held look={look} empty={null as string | null} sample="102">
+            {(value, set, wired) => (
+              <TreeSelect
+                nodes={accounts}
+                placeholder="Hesap seçin"
+                value={value}
+                onValueChange={set}
+                leavesOnly
                 clearable
                 {...wired}
               />

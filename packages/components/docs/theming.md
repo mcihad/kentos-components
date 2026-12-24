@@ -8,16 +8,16 @@ The accent recolours the whole interface (brand, headings, shadows,
 overlays, tooltips, sidebar and the dark-mode surfaces); see "Accent tint"
 in [tokens.md](tokens.md).
 
-| Choice      | Values (default first)                                |
-| ----------- | ----------------------------------------------------- |
-| `mode`      | `system`, `light`, `dark`                             |
-| `font`      | `jakarta`, `inter`, `plex`                            |
-| `mono`      | `jetbrains`, `fira`, `plex`, `system`                 |
-| `textSize`  | `standard`, `small`, `large`, `larger`                |
-| `density`   | `standard`, `compact`, `roomy`                        |
-| `radius`    | `moderate`, `square`, `tight`, `soft`                 |
-| `accent`    | `navy`, `teal`, `violet`, `green`, `amber`, `neutral` |
-| `elevation` | `bordered`, `flat`, `raised`                          |
+| Choice      | Values (default first)                                                                                                                                   |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`      | `system`, `light`, `dark`                                                                                                                                |
+| `font`      | `jakarta`, `inter`, `plex`                                                                                                                               |
+| `mono`      | `jetbrains`, `fira`, `plex`, `system`                                                                                                                    |
+| `textSize`  | `standard`, `small`, `large`, `larger`                                                                                                                   |
+| `density`   | `standard`, `compact`, `roomy`                                                                                                                           |
+| `radius`    | `moderate`, `square`, `tight`, `soft`                                                                                                                    |
+| `accent`    | `navy`, `teal`, `violet`, `green`, `amber`, `neutral`, and `brand` where the application [gives a colour](#the-institutions-colour-defaults-and-choices) |
+| `elevation` | `bordered`, `flat`, `raised`                                                                                                                             |
 
 `textSize` sets the root font size (87.5%, 100%, 112.5%, 125%), so the type
 scale and every rem-based measure grow together while controls keep their
@@ -44,11 +44,12 @@ stronger with `raised`, none with `flat`; dark mode uses black shadows.
 ```ts
 type Appearance = { mode; font; mono; textSize?; density; radius; accent; elevation };
 
-configureAppearance({ storageKey, legacyKey? }) // once, before rendering
-useAppearance()   // { appearance, resolved: "light" | "dark", setAppearance, resetAppearance }
+configureAppearance({ storageKey, legacyKey?, brandColor?, defaults?, choices? }) // AppearanceOptions; once, before rendering
+setBrandColor(color | null) // the institution's colour when it arrives later, e.g. from a server
+useAppearance()   // { appearance, resolved: "light" | "dark", choices, setAppearance, resetAppearance }
 setAppearance(patch)  // applies and persists
-resetAppearance()     // back to defaults
-onAppearanceChange(listener) // each change of the user; returns the function that stops it
+resetAppearance()     // back to what the page starts with
+onAppearanceChange(listener) // each change of the user: (appearance, chosen); returns the function that stops it
 restoreAppearance(value)     // applies a value kept elsewhere, quietly
 setTheme(mode)        // shorthand for { mode }
 classesOf(appearance) // the scope classes, e.g. ["font-inter", "accent-teal"]
@@ -56,16 +57,70 @@ defaultAppearance
 ```
 
 The store lives outside React (`useSyncExternalStore`), so any component can
-read or change it; changes are written to `localStorage[storageKey]` as JSON
-and put on `<html>` in one step (see the next section). Invalid stored values
-fall back to the defaults. `mode: "system"` follows `prefers-color-scheme`
-live.
+read or change it; a change is put on `<html>` in one step (see "How a change
+looks"). `localStorage[storageKey]` holds, as JSON, the parts that the user
+chose (`{"mode":"dark","partial":true}`). The others follow the application,
+also when it starts with other values later; so does an invalid one. Up to
+0.4.0 the copy held every part: what is as in the kit there counts as not
+chosen. `mode: "system"` follows `prefers-color-scheme` live.
 
 Under server rendering (Next.js), `useAppearance()` returns
 `defaultAppearance` and `resolved: "light"`; hydration then switches to the
 browser's values. `theme-init.js` has already set the classes on `<html>`,
 so the page does not change; only components that print the appearance
 re-render.
+
+## The institution's colour, defaults and choices
+
+```ts
+configureAppearance({
+  storageKey: "my-app-appearance",
+  brandColor: "#7a1f3d", // any CSS colour
+  defaults: { density: "compact" }, // Partial<Appearance>
+  choices: { accent: ["brand"], font: ["jakarta", "plex"] }, // Partial<AppearanceChoices>
+});
+```
+
+- `brandColor` is the one colour that an institution gives. It becomes the
+  accent `brand`: the page starts with it, and users may still pick another.
+  Buttons, links, the sidebar, what is selected and the dark surfaces are
+  derived from it in `tokens.css` (`.accent-brand`), with the lightness of the
+  built-in accents, so every text keeps its contrast whatever the colour is.
+  A button shows the colour itself where white text reads on it and a darker
+  one otherwise (yellow becomes olive). The dark page keeps only a trace of a
+  red or orange, or errors and warnings would drown in it. Status colours and
+  chart colours never change.
+- `setBrandColor(color)` is for a colour that is only known at run time (one
+  build for many institutions). The browser keeps a copy, so the next page
+  opens with it, whatever `brandColor` says; `null` takes the copy away and goes
+  back to `brandColor`, or to none. It does not call the listeners: nothing of
+  the user's changed. Give the colour once per start, before
+  `restoreAppearance`.
+- `defaults` is the look before the user has chosen, and what
+  `resetAppearance` goes back to.
+- `choices` (`AppearanceChoices`: the values of each choice) limits what users
+  may pick. `AppearancePanel` leaves out what is not offered, and a choice with
+  one value altogether; a saved or restored value that is not offered gives
+  way to the start value.
+- `theme-init.js` needs the same, or the first paint differs:
+  `data-brand-color`, and `data-defaults` and `data-choices` as JSON.
+- A browser without relative colours (Chrome before 119, Safari before 18,
+  Firefox before 128) shows `brand` as navy.
+
+## Contrast, forced colours, print
+
+- A system that asks for more contrast (`prefers-contrast: more`) gets darker
+  secondary text and lines; nothing has to be done for it.
+- In the high contrast themes of Windows (`forced-colors: active`) fills and
+  shadows disappear. `tokens.css` draws the focus and what is chosen
+  (`aria-selected`, `aria-pressed`, `aria-current`, the chosen button of a
+  `ToggleGroup`, a label around a checked input) as outlines, and keeps the
+  fills of switches, radio buttons, progress bars, meters and sliders. Charts
+  and swatches keep their colours. A part of your own that speaks through a
+  fill alone needs help there: an outline (`forced-colors:outline-2`), the
+  colour of the text for a small mark (`forced-colors:bg-[CanvasText]`), its
+  own colours where they are what it shows (`forced-color-adjust-none`).
+- A page in dark mode prints in its light colours.
 
 ## How a change looks
 
@@ -94,13 +149,18 @@ has signed in:
 ```ts
 const saved = await loadSetting("appearance"); // the app's own call
 if (saved !== undefined) restoreAppearance(saved);
-const stop = onAppearanceChange((appearance) => saveSoon("appearance", appearance));
+const stop = onAppearanceChange((_, chosen) => saveSoon("appearance", chosen));
 ```
 
-`restoreAppearance` checks the value like the browser's copy (unknown values
-fall back to the defaults), applies it, and stores the copy, so the next page
-opens with it through `theme-init.js`. It does not call the listeners. Save
-shortly after the last change, not on every click.
+Save the second argument, the parts that the user chose, not the whole look:
+that would hold users to every part as it was on the day they changed one, and
+a colour that their institution gives later would not reach them. For whole
+looks saved before, leave the `accent` out once, or offer `brand` alone.
+
+`restoreAppearance` checks the value like the browser's copy (what it lacks or
+does not know is as the page starts), applies it, and stores the copy, so the
+next page opens with it through `theme-init.js`. It does not call the
+listeners. Save shortly after the last change, not on every click.
 
 ## No flash of the wrong theme
 
@@ -111,10 +171,11 @@ before the first paint:
 <script src="/theme-init.js" data-storage-key="my-app-appearance"></script>
 ```
 
-It mirrors `classesOf`; when a choice or value is added, change **both**
+It mirrors `classesOf` and the options above; when a choice or value is added, change **both**
 `lib/theme.ts` and `theme-init.js` (and the copies in applications'
 `public/`), plus `tokens.css` for the new scope and the `AppearancePanel`
-options. `lib/theme.test.ts` covers `classesOf`.
+options. `lib/theme.test.ts` runs both on the same saved values and compares
+the classes.
 
 ## UI
 
@@ -124,10 +185,11 @@ from its "Görünüm" button.
 
 ## Adding a scope
 
-1. Add the type and allowed values in `lib/theme.ts` (`allowed`,
+1. Add the type and its values in `lib/theme.ts` (`every`,
    `defaultAppearance`, `classesOf`).
 2. Mirror them in `theme-init.js`.
-3. Define the class in `tokens.css` (light and, if needed, `.dark.<class>`).
+3. Define the class in `tokens.css` (light and, if needed, `.dark.<class>`);
+   a new accent also goes into the list of `styles/contrast.test.ts`.
 4. Add the control to `AppearancePanel` with Turkish labels.
 5. Show it in the showcase's theming page; document it here and in
    `tokens.md`.

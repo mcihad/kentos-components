@@ -171,11 +171,12 @@ export function Toolbar({
             data-size={size}
             className={cn(
               "inline-flex max-w-full shrink-0 items-center",
-              // Too many controls scroll inside the toolbar (DESIGN.md M7). On a wider screen only when they have to:
-              // a box that scrolls cuts the focus rings at its edge. Never up and down: the target of a finger reaches a
-              // little out of the frame.
-              "max-md:scrollbar-none max-md:shrink max-md:overflow-x-auto max-md:overflow-y-hidden",
-              scrolls && "scrollbar-none overflow-x-auto overflow-y-hidden",
+              // Too many controls scroll inside the toolbar (DESIGN.md M7), on a wider screen only when they have to. A box
+              // that scrolls cuts off what reaches out of it, so there the focus rings are inside. Never up and down: the
+              // target of a finger reaches a little out of the frame.
+              "max-md:scrollbar-none max-md:shrink max-md:overflow-x-auto max-md:overflow-y-hidden max-md:[--focus-shadow-bordered:var(--focus-shadow-inset)] max-md:[--focus-shadow:var(--focus-shadow-inset)]",
+              scrolls &&
+                "scrollbar-none overflow-x-auto overflow-y-hidden [--focus-shadow-bordered:var(--focus-shadow-inset)] [--focus-shadow:var(--focus-shadow-inset)]",
               heights[size],
               framed ? cn(frame, "gap-0.5") : "gap-2",
               collapseEmpty,
@@ -429,7 +430,7 @@ export function ToolbarPanel({
               data-slot="toolbar-mark"
               style={mark === null ? undefined : { background: mark }}
               className={cn(
-                "h-0.75 w-4 rounded-full",
+                "h-0.75 w-4 rounded-full forced-color-adjust-none",
                 mark === null ? "border border-(--border-strong) border-dashed" : "ring-1 ring-foreground/15",
               )}
             />

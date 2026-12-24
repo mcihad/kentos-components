@@ -191,7 +191,7 @@ export function TabsPage() {
     >
       <Demo
         title="Görünümler"
-        description="default bölmeli bir yuvadır (kısa, eşit önemli seçenekler); line alt çizgilidir ve çizgi etkin sekmeye kayar (sayfa bölümleri); pill hap biçimlidir (süzgeç benzeri seçimler). Rozet sayıyı, dot çalışan bir işi gösterir; Arşiv devre dışıdır."
+        description="default bölmeli bir yuvadır (kısa, eşit önemli seçenekler); line alt çizgilidir ve çizgi etkin sekmeye kayar (sayfa bölümleri); pill hap biçimlidir (filtre benzeri seçimler). Rozet sayıyı, dot çalışan bir işi gösterir; Arşiv devre dışıdır."
         className="grid w-full gap-6"
         code={`<Tabs defaultValue="issues">
   <TabsList variant="line" aria-label="Bölümler">          // default | line | pill

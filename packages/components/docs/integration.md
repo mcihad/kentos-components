@@ -60,10 +60,11 @@ pnpm add @kentos/components@npm:@mcihad/kentos-components
 ```
 
 ```jsonc
-"@kentos/components": "npm:@mcihad/kentos-components@^0.2.0"
+"@kentos/components": "npm:@mcihad/kentos-components@^0.4.0"
 ```
 
-- Update with `pnpm update @kentos/components` (or a new range).
+- Update with `pnpm update @kentos/components` (or a new range), and read what
+  to look at in [CHANGELOG.md](../CHANGELOG.md).
 - The application installs the peers (see Requirements), as with `file:`.
 - Kit edits reach the app only through a new release (no live link).
 
@@ -146,10 +147,15 @@ izci keeps its historical keys: `configureAppearance({ storageKey:
 `public/theme-init.js` reading the same keys. Both files must stay in step
 with `classesOf` in `lib/theme.ts`.
 
-To let the choice follow a user to every computer, save it from
-`onAppearanceChange` in the user's settings on the server, and after signing
-in apply the saved value with `restoreAppearance` (see
-[theming.md](theming.md#keeping-it-elsewhere)).
+To let the choice follow a user to every computer, save what they chose (the
+second argument that `onAppearanceChange` gives) in the user's settings on the
+server, and after signing in apply the saved value with `restoreAppearance`
+(see [theming.md](theming.md#keeping-it-elsewhere)).
+
+An application built for an institution gives its colour as `brandColor`, and
+may set `defaults` and limit the `choices`, in `configureAppearance` and on
+the tag of `theme-init.js`: see
+[theming.md](theming.md#the-institutions-colour-defaults-and-choices).
 
 ## 4. Providers
 

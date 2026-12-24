@@ -12,7 +12,7 @@ categorical colour, or any CSS colour; default the group's tone, else
 derived from the name), `href` + `external` (new tab, arrow after the
 name), `count` + `countLabel` (work waiting: a pill under the description
 on cards, a number on the icon on rows), `badge` ("Yeni"), `disabled` and
-`note` (one line, e.g. why it is disabled).
+`note` (a short line, two in a narrow tile, e.g. why it is disabled).
 
 `picture` is the address of a square SVG or PNG (also `data:`), such as the
 logo of the application. It stands whole in place of the icon, on a plate

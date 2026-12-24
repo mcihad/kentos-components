@@ -77,7 +77,7 @@ function AccordionTrigger({
         className={cn(
           "group/trigger flex min-h-12 flex-1 items-center gap-3 py-3 text-left outline-none transition-colors duration-(--duration-fast) disabled:pointer-events-none disabled:opacity-50",
           // It fills its card, which cuts off what is drawn around it: the ring stands inside, with the corners of the card.
-          "rounded-[inherit] focus-visible:shadow-[inset_var(--focus-shadow)]",
+          "rounded-[inherit] focus-visible:shadow-(--focus-shadow-inset)",
           "group-data-[variant=contained]/accordion:px-(--card-p) group-data-[variant=separated]/accordion:px-(--card-p)",
           "group-data-[variant=contained]/accordion:hover:bg-(--surface-hover) group-data-[variant=separated]/accordion:hover:bg-(--surface-hover)",
           "group-data-[variant=plain]/accordion:rounded-sm group-data-[variant=plain]/accordion:focus-visible:shadow-(--focus-shadow) group-data-[variant=plain]/accordion:hover:text-(--text-brand)",

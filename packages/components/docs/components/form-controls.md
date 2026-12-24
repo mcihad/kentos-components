@@ -215,7 +215,8 @@ stand inside. Fades with a disabled control: a `peer` before it, or a
 ## `common/field` — `Field`, `CheckField`, `RequiredMark`, `FormError`
 
 A labelled control. An only-child control gets the label's id, the error
-(`aria-invalid`) and the description by itself.
+(`aria-invalid`) and the description (`aria-describedby`) by itself: every
+control of the kit takes them, and one of your own passes them to its input.
 
 ```tsx
 <Field label="Proje adı" required hint="Kısa kimlikler bu adla başlar." error={error}>

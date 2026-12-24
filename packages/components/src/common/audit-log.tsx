@@ -121,7 +121,7 @@ const defaultLabels = {
   } as Record<AuditRevertPlan["effect"], string>,
   system: "Sistem",
   search: "Kimlik, kayıt, kişi ya da alan ara",
-  filter: "İşleme göre süz",
+  filter: "İşleme göre filtrele",
   empty: "Henüz değişiklik kaydı yok",
   noMatch: "Eşleşen kayıt yok",
   select: "Ayrıntıları görmek için bir kayıt seçin",
@@ -134,7 +134,7 @@ const defaultLabels = {
   removed: "Kaldırıldı",
   changed: "Değişti",
   allKinds: "Tümü",
-  kindFilter: "Değişiklik türüne göre süz",
+  kindFilter: "Değişiklik türüne göre filtrele",
   searchFields: "Alan ya da değer ara",
   noFields: "Eşleşen alan yok",
   field: "Alan",
@@ -561,7 +561,7 @@ function Row({
         className={cn(
           "relative flex w-full items-start gap-3 px-4 py-3 text-left before:absolute before:inset-y-0 before:left-0 before:w-0.5 aria-[current=true]:bg-(--surface-brand-subtle) aria-[current=true]:before:bg-primary",
           onSelect &&
-            "outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-[inset_var(--focus-shadow)]",
+            "outline-none transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow-inset)",
         )}
       >
         <span className="relative z-[2] shrink-0">
@@ -724,7 +724,7 @@ export function AuditList({
   else
     content = days.map((day) => (
       <div key={day.key}>
-        <h3 className="sticky top-0 z-10 flex items-center gap-2 border-b bg-card/95 px-4 py-2 font-semibold text-2xs text-muted-foreground uppercase tracking-(--tracking-caps) backdrop-blur-sm">
+        <h3 className="sticky top-0 z-10 flex items-center gap-2 border-b bg-(--surface-sunken) px-4 py-1.5 font-medium text-muted-foreground text-xs">
           {day.label}
           <span className="rounded-full bg-(--surface-muted) px-1.5 py-px tabular">{day.entries.length}</span>
         </h3>
@@ -938,7 +938,11 @@ function KindMark({ kind, label }: { kind: AuditChangeKind; label: string }) {
   const { icon: Icon, className } = kindMarks[kind];
   return (
     <span className={cn("grid size-4 shrink-0 place-items-center rounded-xs", className)}>
-      {Icon ? <Icon aria-hidden className="size-3" /> : <span className="size-1.5 rounded-full bg-current" />}
+      {Icon ? (
+        <Icon aria-hidden className="size-3" />
+      ) : (
+        <span className="size-1.5 rounded-full bg-current forced-colors:bg-[CanvasText]" />
+      )}
       <span className="sr-only">{label}:</span>
     </span>
   );
@@ -1006,7 +1010,7 @@ function FieldRow({
         aria-expanded={open}
         onClick={onToggle}
         className={cn(
-          "grid min-h-11 w-full grid-cols-[minmax(0,1fr)_1rem] items-center gap-x-3 gap-y-0.5 py-1.5 pr-2 pl-3 text-left text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--table-row-hover) focus-visible:shadow-[inset_var(--focus-shadow)] aria-expanded:bg-(--surface-muted)/60 @lg:min-h-9",
+          "grid min-h-11 w-full grid-cols-[minmax(0,1fr)_1rem] items-center gap-x-3 gap-y-0.5 py-1.5 pr-2 pl-3 text-left text-sm outline-none transition-colors duration-(--duration-fast) hover:bg-(--table-row-hover) focus-visible:shadow-(--focus-shadow-inset) aria-expanded:bg-(--surface-muted)/60 @lg:min-h-9",
           columns === "both" ? tableColumns.both : tableColumns.one,
         )}
       >
@@ -1193,7 +1197,7 @@ function ChangeTable({
           disabled={searching}
           onClick={() => setFolds({ ...folds, [name]: !open })}
           className={cn(
-            "flex min-h-11 w-full items-center gap-2 bg-(--surface-muted)/50 px-3 text-left font-semibold text-sm text-strong outline-none hover:bg-(--surface-hover) focus-visible:shadow-[inset_var(--focus-shadow)] @lg:min-h-9",
+            "flex min-h-11 w-full items-center gap-2 bg-(--surface-muted)/50 px-3 text-left font-semibold text-sm text-strong outline-none hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow-inset) @lg:min-h-9",
             open && "border-b",
           )}
         >
@@ -1273,7 +1277,7 @@ function ChangeTable({
           <button
             type="button"
             onClick={() => setLimit(limit + fieldsPerPage)}
-            className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t font-medium text-brand-ink text-sm outline-none hover:bg-(--surface-hover) focus-visible:shadow-[inset_var(--focus-shadow)] @lg:min-h-9"
+            className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t font-medium text-brand-ink text-sm outline-none hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow-inset) @lg:min-h-9"
           >
             {labels.showMore}
             <span className="text-muted-foreground tabular">({formatNumber(hidden)})</span>
@@ -1511,7 +1515,7 @@ export function AuditViewer({
             </Section>
           ) : null}
           <Collapsible className="min-w-0 overflow-hidden rounded-xl border">
-            <CollapsibleTrigger className="group/raw flex min-h-12 w-full items-center gap-2.5 px-3 text-left font-medium text-sm text-strong outline-none hover:bg-(--surface-hover) focus-visible:shadow-[inset_var(--focus-shadow)]">
+            <CollapsibleTrigger className="group/raw flex min-h-12 w-full items-center gap-2.5 px-3 text-left font-medium text-sm text-strong outline-none hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow-inset)">
               <BracesIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
               <span className="flex-1">{labels.raw}</span>
               <ChevronDownIcon

@@ -1,3 +1,4 @@
+// kit-lint-ignore-file apple-keys: what the keys of an Apple keyboard are called is tested here
 import { describe, expect, it } from "vitest";
 import { ariaShortcut, formatShortcut, matchesShortcut, typesText } from "./shortcut";
 

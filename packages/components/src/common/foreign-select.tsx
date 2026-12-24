@@ -76,6 +76,7 @@ export type ForeignSelectProps<T> = {
   className?: string;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 };
@@ -280,6 +281,7 @@ export function ForeignSelect<T>({
         className={cn("@container", className)}
         ariaLabel={aria["aria-label"]}
         ariaInvalid={aria["aria-invalid"] ?? (lookup === "missing" ? true : undefined)}
+        ariaDescribedby={aria["aria-describedby"]}
         sheet={sheet}
         sheetProps={{ className: "h-[min(80svh,40rem)]", bodyClassName: "overflow-hidden" }}
         popoverProps={{ className: "w-(--radix-popover-trigger-width) min-w-72", "aria-label": name }}

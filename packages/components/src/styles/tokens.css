@@ -199,14 +199,31 @@
 
   --border-w: 1px;
   --border-w-focus: 2px;
-  --ring-w: 3px;
+  --ring-w: 4px; /* how far the ring of the focus reaches: its line and the halo */
   --ring-offset: 1px;
 
   /* Shadows (--shadow-xs … --shadow-xl) live in the @theme static block
      below: Tailwind needs them there for shadow-* and always emits them. */
-  /* The halo takes the ring's colour, so every accent recolours it. */
-  --shadow-focus: 0 0 0 var(--ring-w) color-mix(in oklab, var(--focus-ring) 32%, transparent);
-  --shadow-focus-danger: 0 0 0 var(--ring-w) color-mix(in oklab, var(--danger-ink) 20%, transparent);
+  /* The control that has the keyboard: a line, which stands out by itself (3:1 against every surface), in a soft
+     halo. Both take the ring's colour, so every accent recolours them. The line is as wide everywhere: where the
+     control's own border takes the colour as well (fields, check boxes), the ring adds only what is missing. */
+  --shadow-focus:
+    0 0 0 var(--border-w-focus) var(--focus-ring),
+    0 0 0 var(--ring-w) color-mix(in oklab, var(--focus-ring) 24%, transparent);
+  --shadow-focus-bordered:
+    0 0 0 calc(var(--border-w-focus) - var(--border-w)) var(--focus-ring),
+    0 0 0 calc(var(--ring-w) - var(--border-w)) color-mix(in oklab, var(--focus-ring) 24%, transparent);
+  /* Inside, for a row or whatever else fills a box that cuts off what is drawn around it. The second line, in the
+     colour of a card, keeps the ring apart from a filled control, which may have the ring's own colour. */
+  --shadow-focus-inset:
+    inset 0 0 0 var(--border-w-focus) var(--focus-ring),
+    inset 0 0 0 calc(var(--border-w-focus) + var(--border-w)) var(--surface-card);
+  --shadow-focus-danger:
+    0 0 0 var(--border-w-focus) var(--danger-ink),
+    0 0 0 var(--ring-w) color-mix(in oklab, var(--danger-ink) 20%, transparent);
+  --shadow-focus-danger-bordered:
+    0 0 0 calc(var(--border-w-focus) - var(--border-w)) var(--danger-ink),
+    0 0 0 calc(var(--ring-w) - var(--border-w)) color-mix(in oklab, var(--danger-ink) 20%, transparent);
 
   /* Motion: short and flat; it explains where things came from. */
   --duration-fast: 120ms;
@@ -276,6 +293,8 @@
   --border-brand: var(--navy-800);
   --focus-ring: var(--navy-600);
   --focus-shadow: var(--shadow-focus);
+  --focus-shadow-bordered: var(--shadow-focus-bordered);
+  --focus-shadow-inset: var(--shadow-focus-inset);
 
   /* Pictures of folders and pages (common/explorer): a folder in tones of the brand, and paper that is paper in the dark. */
   --folder-back: oklch(from var(--brand-bg) 0.5 calc(c * 1.25) h);
@@ -294,7 +313,8 @@
   --selection-bg: var(--navy-200);
   --selection-text: var(--navy-950);
 
-  /* Primary actions. */
+  /* Primary actions. Under the pointer and pressed the white text keeps its 4.5:1 and the fill still shows on a card,
+     in every accent (contrast.test.ts): where the next step of the ramp is too light, the state goes part of the way. */
   --brand-bg: var(--navy-800);
   --brand-bg-hover: var(--navy-700);
   --brand-bg-active: var(--navy-900);
@@ -306,7 +326,8 @@
   --neutral-bg: var(--neutral-0);
   /* Destructive: fills and the text colour for errors. */
   --danger-bg: var(--red-700);
-  --danger-bg-hover: var(--red-600);
+  --danger-bg-hover: color-mix(in oklab, var(--red-600) 80%, var(--red-700));
+  --danger-bg-active: var(--red-800);
   --danger-fg: #ffffff;
   --danger-ink: var(--red-700);
 
@@ -368,7 +389,7 @@
   --sidebar-bg: var(--navy-900);
   --sidebar-fg: var(--navy-100);
   /* Follows --sidebar-fg, which every accent sets. */
-  --sidebar-fg-muted: color-mix(in oklab, var(--sidebar-fg) 62%, transparent);
+  --sidebar-fg-muted: color-mix(in oklab, var(--sidebar-fg) 64%, transparent);
   --sidebar-item-hover: rgb(255 255 255 / 0.08);
   --sidebar-item-active-bg: rgb(255 255 255 / 0.12);
   --sidebar-item-active-fg: #ffffff;
@@ -451,7 +472,7 @@
 
   --folder-ink: var(--folder-front);
   --brand-bg: var(--navy-600);
-  --brand-bg-hover: var(--navy-500);
+  --brand-bg-hover: color-mix(in oklab, var(--navy-500) 65%, var(--navy-600));
   --brand-bg-active: var(--navy-700);
   --accent-base: var(--teal-500);
   --accent-subtle: color-mix(in oklab, var(--teal-500) 14%, transparent);
@@ -475,6 +496,11 @@
   --status-neutral-border: rgb(255 255 255 / 0.16);
 
   --card-shadow: none;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.28);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.28), 0 1px 3px rgb(0 0 0 / 0.24);
+  --shadow-md: 0 2px 4px rgb(0 0 0 / 0.28), 0 6px 14px rgb(0 0 0 / 0.32);
+  --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.42);
+  --shadow-xl: 0 4px 10px rgb(0 0 0 / 0.32), 0 20px 52px rgb(0 0 0 / 0.52);
   --input-bg: var(--chrome-700);
   --input-bg-invalid: color-mix(in oklab, var(--red-600) 10%, var(--input-bg));
   --input-hover: color-mix(in oklab, var(--chrome-700) 50%, var(--chrome-600));
@@ -628,6 +654,10 @@
   --topbar-shadow: none;
   --bottom-nav-shadow: none;
 }
+.dark.elevation-flat {
+  --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.1);
+  --shadow-xl: 0 0 0 1px rgb(255 255 255 / 0.12);
+}
 .elevation-raised {
   --card-shadow: var(--shadow-md);
   --card-border-color: transparent;
@@ -651,7 +681,7 @@
   --tint-950: var(--teal-950);
   --text-strong: color-mix(in oklab, var(--teal-900) 78%, var(--neutral-950));
   --brand-bg: var(--teal-600);
-  --brand-bg-hover: var(--teal-500);
+  --brand-bg-hover: var(--teal-700);
   --brand-bg-active: var(--teal-800);
   --text-brand: var(--teal-700);
   --text-link: var(--teal-700);
@@ -660,6 +690,7 @@
   --surface-selected: var(--teal-50);
   --surface-brand-subtle: var(--teal-50);
   --focus-ring: var(--teal-600);
+  --selection-bg: var(--teal-200);
   --tabs-fg-active: var(--teal-700);
   --tabs-indicator: var(--teal-600);
   --sidebar-bg: var(--teal-900);
@@ -682,6 +713,7 @@
   --surface-selected: var(--violet-50);
   --surface-brand-subtle: var(--violet-50);
   --focus-ring: var(--violet-600);
+  --selection-bg: var(--violet-200);
   --tabs-fg-active: var(--violet-800);
   --tabs-indicator: var(--violet-700);
   --sidebar-bg: var(--violet-900);
@@ -695,15 +727,16 @@
   --tint-950: var(--green-950);
   --text-strong: color-mix(in oklab, var(--green-900) 78%, var(--neutral-950));
   --brand-bg: var(--green-700);
-  --brand-bg-hover: var(--green-600);
+  --brand-bg-hover: var(--green-800);
   --brand-bg-active: var(--green-900);
   --text-brand: var(--green-800);
   --text-link: var(--green-700);
-  --text-link-hover: var(--green-600);
+  --text-link-hover: var(--green-800);
   --border-brand: var(--green-700);
   --surface-selected: var(--green-50);
   --surface-brand-subtle: var(--green-50);
   --focus-ring: var(--green-600);
+  --selection-bg: var(--green-200);
   --tabs-fg-active: var(--green-800);
   --tabs-indicator: var(--green-700);
   --sidebar-bg: var(--green-900);
@@ -717,7 +750,7 @@
   --tint-950: var(--amber-950);
   --text-strong: color-mix(in oklab, var(--amber-900) 78%, var(--neutral-950));
   --brand-bg: var(--amber-700);
-  --brand-bg-hover: var(--amber-600);
+  --brand-bg-hover: var(--amber-800);
   --brand-bg-active: var(--amber-900);
   --text-brand: var(--amber-800);
   --text-link: var(--amber-800);
@@ -726,6 +759,7 @@
   --surface-selected: var(--amber-50);
   --surface-brand-subtle: var(--amber-50);
   --focus-ring: var(--amber-600);
+  --selection-bg: var(--amber-200);
   --tabs-fg-active: var(--amber-800);
   --tabs-indicator: var(--amber-700);
   --sidebar-bg: var(--amber-950);
@@ -748,6 +782,7 @@
   --surface-selected: var(--neutral-100);
   --surface-brand-subtle: var(--neutral-100);
   --focus-ring: var(--neutral-600);
+  --selection-bg: var(--neutral-200);
   --tabs-fg-active: var(--neutral-900);
   --tabs-indicator: var(--neutral-800);
   --sidebar-bg: var(--neutral-900);
@@ -759,7 +794,7 @@
 /* Dark surfaces of the other accents: the chrome ramp with the navy one's
    lightness steps, in the accent's hue (see --chrome-* above). The light
    accent blocks tint headings; dark mode keeps them white. */
-.dark:is(.accent-teal, .accent-violet, .accent-green, .accent-amber, .accent-neutral) {
+.dark:is(.accent-teal, .accent-violet, .accent-green, .accent-amber, .accent-neutral, .accent-brand) {
   --text-strong: #ffffff;
 }
 
@@ -773,13 +808,16 @@
   --chrome-500: #273e41;
   --chrome-400: #314a4d;
   --brand-bg: var(--teal-600);
-  --brand-bg-hover: var(--teal-500);
+  --brand-bg-hover: color-mix(in oklab, var(--teal-500) 45%, var(--teal-600));
+  --brand-bg-active: var(--teal-700);
   --text-brand: var(--teal-200);
   --text-link: var(--teal-300);
   --text-link-hover: var(--teal-200);
   --surface-selected: var(--chrome-600);
   --surface-brand-subtle: var(--chrome-600);
+  --border-brand: var(--teal-500);
   --focus-ring: var(--teal-400);
+  --selection-bg: var(--teal-700);
   --tabs-fg-active: var(--text-strong);
   --tabs-indicator: var(--teal-400);
   --sidebar-bg: var(--teal-950);
@@ -793,13 +831,16 @@
   --chrome-500: #3b3352;
   --chrome-400: #473f60;
   --brand-bg: var(--violet-600);
-  --brand-bg-hover: var(--violet-500);
+  --brand-bg-hover: color-mix(in oklab, var(--violet-500) 75%, var(--violet-600));
+  --brand-bg-active: var(--violet-700);
   --text-brand: var(--violet-200);
   --text-link: var(--violet-300);
   --text-link-hover: var(--violet-200);
   --surface-selected: var(--chrome-600);
   --surface-brand-subtle: var(--chrome-600);
+  --border-brand: var(--violet-500);
   --focus-ring: var(--violet-400);
+  --selection-bg: var(--violet-700);
   --tabs-fg-active: var(--text-strong);
   --tabs-indicator: var(--violet-400);
   --sidebar-bg: var(--violet-950);
@@ -813,13 +854,16 @@
   --chrome-500: #25412c;
   --chrome-400: #2f4d37;
   --brand-bg: var(--green-700);
-  --brand-bg-hover: var(--green-600);
+  --brand-bg-hover: color-mix(in oklab, var(--green-600) 35%, var(--green-700));
+  --brand-bg-active: var(--green-800);
   --text-brand: var(--green-200);
   --text-link: var(--green-300);
   --text-link-hover: var(--green-200);
   --surface-selected: var(--chrome-600);
   --surface-brand-subtle: var(--chrome-600);
+  --border-brand: var(--green-600);
   --focus-ring: var(--green-400);
+  --selection-bg: var(--green-700);
   --tabs-fg-active: var(--text-strong);
   --tabs-indicator: var(--green-400);
   --sidebar-bg: var(--green-950);
@@ -833,13 +877,16 @@
   --chrome-500: #48351e;
   --chrome-400: #564027;
   --brand-bg: var(--amber-700);
-  --brand-bg-hover: var(--amber-600);
+  --brand-bg-hover: color-mix(in oklab, var(--amber-600) 60%, var(--amber-700));
+  --brand-bg-active: var(--amber-800);
   --text-brand: var(--amber-200);
   --text-link: var(--amber-300);
   --text-link-hover: var(--amber-200);
   --surface-selected: var(--chrome-600);
   --surface-brand-subtle: var(--chrome-600);
+  --border-brand: var(--amber-600);
   --focus-ring: var(--amber-400);
+  --selection-bg: var(--amber-700);
   --tabs-fg-active: var(--text-strong);
   --tabs-indicator: var(--amber-400);
   --sidebar-bg: var(--amber-950);
@@ -853,17 +900,120 @@
   --chrome-500: #37393d;
   --chrome-400: #424549;
   --brand-bg: var(--neutral-700);
-  --brand-bg-hover: var(--neutral-600);
+  --brand-bg-hover: color-mix(in oklab, var(--neutral-600) 60%, var(--neutral-700));
+  --brand-bg-active: var(--neutral-800);
   --text-brand: var(--neutral-200);
   --text-link: var(--neutral-200);
   --text-link-hover: var(--neutral-100);
   --surface-selected: var(--chrome-600);
   --surface-brand-subtle: var(--chrome-600);
+  --border-brand: var(--neutral-500);
   --focus-ring: var(--neutral-400);
+  --selection-bg: var(--neutral-700);
   --tabs-fg-active: var(--text-strong);
   --tabs-indicator: var(--neutral-300);
   --sidebar-bg: var(--chrome-800);
   --sidebar-menu-bg: var(--chrome-600);
+}
+
+/* The accent of an institution, drawn from its one colour: --brand-seed, which lib/theme puts on <html> (`brandColor`,
+   `setBrandColor`). Any colour will do. The lightness of each tone is fixed, as in the ramps, and its chroma keeps the
+   seed's share, up to that of the ramps; from the colour of an accent above it draws that accent again.
+   A fill goes by its luminance instead (`y`), which is what the contrast with its white text comes from: the seed itself
+   where the text reads on it, and otherwise the seed darkened as far as that takes. contrast.test.ts tries hundreds of
+   seeds. A browser that cannot do this (Chrome before 119) keeps the navy one. */
+@property --brand-seed {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0d3975;
+}
+@supports (color: oklch(from red l min(c, l * cos(h * 1deg)) h)) and
+  (color: color(from red xyz-d65 calc(x / y) y z)) {
+  .accent-brand {
+    /* Off black, so the states of a fill still show; then no more vivid than the ramps. */
+    --brand-base: oklch(from var(--brand-seed) max(l, 0.25) c h);
+    --brand-calm: oklch(from var(--brand-base) l min(c, calc(l * 0.33)) h);
+    --brand-bg: color(
+      from var(--brand-base) xyz-d65 calc(x * min(1, 0.15 / y)) calc(y * min(1, 0.15 / y))
+        calc(z * min(1, 0.15 / y))
+    );
+    /* A dark fill gets lighter under the pointer, a lighter one darker. */
+    --brand-bg-hover: color(
+      from var(--brand-bg) xyz-d65 calc(x * (0.65 + 0.95 * clamp(0, (0.06 - y) * 10000, 1)))
+        calc(y * (0.65 + 0.95 * clamp(0, (0.06 - y) * 10000, 1)))
+        calc(z * (0.65 + 0.95 * clamp(0, (0.06 - y) * 10000, 1)))
+    );
+    --brand-bg-active: color(from var(--brand-bg) xyz-d65 calc(x * 0.42) calc(y * 0.42) calc(z * 0.42));
+    --tint-900: oklch(from var(--brand-calm) 0.29 calc(c / l * 0.29) h);
+    --tint-950: oklch(from var(--brand-calm) 0.22 calc(c / l * 0.22) h);
+    --text-strong: color-mix(in oklab, var(--tint-900) 78%, var(--neutral-950));
+    --text-brand: oklch(from var(--brand-calm) 0.4 calc(c / l * 0.4) h);
+    --text-link: oklch(from var(--brand-calm) 0.44 calc(c / l * 0.44) h);
+    --text-link-hover: oklch(from var(--brand-calm) 0.51 calc(c / l * 0.51) h);
+    --border-brand: var(--brand-bg);
+    --surface-selected: oklch(from var(--brand-calm) 0.971 calc(c / l * 0.042) h);
+    --surface-brand-subtle: var(--surface-selected);
+    --focus-ring: oklch(from var(--brand-calm) 0.52 calc(c / l * 0.52) h);
+    --selection-bg: oklch(from var(--brand-calm) 0.885 calc(c / l * 0.145) h);
+    --tabs-fg-active: var(--text-brand);
+    --tabs-indicator: var(--brand-bg);
+    --sidebar-bg: var(--tint-900);
+    --sidebar-fg: oklch(from var(--brand-calm) 0.94 calc(c / l * 0.085) h);
+    --sidebar-item-active-bg: rgb(255 255 255 / 0.14);
+    --sidebar-menu-bg: oklch(from var(--brand-calm) 0.43 calc(c / l * 0.43) h);
+    --sidebar-accent-fg: oklch(from var(--brand-calm) 0.8 calc(c / l * 0.218) h);
+  }
+  .dark.accent-brand {
+    /* The page keeps a trace of the colour. A red or orange one keeps less, or errors and warnings drown in it. */
+    --brand-dim: oklch(from var(--brand-calm) l calc(c * (0.7 - 0.35 * cos((h - 35) * 1deg))) h);
+    --tint-950: oklch(from var(--brand-dim) 0.22 calc(c / l * 0.22) h);
+    --chrome-900: oklch(from var(--brand-dim) 0.164 calc(c / l * 0.095) h);
+    --chrome-800: oklch(from var(--brand-dim) 0.218 calc(c / l * 0.118) h);
+    --chrome-700: oklch(from var(--brand-dim) 0.258 calc(c / l * 0.134) h);
+    --chrome-600: oklch(from var(--brand-dim) 0.297 calc(c / l * 0.149) h);
+    --chrome-500: oklch(from var(--brand-dim) 0.345 calc(c / l * 0.162) h);
+    --chrome-400: oklch(from var(--brand-dim) 0.39 calc(c / l * 0.176) h);
+    --brand-bg: color(
+      from var(--brand-calm) xyz-d65 calc(x * 0.14 / y) calc(y * 0.14 / y) calc(z * 0.14 / y)
+    );
+    --brand-bg-hover: color(from var(--brand-bg) xyz-d65 calc(x * 1.28) calc(y * 1.28) calc(z * 1.28));
+    --brand-bg-active: color(from var(--brand-bg) xyz-d65 calc(x * 0.64) calc(y * 0.64) calc(z * 0.64));
+    --text-brand: oklch(from var(--brand-calm) 0.885 calc(c / l * 0.145) h);
+    --text-link: oklch(from var(--brand-calm) 0.8 calc(c / l * 0.218) h);
+    --text-link-hover: var(--text-brand);
+    --border-brand: oklch(from var(--brand-calm) 0.6 calc(c / l * 0.364) h);
+    --surface-selected: var(--chrome-600);
+    --surface-brand-subtle: var(--chrome-600);
+    --focus-ring: oklch(from var(--brand-calm) 0.7 calc(c / l * 0.303) h);
+    --selection-bg: oklch(from var(--brand-calm) 0.43 calc(c / l * 0.43) h);
+    --tabs-fg-active: var(--text-strong);
+    --tabs-indicator: var(--focus-ring);
+    --sidebar-bg: var(--tint-950);
+    --sidebar-menu-bg: oklch(from var(--brand-calm) 0.36 calc(c / l * 0.36) h);
+  }
+}
+
+/* CONTRAST: for people who ask their system for more of it, the quiet texts and lines step forward; the layout and the
+   colours stay. Not a choice of the panel: it follows the system. */
+@media (prefers-contrast: more) {
+  :root {
+    --text-muted: var(--neutral-900);
+    --text-subtle: var(--neutral-800);
+    --border-subtle: var(--neutral-600);
+    --border-default: var(--neutral-700);
+    --border-strong: var(--neutral-900);
+    --sidebar-fg-muted: var(--sidebar-fg);
+    --sidebar-border: rgb(255 255 255 / 0.4);
+    --topbar-border: var(--border-subtle);
+  }
+  .dark {
+    --text-muted: #d5dce8;
+    --text-subtle: #c0cad9;
+    --border-subtle: rgb(255 255 255 / 0.36);
+    --border-default: rgb(255 255 255 / 0.5);
+    --border-strong: rgb(255 255 255 / 0.72);
+    --topbar-border: rgb(255 255 255 / 0.36);
+  }
 }
 
 /* Bridge: the names shadcn components and Tailwind utilities read. */
@@ -1126,6 +1276,53 @@
     outline: var(--border-w-focus) solid var(--focus-ring);
     outline-offset: var(--ring-offset);
   }
+  /* The high contrast themes of Windows draw no shadows and give every element their own few colours. So the ring is an
+     outline there, also on a control that turns its outline off; what is chosen gets one inside; and what is told by a
+     fill alone (a switch that is on, how full a bar is) keeps its fill, in the colours of the system. */
+  @media (forced-colors: active) {
+    :is(
+      [aria-selected="true"],
+      [aria-pressed="true"],
+      [aria-current="page"]:not([data-slot="breadcrumb-page"]),
+      [aria-current="step"],
+      [aria-current="location"],
+      [aria-current="true"],
+      [role="radio"][aria-checked="true"]:not([data-slot="radio-group-item"]),
+      label:has(> input:checked)
+    ) {
+      /* biome-ignore lint/complexity/noImportantStyles: over the utilities that turn the outline off */
+      outline: var(--border-w-focus) solid Highlight !important;
+      /* biome-ignore lint/complexity/noImportantStyles: over the utilities that turn the outline off */
+      outline-offset: calc(var(--border-w-focus) * -1) !important;
+    }
+    :is(:focus-visible, label:has(> input:focus-visible)) {
+      /* biome-ignore lint/complexity/noImportantStyles: over the utilities that turn the outline off */
+      outline: var(--border-w-focus) solid Highlight !important;
+      /* biome-ignore lint/complexity/noImportantStyles: over the utilities that turn the outline off */
+      outline-offset: var(--ring-offset) !important;
+    }
+    :is(
+      [role="switch"],
+      [data-slot="radio-group-item"],
+      [role="progressbar"],
+      [role="meter"],
+      [data-slot="slider"]
+    ) {
+      forced-color-adjust: none;
+      --choice-off: CanvasText;
+      --choice-off-hover: CanvasText;
+      --input-bg: Canvas;
+      --surface-active: Canvas;
+      --primary: Highlight;
+      --brand-bg: Highlight;
+      --brand-bg-hover: Highlight;
+      --primary-foreground: Canvas;
+      --brand-fg: Canvas;
+    }
+    :is([role="progressbar"], [role="meter"], [data-slot="slider-track"]) {
+      outline: var(--border-w) solid CanvasText;
+    }
+  }
   /* Thin, track-less scrollbars tinted to the surface they sit on. */
   * {
     scrollbar-width: thin;
@@ -1135,6 +1332,14 @@
   .on-dark * {
     scrollbar-color: var(--scrollbar-thumb-inverse) transparent;
   }
+}
+
+/* A rail is dark on a light page as well: the light tone of the accent marks the control that has the keyboard. */
+.on-dark {
+  --focus-ring: var(--sidebar-accent-fg);
+  --focus-shadow: 0 0 0 var(--border-w-focus) var(--sidebar-accent-fg);
+  --focus-shadow-bordered: var(--focus-shadow);
+  --focus-shadow-inset: inset var(--focus-shadow);
 }
 
 /* A white card on the grey page: the design system's basic surface. */
@@ -1341,6 +1546,10 @@
     opacity: 0;
     transform: translate3d(0, calc(100% + 24px), 0);
     pointer-events: none;
+  }
+  /* While rows of a table are checked, what can be done with them stands where the button floats. */
+  body:has([data-slot="data-table-checked"]) .kentos-fab {
+    visibility: hidden;
   }
 }
 
