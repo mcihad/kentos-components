@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { highlightLines, languageOf } from "./highlight";
+import { highlightLine, highlightLines, type Language, languageOf, lineStates } from "./highlight";
 
 const kinds = (line: string, lang: Parameters<typeof highlightLines>[1]) =>
   highlightLines(line, lang)[0]
@@ -131,5 +131,88 @@ describe("highlightLines", () => {
 
   it("leaves plain text alone", () => {
     expect(highlightLines("if 1", "plain")).toEqual([[{ kind: "plain", text: "if 1" }]]);
+  });
+});
+
+describe("lineStates", () => {
+  /** The colours of a text line by line, with the states read afresh or going on from an older text. */
+  const oneByOne = (text: string, lang: Language, older?: string) => {
+    const before = older === undefined ? undefined : lineStates(older.split("\n"), lang);
+    const { lines, states } = lineStates(text.split("\n"), lang, before);
+    return lines.map((line, i) => highlightLine(line, lang, states[i]));
+  };
+
+  const css = "a /* one\ntwo\nthree */ const b = 1\n// c\nlet d = '/*'";
+  const message = 'POST /run\nX-Key: 5\n\n  \n{\n  "yil": 2026\n}';
+
+  it("colours single lines as the whole text would", () => {
+    expect(oneByOne(css, "js")).toEqual(highlightLines(css, "js"));
+    expect(oneByOne(message, "http")).toEqual(highlightLines(message, "http"));
+    expect(oneByOne("GET /\n\nmerhaba 5\n{", "http")).toEqual(
+      highlightLines("GET /\n\nmerhaba 5\n{", "http"),
+    );
+    expect(oneByOne("if true; then\n  # /* not one\nfi", "bash")).toEqual(
+      highlightLines("if true; then\n  # /* not one\nfi", "bash"),
+    );
+  });
+
+  it("goes on from the text as it was, whatever was changed in it", () => {
+    const texts = [
+      css,
+      css.replace("*/", ""),
+      css.replace("/* one", "one"),
+      `/*\n${css}`,
+      `${css}\n/*\nopen`,
+      css.replace("two\n", ""),
+      css.replace("two", "two\ntwo\ntwo"),
+      css.replace("// c", "// c */ /*"),
+      "",
+      "\n\n",
+      "/*",
+    ];
+    for (const older of texts)
+      for (const text of texts) expect(oneByOne(text, "js", older)).toEqual(highlightLines(text, "js"));
+    const messages = [message, message.replace("\n\n", "\n"), message.replace("{", "["), "", "GET /"];
+    for (const older of messages)
+      for (const text of messages)
+        expect(oneByOne(text, "http", older)).toEqual(highlightLines(text, "http"));
+  });
+
+  it("starts again for another language", () => {
+    const before = lineStates(["/*", "a"], "js");
+    expect(lineStates(["/*", "a"], "xml", before).states).toEqual(["", ""]);
+  });
+
+  it("reads nothing where no line depends on another", () => {
+    expect(lineStates(["a", "b"], "bash").states).toEqual([]);
+  });
+});
+
+describe("the letters of a line", () => {
+  it("are all in its tokens, in every language: a field draws them under what is typed", () => {
+    const lines = [
+      "",
+      "   ",
+      "\t\tif [ \"$a\" = 'b' ]; then # c",
+      'echo "açık kalan',
+      "'",
+      '"\\',
+      "/* a */ b /* c",
+      "*/ x -->",
+      "<!-- a <b c='d'>e</b> --> & <",
+      "key: 'v' # x",
+      "[a=b",
+      "  export  A = 1.5e3px",
+      "👩‍👩‍👧 1️⃣ 漢字 é \u0000",
+      "GET /x HTTP/1.1",
+      "x:",
+      ": y",
+    ];
+    const languages =
+      "plain js ts json csharp python bash go sql dart java kotlin rust yaml ini xml http".split(" ");
+    for (const lang of languages as Language[])
+      expect(
+        highlightLines(lines.join("\n"), lang).map((tokens) => tokens.map((token) => token.text).join("")),
+      ).toEqual(lines);
   });
 });

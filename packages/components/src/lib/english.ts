@@ -228,4 +228,14 @@ export const english: KitDictionary = {
   "{0} karakter": "{0} characters",
   "{0} sözcük": "{0} words",
   "{0}: biçim": "{0}: formatting",
+
+  // Writing code
+  "Alandan çıkmak için Esc, sonra Tab.": "To leave the field: Esc, then Tab.",
+  Bilgi: "Note",
+  Hata: "Error",
+  "İşaretli satırlar": "Marked lines",
+  "Satır {0}": "Line {0}",
+  "Tab girinti ekler, Shift+Tab geri alır. Alandan çıkmak için önce Esc'ye, sonra Tab'a basın.":
+    "Tab indents, Shift+Tab takes it back. To leave the field, press Esc and then Tab.",
+  "Tab şimdi alandan çıkar.": "Tab leaves the field now.",
 };

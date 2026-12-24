@@ -69,6 +69,7 @@ const ButtonsPage = area(() => import("./pages/buttons"), "ButtonsPage");
 const ChartsPage = area(() => import("./pages/charts"), "ChartsPage");
 const ChoicesPage = area(() => import("./pages/choices"), "ChoicesPage");
 const CodePage = area(() => import("./pages/code"), "CodePage");
+const CodeEditorPage = area(() => import("./pages/code-editor"), "CodeEditorPage");
 const ColorPickerPage = area(() => import("./pages/color-picker"), "ColorPickerPage");
 const ContentPage = area(() => import("./pages/content"), "ContentPage");
 const DataPage = area(() => import("./pages/data"), "DataPage");
@@ -1066,9 +1067,15 @@ const sections: Section[] = [
             "code-block",
             "Kod bloğu",
             "Renklendirilmiş, kopyalanabilir kod.",
-            "CodeBlock, kod",
+            "CodeBlock, CodeMark, kod, bulgu, işaretli satır",
             CodePage,
-            ["Kod bloğu"],
+            ["Kod bloğu", "İşaretli satırlar"],
+          ),
+          whole(
+            "code-editor",
+            "Kod düzenleyici",
+            "CodeEditor, CodeMark, editör, betik, script, bash, shell, kod yazma, bulgu",
+            CodeEditorPage,
           ),
           part("json-viewer", "JSON görüntüleyici", "Katlanan JSON ağacı.", "JsonViewer", CodePage, [
             "JSON görüntüleyici",

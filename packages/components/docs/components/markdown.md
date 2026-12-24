@@ -104,10 +104,10 @@ Types: `MarkdownEdit`, `MarkdownMark`, `MarkdownLineStyle`,
 `MarkdownSnippet`, `MarkdownCallout`.
 
 The editor's commands as pure functions: each takes `(text, start, end)` and
-returns a `MarkdownEdit` (`from`, `to`, `insert`, `selStart`, `selEnd`), or
+returns a `MarkdownEdit` (the `TextEdit` of [`lib/text-edit`](code.md)), or
 null from `continueList` / `indentList` when the key should do its usual
-thing. Use them to build another toolbar; apply the replacement with
-`document.execCommand("insertText")` to keep the field's undo history.
+thing. Use them to build another toolbar; `applyTextEdit` of `lib/text-edit`
+makes the replacement and keeps the field's undo history.
 
 ## `lib/markdown` — `parseMarkdown`, `markdownOutline`, `readingMinutes`, `inlineText`, `headingId`, `safeUrl`, `revealHeading`
 

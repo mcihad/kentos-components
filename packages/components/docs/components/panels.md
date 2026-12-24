@@ -42,8 +42,9 @@ the whole page use `Drawer`.
 own again), `panelClassName`, `handleLabel`. `SidePanel`: `open`,
 `onOpenChange`, `title`, `description` (screen readers), `footer`,
 `closeLabel`, `firstField` (what gets the focus on opening; its first field by
-default). Escape inside the panel closes only it, and the focus goes back. A
-person who types, such as in the search of the table, keeps the focus when the
+default). Escape inside the panel closes only it, and the focus goes back; a
+field that needs the key itself says `data-own-escape` for as long, as a
+[`CodeEditor`](code.md) does. A person who types, such as in the search of the table, keeps the focus when the
 panel opens by itself. A form in the panel never submits the form around the
 area.
 `const [open, setOpen] = useSidePanelOpen()`, in a component inside the area,

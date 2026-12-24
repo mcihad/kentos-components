@@ -290,38 +290,83 @@ function tokenizeLine(line: string, lang: Language, inBlock: boolean): { tokens:
   return { tokens, inBlock };
 }
 
+/** What a line has to know of those above it: an open block comment, or the part of an HTTP message it stands in. */
+export type LineState = "" | "comment" | "headers" | "body" | "json" | "text";
+
 /**
  * An HTTP message as it is sent: the request or status line, the headers, and
  * after the empty line what it carries, which is JSON more often than not.
  */
-function httpLines(code: string): Token[][] {
-  const lines = code.split("\n");
-  const empty = lines.indexOf("");
-  const head = (empty < 0 ? lines : lines.slice(0, empty)).map((line, i): Token[] => {
-    const parts = i === 0 ? /^(\S+)(.*)$/.exec(line) : /^([\w-]+)(:.*)$/.exec(line);
-    return parts
+function readHttpLine(line: string, state: LineState): { tokens: Token[]; state: LineState } {
+  const plain: Token[] = line ? [{ kind: "plain", text: line }] : [];
+  // The first line of the body that is not empty tells what the body is.
+  const part = state === "body" && line.trim() ? (/^\s*[[{]/.test(line) ? "json" : "text") : state;
+  if (part === "json") return { tokens: tokenizeLine(line, "json", false).tokens, state: part };
+  if (part === "text") return { tokens: plain, state: part };
+  if (part === "body" || !line) return { tokens: plain, state: "body" };
+  const first = part === "";
+  const parts = first ? /^(\S+)(.*)$/.exec(line) : /^([\w-]+)(:.*)$/.exec(line);
+  return {
+    tokens: parts
       ? [
-          { kind: i === 0 ? "keyword" : "type", text: parts[1] ?? "" },
+          { kind: first ? "keyword" : "type", text: parts[1] ?? "" },
           { kind: "plain", text: parts[2] ?? "" },
         ]
-      : [{ kind: "plain", text: line }];
-  });
-  if (empty < 0) return head;
-  const body = lines.slice(empty).join("\n");
-  return [...head, ...highlightLines(body, /^\s*[[{]/.test(body) ? "json" : "plain")];
+      : plain,
+    state: "headers",
+  };
+}
+
+function readLine(line: string, lang: Language, state: LineState): { tokens: Token[]; state: LineState } {
+  if (lang === "http") return readHttpLine(line, state);
+  const { tokens, inBlock } = tokenizeLine(line, lang, state === "comment");
+  return { tokens, state: inBlock ? "comment" : "" };
 }
 
 /** Tokens per line. */
 export function highlightLines(code: string, lang: Language): Token[][] {
-  if (lang === "http") return httpLines(code);
-  const out: Token[][] = [];
-  let inBlock = false;
-  for (const line of code.split("\n")) {
-    const result = tokenizeLine(line, lang, inBlock);
-    out.push(result.tokens);
-    inBlock = result.inBlock;
+  let state: LineState = "";
+  return code.split("\n").map((line) => {
+    const read = readLine(line, lang, state);
+    state = read.state;
+    return read.tokens;
+  });
+}
+
+/** The tokens of one line, for a text of which only a part is shown. Its `state` comes from `lineStates`. */
+export function highlightLine(line: string, lang: Language, state: LineState = ""): Token[] {
+  return readLine(line, lang, state).tokens;
+}
+
+/** The states of the lines of a text. */
+export type LineStates = { lang: Language; lines: readonly string[]; states: readonly LineState[] };
+
+/**
+ * What each line has to know of those above it. With the answer for the text as it was a moment ago, only the lines that
+ * changed are read, and those below them that begin differently now. Where no line depends on another (a shell script),
+ * there is nothing to read and `states` is empty.
+ */
+export function lineStates(lines: readonly string[], lang: Language, before?: LineStates): LineStates {
+  if (lang !== "http" && !blockComments[lang]) return { lang, lines, states: [] };
+  const old = before?.lang === lang ? before : { lines: [], states: [] };
+  const shared = Math.min(lines.length, old.lines.length);
+  let top = 0;
+  while (top < shared && lines[top] === old.lines[top]) top += 1;
+  let bottom = 0;
+  while (bottom < shared - top && lines.at(-1 - bottom) === old.lines.at(-1 - bottom)) bottom += 1;
+
+  const states = old.states.slice(0, top);
+  const last = top - 1;
+  let state: LineState = top > 0 ? readLine(lines[last] ?? "", lang, states[last] ?? "").state : "";
+  for (let i = top; i < lines.length; i++) {
+    const left = lines.length - i;
+    // From here on the text is the old one, and so is what it knows of the lines above.
+    if (left <= bottom && old.states.at(-left) === state)
+      return { lang, lines, states: states.concat(old.states.slice(-left)) };
+    states.push(state);
+    state = readLine(lines[i] ?? "", lang, state).state;
   }
-  return out;
+  return { lang, lines, states };
 }
 
 /** Tailwind classes per token kind (token colours from tokens.css). */

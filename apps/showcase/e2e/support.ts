@@ -247,6 +247,62 @@ export async function unevenRowsIn(page: Page, clip: Clip): Promise<string[]> {
   });
 }
 
+const accents = ["", "accent-teal", "accent-violet", "accent-green", "accent-amber", "accent-neutral"];
+
+/**
+ * The texts that are hard to read (under 4.5:1) on what they stand on, in light and dark and with every accent. Colours as
+ * CSS writes them, such as "var(--code-string)"; a ground is one of them, or several that lie one over the other.
+ */
+export async function faintTexts(
+  page: Page,
+  texts: readonly string[],
+  grounds: readonly (readonly string[])[],
+): Promise<string[]> {
+  const faint: string[] = [];
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.waitForFunction(
+      (dark) => document.documentElement.classList.contains("dark") === dark,
+      colorScheme === "dark",
+    );
+    const found = await page.evaluate(
+      ([inks, papers, themes]) => {
+        const context = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+        const probe = document.body.appendChild(document.createElement("i"));
+        if (!context) throw new Error("no canvas");
+        const luminance = (layers: readonly string[]) => {
+          for (const layer of layers) {
+            probe.style.color = layer;
+            context.fillStyle = getComputedStyle(probe).color;
+            context.fillRect(0, 0, 1, 1);
+          }
+          const [r = 0, g = 0, b = 0] = [...context.getImageData(0, 0, 1, 1).data].map((byte) => {
+            const v = byte / 255;
+            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const list: string[] = [];
+        for (const theme of themes) {
+          if (theme) document.documentElement.classList.add(theme);
+          for (const paper of papers)
+            for (const ink of inks) {
+              const [one, other] = [luminance(paper), luminance([...paper, ink])];
+              const ratio = (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
+              if (ratio < 4.5) list.push(`${ink} on ${paper.join(" + ")}: ${ratio.toFixed(2)} ${theme}`);
+            }
+          if (theme) document.documentElement.classList.remove(theme);
+        }
+        probe.remove();
+        return list;
+      },
+      [texts, grounds, accents] as const,
+    );
+    faint.push(...found.map((line) => `${colorScheme}: ${line}`));
+  }
+  return faint;
+}
+
 // A Mac has keys of its own for the caret: Control+Home does nothing there, and End moves the page.
 const mac = process.platform === "darwin";
 

@@ -38,6 +38,7 @@ Shared conventions:
 | Properties of what is selected     | `ObjectInspector` with the `Inspector…` fields                                                |
 | Panels around a drawing or a map   | `DockLayout` + `useDock`; tools: `Toolbox`; scale: `Ruler`                                    |
 | Write a formula, SQL or JSON       | `CodeField`; to show it: `CodeBlock`                                                          |
+| Write a script or a settings file  | `CodeEditor` (line numbers, marks at lines, Tab indents)                                      |
 | Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                                               |
 | Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)                          |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
@@ -309,7 +310,10 @@ Shared conventions:
 ## Code and data — [components/code.md](components/code.md)
 
 - `lib/highlight` highlightLines, languageOf — small syntax highlighter.
-- `common/code-block` CodeBlock — read-only code with copy.
+- `common/code-block` CodeBlock — read-only code with copy, and marks at its lines.
+- `common/code-editor` CodeEditor — a field for scripts and settings files: coloured, line numbers, marks at lines, Tab indents.
+- `common/code-mark` CodeMark, CodeLineMark — what there is to say about a line of code, at its number: the finding of a checker.
+- `lib/text-edit` indentText, breakLine, applyTextEdit… — edits of a text field that Ctrl+Z takes back like typing.
 - `common/json-viewer` JsonViewer — collapsible JSON.
 - `common/stack-trace` StackTrace — exception frames.
 - `common/log-viewer` LogViewer — virtualised log lines.

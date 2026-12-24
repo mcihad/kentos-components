@@ -4,17 +4,21 @@ import { highlightLines, type Language, languageOf, tokenClass } from "../lib/hi
 import { useScrolls } from "../lib/use-scrolls";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
+import { CodeLineMark, type CodeMark, codeMarkLine, marksByLine, useMarkStop } from "./code-mark";
 import { CopyButton } from "./copy-button";
 
 /*
  * Read-only code: snippets, stack trace context, payloads. Light syntax
  * colouring (lib/highlight), line numbers that can start anywhere (a slice
- * of a file), highlighted lines, an optional header with the file name, a
- * copy button and a wrap toggle. Long blocks scroll inside `maxHeight`.
+ * of a file), highlighted lines, marks with a message at a line (common/code-mark),
+ * an optional header with the file name, a copy button and a wrap toggle. Long
+ * blocks scroll inside `maxHeight`.
  *
  *   <CodeBlock code={snippet} language="ts" />
  *   <CodeBlock code={context} filename="src/api/client.ts" startLine={40} highlight={[44]} />
  */
+
+const noMarks: readonly CodeMark[] = [];
 
 export function CodeBlock({
   code,
@@ -23,6 +27,7 @@ export function CodeBlock({
   title,
   startLine = 1,
   highlight = [],
+  marks = noMarks,
   lineNumbers = true,
   wrap: wrapProp,
   copy = true,
@@ -42,6 +47,8 @@ export function CodeBlock({
   startLine?: number;
   /** Line numbers (as shown, i.e. counting from startLine) to emphasise. */
   highlight?: number[];
+  /** What there is to say about lines, by the same numbers: the message shows at the number of the line. */
+  marks?: readonly CodeMark[];
   lineNumbers?: boolean;
   /** Wraps long lines; without it a toggle appears in the header. */
   wrap?: boolean;
@@ -58,6 +65,9 @@ export function CodeBlock({
   const scroller = useScrolls();
   const wrap = wrapProp ?? wrapState;
   const marked = new Set(highlight);
+  const said = useMemo(() => marksByLine(marks), [marks]);
+  const { stop, box } = useMarkStop([...said.keys()]);
+  const hasMarks = marks.length > 0;
   const head = filename ?? title;
   const last = startLine + lines.length - 1;
   // Without a header the copy button lies over the end of the first two lines: they scroll out from under it.
@@ -100,6 +110,7 @@ export function CodeBlock({
       {/* Focusable while it scrolls, so a keyboard can scroll it (WCAG 2.1.1); the ring sits inside the block. */}
       <div
         ref={scroller.ref}
+        {...box}
         tabIndex={scroller.scrolls ? 0 : undefined}
         className="overflow-auto overscroll-x-contain outline-none focus-visible:shadow-[inset_var(--focus-shadow)]"
         style={maxHeight ? { maxHeight } : undefined}
@@ -114,6 +125,8 @@ export function CodeBlock({
             {lines.map((tokens, i) => {
               const n = startLine + i;
               const hl = marked.has(n);
+              const own = said.get(n);
+              const tone = own?.[0]?.tone;
               return (
                 <span
                   // Lines are static: the index is their identity.
@@ -125,9 +138,23 @@ export function CodeBlock({
                     "flex min-h-6 border-l-2 border-transparent",
                     underButton && i < 2 ? "pr-12" : "pr-4",
                     hl && "border-(--code-line-hl-border) bg-(--code-line-hl)",
+                    tone && codeMarkLine[tone],
                   )}
                 >
-                  {lineNumbers ? (
+                  {own ? (
+                    <span
+                      className="sticky left-0 mr-2 flex shrink-0 bg-(--code-bg)"
+                      style={{ width: lineNumbers ? `calc(${String(last).length}ch + 2rem)` : "1.25rem" }}
+                    >
+                      <CodeLineMark
+                        line={n}
+                        marks={own}
+                        lineNumber={lineNumbers}
+                        tabIndex={n === stop ? 0 : -1}
+                        className="w-full border-l-0 pr-2 pl-1"
+                      />
+                    </span>
+                  ) : lineNumbers ? (
                     <span
                       aria-hidden
                       // Opaque, so code scrolled sideways passes under it.
@@ -136,12 +163,12 @@ export function CodeBlock({
                         hl &&
                           "bg-[linear-gradient(var(--code-line-hl),var(--code-line-hl)),linear-gradient(var(--code-bg),var(--code-bg))] text-foreground",
                       )}
-                      style={{ width: `calc(${String(last).length}ch + 1.75rem)` }}
+                      style={{ width: `calc(${String(last).length}ch + ${hasMarks ? "2.5rem" : "1.75rem"})` }}
                     >
                       {n}
                     </span>
                   ) : (
-                    <span className="w-3 shrink-0" />
+                    <span className={cn("shrink-0", hasMarks ? "w-7" : "w-3")} />
                   )}
                   <span className="min-w-0">
                     {tokens.length === 0 ? "\n" : null}

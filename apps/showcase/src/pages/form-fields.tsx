@@ -2,6 +2,7 @@ import { AddressPicker } from "@kentos/components/common/address-picker";
 import { AssigneePicker } from "@kentos/components/common/assignee-picker";
 import { CheckboxGroup } from "@kentos/components/common/checkbox-group";
 import { CheckboxCard, RadioCard, RadioCardGroup, SwitchCard } from "@kentos/components/common/choice-card";
+import { CodeEditor } from "@kentos/components/common/code-editor";
 import { ColorPicker } from "@kentos/components/common/color-picker";
 import { Combobox, MultiSelect } from "@kentos/components/common/combobox";
 import { CurrencyInput } from "@kentos/components/common/currency-input";
@@ -353,6 +354,17 @@ const groups: { title: string; items: Item[] }[] = [
                 onChange={(e) => set(e.target.value)}
                 {...wired}
               />
+            )}
+          </Held>
+        ),
+      },
+      {
+        label: "Betik",
+        span: "full",
+        draw: (look) => (
+          <Held look={look} empty="" sample={'#!/usr/bin/env bash\necho "Merhaba"'}>
+            {(value, set, wired) => (
+              <CodeEditor language="bash" minRows={3} value={value} onValueChange={set} {...wired} />
             )}
           </Held>
         ),

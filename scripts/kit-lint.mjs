@@ -175,6 +175,7 @@ function lintWords() {
     if (/(?:rich-text|markdown)-editor\.tsx$/.test(file))
       patterns.push(/\blabel: "([^"]+)"/g, /^ {2}\["(?!mod\+)([^"]+)", "\w+"/gm);
     if (file.endsWith("lib/tag-color.ts")) patterns.push(/^ {2}\w+: "([^"]+)",$/gm);
+    if (file.endsWith("common/code-mark.tsx")) patterns.push(/\blabel: "([^"]+)"/g);
     for (const pattern of patterns) for (const [, word] of text.matchAll(pattern)) said.add(word);
   }
   const path = `${KIT}lib/english.ts`;
