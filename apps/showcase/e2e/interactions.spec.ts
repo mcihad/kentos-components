@@ -418,6 +418,43 @@ test.describe("Combobox", () => {
   });
 });
 
+test.describe("Combobox that takes typed text", () => {
+  test("desktop: a typed text is taken with the last row, and the next list opens by itself", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the keyboard goes from field to field on a desktop");
+    await openPage(page, "combobox");
+    const card = demo(page, "Combobox: yazılan değer ve zincir");
+    const street = card.locator("#cb-street");
+    await street.click();
+    const search = page.getByRole("combobox", { name: "Sokak ara", exact: true });
+    await search.fill("gül");
+    await expect(page.getByRole("option", { name: "“gül” olarak yaz" })).toBeVisible();
+    await search.press("Enter");
+
+    await expect(street).toHaveText("gül");
+    // The list of the next field is open and has the focus, so the keyboard goes on.
+    const doors = page.getByRole("combobox", { name: "Kapı ara", exact: true });
+    await expect(doors).toBeFocused();
+    await doors.fill("3");
+    await doors.press("Enter");
+    await expect(card.locator("#cb-door")).toHaveText("No: 3");
+  });
+
+  test("a chosen option opens the next list too", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the keyboard goes from field to field on a desktop");
+    await openPage(page, "combobox");
+    const card = demo(page, "Combobox: yazılan değer ve zincir");
+    await card.locator("#cb-street").click();
+    const search = page.getByRole("combobox", { name: "Sokak ara", exact: true });
+    await search.fill("lale");
+    await search.press("Enter");
+    await expect(card.locator("#cb-street")).toHaveText("LALE SK.");
+    await expect(page.getByRole("combobox", { name: "Kapı ara", exact: true })).toBeFocused();
+  });
+});
+
 test.describe("TreeSelect", () => {
   test("desktop: opens on its choice, and Enter in the search picks the only match", async ({
     page,
@@ -3897,6 +3934,69 @@ test.describe("Tabs", () => {
     }
   });
 
+  test("a row that does not fit names the tabs that it does not show, and goes to one of them", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "tabs");
+    const row = demo(page, "Taşan sekmeler").locator('[data-slot="tabs-row"]');
+    const viewport = row.locator('[data-slot="tabs-viewport"]');
+    const more = row.getByRole("button", { name: /^Diğer sekmeler: \d+$/ });
+    // The tabs that the row cuts at one of its ends or does not show at all, with their counts, as a person sees them.
+    const cut = () =>
+      viewport.evaluate((element) => {
+        const room = element.getBoundingClientRect();
+        return Array.from(element.querySelectorAll('[role="tab"]'))
+          .filter((tab) => {
+            const box = tab.getBoundingClientRect();
+            return box.left < room.left - 1 || box.right > room.right + 1;
+          })
+          .map((tab) => {
+            const badge = tab.querySelector('[data-slot="tabs-badge"]')?.textContent;
+            const label = tab.querySelector("[data-tab-label]")?.textContent ?? "";
+            return badge ? `${label} (${badge})` : label;
+          });
+      });
+    const before = await boxOf(viewport);
+    await expect(more).toHaveText(`+${(await cut()).length}`);
+    await press(more, isMobile);
+    const menu = isMobile ? page.getByRole("dialog", { name: "Diğer sekmeler" }) : page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    const hidden = await cut();
+    expect(hidden.length).toBeGreaterThan(1);
+    expect(hidden).toContain("Ocak 2026");
+    for (const name of hidden) await expect(menu.getByText(name, { exact: true })).toHaveCount(1);
+    await expect(menu.getByText("Kasım 2026", { exact: true }), "the open tab is in view").toHaveCount(0);
+
+    await press(menu.getByText("Ocak 2026", { exact: true }), isMobile);
+    await expect(menu).toHaveCount(0);
+    const tab = row.getByRole("tab", { name: "Ocak 2026" });
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect.poll(cut).not.toContain("Ocak 2026");
+    // The menu stays where it is, so the row keeps its width.
+    await expect(more).toBeVisible();
+    expect(await boxOf(viewport)).toEqual(before);
+  });
+
+  test("a row that fits has no menu, and gets one as soon as it does not", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone has no width to change");
+    await openPage(page, "tabs");
+    const row = demo(page, "Görünümler").locator('[data-slot="tabs-row"][data-variant="line"]');
+    const more = row.locator('[data-slot="tabs-menu"]');
+    await expect(row.getByRole("tab")).toHaveCount(5);
+    await expect(more).toHaveCount(0);
+    const width = (value: string) =>
+      row.evaluate((element, size) => element.style.setProperty("max-width", size), value);
+    // Wide enough for all tabs, but not for them and the menu: the menu does not decide about itself.
+    const own = await row.locator('[role="tablist"]').evaluate((list) => list.getBoundingClientRect().width);
+    await width(`${Math.ceil(own) + 2}px`);
+    await expect(more).toHaveCount(0);
+    await width(`${Math.floor(own) - 8}px`);
+    await expect(more).toBeVisible();
+    await width("");
+    await expect(more).toHaveCount(0);
+  });
+
   test("a tab that a mouse or a finger presses shows no focus ring, and the keys show it", async ({
     page,
     isMobile,
@@ -3989,6 +4089,30 @@ test.describe("PageTabs", () => {
         expect(await middle(icons.nth(i)), `icon ${i + 1} in a bar of ${height}px`).toBeCloseTo(line, 0);
       }
     }
+  });
+
+  test("a menu at the end of the row goes to the pages that it has no room for", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the row of tabs on a desktop; a phone has the sheet");
+    await openPage(page, "shell");
+    const example = demo(page, "Sekmeli sayfalar");
+    for (const name of ["Projeler", "Ayarlar"])
+      await example.getByRole("button", { name, exact: true }).click();
+    const more = example.locator('[data-slot="tabs-menu"]');
+    await example
+      .locator('[data-slot="page-tabs-frame"]')
+      .evaluate((frame) => frame.style.setProperty("max-width", "24rem"));
+    await expect(more).toBeVisible();
+    // The last page is open and in view, so those at the start are in the menu, with their icons.
+    await more.click();
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem", { name: "Hatalar" }).locator("svg")).toHaveCount(1);
+    await menu.getByRole("menuitem", { name: "Hatalar" }).click();
+    await expect(
+      example.locator('[data-slot="page-tab-item"][data-active] [data-slot="page-tab"]'),
+    ).toHaveAttribute("title", "Hatalar");
   });
 
   test("the menu of a tab closes it, the others, those to its right, or all", async ({ page, isMobile }) => {

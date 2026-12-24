@@ -50,7 +50,12 @@ No export was renamed or removed. Every new prop is optional.
 - **`FormTabs`** directly in a `WindowDialogBody`: each part scrolls by itself, not
   the body. Code that scrolled the body to something calls `scrollIntoView` on it.
 - **`PageTabs`** draws the open tab as one part, `data-slot="page-tab-shape"`, in
-  place of its background and its two `page-tab-curve`.
+  place of its background and its two `page-tab-curve`. The strip stands in a frame
+  of its own, `data-slot="page-tabs-frame"`, which takes the `className`.
+- **A row of tabs that does not fit** (`TabsList`, `TabsNav`, `PageTabs`) has a menu
+  at its end with the tabs that it does not show: "+3" and a chevron. The arrows
+  that scrolled the row of a mouse are gone; the wheel, a finger and the keys still
+  do.
 - **`SearchInput`**: Tab goes from the field to the next one and no longer stops at
   its ×, which Escape does for the keyboard.
 - **`Pagination`** leaves out the choice of the page size when all the records
@@ -72,6 +77,15 @@ No export was renamed or removed. Every new prop is optional.
 
 ### New
 
+- **`Combobox`**: `onCreate` and `createLabel` (a last row that takes the typed
+  text), `valueText` (what the field shows while `value` is set but no option
+  stands for it, as in `TreeSelect`), and `open` with `onOpenChange` (open the
+  list from outside, such as the next field after a choice). `comboboxText` is
+  the text of the field.
+- **`Button`** with `variant="soft"`: the brand's colour without its weight, for an
+  action beside the primary one that should be seen.
+- **`TabsMenu`, `useTabsOverflow`** (`common/tabs-menu`): the menu of the tabs that a
+  row has no room for, for a row of tabs of the application's own.
 - **The colour of an institution.** `configureAppearance({ brandColor })`, or
   `setBrandColor` once the server has said which: the whole interface, light and
   dark, is drawn from that one colour, and every text on it stays readable.

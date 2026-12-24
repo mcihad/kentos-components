@@ -161,6 +161,23 @@ describe("PageWrapper header", () => {
     expect(frame.slice(0, frameEnd)).toMatch(/<\/div><button[^>]*data-tone="primary"[^>]*><span[^>]*>$/);
   });
 
+  it("draws a menu that is the primary action without a frame around it", () => {
+    const html = render(
+      usersPage({
+        actions: (
+          <PageActionMenu label="Kullanıcı ekle" variant="default">
+            <PageAction label="Elle" onClick={noop} />
+          </PageActionMenu>
+        ),
+      }),
+      { pageHeader: "bar" },
+    );
+    expect(html).toMatch(
+      /data-slot="toolbar-menu"[^>]*data-tone="primary"|data-tone="primary"[^>]*data-slot="toolbar-menu"/,
+    );
+    expect(html).not.toContain('data-slot="toolbar-group"');
+  });
+
   it("leaves hidden actions out; with none left there is no toolbar and no floating button", () => {
     const hidden = usersPage({
       actions: (

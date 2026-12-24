@@ -14,6 +14,7 @@ export const english: KitDictionary = {
   "Alt menü": "Bottom menu",
   "Ana menü": "Main menu",
   "Diğer araçlar": "More tools",
+  "Diğer sekmeler": "More tabs",
   "Diğerlerini kapat": "Close the others",
   "Eşleşen sayfa yok": "No page matches",
   "İçeriğe geç": "Skip to the content",

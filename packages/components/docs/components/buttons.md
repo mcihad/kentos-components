@@ -2,13 +2,13 @@
 
 ## `ui/button` — `Button`, `buttonVariants`
 
-| Prop          | Values                                                                                                           |
-| ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `variant`     | `default` (primary, one per view), `secondary`, `outline`, `ghost`, `destructive` (irreversible actions), `link` |
-| `size`        | `xs`, `sm`, `default`, `lg`, `icon`, `icon-xs`, `icon-sm`, `icon-lg`                                             |
-| `asChild`     | render the child (links)                                                                                         |
-| `loading`     | disables the button, sets `aria-busy`, shows a spinner (replacing the button's own icons)                        |
-| `loadingText` | label while `loading` ("Kaydediliyor…"); without it the label stays                                              |
+| Prop          | Values                                                                                                                                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`     | `default` (primary, one per view), `soft` (the brand's colour without its weight: an action beside the primary one that should be seen), `secondary`, `outline`, `ghost`, `destructive` (irreversible actions), `link` |
+| `size`        | `xs`, `sm`, `default`, `lg`, `icon`, `icon-xs`, `icon-sm`, `icon-lg`                                                                                                                                                   |
+| `asChild`     | render the child (links)                                                                                                                                                                                               |
+| `loading`     | disables the button, sets `aria-busy`, shows a spinner (replacing the button's own icons)                                                                                                                              |
+| `loadingText` | label while `loading` ("Kaydediliyor…"); without it the label stays                                                                                                                                                    |
 
 ```tsx
 <Button><PlusIcon />Proje oluştur</Button>

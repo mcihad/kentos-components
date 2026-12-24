@@ -274,6 +274,9 @@ const pairs: Pair[] = [
   ...["--brand-bg", "--brand-bg-hover", "--brand-bg-active"].map(
     (fill): Pair => ["--brand-fg", [fill], text],
   ),
+  ...["--brand-soft-bg", "--brand-soft-bg-hover", "--brand-soft-bg-active"].map(
+    (fill): Pair => ["--text-brand", [fill], text],
+  ),
   ...["--danger-bg", "--danger-bg-hover", "--danger-bg-active"].map(
     (fill): Pair => ["--danger-fg", [fill], text],
   ),

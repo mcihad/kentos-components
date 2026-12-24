@@ -181,6 +181,75 @@ function useServerSearch() {
   return { setQuery, loading, options };
 }
 
+const streets: ComboboxOption[] = [
+  { value: "ataturk", label: "ATATÜRK CAD.", description: "Merkez" },
+  { value: "cumhuriyet", label: "CUMHURİYET CAD.", description: "Merkez" },
+  { value: "lale", label: "LALE SK.", description: "Merkez" },
+];
+
+const flats: ComboboxOption[] = [1, 2, 3, 4].map((n) => ({ value: String(n), label: `No: ${n}` }));
+
+/** A Combobox that takes typed text, and one that opens by itself after the one before it. */
+function ComboboxTypedDemo() {
+  const [street, setStreet] = useState<string | null>(null);
+  const [typed, setTyped] = useState<string>();
+  const [streetOpen, setStreetOpen] = useState(false);
+  const [door, setDoor] = useState<string | null>(null);
+  const [doorOpen, setDoorOpen] = useState(false);
+  return (
+    <Demo
+      title="Combobox: yazılan değer ve zincir"
+      description="onCreate son satırda yazılanı alır; değer listede olmadığı için alan valueText'i gösterir. open ve onOpenChange bir alanı dışarıdan açar: sokağı seçince kapı no listesi kendiliğinden açılır."
+      className="grid w-full max-w-xl gap-4"
+      code={`<Combobox
+  options={streets}
+  value={street}
+  onValueChange={(v) => { setStreet(v); setTyped(undefined); setDoorOpen(true); }}
+  onCreate={(text) => { setStreet(text); setTyped(text); setDoorOpen(true); }}
+  valueText={typed}
+  open={streetOpen}
+  onOpenChange={setStreetOpen}
+/>`}
+    >
+      <Field label="Cadde veya sokak" htmlFor="cb-street">
+        <Combobox
+          id="cb-street"
+          options={streets}
+          value={street}
+          onValueChange={(next) => {
+            setStreet(next);
+            setTyped(undefined);
+            setDoorOpen(true);
+          }}
+          onCreate={(text) => {
+            setStreet(text);
+            setTyped(text);
+            setDoorOpen(true);
+          }}
+          createLabel={(text) => `“${text}” olarak yaz`}
+          valueText={typed}
+          open={streetOpen}
+          onOpenChange={setStreetOpen}
+          placeholder="Sokak seçin"
+          searchPlaceholder="Sokak ara"
+        />
+      </Field>
+      <Field label="Kapı no" htmlFor="cb-door">
+        <Combobox
+          id="cb-door"
+          options={flats}
+          value={door}
+          onValueChange={setDoor}
+          open={doorOpen}
+          onOpenChange={setDoorOpen}
+          placeholder="Kapı seçin"
+          searchPlaceholder="Kapı ara"
+        />
+      </Field>
+    </Demo>
+  );
+}
+
 /** Choice cards, check box lists, settings, Combobox and MultiSelect. */
 export function ChoicesPage() {
   const [plan, setPlan] = useState("team");
@@ -421,6 +490,8 @@ export function ChoicesPage() {
           aria-label="Devre dışı ilçe"
         />
       </Demo>
+
+      <ComboboxTypedDemo />
 
       <TreeSelectDemo />
 

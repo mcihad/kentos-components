@@ -67,8 +67,8 @@ them sitting on the rule like the current tab, and the meta beside them; on
 the right the filters and the actions as a `Toolbar` (`common/toolbar`): the secondary actions in one
 frame (`PageAction` a labelled button unless `hideLabel`, `PageActionMenu` a
 dropdown, `PageActionToolbar` a group of icon buttons, `PageActionSeparator`
-a divider), the primary action (`variant="default"`, passed directly) beside
-it as a filled button. When the room gets short, the search of a joined
+a divider), the primary action (a `PageAction` or a `PageActionMenu` with
+`variant="default"`, passed directly) beside it as a filled button. When the room gets short, the search of a joined
 `FilterBar` narrows first, down to 10rem. What then has no room beside the
 title moves above it, the filters before the actions, and a `FilterBar` wider
 than the row narrows in it. On phones the meta and filters open the page and

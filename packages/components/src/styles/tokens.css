@@ -338,6 +338,12 @@
   --brand-bg-hover: var(--navy-700);
   --brand-bg-active: var(--navy-900);
   --brand-fg: #ffffff;
+  /* An action beside the primary one (Button `soft`): the brand's quiet surface, a step darker under the pointer and
+     pressed. Every accent and dark mode follow from their own brand. */
+  --brand-soft-bg: color-mix(in oklab, var(--brand-bg) 6%, var(--surface-brand-subtle));
+  --brand-soft-bg-hover: color-mix(in oklab, var(--brand-bg) 14%, var(--surface-brand-subtle));
+  --brand-soft-bg-active: color-mix(in oklab, var(--brand-bg) 22%, var(--surface-brand-subtle));
+  --brand-soft-border: color-mix(in oklab, var(--brand-bg) 32%, var(--surface-brand-subtle));
   /* Secondary emphasis. */
   --accent-base: var(--teal-600);
   --accent-subtle: var(--teal-50);

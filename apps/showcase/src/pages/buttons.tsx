@@ -72,6 +72,7 @@ export function ButtonsPage() {
         title="Varyantlar"
         description="default birincil eylemdir; destructive geri alınamaz işlemler (silme) içindir."
         code={`<Button>Kaydet</Button>
+<Button variant="soft">Yanındaki işlem</Button>
 <Button variant="secondary">İkincil</Button>
 <Button variant="outline">Vazgeç</Button>
 <Button variant="ghost">Daha fazla</Button>
@@ -79,6 +80,7 @@ export function ButtonsPage() {
 <Button variant="link">Belgeleri aç</Button>`}
       >
         <Button>Kaydet</Button>
+        <Button variant="soft">Yanındaki işlem</Button>
         <Button variant="secondary">İkincil</Button>
         <Button variant="outline">Vazgeç</Button>
         <Button variant="ghost">Daha fazla</Button>

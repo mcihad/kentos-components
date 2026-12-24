@@ -326,6 +326,7 @@ function PickerFrame({
   children: (sheet: boolean) => ReactNode;
 }) {
   const container = usePortalContainer();
+  const content = useRef<HTMLDivElement>(null);
   if (sheet) {
     return (
       <>
@@ -351,9 +352,16 @@ function PickerFrame({
       </PopoverPrimitive.Anchor>
       <PopoverPrimitive.Portal container={container}>
         <PopoverPrimitive.Content
+          ref={content}
           align="start"
           sideOffset={4}
           collisionPadding={8}
+          // A field that took the focus while this list closed, such as the next one that opened, keeps it.
+          onCloseAutoFocus={(event) => {
+            const active = document.activeElement;
+            if (active && active !== document.body && !content.current?.contains(active))
+              event.preventDefault();
+          }}
           className="z-50 w-(--radix-popover-trigger-width) min-w-60 max-w-[calc(100vw-1rem)] origin-(--radix-popover-content-transform-origin) overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-(--shadow-lg) outline-none data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
         >
           {children(false)}
@@ -361,6 +369,20 @@ function PickerFrame({
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>
   );
+}
+
+/**
+ * What the field of a `Combobox` shows: the label of the chosen option, else `valueText` while a value is set that no
+ * option stands for (a server search that has moved on), else nothing, which shows the placeholder.
+ */
+export function comboboxText(
+  options: readonly ComboboxOption[],
+  value: string | null,
+  valueText?: string,
+): string | null {
+  const selected = options.find((o) => o.value === value);
+  if (selected) return selected.label;
+  return value !== null && valueText !== undefined ? valueText : null;
 }
 
 /** Chooses one option from a searchable list. */
@@ -380,6 +402,11 @@ export function Combobox({
   emptyText,
   onSearchChange,
   loading,
+  onCreate,
+  createLabel,
+  valueText,
+  open: ownOpen,
+  onOpenChange,
   ...aria
 }: PickerBase & {
   value: string | null;
@@ -387,14 +414,36 @@ export function Combobox({
   /** Shows an × that empties the field. */
   clearable?: boolean;
   clearLabel?: string;
+  /**
+   * Offers to take what was typed when no option reads the same: a last row "“Koli” ekle" calls this with the trimmed
+   * query, and the list closes. Set `value` to something that no option has, and its text as `valueText`.
+   */
+  onCreate?: (query: string) => void;
+  /** Text of the last row of `onCreate`; `“{query}” ekle` by default. */
+  createLabel?: (query: string) => ReactNode;
+  /**
+   * What the field shows while `value` is set but no option stands for it: a place that a server search no longer
+   * lists, or a text that was typed. Without it the field shows its placeholder then.
+   */
+  valueText?: string;
+  /** Whether the list is open, to open it from outside: the next field after a choice. */
+  open?: boolean;
+  /** Hears the list open and close, from the field and from the keyboard. */
+  onOpenChange?: (open: boolean) => void;
 }) {
   const say = useKitWords();
   const placeholder = ownPlaceholder ?? say("Seçin");
   const clearLabel = ownClearLabel ?? say("Seçimi temizle");
-  const [open, setOpen] = useState(false);
+  const [ownState, setOwnState] = useState(false);
+  const open = ownOpen ?? ownState;
+  const setOpen = (next: boolean) => {
+    setOwnState(next);
+    onOpenChange?.(next);
+  };
   const sheet = useIsMobile(mobile);
   const button = useRef<HTMLButtonElement>(null);
   const selected = options.find((o) => o.value === value);
+  const text = comboboxText(options, value, valueText);
   const Icon = selected?.icon;
   // A <label> names the button and hides its text from screen readers: the value describes it.
   const valueId = useId();
@@ -414,7 +463,7 @@ export function Combobox({
           aria-describedby={idRefs(valueId, aria["aria-describedby"])}
           aria-invalid={aria["aria-invalid"]}
           disabled={disabled}
-          data-placeholder={selected ? undefined : ""}
+          data-placeholder={text === null ? "" : undefined}
           className={cn(
             triggerClass,
             "relative h-[max(var(--control-h-md),2.5rem)] pr-9 md:h-(--control-h-md)",
@@ -422,8 +471,8 @@ export function Combobox({
           )}
         >
           {Icon ? <Icon className="size-4 text-muted-foreground" /> : null}
-          <span id={valueId} className={cn("min-w-0 flex-1 truncate", !selected && "text-subtle")}>
-            {selected ? selected.label : placeholder}
+          <span id={valueId} className={cn("min-w-0 flex-1 truncate", text === null && "text-subtle")}>
+            {text ?? placeholder}
           </span>
           {/* Pinned to the edge so the clear button sits beside it, as in MultiSelect. */}
           <ChevronsUpDownIcon className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -469,6 +518,14 @@ export function Combobox({
             onValueChange(o.value);
             setOpen(false);
           }}
+          onCreate={
+            onCreate &&
+            ((query) => {
+              onCreate(query);
+              setOpen(false);
+            })
+          }
+          createLabel={createLabel}
         />
       )}
     </PickerFrame>

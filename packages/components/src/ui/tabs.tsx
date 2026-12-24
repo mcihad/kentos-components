@@ -1,7 +1,8 @@
 import * as React from "react";
 import { cva } from "class-variance-authority";
-import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 import { Slot, Tabs as TabsPrimitive } from "radix-ui";
+import { TabsMenu, useTabsOverflow } from "../common/tabs-menu";
 import { holdPlace } from "../lib/hold-place";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
@@ -11,8 +12,8 @@ import { Skeleton } from "./skeleton";
  * Tabs in three looks (default: segmented track, line: underline with a
  * sliding indicator, pill: rounded chips). Tabs carry an icon, a badge,
  * a close button and can be disabled. A row that does not fit scrolls with
- * the wheel, touch or the edge buttons, fades at the edges and keeps the
- * active tab in view. When another tab opens, its content stands there in
+ * the wheel or touch, fades at the edges, keeps the active tab in view, and
+ * has a menu at its end with the tabs that it does not show. When another tab opens, its content stands there in
  * the same frame and nothing around it moves: neither the row, nor the page
  * of somebody who has scrolled down. Content can mount lazily (on first
  * visit, then kept) and suspends with a skeleton.
@@ -24,8 +25,18 @@ import { Skeleton } from "./skeleton";
 export type TabsVariant = "default" | "line" | "pill";
 type Icon = React.ComponentType<{ className?: string }>;
 
-type TabsState = { value?: string; visited: Set<string>; orientation: "horizontal" | "vertical" };
-const TabsContext = React.createContext<TabsState>({ visited: new Set(), orientation: "horizontal" });
+type TabsState = {
+  value?: string;
+  visited: Set<string>;
+  orientation: "horizontal" | "vertical";
+  /** Opens a tab, as a press on it does. */
+  open: (value: string) => void;
+};
+const TabsContext = React.createContext<TabsState>({
+  visited: new Set(),
+  orientation: "horizontal",
+  open: () => undefined,
+});
 
 function Tabs({
   className,
@@ -58,7 +69,7 @@ function Tabs({
     [valueProp, onValueChange],
   );
   return (
-    <TabsContext.Provider value={{ value, visited: visited.current, orientation }}>
+    <TabsContext.Provider value={{ value, visited: visited.current, orientation, open: change }}>
       <TabsPrimitive.Root
         ref={setRoot}
         data-slot="tabs"
@@ -118,27 +129,19 @@ const triggerClass = cn(
 // draws the content of the tab that was opened; about the length of a tab, so its corners keep their shape.
 const lineLength = 100;
 
-// Scroll state, wheel-to-horizontal, the sliding underline and keeping the
-// active tab in view. Positions are written to the DOM directly, so moving
-// the indicator never re-renders React.
+// Wheel-to-horizontal, the sliding underline and keeping the active tab in
+// view. Positions are written to the DOM directly, so moving the indicator
+// never re-renders React.
 function useTabsRow(variant: TabsVariant, horizontal: boolean) {
   const viewport = React.useRef<HTMLDivElement>(null);
   const list = React.useRef<HTMLElement>(null);
   const indicator = React.useRef<HTMLSpanElement>(null);
-  const [edges, setEdges] = React.useState({ start: false, end: false });
 
   React.useLayoutEffect(() => {
     const v = viewport.current;
     const l = list.current;
     if (!v || !l || !horizontal) return;
     let lastActive: Element | null = null;
-
-    const updateEdges = () => {
-      const max = v.scrollWidth - v.clientWidth;
-      const start = v.scrollLeft > 1;
-      const end = v.scrollLeft < max - 1;
-      setEdges((p) => (p.start === start && p.end === end ? p : { start, end }));
-    };
 
     // reveal: scroll the active tab into view even if it did not change
     // (first layout, resize).
@@ -161,7 +164,7 @@ function useTabsRow(variant: TabsVariant, horizontal: boolean) {
       if (active && (reveal || active !== lastActive)) {
         const vr = v.getBoundingClientRect();
         const ar = active.getBoundingClientRect();
-        // Clear of the button and of the fade beside it.
+        // Clear of the fade, with a part of the next tab.
         const pad = 56;
         const behavior: ScrollBehavior = animate ? "smooth" : "auto";
         if (ar.left < vr.left + pad) v.scrollBy({ left: ar.left - vr.left - pad, behavior });
@@ -170,7 +173,6 @@ function useTabsRow(variant: TabsVariant, horizontal: boolean) {
       lastActive = active;
     };
 
-    updateEdges();
     place(false);
 
     // A vertical wheel scrolls the row sideways until it reaches an end;
@@ -182,64 +184,45 @@ function useTabsRow(variant: TabsVariant, horizontal: boolean) {
       e.preventDefault();
       v.scrollLeft += e.deltaY;
     };
-    const resize = new ResizeObserver(() => {
-      updateEdges();
-      place(false, true);
-    });
+    const resize = new ResizeObserver(() => place(false, true));
     resize.observe(v);
     resize.observe(l);
-    const mutate = new MutationObserver(() => {
-      updateEdges();
-      place(true);
-    });
+    const mutate = new MutationObserver(() => place(true));
     mutate.observe(l, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-state"] });
-    v.addEventListener("scroll", updateEdges, { passive: true });
     v.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       resize.disconnect();
       mutate.disconnect();
-      v.removeEventListener("scroll", updateEdges);
       v.removeEventListener("wheel", onWheel);
     };
   }, [horizontal, variant]);
 
-  const scroll = (direction: 1 | -1) => {
-    const v = viewport.current;
-    if (!v) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    v.scrollBy({ left: direction * v.clientWidth * 0.7, behavior: still ? "auto" : "smooth" });
-  };
-  return { viewport, list, indicator, edges, scroll };
+  return { viewport, list, indicator };
 }
 
-// Edge buttons for mice and trackpads; touch screens swipe instead. They lie over the row, which fades below them: in the
-// row they pushed the tabs aside each time they came and went.
-function ScrollButton({ side, onClick }: { side: "start" | "end"; onClick: () => void }) {
-  const Chevron = side === "start" ? ChevronLeftIcon : ChevronRightIcon;
-  return (
-    <button
-      type="button"
-      tabIndex={-1}
-      aria-hidden
-      onClick={onClick}
-      className={cn(
-        "absolute inset-y-0 z-10 my-auto hidden size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground pointer-fine:grid",
-        side === "start" ? "left-0" : "right-0",
-      )}
-    >
-      <Chevron className="size-4" />
-    </button>
-  );
-}
+const faded = "1.5rem";
 
 function fadeMask(start: boolean, end: boolean): React.CSSProperties | undefined {
   if (!start && !end) return undefined;
-  // Clear below a button, which only a mouse has.
-  const clear = "var(--tabs-button, 0px)";
-  const mask = `linear-gradient(to right, ${start ? `transparent ${clear}, black calc(${clear} + 1.5rem)` : "black"}, ${
-    end ? `black calc(100% - ${clear} - 1.5rem), transparent calc(100% - ${clear})` : "black"
+  const mask = `linear-gradient(to right, ${start ? `transparent, black ${faded}` : "black"}, ${
+    end ? `black calc(100% - ${faded}), transparent` : "black"
   })`;
   return { maskImage: mask, WebkitMaskImage: mask };
+}
+
+// The icons of the tabs in a row, by their id, for the menu at its end.
+const RowIcons = React.createContext<React.RefObject<Map<string, Icon>> | null>(null);
+
+function useRowIcon(id: string, icon: Icon | undefined) {
+  const icons = React.useContext(RowIcons);
+  React.useLayoutEffect(() => {
+    const row = icons?.current;
+    if (!row || !icon) return;
+    row.set(id, icon);
+    return () => {
+      row.delete(id);
+    };
+  }, [icons, id, icon]);
 }
 
 type ListRenderProps = {
@@ -250,12 +233,13 @@ type ListRenderProps = {
   children: React.ReactNode;
 };
 
-// The scroller, the list and the sliding underline shared by Tabs and TabsNav.
+// The scroller, the list, the sliding underline and the menu of the hidden tabs, shared by Tabs and TabsNav.
 function TabsRow({
   variant,
   horizontal,
   fullWidth,
   action,
+  onOpen,
   className,
   listClassName,
   renderList,
@@ -265,12 +249,18 @@ function TabsRow({
   horizontal: boolean;
   fullWidth: boolean;
   action?: React.ReactNode;
+  /** Opens a tab that the menu names; without it the tab is a link, which the menu clicks. */
+  onOpen?: (id: string) => void;
   className?: string;
   listClassName?: string;
   renderList: (props: ListRenderProps) => React.ReactNode;
   children: React.ReactNode;
 }) {
-  const { viewport, list, indicator, edges, scroll } = useTabsRow(variant, horizontal);
+  const { viewport, list, indicator } = useTabsRow(variant, horizontal);
+  const { overflows, start, end, hidden } = useTabsOverflow(viewport, horizontal);
+  const icons = React.useRef(new Map<string, Icon>());
+  const click = (id: string) =>
+    viewport.current?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(id)}"]`)?.click();
   const listNode = renderList({
     ref: list,
     className: cn(
@@ -303,8 +293,7 @@ function TabsRow({
       data-variant={variant}
       className={cn("relative flex min-w-0 items-center gap-1", variant === "line" && "border-b", className)}
     >
-      <div className="relative flex min-w-0 flex-1">
-        {edges.start ? <ScrollButton side="start" onClick={() => scroll(-1)} /> : null}
+      <div className="flex min-w-0 flex-1 gap-1">
         {/* The row scrolls sideways, so it clips on every side, and the focus ring of a tab reaches past the tab by
             --ring-w. The viewport keeps that room inside and gives it back outside, and a tab that scrolls into view
             stops that far from the edge: the ring shows whole, also at the ends of the row, and the layout stays the
@@ -312,12 +301,14 @@ function TabsRow({
         <div
           ref={viewport}
           data-slot="tabs-viewport"
-          className="scrollbar-none -mx-(--ring-w) -my-(--ring-w) min-w-0 flex-1 scroll-px-(--ring-w) touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain px-(--ring-w) py-(--ring-w) pointer-fine:[--tabs-button:1.75rem]"
-          style={fadeMask(edges.start, edges.end)}
+          className="scrollbar-none -mx-(--ring-w) -my-(--ring-w) min-w-0 flex-1 scroll-px-(--ring-w) touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain px-(--ring-w) py-(--ring-w)"
+          style={fadeMask(start, end)}
         >
-          {listNode}
+          <RowIcons.Provider value={icons}>{listNode}</RowIcons.Provider>
         </div>
-        {edges.end ? <ScrollButton side="end" onClick={() => scroll(1)} /> : null}
+        {overflows ? (
+          <TabsMenu hidden={hidden} iconOf={(id) => icons.current.get(id)} onSelect={onOpen ?? click} />
+        ) : null}
       </div>
       {action ? <div className="flex shrink-0 items-center gap-1">{action}</div> : null}
     </div>
@@ -341,13 +332,14 @@ function TabsList({
   /** Classes of the outer row (border, padding). */
   rowClassName?: string;
 }) {
-  const { orientation } = React.useContext(TabsContext);
+  const { orientation, open } = React.useContext(TabsContext);
   return (
     <TabsRow
       variant={variant}
       horizontal={orientation !== "vertical"}
       fullWidth={fullWidth}
       action={action}
+      onOpen={open}
       className={rowClassName}
       listClassName={className}
       renderList={({ ref, ...rest }) => (
@@ -413,6 +405,7 @@ function badgeOf(badge: React.ReactNode, variant: TabsBadgeVariant) {
 
 function TabsTrigger({
   className,
+  value,
   icon: TabIcon,
   badge,
   badgeVariant = "default",
@@ -430,9 +423,12 @@ function TabsTrigger({
     onClose?: () => void;
     closeLabel?: string;
   }) {
+  useRowIcon(value, TabIcon);
   const trigger = (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
+      data-tab-id={value}
+      value={value}
       disabled={disabled}
       // Delete closes the focused tab; the close button stays for pointer, touch and touch screen readers.
       aria-keyshortcuts={onClose ? "Delete" : undefined}
@@ -468,7 +464,9 @@ function TabsTrigger({
       {...props}
     >
       {TabIcon ? <TabIcon /> : null}
-      <span className="truncate">{children}</span>
+      <span data-tab-label="" className="truncate">
+        {children}
+      </span>
       {badgeOf(badge, badgeVariant)}
     </TabsPrimitive.Trigger>
   );
@@ -608,9 +606,12 @@ function TabsNavItem({
     children?: React.ReactNode;
   }) {
   const Comp = asChild ? Slot.Root : "a";
+  const id = React.useId();
+  useRowIcon(id, ItemIcon);
   return (
     <Comp
       data-slot="tabs-nav-item"
+      data-tab-id={id}
       data-state={active ? "active" : "inactive"}
       aria-current={active ? "page" : undefined}
       aria-disabled={disabled || undefined}
@@ -620,7 +621,9 @@ function TabsNavItem({
     >
       {ItemIcon ? <ItemIcon /> : null}
       {asChild ? <Slot.Slottable>{children}</Slot.Slottable> : null}
-      <span className="truncate">{asChild ? label : children}</span>
+      <span data-tab-label="" className="truncate">
+        {asChild ? label : children}
+      </span>
       {badgeOf(badge, badgeVariant)}
     </Comp>
   );

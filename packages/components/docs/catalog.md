@@ -101,7 +101,7 @@ Shared conventions:
 
 ## Buttons — [components/buttons.md](components/buttons.md)
 
-- `ui/button` Button, buttonVariants — variants, sizes, icon buttons, `loading`.
+- `ui/button` Button, buttonVariants — variants (`soft`: seen beside the primary one), sizes, icon buttons, `loading`.
 - `common/button-group` ButtonGroup, SplitButton — joined buttons; main action + menu chevron.
 
 ## Form controls — [components/form-controls.md](components/form-controls.md)
@@ -170,7 +170,7 @@ Shared conventions:
 - `common/color-picker` ColorPicker, ColorPalette — a map layer's or category's colour: swatches, area, code.
 - `common/tag-color-picker` TagColorPicker — one of the ten colours of a tag, as radio buttons with their names.
 - `common/switch-list` SwitchList, SwitchRow — a settings screen; saves with a promise, turns back when it fails, nested settings.
-- `common/combobox` Combobox, MultiSelect, MultiSelectButton, ComboboxList — searchable pickers (sheet on phones); one line for toolbars; the bare option list for custom triggers (with an optional "“x” ekle" row).
+- `common/combobox` Combobox (also typed text, a server's value, and an open list from outside), MultiSelect, MultiSelectButton, ComboboxList — searchable pickers (sheet on phones); one line for toolbars; the bare option list for custom triggers (with an optional "“x” ekle" row).
 - `common/tree-select` TreeSelect — one item of a tree in a field: an account, a unit, a filing code; search by name and code, optionally only leaves; sheet on phones.
 - `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place in a dialog; optional category picker.
 - `common/entity-select` EntitySelect, EntityMultiSelect, EntityPicker — one or several records from another table: field + searchable table in a dialog (bottom sheet and phone list on phones), keyboard picking, check boxes and "Seç (n)" for several, browser or server search and paging, the list's filters beside the search, full screen, its size remembered.
@@ -389,7 +389,8 @@ Shared conventions:
 
 ## Navigation and layout — [components/navigation.md](components/navigation.md)
 
-- `ui/tabs` Tabs…, TabsNav — page sections; link tabs.
+- `ui/tabs` Tabs…, TabsNav — page sections; link tabs. A row that does not fit scrolls and has a menu of the other tabs.
+- `common/tabs-menu` TabsMenu, useTabsOverflow — that menu, for a row of tabs of your own.
 - `ui/breadcrumb` Breadcrumb… — parent pages trail.
 - `common/site-menu` SiteMenu — a public site's top menu: panels of links on desktop, a sheet on phones.
 - `ui/navigation-menu` NavigationMenu… — the Radix parts behind it.

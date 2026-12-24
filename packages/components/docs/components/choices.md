@@ -175,7 +175,7 @@ What `CheckboxGroup` counts with, for lists of your own: the state of "select
 all" (`true` / `false` / `"indeterminate"`), ticking many at once around
 disabled ones, values in the list's order, the run between two options.
 
-## `common/combobox` — `Combobox`, `MultiSelect`, `MultiSelectButton`, `multiSelectText`, `ComboboxList`, types `ComboboxOption`, `ComboboxListProps`
+## `common/combobox` — `Combobox`, `MultiSelect`, `MultiSelectButton`, `multiSelectText`, `comboboxText`, `ComboboxList`, types `ComboboxOption`, `ComboboxListProps`
 
 Searchable pickers: a dropdown under the field on desktop, a bottom sheet
 with a fixed search box on phones (`mobile` forces either). Matching is
@@ -206,14 +206,17 @@ type ComboboxOption = {
 <Combobox options={data ?? []} onSearchChange={setQuery} loading={isFetching} value={v} onValueChange={setV} />
 ```
 
-| Prop                                                        | Notes                                                           |
-| ----------------------------------------------------------- | --------------------------------------------------------------- |
-| `value` / `onValueChange`                                   | `string \| null` (Combobox), `string[]` (MultiSelect)           |
-| `placeholder`, `searchPlaceholder`, `emptyText`, `title`    | field text, search box, no-match text, phone sheet title        |
-| `clearable`, `clearLabel`                                   | Combobox: × that sets `null`                                    |
-| `maxBadges`, `removeLabel`, `clearLabel`                    | MultiSelect: badges before "+n"; per-badge and clear-all labels |
-| `onSearchChange`, `loading`                                 | server-side search                                              |
-| `id`, `disabled`, `aria-label`, `aria-invalid`, `className` | on the field                                                    |
+| Prop                                                        | Notes                                                                                                                       |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `value` / `onValueChange`                                   | `string \| null` (Combobox), `string[]` (MultiSelect)                                                                       |
+| `placeholder`, `searchPlaceholder`, `emptyText`, `title`    | field text, search box, no-match text, phone sheet title                                                                    |
+| `clearable`, `clearLabel`                                   | Combobox: × that sets `null`                                                                                                |
+| `maxBadges`, `removeLabel`, `clearLabel`                    | MultiSelect: badges before "+n"; per-badge and clear-all labels                                                             |
+| `onSearchChange`, `loading`                                 | server-side search                                                                                                          |
+| `onCreate(query)`, `createLabel(query)`                     | Combobox: a last row that takes the typed text, as in `ComboboxList` (the list closes)                                      |
+| `valueText`                                                 | Combobox: the field's text while `value` is set but no option stands for it (a server search that moved on, a typed text)   |
+| `open`, `onOpenChange`                                      | Combobox: open the list from outside, such as the next field after a choice; `onOpenChange` hears every opening and closing |
+| `id`, `disabled`, `aria-label`, `aria-invalid`, `className` | on the field                                                                                                                |
 
 The field button is described by its value and by the message of its `Field`
 (`aria-describedby`), so a screen reader hears "İlçe, Çankaya" when a `<label>`
@@ -221,6 +224,11 @@ names it. The highlighted row stays on a row that exists while options arrive or
 change (a server search): the picked one when the list opens, which is in sight
 then, else the first, so Enter always picks something visible. On touch screens that highlight is not drawn (a
 finger never moves it on purpose); a pressed row lights up instead.
+
+A `Combobox` whose options come from a server gives the picked one as `valueText`
+too, because the list has changed by the time it is closed. A list that closes gives the focus
+back to its field, unless another field took it meanwhile, so the next field can
+open by itself right after the pick.
 
 Pick with Enter or a click; Combobox closes, MultiSelect stays open (its
 phone sheet's button reads "Bitti (n)"). Use `Select` for short fixed lists
@@ -246,7 +254,7 @@ Props: `label` (names the button, titles the sheet), `allLabel`,
 `countLabel(n)`, `clearLabel` (the first row, which empties the choice;
 `allLabel` by default), `icon`, `size`, `searchable` (on above seven
 options), `searchPlaceholder`, `emptyText`, `loading`, `disabled`, `mobile`.
-`multiSelectText` is the text it shows, for a summary elsewhere.
+`multiSelectText` is the text it shows, for a summary elsewhere. `comboboxText` is the text that the field of a `Combobox` shows.
 
 `ComboboxList` is the search box and option list on their own, for a picker
 with its own trigger and frame (`FilterFacetChip` uses it): `options`,

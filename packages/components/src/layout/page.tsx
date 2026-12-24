@@ -138,7 +138,9 @@ function isShown(node: ReactNode) {
 
 function isPrimary(node: ReactNode) {
   return (
-    isValidElement<PageActionProps>(node) && node.type === PageAction && node.props.variant === "default"
+    isValidElement<{ variant?: ButtonVariant }>(node) &&
+    (node.type === PageAction || node.type === PageActionMenu) &&
+    node.props.variant === "default"
   );
 }
 
@@ -637,8 +639,8 @@ function Subject({
 }
 
 // The page's actions as one toolbar: the secondary ones in a frame, the
-// primary one (variant "default", passed directly) beside it as a filled
-// button. A single tab stop; arrow keys move between the actions.
+// primary one (an action or a menu with variant "default", passed directly)
+// beside it as a filled button. A single tab stop; arrow keys move between the actions.
 function PageToolbar({
   label,
   size = "md",

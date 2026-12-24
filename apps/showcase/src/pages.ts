@@ -348,7 +348,7 @@ const sections: Section[] = [
             "Uzun listede yazarak arayıp birini seçmek için.",
             "Combobox, arama",
             ChoicesPage,
-            ["Combobox"],
+            ["Combobox", "Combobox: yazılan değer ve zincir"],
           ),
           part(
             "tree-select",
@@ -1557,7 +1557,7 @@ const sections: Section[] = [
           whole(
             "tabs",
             "Sekmeler",
-            "Tabs, TabsList, TabsTrigger, TabsNav, sekme, rozet, kapatılabilir, lazy",
+            "Tabs, TabsList, TabsTrigger, TabsNav, TabsMenu, useTabsOverflow, sekme, rozet, kapatılabilir, lazy, taşan sekmeler, diğer sekmeler",
             TabsPage,
           ),
           part(

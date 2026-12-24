@@ -187,7 +187,7 @@ export function TabsPage() {
   return (
     <Page
       title="Sekmeler"
-      description="Bir sayfanın bölümleri arasında geçiş. Üç görünüm, simge ve rozet, kapatılabilir ve devre dışı sekmeler; sığmayan satır tekerlekle, dokunarak ya da kenar düğmeleriyle kayar ve etkin sekme hep görünür kalır. İçerik ilk açılışta yüklenip sonra korunabilir."
+      description="Bir sayfanın bölümleri arasında geçiş. Üç görünüm, simge ve rozet, kapatılabilir ve devre dışı sekmeler; sığmayan satır tekerlekle ya da dokunarak kayar, sonundaki menü görünmeyen sekmeleri açar ve etkin sekme hep görünür kalır. İçerik ilk açılışta yüklenip sonra korunabilir."
     >
       <Demo
         title="Görünümler"
@@ -210,7 +210,7 @@ export function TabsPage() {
 
       <Demo
         title="Taşan sekmeler"
-        description="Sığmayan satır yana kayar: fare tekerleği satırı yatay kaydırır (uca gelince sayfa kaymaya devam eder), dokunmatik ekranda parmakla kaydırılır, farede kenar düğmeleri çıkar. Kenarlar solarak devamı olduğunu gösterir; seçilen sekme görünür alana kayar."
+        description="Sığmayan satırın sonunda bir menü durur: kaç sekmenin görünmediğini söyler, simgeleri ve sayılarıyla listeler (telefonda alttan açılan sayfa) ve seçilen sekmeye gider. Satır yana da kayar: fare tekerleği yatay kaydırır (uca gelince sayfa kaymaya devam eder), dokunmatik ekranda parmakla kaydırılır. Kenarlar solarak devamı olduğunu gösterir; seçilen sekme görünür alana kayar."
         className="block"
         code={`<TabsList variant="line" aria-label="Aylar">
   {months.map((m) => <TabsTrigger key={m} value={m}>{m}</TabsTrigger>)}

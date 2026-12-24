@@ -15,6 +15,7 @@ import {
   ActionSheetSeparator,
   ActionSheetTrigger,
 } from "../common/action-sheet";
+import { TabsMenu, useTabsOverflow } from "../common/tabs-menu";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
@@ -143,8 +144,8 @@ function PageTabsStrip({
   const list = useRef<HTMLDivElement>(null);
   // A tab has a menu once the application can close tabs with one of its commands.
   const menu = !!(onClose || onCloseOthers || onCloseToRight || onCloseAll);
-  // Which ends hide tabs; they fade there.
-  const [hidden, setHidden] = useState({ start: false, end: false });
+  // Which ends hide tabs, where the strip fades, and which tabs, for the menu at its end.
+  const { overflows, start, end, hidden } = useTabsOverflow(list);
 
   // Keep the current tab in view, clear of the fades: when it changes, such as a page opened from the menu
   // at the end, and when the strip narrows, such as when the page's actions take room beside it.
@@ -155,33 +156,20 @@ function PageTabsStrip({
   useEffect(() => {
     const strip = list.current;
     if (!strip) return;
-    const update = () => {
-      const end = strip.scrollWidth - strip.clientWidth;
-      setHidden((was) => {
-        const now = { start: strip.scrollLeft > 1, end: strip.scrollLeft < end - 1 };
-        return now.start === was.start && now.end === was.end ? was : now;
-      });
-    };
     const keepInView = () => {
       const tab = strip.querySelectorAll<HTMLElement>('[data-slot="page-tab-item"]')[currentIndex];
-      if (tab) {
-        const left = tab.offsetLeft - fade;
-        const right = tab.offsetLeft + tab.offsetWidth + fade;
-        if (left < strip.scrollLeft) strip.scrollLeft = left;
-        else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth;
-      }
-      update();
+      if (!tab) return;
+      const left = tab.offsetLeft - fade;
+      const right = tab.offsetLeft + tab.offsetWidth + fade;
+      if (left < strip.scrollLeft) strip.scrollLeft = left;
+      else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth;
     };
     keepInView();
     const resize = new ResizeObserver(keepInView);
     resize.observe(strip);
     // The strip keeps its width while its tabs change theirs (a tab named after its record loads).
     for (const item of strip.children) resize.observe(item);
-    strip.addEventListener("scroll", update, { passive: true });
-    return () => {
-      resize.disconnect();
-      strip.removeEventListener("scroll", update);
-    };
+    return () => resize.disconnect();
   }, [currentIndex, drawn]);
 
   const focusTab = (index: number) => {
@@ -211,7 +199,7 @@ function PageTabsStrip({
     }
   };
 
-  return (
+  const strip = (
     <div
       ref={list}
       role="tablist"
@@ -220,15 +208,12 @@ function PageTabsStrip({
       className={cn(
         // The room at the sides keeps the curves of the first and the last tab in view, and the pixel below the bar the
         // foot of the current one.
-        "scrollbar-none relative -mb-px flex min-w-40 flex-1 items-end gap-0.5 self-stretch overflow-x-auto overflow-y-hidden px-(--frame-r) pt-1.5 pb-px",
-        hidden.start &&
-          hidden.end &&
+        "scrollbar-none relative -mb-px flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto overflow-y-hidden px-(--frame-r) pt-1.5 pb-px",
+        start &&
+          end &&
           "[mask-image:linear-gradient(to_right,transparent,black_32px,black_calc(100%-32px),transparent)]",
-        hidden.start && !hidden.end && "[mask-image:linear-gradient(to_right,transparent,black_32px)]",
-        !hidden.start &&
-          hidden.end &&
-          "[mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]",
-        className,
+        start && !end && "[mask-image:linear-gradient(to_right,transparent,black_32px)]",
+        !start && end && "[mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]",
       )}
       {...props}
     >
@@ -241,6 +226,7 @@ function PageTabsStrip({
           <div
             key={tab.id}
             data-slot="page-tab-item"
+            data-tab-id={tab.id}
             data-active={active || undefined}
             data-pinned={pinned || undefined}
             className={cn(
@@ -290,7 +276,9 @@ function PageTabsStrip({
               {TabIcon ? (
                 <TabIcon className="size-4 shrink-0 group-data-active/tab:text-(--tabs-fg-active)" />
               ) : null}
-              <span className={pinned ? "sr-only" : "min-w-0 flex-1 truncate text-left"}>{tab.label}</span>
+              <span data-tab-label="" className={pinned ? "sr-only" : "min-w-0 flex-1 truncate text-left"}>
+                {tab.label}
+              </span>
             </button>
             {closable ? (
               <button
@@ -353,6 +341,20 @@ function PageTabsStrip({
           </ContextMenu>
         );
       })}
+    </div>
+  );
+  return (
+    <div data-slot="page-tabs-frame" className={cn("flex min-w-40 flex-1 self-stretch", className)}>
+      {strip}
+      {overflows ? (
+        <TabsMenu
+          hidden={hidden}
+          iconOf={(id) => tabs.find((tab) => tab.id === id)?.icon}
+          onSelect={onValueChange}
+          // On the bar's own colour, level with the tabs.
+          className="mb-[calc((var(--page-tab-h)-var(--control-h-sm))/2)] self-end text-(--sidebar-fg-muted) hover:bg-(--sidebar-item-hover) hover:text-(--sidebar-fg) data-[state=open]:bg-(--sidebar-item-hover) data-[state=open]:text-(--sidebar-fg)"
+        />
+      ) : null}
     </div>
   );
 }

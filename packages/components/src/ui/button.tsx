@@ -17,6 +17,8 @@ const buttonVariants = cva(
           "bg-(--danger-bg) text-(--danger-fg) hover:bg-(--danger-bg-hover) focus-visible:shadow-(--shadow-focus-danger) active:bg-(--danger-bg-active)",
         outline:
           "border-(--border-default) bg-(--neutral-bg) text-foreground hover:border-(--border-strong) hover:bg-(--surface-hover) active:bg-(--surface-active)",
+        // The colour of the brand without its weight: an action beside the main one that should be seen.
+        soft: "border-(--brand-soft-border) bg-(--brand-soft-bg) text-brand-ink hover:bg-(--brand-soft-bg-hover) active:bg-(--brand-soft-bg-active)",
         secondary:
           "bg-(--surface-muted) text-strong hover:bg-(--surface-active)",
         ghost:

@@ -159,7 +159,9 @@ disabled while it has nothing to close, and the tab keeps the pill of the
 hover while its menu is open. The sheet of a phone gives "Diğerlerini kapat"
 and "Tümünü kapat" the same icons. The strip scrolls sideways: an end that
 hides tabs fades out, and the current tab stays in view, clear of the fade,
-also when the strip narrows.
+also when the strip narrows. A menu at its end
+([`TabsMenu`](navigation.md)) counts the pages that it does not show and opens
+them.
 
 | Prop                                                                   | Type / values                                            | Notes                                                                                                                                          |
 | ---------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
