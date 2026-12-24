@@ -1,4 +1,4 @@
-import { CheckField, Field } from "@kentos/components/common/field";
+import { CheckField, Field, FormError } from "@kentos/components/common/field";
 import {
   FormActions,
   FormErrorSummary,
@@ -35,7 +35,7 @@ import { RadioGroup, RadioGroupItem } from "@kentos/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Switch } from "@kentos/components/ui/switch";
 import { Textarea } from "@kentos/components/ui/textarea";
-import { MapPinIcon, PlusIcon } from "lucide-react";
+import { MapPinIcon, PlusIcon, StoreIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
@@ -257,6 +257,46 @@ function CheckedForm() {
         <Button type="submit">Gönder</Button>
       </FormActions>
     </FormLayout>
+  );
+}
+
+/** A form longer than its window. Its "server" answers a moment later and refuses it as a whole. */
+function PermitDialog() {
+  const [open, setOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [refusal, setRefusal] = useState<string>();
+  const send = () => {
+    setSending(true);
+    setRefusal(undefined);
+    setTimeout(() => {
+      setSending(false);
+      setRefusal("Bu işyerinin sonuçlanmamış bir başvurusu var. Önce onu tamamlayın ya da geri çekin.");
+    }, 600);
+  };
+  return (
+    <>
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+        <StoreIcon aria-hidden />
+        İşyeri açma başvurusu
+      </Button>
+      <WindowDialog open={open} onOpenChange={setOpen} size="sm" variant="brand">
+        <WindowDialogForm onSubmit={send}>
+          <WindowDialogHeader icon={StoreIcon} title="İşyeri açma başvurusu" />
+          <WindowDialogBody className="grid content-start gap-(--section-gap)">
+            <FormError message={refusal} />
+            <SampleSections sections={businessPermit} prefix="ret-" />
+          </WindowDialogBody>
+          <WindowDialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              Vazgeç
+            </Button>
+            <Button type="submit" loading={sending} loadingText="Gönderiliyor…">
+              Gönder
+            </Button>
+          </WindowDialogFooter>
+        </WindowDialogForm>
+      </WindowDialog>
+    </>
   );
 }
 
@@ -665,6 +705,24 @@ const size = formWindowSize(useFormView());
 </FormLayout>`}
       >
         <CheckedForm />
+      </Demo>
+
+      <Demo
+        title="Formun bütünüyle ilgili hata"
+        description="Hiçbir alana ait olmayan ileti, alanların üstünde durur. Formu aşağıdayken gönderin: sunucunun iletisi görünür yere gelir. Hatalı bir alan varsa önce ona gidilir."
+        code={`<WindowDialogForm onSubmit={send}>
+  <WindowDialogHeader icon={StoreIcon} title="İşyeri açma başvurusu" />
+  <WindowDialogBody className="grid content-start gap-(--section-gap)">
+    <FormError message={refusal} />
+    <FormSection title="Başvuran">…</FormSection>
+    <FormSection title="İşyeri">…</FormSection>
+  </WindowDialogBody>
+  <WindowDialogFooter>
+    <Button type="submit" loading={sending}>Gönder</Button>
+  </WindowDialogFooter>
+</WindowDialogForm>`}
+      >
+        <PermitDialog />
       </Demo>
 
       <Demo

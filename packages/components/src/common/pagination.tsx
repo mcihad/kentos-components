@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
  *
  * Pages are 1-based. In a narrow box (a phone, a table beside a menu, a drawer)
  * the page numbers give way to "2 / 13"; it goes by its own width, not by the
- * screen's. With a single page the navigation buttons are left out.
+ * screen's. With a single page the navigation buttons are left out, and the page
+ * size too when no size would make a second one.
  */
 
 type Common = {
@@ -56,9 +57,17 @@ export function pageWindow(page: number, pageCount: number, siblings = 1): (numb
   return out;
 }
 
-/** The sizes to choose from, always with the current one, so its box is never empty. */
-export function pageSizeChoices(sizes: readonly number[], current: number): readonly number[] {
-  return sizes.includes(current) ? sizes : [...sizes, current].sort((a, b) => a - b);
+/**
+ * The sizes to choose from, always with the current one, so its box is never empty. None when all the records, `total`,
+ * fit on a page of the smallest size: every size shows the same then.
+ */
+export function pageSizeChoices(
+  sizes: readonly number[],
+  current: number,
+  total?: number,
+): readonly number[] {
+  const all = sizes.includes(current) ? sizes : [...sizes, current].sort((a, b) => a - b);
+  return total !== undefined && total <= Math.min(...all) ? [] : all;
 }
 
 export function Pagination(props: PaginationProps) {
@@ -82,6 +91,8 @@ export function Pagination(props: PaginationProps) {
   // One page: nothing to move between.
   const navigable = hasPrev || hasNext;
   const summed = summary || !navigable;
+  const sizes =
+    pageSizes?.length && onPageSizeChange ? pageSizeChoices(pageSizes, pageSize, props.total) : [];
   const from = total === 0 && numbered ? 0 : (page - 1) * pageSize + 1;
   const to = numbered ? Math.min(total, page * pageSize) : undefined;
 
@@ -104,7 +115,7 @@ export function Pagination(props: PaginationProps) {
       <div
         className={cn(
           "flex flex-wrap items-center gap-x-4 gap-y-2",
-          summed || pageSizes?.length ? "justify-between" : "justify-end",
+          summed || sizes.length ? "justify-between" : "justify-end",
         )}
       >
         <div
@@ -129,17 +140,17 @@ export function Pagination(props: PaginationProps) {
               Sayfa {formatNumber(page)}
             </span>
           ) : null}
-          {pageSizes?.length && onPageSizeChange ? (
+          {sizes.length ? (
             <Select
               value={String(pageSize)}
-              onValueChange={(v) => onPageSizeChange(Number(v))}
+              onValueChange={(v) => onPageSizeChange?.(Number(v))}
               disabled={disabled}
             >
               <SelectTrigger size="sm" className="w-auto gap-1.5" aria-label="Sayfa başına kayıt">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {pageSizeChoices(pageSizes, pageSize).map((s) => (
+                {sizes.map((s) => (
                   <SelectItem key={s} value={String(s)}>
                     {s} / sayfa
                   </SelectItem>

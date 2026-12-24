@@ -184,7 +184,8 @@
   /* The inset of cards; dialogs, drawers and sheets take a little more. */
   --card-p: 16px;
   --panel-p: calc(var(--card-p) + 4px);
-  --row-h: 40px;
+  /* A table row. In rem, so it grows with the text size. */
+  --row-h: 2.5rem;
   /* Shared by the sidebar footer and page footers so their tops line up. */
   --footer-h: 56px;
 
@@ -562,7 +563,7 @@
   --topbar-h: 48px;
   --page-tab-h: max(34px, var(--touch-min));
   --sidebar-w: 232px;
-  --row-h: 34px;
+  --row-h: max(2.125rem, var(--touch-min));
   --gutter: 16px;
   --card-p: 12px;
   --footer-h: 48px;
@@ -580,7 +581,7 @@
   --topbar-h: 60px;
   --page-tab-h: max(42px, var(--touch-min));
   --sidebar-w: 264px;
-  --row-h: 44px;
+  --row-h: 2.75rem;
   --gutter: 24px;
   --card-p: 20px;
   --footer-h: 64px;

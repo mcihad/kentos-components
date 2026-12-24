@@ -724,7 +724,7 @@ export function ShellPage() {
 
       <Demo
         title="Sayfa üst çubukta: süzgeçler başlık satırında"
-        description="Listenin araması ve süzgeçleri filters ile başlık satırının sağına, işlemlerin yanına gelir; tablo yalnızca satırları gösterir. Satıra sığmayan üste geçer, başlık çizginin üstünde kalır. Yer yine yetmezse arama daralır, süzgeçler kendi içinde kayar. Telefonda arama ve süzgeçler sayfanın başında, bütün genişliktedir."
+        description="Listenin araması ve süzgeçleri filters ile başlık satırının sağına, işlemlerin yanına gelir; tablo yalnızca satırları gösterir. Yer azalınca önce arama daralır; yine sığmazsa süzgeçler üste geçer, başlık ve işlemler çizginin üstünde kalır. Üstte de yer yetmezse süzgeçler kendi içinde kayar. Telefonda arama ve süzgeçler sayfanın başında, bütün genişliktedir."
         className="block p-0 md:p-0"
         code={`<AppShell pageHeader="bar">
   …

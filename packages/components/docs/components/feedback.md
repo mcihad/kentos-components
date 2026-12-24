@@ -62,7 +62,8 @@ Type: `BadgeVariant` (the `variant` values).
 ## `ui/skeleton` — `Skeleton`
 
 Placeholder block; give it the shape of the content (`h-5 w-1/2`). Prefer
-skeletons to spinners for loading lists and pages.
+skeletons to spinners for loading lists and pages. It is a veil in the colour of
+the text around it, so it shows on the page, on a card, and on a dark bar alike.
 
 ## `ui/sonner` — `Toaster`, `tintedToastClassNames`, type `ToastTone`
 

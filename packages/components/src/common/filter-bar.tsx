@@ -387,11 +387,11 @@ export function FilterBar({
       aria-label={searchLabel ?? searchPlaceholder}
       maxLength={searchMaxLength}
       className={cn(
-        "w-full md:w-72 lg:w-80",
+        "w-full",
+        !joined && "md:w-72 lg:w-80",
         // Joined: the frame around it draws the border and the focus ring;
         // a hairline divides the field from the chips under or beside it.
-        joined &&
-          "rounded-none border-0 bg-transparent has-[input:focus-visible]:shadow-none md:h-auto md:min-w-40",
+        joined && "rounded-none border-0 bg-transparent has-[input:focus-visible]:shadow-none md:h-auto",
         joined &&
           (visible.length > 0 || trailing) &&
           "border-b hover:border-(--input-border) has-[input:focus-visible]:border-(--input-border) md:border-r md:border-b-0",
@@ -414,7 +414,7 @@ export function FilterBar({
     <button
       type="button"
       onClick={clearAll}
-      className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-muted-foreground text-sm outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:h-8 [&_svg]:size-3.5"
+      className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-muted-foreground text-sm outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:h-(--control-h-md) [&_svg]:size-3.5"
     >
       <XIcon aria-hidden />
       {clearLabel}
@@ -455,7 +455,13 @@ export function FilterBar({
             "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
           )}
         >
-          {field}
+          {field ? (
+            // A track between two widths, so that the smallest width of the bar has 10rem for the field, and its own
+            // width all of it: a page keeps the bar beside its title as long as the smallest one fits.
+            <div className="md:grid md:grid-cols-[minmax(10rem,18rem)] lg:grid-cols-[minmax(10rem,20rem)]">
+              {field}
+            </div>
+          ) : null}
           {visible.length > 0 || trailing ? (
             // biome-ignore lint/a11y/useSemanticElements: a fieldset around the row does not stretch its chips.
             <div

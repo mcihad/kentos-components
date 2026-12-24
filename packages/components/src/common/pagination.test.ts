@@ -1,5 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { pageSizeChoices, pageWindow } from "./pagination";
+import { Pagination, pageSizeChoices, pageWindow } from "./pagination";
 
 describe("pageWindow", () => {
   it("lists every page when there are few", () => {
@@ -22,5 +24,37 @@ describe("pageSizeChoices", () => {
     expect(pageSizeChoices([25, 50, 100], 50)).toEqual([25, 50, 100]);
     expect(pageSizeChoices([25, 50, 100], 10)).toEqual([10, 25, 50, 100]);
     expect(pageSizeChoices([25, 50, 100], 75)).toEqual([25, 50, 75, 100]);
+  });
+
+  it("is empty when every size shows all the records", () => {
+    expect(pageSizeChoices([25, 50, 100], 25, 25)).toEqual([]);
+    expect(pageSizeChoices([25, 50, 100], 100, 3)).toEqual([]);
+    expect(pageSizeChoices([25, 50, 100], 25, 26)).toEqual([25, 50, 100]);
+    expect(pageSizeChoices([25, 50, 100], 10, 20)).toEqual([10, 25, 50, 100]);
+  });
+});
+
+describe("Pagination", () => {
+  const drawn = (pageSize: number, total: number) =>
+    renderToStaticMarkup(
+      createElement(Pagination, {
+        page: 1,
+        pageSize,
+        total,
+        pageSizes: [25, 50, 100],
+        itemLabel: "kurulum",
+        onPageChange: () => {},
+        onPageSizeChange: () => {},
+      }),
+    );
+
+  it("is only its summary when there is nothing to turn or to choose", () => {
+    expect(drawn(25, 3)).toContain("kurulum");
+    expect(drawn(25, 3)).not.toContain("<button");
+  });
+
+  it("lets somebody who chose a large page go back to a smaller one", () => {
+    expect(drawn(100, 80)).toContain('aria-label="Sayfa başına kayıt"');
+    expect(drawn(100, 80)).not.toContain('aria-label="Sonraki sayfa"');
   });
 });

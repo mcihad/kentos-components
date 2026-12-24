@@ -399,7 +399,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/data-table` DataTable, DataColumn, treeRows — sortable records table: frozen first column and fixed header for wide tables, tree rows (`getSubRows`), a current row; one-line cells, whole under the pointer; download in the footer; a native-style list with a sort sheet on phones.
 - `common/table-export` TableExport, TableExportProvider — "Dışa aktar": the records on the screen or all of them as an Excel, OpenOffice, CSV or text file.
 - `common/overflow-tip` OverflowTip — the whole of the texts that "…" cuts, in one tooltip for a table or list.
-- `common/record-list` RecordList, RecordRow — a few records as rows: leading picture, title, badge, a line, actions at the end.
+- `common/record-list` RecordList, RecordRow — a few records as rows: leading picture, title, badge, a line, actions at the end; `renderLink` makes a row one link.
 - `common/pagination` Pagination, pageWindow — pages and page size.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.
 - `ui/avatar` Avatar… — picture/initials, status, groups.

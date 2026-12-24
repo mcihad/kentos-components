@@ -50,7 +50,7 @@ a `FormSection` or `FormGroup` is a cell of its grid: a `Field` or
 | `nav`, `navLabel`      | `boolean`                        | section menu and field search: beside the form from 56rem, else in `FormActions`               |
 | `flow`                 | `scroll \| paged`                | `paged` shows one section at a time; `section`, `onSectionChange` control it                   |
 | `enterKey`             | `submit \| next`                 | `next`: Enter to the next field, Shift+Enter back, at the end to the submit button             |
-| `focusErrors`          | `true`                           | after a submit, to the first field with an `error` (also when it comes later, from the server) |
+| `focusErrors`          | `true`                           | after a submit, to the first field with an `error`, or else to a `FormError`, also a later one |
 
 It is `noValidate`: the application validates and gives each `Field` its `error`.
 
@@ -209,7 +209,8 @@ Types `FormView`, `FormColumns`, `FormLabels`, `FormDensity`, `FormVariant`,
   `formWindowRoom(view)`: the narrowest window, in rem, that shows them all.
 - The index behind it: `createFormIndex`, `summarizeForm`, `nextError`,
   `sectionNeighbours`, `fieldPlace`; types `FormIndex`, `FormIndexField`,
-  `FormIndexSection`, `FormSectionSummary`, `FormSummary`, `FormLayoutState`.
+  `FormIndexSection`, `FormIndexMessage`, `FormSectionSummary`, `FormSummary`,
+  `FormLayoutState`.
 - Contexts and the grid's sums: `FormLayoutContext`, `FormSectionContext`,
   `FormViewContext`, `FormDefaultsContext`, `trackSpan`, `spanVariables`. The grid itself is CSS:
   `styles/form.css`.
@@ -217,9 +218,10 @@ Types `FormView`, `FormColumns`, `FormLabels`, `FormDensity`, `FormVariant`,
 ## `lib/form-state` — `useFormState`, `controlsOf`, `scrollerOf`
 
 What makes a `<form>` a form of the kit; for a form frame of your own beside
-`FormLayout` and `WindowDialogForm`. `useFormState(root, { flow, focusErrors,
-onSectionChange })` gives the `state` for a `FormLayoutContext`, the `id` for
-the form's `data-form`, and `submitted` and `typed` to call on submit and on
-input: it keeps the index of the fields and goes to the first error after a
-submit. `controlsOf(field)` lists the controls of a field that are filled in,
+`FormLayout`, `WindowDialogForm` and `Wizard`. `useFormState(root, { flow,
+focusErrors, onSectionChange })` gives the `state` for a `FormLayoutContext`,
+the `id` for the form's `data-form`, and `submitted` and `typed` to call on
+submit and on input: it keeps the index of the fields and goes to the first
+error after a submit, or to the message about the whole form.
+`controlsOf(field)` lists the controls of a field that are filled in,
 `scrollerOf(element)` finds what scrolls it.

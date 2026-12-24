@@ -316,6 +316,36 @@ test.describe("Wizard", () => {
     await expect(wizard.getByText("Ad soyadı yazın.")).toBeHidden();
     await expect(wizard.getByText("Telefonu alan koduyla, 10 haneli yazın.")).toBeVisible();
   });
+
+  test("a step that does not pass goes to its first wrong field, and is right again with the last one", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "wizard");
+    const wizard = demo(page, "Sihirbaz");
+    const next = wizard.getByRole("button", { name: "İleri", exact: true });
+    const failed = wizard.locator('[data-slot="step"][data-state="error"]');
+    const district = wizard.getByLabel("Oturduğu ilçe");
+
+    await press(next, isMobile);
+    await expect(wizard.getByLabel("Ad soyad")).toBeFocused();
+
+    await wizard.getByLabel("Ad soyad").fill("Ayşe Yılmaz");
+    await wizard.getByLabel("Cep telefonu").fill("0532 123 45 67");
+    await press(next, isMobile);
+    await expect(district).toBeFocused();
+    await expect(failed).toHaveCount(1);
+
+    // The picker gives its value to the application, without an event of the form.
+    await press(district, isMobile);
+    await press(page.getByRole("option", { name: "Çankaya" }), isMobile);
+    await expect(wizard.getByText("İlçeyi seçin.")).toBeHidden();
+    await expect(failed).toHaveCount(0);
+
+    // A step that passes gives the focus to the heading of the next one.
+    await press(next, isMobile);
+    await expect(wizard.getByRole("heading", { name: "İşyeri" })).toBeFocused();
+  });
 });
 
 test.describe("InlineEdit", () => {
@@ -941,6 +971,28 @@ test.describe("DataTable", () => {
     await row.getByText("Fen İşleri Müdürlüğü").hover();
     await page.waitForTimeout(700);
     await expect(tip).toHaveCount(0);
+  });
+
+  test("a badge or a toggle leaves a row as high as a text does, at every density and text size", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the wide table");
+    await openTables(page);
+    const tree = demo(page, "Ağaç satırları").locator("tbody tr");
+    const texts = demo(page, "Tek satır hücreler").locator("tbody tr");
+    const looks = { standard: 40, "density-compact": 34, "density-roomy": 44, "textsize-larger": 50 };
+    for (const [look, height] of Object.entries(looks)) {
+      await page.evaluate((name) => {
+        const { classList } = document.documentElement;
+        classList.remove("density-compact", "density-roomy", "textsize-larger");
+        if (name !== "standard") classList.add(name);
+      }, look);
+      const heights = await tree
+        .or(texts)
+        .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+      expect(heights, look).toEqual(heights.map(() => height));
+    }
   });
 
   test("the footer saves all records, or those on the screen, as a file", async ({ page, isMobile }) => {
@@ -2109,6 +2161,46 @@ test.describe("Form layout", () => {
       await press(form.getByRole("button", { name: "3 hatalı alan" }), isMobile);
       await expect(form.getByLabel(label)).toBeFocused();
     }
+  });
+
+  test("a message about the whole form comes into view, unless a field is wrong or somebody writes on", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "form-errors");
+    const part = demo(page, "Formun bütünüyle ilgili hata");
+    await press(part.getByRole("button", { name: "İşyeri açma başvurusu" }), isMobile);
+    const dialog = page.getByRole("dialog", { name: "İşyeri açma başvurusu" });
+    const send = dialog.getByRole("button", { name: "Gönder" });
+    const message = dialog.getByRole("alert").filter({ hasText: "sonuçlanmamış bir başvurusu var" });
+    const last = dialog.getByLabel("Adres");
+
+    // Sent from the end of the form. The answer comes later and stands above the first field.
+    await last.scrollIntoViewIfNeeded();
+    await expect(dialog.getByLabel("TC kimlik no")).not.toBeInViewport();
+    await press(send, isMobile);
+    await expect(message).toBeInViewport({ ratio: 1 });
+
+    // The same again, while somebody already writes on: nothing moves under them.
+    await last.scrollIntoViewIfNeeded();
+    await press(send, isMobile);
+    await expect(message).toBeHidden();
+    await last.fill("Özlüce Mah. Gül Sok. No: 16");
+    await expect(message).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(message).not.toBeInViewport();
+    await expect(last).toBeFocused();
+
+    // A field with an error goes first.
+    const unvan = dialog.getByLabel("İşyeri unvanı");
+    await unvan.fill("");
+    await last.scrollIntoViewIfNeeded();
+    await press(send, isMobile);
+    await expect(unvan).toBeFocused();
+    await expect(message).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(message).not.toBeInViewport();
+    await expect(unvan).toBeFocused();
   });
 
   test("a form in tabs keeps its height, counts the errors of closed tabs and opens the first one", async ({
@@ -3602,6 +3694,59 @@ test.describe("PageWrapper", () => {
       expect(box.x + box.width, `ends in it at ${width}px`).toBeLessThanOrEqual(place.x + place.width + 1);
     }
   });
+
+  test("the search gives up its room before the filters leave the line of the title", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "on a phone they stand in a row of their own");
+    await openPage(page, "shell");
+    const example = demo(page, "Sayfa üst çubukta: süzgeçler başlık satırında");
+    const at = async (width: number) => {
+      await example
+        .locator('[data-slot="app-shell"]')
+        .evaluate((element, width) => element.style.setProperty("width", `${width}px`), width);
+      return {
+        row: await boxOf(example.locator('[data-slot="page-strip"] > div')),
+        title: await boxOf(example.locator('[data-slot="page-title"]')),
+        name: await boxOf(example.locator('[data-slot="page-title"] h1')),
+        search: await boxOf(example.locator('[data-slot="filter-bar-group"] [data-slot="input-group"]')),
+        actions: await boxOf(example.locator('[data-slot="page-toolbar"]')),
+      };
+    };
+    const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+
+    const wide = await at(990);
+    const narrow = await at(800);
+    for (const { name, search, actions } of [wide, narrow]) {
+      expect(Math.abs(middle(search) - middle(name)), "the search beside the title").toBeLessThanOrEqual(1);
+      expect(Math.abs(middle(actions) - middle(name)), "the actions beside the title").toBeLessThanOrEqual(1);
+    }
+    expect(narrow.search.width).toBeLessThan(wide.search.width);
+    expect(narrow.search.width).toBeGreaterThanOrEqual(160);
+
+    // No room even for the smallest search: the filters move above, and the title keeps the rule and the actions.
+    const { row, title, name, search, actions } = await at(700);
+    expect(search.y + search.height).toBeLessThanOrEqual(name.y);
+    expect(Math.abs(middle(actions) - middle(name))).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.y + row.height - (title.y + title.height))).toBeLessThanOrEqual(1);
+  });
+
+  test("the menu of the actions says why one of them is off", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the sheet shows every description");
+    await openPage(page, "page");
+    await demo(page, "Tam sayfa").getByRole("button", { name: "Diğer işlemler" }).click();
+    const menu = page.getByRole("menu");
+    const off = menu.getByRole("menuitem", { name: "Arşivlenen projeler" });
+
+    // The action is dimmed, its reason is not.
+    await expect(off).toBeDisabled();
+    await expect(off).toHaveCSS("opacity", "1");
+    await expect(off.getByText("Arşivlenen projeler")).toHaveCSS("opacity", "0.5");
+    await expect(off.getByText("Arşivlenmiş proje yok")).toBeVisible();
+    // An action that works has no second line here.
+    await expect(menu.getByText("Geri alınamaz")).toHaveCount(0);
+  });
 });
 
 test.describe("Toaster", () => {
@@ -4242,6 +4387,103 @@ test.describe("Code", () => {
       expect(new Set(heights).size).toBe(1);
     }
     await expect(blocks).toHaveCount(3);
+  });
+});
+
+test.describe("Card", () => {
+  test("a small button in the header stands level with the title and adds no height", async ({ page }) => {
+    await openPage(page, "card");
+    const card = (title: string) =>
+      demo(page, "Kart")
+        .locator('[data-slot="card"]')
+        .filter({ has: page.getByRole("heading", { name: title }) });
+    const header = (title: string) => boxOf(card(title).locator('[data-slot="card-header"]'));
+    expect((await header("Sunucular")).height).toBeCloseTo((await header("Yedekler")).height, 1);
+
+    const title = await boxOf(card("Sunucular").getByRole("heading"));
+    const button = card("Sunucular").getByRole("button", { name: "Sunucu ekle" });
+    const box = await boxOf(button);
+    expect(box.y + box.height / 2).toBeCloseTo(title.y + title.height / 2, 0);
+    // It reaches into the room of the content below, which leaves it its presses down to its lower edge.
+    await button.evaluate((element) =>
+      element.addEventListener("click", () => element.setAttribute("data-pressed", "")),
+    );
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height - 1);
+    await expect(button).toHaveAttribute("data-pressed", "");
+  });
+});
+
+test.describe("RecordRow", () => {
+  test("a row is one link wherever it is pressed, and what stands on it keeps its own use", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "record-list");
+    const rows = demo(page, "Kaydı açan satırlar").getByRole("listitem");
+    // The showcase has no pages of these records: the address that a press opens is only noted.
+    await page.evaluate(() => {
+      document.addEventListener("click", (event) => {
+        event.preventDefault();
+        const link = (event.target as Element).closest("a");
+        document.body.dataset.opened = link?.getAttribute("href") ?? "nothing";
+      });
+    });
+    // Presses the place itself, as a person does: the link behind a text takes the press.
+    const opens = async (target: Locator) => {
+      const { x, y, width, height } = await boxOf(target);
+      const at = [x + width / 2, y + height / 2] as const;
+      await (isMobile ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+      return page.evaluate(() => document.body.dataset.opened);
+    };
+    expect(await opens(rows.first().getByText("Sürüm 4.2, 3 sunucuda"))).toBe("#/record-list/kurumsal-site");
+    expect(await opens(rows.last().getByText("Durdu"))).toBe("#/record-list/veritabani");
+    expect(await opens(rows.last().getByRole("link", { name: "sunucu 2" }))).toBe("#/record-list/sunucu-2");
+    expect(await opens(rows.last().getByRole("button", { name: "Başlat" }))).toBe("nothing");
+    await expect(page.getByText("Veritabanı başlatılıyor")).toBeVisible();
+    if (isMobile) return;
+
+    // One stop of the Tab key for the record, whose ring runs around the whole row and is not cut off.
+    await rows.first().getByRole("link").focus();
+    await page.keyboard.press("Tab");
+    await expect(rows.last().getByRole("link", { name: "Veritabanı" })).toBeFocused();
+    const box = await boxOf(rows.last());
+    const edge = { x: Math.round(box.x), width: Math.round(box.width) };
+    const middle = Math.round(box.y + box.height / 2);
+    const ring = await coloursIn(page, { x: edge.x, y: middle, width: 1, height: 1 });
+    for (const place of [
+      { x: edge.x + edge.width - 1, y: middle },
+      { x: edge.x + edge.width / 2, y: Math.round(box.y + box.height) - 1 },
+    ]) {
+      expect(await coloursIn(page, { ...place, width: 1, height: 1 })).toEqual(ring);
+    }
+    expect(await coloursIn(page, { x: edge.x + 6, y: middle, width: 1, height: 1 })).not.toEqual(ring);
+    await page.keyboard.press("Tab");
+    await expect(rows.last().getByRole("link", { name: "sunucu 2" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(rows.last().getByRole("button", { name: "Başlat" })).toBeFocused();
+  });
+});
+
+test.describe("Skeleton", () => {
+  test("shows on the page as well as on a card, in the light and in the dark", async ({ page }) => {
+    await openPage(page, "skeleton");
+    const shape = demo(page, "İskelet").locator('[data-slot="skeleton"]').last();
+    await shape.evaluate((element) => {
+      element.style.animation = "none";
+    });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      for (const surface of ["page", "card", "muted", "sunken"]) {
+        await shape.evaluate((element, name) => {
+          (element.parentElement as HTMLElement).style.background = `var(--surface-${name})`;
+        }, surface);
+        const { x, y, width } = await boxOf(shape);
+        // Over its upper edge: what it stands on, then the shape.
+        const edge = { x: Math.round(x + width / 2), y: Math.round(y) - 4, width: 2, height: 8 };
+        const colours = await coloursIn(page, edge);
+        expect(colours.length, `${surface}, ${colorScheme}: ${colours.join(" ")}`).toBeGreaterThan(1);
+      }
+    }
   });
 });
 

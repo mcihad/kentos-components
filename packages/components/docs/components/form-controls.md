@@ -241,6 +241,10 @@ A labelled control. An only-child control gets the label's id, the error
 Inside a `FormSection` or `FormGroup` ([form-layout.md](form-layout.md)) the
 form decides where labels sit and how many columns there are.
 
+`FormError` says what is wrong with the whole form and stands above its fields.
+In a `FormLayout` or a `WindowDialogForm` it comes into view after a submit,
+also when it comes later, from the server, unless a field has an `error`.
+
 `RequiredMark` is the same asterisk for a name that is no label of a `Field`,
 right after its text in one element: `<span>Tutar<RequiredMark /></span>`.
 

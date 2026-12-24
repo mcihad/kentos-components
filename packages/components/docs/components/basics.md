@@ -269,6 +269,7 @@ page): "Gönder" stays active otherwise and the form could be sent twice.
 | `completeLabel`                          | `string`                   | the last step's button, "Gönder"; also `nextLabel` "İleri", `backLabel` "Geri" |
 | `progressLabel`                          | `(step, total) => string`  | phone header, "Adım 2 / 4" (`step` counts from 1); `label` names the stepper   |
 | `failedMessage`, `completeFailedMessage` | `string`                   | shown when a `validate` / `onComplete` throws or rejects                       |
+| `focusErrors`                            | `true`                     | a step that does not pass goes to its first `Field` with an `error`            |
 
 `WizardStep` takes `title` (stepper and heading), `description`, `validate`
 and the step's fields as children. `validate` (`WizardCheckFn`, sync or
@@ -291,9 +292,12 @@ failed.
 ```
 
 Behaviour: the root is a `<form>` (Enter in a field presses "İleri"; do not
-nest it in another form). Editing a field clears the message. Moving to a
-step moves focus to its heading. Only
-the current step is mounted: keep field values in state, not in the DOM.
+nest it in another form). A step that does not pass goes to its first `Field`
+with an `error`, also one that the server sends later, or else to the message.
+Editing a field clears the message, and so does the last `error` that goes: a
+picker, or a value that your code sets, sends no input event. Moving to a step
+moves focus to its heading. Only the current step is mounted: keep field
+values in state, not in the DOM.
 "İleri" always validates; the stepper only goes back to passed steps (no
 forward jumps past an unvalidated step). After `onComplete` passes, swap the
 wizard for a `SuccessState` (`common/states`) with `autoFocus`: the wizard's

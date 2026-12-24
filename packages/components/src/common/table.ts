@@ -7,4 +7,6 @@ export const theadClass = "border-(--border-default) border-b bg-(--table-header
 export const thClass = "h-9 whitespace-nowrap px-4 align-middle font-medium text-muted-foreground text-xs";
 export const trClass =
   "h-(--row-h) transition-colors duration-(--duration-fast) hover:bg-(--table-row-hover)";
-export const tdClass = "px-4 py-2";
+// The room above and below is 0.5rem, or less where the row would grow: a badge or a small picture, up to 1.5rem, leaves
+// it at --row-h like a line of text, at every density.
+export const tdClass = "px-4 [--cell-y:min(0.5rem,calc((var(--row-h)-1.625rem)/2))] py-(--cell-y)";
