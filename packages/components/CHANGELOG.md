@@ -51,6 +51,8 @@ No export was renamed or removed. Every new prop is optional.
   the body. Code that scrolled the body to something calls `scrollIntoView` on it.
 - **`PageTabs`** draws the open tab as one part, `data-slot="page-tab-shape"`, in
   place of its background and its two `page-tab-curve`.
+- **`SearchInput`**: Tab goes from the field to the next one and no longer stops at
+  its ×, which Escape does for the keyboard.
 - **`Pagination`** leaves out the choice of the page size when all the records
   fit on a page of the smallest one.
 - **`ReportViewer`** opens a page in the width of the window but at most at
@@ -101,8 +103,9 @@ No export was renamed or removed. Every new prop is optional.
   rows of label and value between hairlines, several beside each other, and two
   beside each other on a phone. `action` of a `DescriptionItem` is a small button
   that belongs to its label.
-  An `inline` chip after a value, such as a `LegalChip`, becomes its icon where
-  the column has no room for both.
+  `chip` is a chip that belongs to the value, such as a `LegalChip`: it stays on
+  the line of the value, is only its icon where the value leaves little room, and
+  never cuts a number or a word.
 - **`PageWrapper`** with `pageHeader="tabs"` takes a `subject`: the name of the
   record that the page is about, which its tab cuts off, and a quieter line under
   it, at the start of the slim row. They never take more than two lines, and the
@@ -112,7 +115,9 @@ No export was renamed or removed. Every new prop is optional.
 - **`FilterBar`** clears what it does not hold itself, such as an advanced
   filter: `filtered` shows "Filtreleri temizle" for it and `onClear` clears
   everything at once. On a phone the button stands at the end of the chips of a
-  `joined` bar, where it takes no row of its own.
+  `joined` bar, where it takes no row of its own. A facet of the type `text` is a
+  small field in the bar, for what people type faster than they pick, and
+  `searchAutoFocus` starts a page in its search.
 - **`ChartNumbers`**: the numbers of a chart as a table without a toggle.
 - **`Meter`** with `layout="inline"` is one line, for the cell of a table, and
   an entry of `ModuleLauncher` shows the logo of its application (`picture`).
@@ -131,6 +136,9 @@ No export was renamed or removed. Every new prop is optional.
   the ends of a row of tabs lie over it instead of pushing it aside; the page
   neither moves sideways with its scroll bar nor jumps up when a shorter tab
   opens; and the open tab of `PageTabs` changes its colour with the page.
+- A `LegalChip` or `KvkkChip` with `inline` never breaks the label of a field into
+  another line, whatever its width. Beside a value, give it to `chip` of the
+  `DescriptionItem` instead of writing it after the text.
 - The curves of the open tab of `PageTabs`, of `AppShellPageActions`, and of the
   corner of the page are smooth and meet their straight sides with every choice
   of corners and at every zoom; their steps showed, and with tight or soft

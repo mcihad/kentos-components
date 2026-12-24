@@ -904,7 +904,7 @@ const sections: Section[] = [
             "Listeyi daraltan çipler.",
             "FilterBar, FilterFacetChip, FilterChip, çip, filtre",
             BasicsPage,
-            ["Filtre çipleri", "Filtre çubuğu", "Filtre çubuğu: bitişik"],
+            ["Filtre çipleri", "Filtre çubuğu", "Filtre çubuğu: bitişik", "Filtre çubuğu: yazılan filtre"],
           ),
           part(
             "advanced-filter",

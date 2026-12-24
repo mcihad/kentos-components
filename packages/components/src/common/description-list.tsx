@@ -87,6 +87,7 @@ export function DescriptionList({
 export function DescriptionItem({
   label,
   action,
+  chip,
   hint,
   mono = false,
   className,
@@ -97,12 +98,25 @@ export function DescriptionItem({
   children?: ReactNode;
   /** A small button that belongs to the label, such as its chart; in a record it stands at the end of the label column. */
   action?: ReactNode;
+  /**
+   * A chip that belongs to the value, such as the law behind it. It stays on the line of the value and never breaks a word
+   * of it: an `inline` one is only its icon where the value leaves too little room, and gone where not even that fits.
+   */
+  chip?: ReactNode;
   /** A muted line under the value (an explanation, a secondary value). */
   hint?: ReactNode;
   /** Monospace value: keys, hashes, URLs. */
   mono?: boolean;
 }) {
   const empty = children === null || children === undefined || children === "" || children === false;
+  const value = empty ? (
+    <span className="font-normal text-subtle">
+      <span aria-hidden>—</span>
+      <span className="sr-only">Yok</span>
+    </span>
+  ) : (
+    children
+  );
   return (
     <div
       data-slot="description-item"
@@ -146,13 +160,24 @@ export function DescriptionItem({
           mono && "font-mono text-xs leading-[inherit]",
         )}
       >
-        {empty ? (
-          <span className="font-normal text-subtle">
-            <span aria-hidden>—</span>
-            <span className="sr-only">Yok</span>
+        {chip ? (
+          // The value leaves room for an icon where it has several lines anyway, but a number is never cut for it. A word
+          // breaks only where it is wider than the whole cell, whose width this box tells; beside a label that pushes the
+          // value to the end, the value makes the width itself.
+          <span className="@container/value block group-data-[layout=inline]/dl:[container-type:normal]">
+            <span className="grid grid-cols-[fit-content(calc(100%-1.75rem))_minmax(0,1fr)] gap-2">
+              <span className="wrap-break-word max-w-[100cqw]">{value}</span>
+              {/* As high as the first line. Its width is not that of the chip, so the chip can go by it. */}
+              <span
+                data-slot="description-chip"
+                className="@container/chip flex h-lh items-center *:@max-[1.2rem]/chip:hidden"
+              >
+                {chip}
+              </span>
+            </span>
           </span>
         ) : (
-          children
+          value
         )}
         {hint ? <span className="mt-0.5 block font-normal text-muted-foreground text-xs">{hint}</span> : null}
       </dd>

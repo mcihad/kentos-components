@@ -276,7 +276,7 @@ export function Field({
             {name}
           </Label>
         )}
-        {action}
+        {action ? <span data-slot="field-action">{action}</span> : null}
       </div>
       <div data-slot="field-control">{control}</div>
       <FieldMessage id={message} error={error} hint={hint} />
@@ -335,7 +335,7 @@ export function CheckField({
             {label}
           </LabelText>
         </Label>
-        {action}
+        {action ? <span data-slot="field-action">{action}</span> : null}
       </div>
       <FieldMessage id={message} error={error} hint={hint} />
     </div>

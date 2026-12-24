@@ -1,7 +1,12 @@
 import { Combobox } from "@kentos/components/common/combobox";
 import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { Field } from "@kentos/components/common/field";
-import { FilterBar, type FilterFacet, type FilterValues } from "@kentos/components/common/filter-bar";
+import {
+  FilterBar,
+  type FilterFacet,
+  type FilterValue,
+  type FilterValues,
+} from "@kentos/components/common/filter-bar";
 import { FilterChip, FilterChipGroup, FilterChipItem } from "@kentos/components/common/filter-chip";
 import { SearchInput } from "@kentos/components/common/input-group";
 import { RelativeTime } from "@kentos/components/common/relative-time";
@@ -468,6 +473,27 @@ function matchAccounts(query: string, f: FilterValues) {
   );
 }
 
+const people = [
+  { name: "Ayşe Yılmaz", city: "Ankara", job: "Mimar" },
+  { name: "Ayşe Yılmaz", city: "Antalya", job: "Öğretmen" },
+  { name: "Ayşe Yılmaz", city: "İzmir", job: "Mimar" },
+  { name: "Mehmet Demir", city: "Ankara", job: "Harita mühendisi" },
+  { name: "Mehmet Demir", city: "Trabzon", job: "Muhasebeci" },
+];
+
+const peopleFacets: FilterFacet[] = [
+  { id: "city", label: "Şehir", type: "text", maxLength: 40 },
+  { id: "job", label: "Meslek", type: "text", maxLength: 40 },
+];
+
+/** Whether a text of the list starts with what was typed. */
+const startsWith = (text: string, typed: FilterValue) =>
+  text.toLocaleLowerCase("tr-TR").startsWith(
+    String(typed ?? "")
+      .trim()
+      .toLocaleLowerCase("tr-TR"),
+  );
+
 /** RelativeTime, FilterBar, FilterChip, TagInput, Stepper, Wizard and TreeView. */
 export function BasicsPage() {
   const [filters, setFilters] = useState<string[]>(["open"]);
@@ -479,6 +505,14 @@ export function BasicsPage() {
   const [joinedQuery, setJoinedQuery] = useState("");
   const [joinedFilters, setJoinedFilters] = useState<FilterValues>({ app: ["e-Belediye"] });
   const joinedCount = matchAccounts(joinedQuery, joinedFilters).length;
+  const [personQuery, setPersonQuery] = useState("");
+  const [personFilters, setPersonFilters] = useState<FilterValues>({});
+  const shownPeople = people.filter(
+    (person) =>
+      startsWith(person.name, personQuery) &&
+      startsWith(person.city, personFilters.city) &&
+      startsWith(person.job, personFilters.job),
+  );
   const [tags, setTags] = useState(["ödeme", "mobil"]);
   const [emails, setEmails] = useState(["ayse.yilmaz@kentos.gov.tr"]);
   const [step, setStep] = useState(1);
@@ -641,6 +675,43 @@ export function BasicsPage() {
           facets={accountFacets.slice(0, 2)}
           values={joinedFilters}
           onValuesChange={setJoinedFilters}
+        />
+      </Demo>
+
+      <Demo
+        title="Filtre çubuğu: yazılan filtre"
+        description="type=&quot;text&quot; çubuğun kendisinde küçük bir alandır: seçenekleri sayılamayan ve seçmekten çabuk yazılan bir değer için, örneğin aynı adlı kişileri ayıran şehir. Adı hep görünür, yazılan arkasında durur; genişliği yazarken değişmez, yer daralınca satır kaymadan önce kısalır. Tab bir sonraki alana geçer, Escape ve × alanı boşaltır. searchDelay bu alanlarda da yazmanın bitmesini bekler."
+        className="grid gap-3"
+        code={`<FilterBar
+  joined
+  search={query}
+  onSearchChange={setQuery}
+  searchDelay={300}
+  searchPlaceholder="Ad ara"
+  facets={[
+    { id: "city", label: "Şehir", type: "text", maxLength: 40 },
+    { id: "job", label: "Meslek", type: "text", maxLength: 40 },
+  ]}
+  values={filters}
+  onValuesChange={setFilters}
+/>`}
+      >
+        <FilterBar
+          joined
+          search={personQuery}
+          onSearchChange={setPersonQuery}
+          searchDelay={300}
+          searchPlaceholder="Kişi ara"
+          facets={peopleFacets}
+          values={personFilters}
+          onValuesChange={setPersonFilters}
+          summary={`${shownPeople.length} kişi`}
+        />
+        <FilterBar
+          label="Ayrı duran filtreler"
+          facets={peopleFacets}
+          values={personFilters}
+          onValuesChange={setPersonFilters}
         />
       </Demo>
 

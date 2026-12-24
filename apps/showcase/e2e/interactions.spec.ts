@@ -3545,6 +3545,146 @@ test.describe("FilterBar joined", () => {
   });
 });
 
+test.describe("LegalChip beside a label or a value", () => {
+  test("never breaks the line, whatever the width: where the text leaves little room it is only its icon", async ({
+    page,
+  }) => {
+    await openPage(page, "legal-chip");
+    const card = demo(page, "Etiketin yanında");
+    await expect(card.locator('[data-slot="legal-chip"]').first()).toBeVisible();
+
+    const problems = await card.evaluate((root) => {
+      const found: string[] = [];
+      const lines = (text: Element) =>
+        new Set(Array.from(text.getClientRects(), (rect) => Math.round(rect.top))).size;
+      // A list goes by the width of the box around it. Down to 12rem two facts stand beside each other, where a number of
+      // eleven digits leaves no room for an icon either.
+      const hosts = [
+        ...Array.from(root.querySelectorAll<HTMLElement>('[data-slot="field"]'), (host) => ({
+          host,
+          from: 150,
+        })),
+        ...Array.from(root.querySelectorAll('[data-slot="description-list"]'), (list) => ({
+          host: list.parentElement as HTMLElement,
+          from: 192,
+        })),
+      ];
+      for (const { host, from } of hosts) {
+        for (let width = from; width <= 900; width += 7) {
+          host.style.width = `${width}px`;
+          for (const chip of Array.from(host.querySelectorAll<HTMLElement>('[data-slot="legal-chip"]'))) {
+            const room = chip.parentElement as HTMLElement;
+            const row = room.parentElement as HTMLElement;
+            const text = (row.querySelector('[data-slot="field-label-text"]') ??
+              row.firstElementChild) as HTMLElement;
+            const name = `${text.textContent} at ${width}px`;
+            // A label has as many lines as with the smallest chip beside it, which is its icon, and a value of one word as
+            // many as without any.
+            const now = lines(text);
+            const isValue = row.closest("dd") !== null;
+            if (isValue) room.style.display = "none";
+            else room.style.flex = "0 0 1.25rem";
+            const least = lines(text);
+            room.style.flex = "";
+            room.style.display = "";
+            if (now > least && !(isValue && /\s/.test(text.textContent ?? "")))
+              found.push(`${name}: ${now} lines instead of ${least}`);
+            const box = chip.getBoundingClientRect();
+            if (box.width === 0) {
+              if (!isValue) found.push(`${name}: the chip is gone`);
+              continue;
+            }
+            const edge = row.getBoundingClientRect();
+            if (box.right > edge.right + 0.5) found.push(`${name}: the chip leaves its row`);
+            // Beside a value of several lines it stands at the first one.
+            if (isValue) {
+              const middle =
+                text.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(row).lineHeight) / 2;
+              if (Math.abs(box.top + box.height / 2 - middle) > 3)
+                found.push(`${name}: the chip does not stand level with the first line`);
+            }
+          }
+        }
+        host.style.width = "";
+      }
+      return found;
+    });
+    expect(problems.slice(0, 12)).toEqual([]);
+  });
+});
+
+test.describe("FilterBar text facet", () => {
+  test("narrows the list as it is typed, without moving anything beside it", async ({ page, isMobile }) => {
+    await openPage(page, "filter-bar");
+    const card = demo(page, "Filtre çubuğu: yazılan filtre");
+    const bar = card.locator('[data-slot="filter-bar"]').first();
+    const city = bar.getByRole("textbox", { name: "Şehir" });
+    const job = bar.getByRole("textbox", { name: "Meslek" });
+
+    await bar.getByRole("searchbox", { name: "Kişi ara" }).fill("ayşe");
+    await expect(card.getByText("3 kişi")).toBeVisible();
+    const before = await boxOf(job);
+    // Tab goes from one field to the next: the × of each is for the pointer, and Escape does the same.
+    await page.keyboard.press("Tab");
+    await expect(city).toBeFocused();
+    await page.keyboard.type("an");
+    await expect(card.getByText("2 kişi")).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Şehir filtresini kaldır" })).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(job).toBeFocused();
+    await page.keyboard.type("mimar");
+    await expect(card.getByText("1 kişi")).toBeVisible();
+    const after = await boxOf(job);
+    if (!isMobile) expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
+
+    // Escape empties the field that is typed into, and the × of the other one too, and the keyboard stays there.
+    await page.keyboard.press("Escape");
+    await expect(job).toHaveValue("");
+    await expect(card.getByText("2 kişi")).toBeVisible();
+    await bar.getByRole("button", { name: "Şehir filtresini kaldır" }).click();
+    await expect(city).toBeFocused();
+    await expect(card.getByText("3 kişi")).toBeVisible();
+  });
+
+  test("the button that clears everything also takes what is not handed on yet", async ({ page }) => {
+    await openPage(page, "filter-bar");
+    const card = demo(page, "Filtre çubuğu: yazılan filtre");
+    const bar = card.locator('[data-slot="filter-bar"]').first();
+    await bar.getByRole("searchbox", { name: "Kişi ara" }).fill("mehmet");
+    await expect(card.getByText("2 kişi")).toBeVisible();
+
+    await bar.getByRole("textbox", { name: "Şehir" }).fill("trabzon");
+    // Two buttons have this name; the phone shows one and the desktop the other.
+    await bar.getByRole("button", { name: "Filtreleri temizle" }).filter({ visible: true }).click();
+    await expect(card.getByText("5 kişi")).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(bar.getByRole("textbox", { name: "Şehir" })).toHaveValue("");
+    await expect(card.getByText("5 kişi")).toBeVisible();
+  });
+
+  test("the focus shows in the facet, not around the whole bar, and a finger gets large letters", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "filter-bar");
+    const bar = demo(page, "Filtre çubuğu: yazılan filtre").locator('[data-slot="filter-bar"]').first();
+    const frame = bar.locator('[data-slot="filter-bar-group"]');
+    const city = bar.getByRole("textbox", { name: "Şehir" });
+    const shadow = (part: Locator) => part.evaluate((element) => getComputedStyle(element).boxShadow);
+
+    await bar.getByRole("searchbox", { name: "Kişi ara" }).focus();
+    await expect.poll(() => shadow(frame)).not.toBe("none");
+    await city.focus();
+    await expect.poll(() => shadow(frame)).toBe("none");
+    await expect.poll(() => shadow(bar.locator('[data-slot="filter-facet"]').first())).toContain("inset");
+    // Below 16px the browser of an iPhone enlarges the page when the field gets the focus.
+    if (isMobile)
+      expect(
+        await city.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
+      ).toBeGreaterThanOrEqual(16);
+  });
+});
+
 test.describe("FilterBar joined row", () => {
   test("shows only its icon on a phone, with the label for screen readers, and its label on desktop", async ({
     page,

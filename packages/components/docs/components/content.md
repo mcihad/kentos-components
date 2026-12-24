@@ -74,7 +74,10 @@ Label–value pairs in a `<dl>`. Empty values render a dash (read as "Yok").
 `DescriptionItem`: `label` (required), children (the value), `hint` (muted
 line under the value), `mono` (keys, hashes, URLs), `action` (a small button
 that belongs to the label, such as its chart; in a `record` these stand in one
-line at the end of the label column). A text of several lines takes a whole row
+line at the end of the label column), `chip` (an `inline` chip that belongs to
+the value, such as the law behind it: it stays on the line of the value, is only
+its icon where the value leaves too little room, and is gone where not even that
+fits, so it never cuts a number or a word). A text of several lines takes a whole row
 of a `record` or a `grid` with `className="col-span-full"`. The `className` of a
 `record` goes to the box around its `dl`, by whose width the columns go.
 

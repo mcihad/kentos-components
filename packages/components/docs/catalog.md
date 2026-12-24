@@ -275,7 +275,7 @@ Shared conventions:
 ## Basics — [components/basics.md](components/basics.md)
 
 - `common/relative-time` RelativeTime, useNow — "5 dk önce", live.
-- `common/filter-bar` FilterBar, FilterFacetChip, isFilterActive… — search + one chip per facet above a list, apart or `joined` as one control; dropdowns on desktop, sheets on phones.
+- `common/filter-bar` FilterBar, FilterFacetChip, isFilterActive… — search + one chip per facet above a list, apart or `joined` as one control; dropdowns on desktop, sheets on phones; a facet of the type `text` is typed into the bar.
 - `common/filter-chip` FilterChip, FilterChipGroup — toggle chips above a list.
 - `common/filter-builder` FilterBuilder, FilterValueEditor — the conditions of an advanced filter in groups of "Tümü" and "Herhangi biri", groups inside groups; each value with its form's component (`renderValue`).
 - `common/filter-form` FilterForm — an advanced filter as a form to fill in: the names of its fields and their values, without the choice of fields and comparisons.

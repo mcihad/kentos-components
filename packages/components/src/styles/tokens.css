@@ -8,7 +8,8 @@
   )
 );
 /* No room for the text of a chip beside a label or a value: on a phone, in a narrow column of labels, after a check
-   box, and in a narrow column of the facts of a record. */
+   box, in a narrow column of the facts of a record, and wherever the label or the value itself leaves too little
+   (`chip`, the room after it). */
 @custom-variant tight {
   @media (width < 48rem) {
     @slot;
@@ -20,6 +21,9 @@
     @slot;
   }
   @container fact (width < 25rem) {
+    @slot;
+  }
+  @container chip (width < 10rem) {
     @slot;
   }
 }

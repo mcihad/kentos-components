@@ -379,6 +379,8 @@ export function SearchInput({
       {value ? (
         <InputGroupAddon align="end">
           <InputGroupButton
+            // Escape does the same, so Tab goes straight to the next field.
+            tabIndex={-1}
             aria-label={clearLabel}
             onClick={() => {
               onValueChange("");

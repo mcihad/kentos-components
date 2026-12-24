@@ -49,6 +49,12 @@ and the search. The bar sees only these: where an advanced filter or a control
 of your own narrows the list too, `filtered` shows the button for it and
 `onClear` clears everything at once.
 
+A facet of the type `text` is a small field in the row itself, for a value that
+people type faster than they pick, such as the city that tells two people of one
+name apart. Its name always shows ("Şehir: ankara"), Escape and × empty it, Tab
+goes on to the next one, and it waits for `searchDelay` like the search. Its width stays the same while
+somebody types; in a narrow bar it gives room before the row scrolls.
+
 `joined` draws the search field and the chips as one control instead of
 apart: one frame like a field's, square chips divided by hairlines, the
 chips beside the field from `md` and in a sideways-scrolling row under it on
@@ -71,6 +77,7 @@ takes no row of its own.
     { id: "status", label: "Durum", icon: CircleDotIcon, options: statuses },
     { id: "app", label: "Uygulama", type: "multiple", options: apps },
     { id: "locked", label: "Kilitli", type: "toggle" },
+    { id: "city", label: "Şehir", type: "text", maxLength: 40 },
   ]}
   values={filters}
   onValuesChange={setFilters}
@@ -78,21 +85,21 @@ takes no row of its own.
 />;
 ```
 
-| Prop                                                            | Meaning                                                                                                                                                                                                                                     |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `facets`                                                        | `FilterFacet[]`: `id`, `label` (a noun), `icon`, `type` (`single` default, `multiple`, `toggle`), `options` (`ComboboxOption[]`), `searchable` (default: more than seven options), `hidden` (a filter this user may not use).               |
-| `values`, `onValuesChange`                                      | `FilterValues` by facet id: an option value, a list, `true` for a toggle; `null` removes. The whole object is reported.                                                                                                                     |
-| `search`, `onSearchChange`, `searchDelay`                       | The search field appears with `onSearchChange`; `searchDelay` (ms, default 0) waits for typing to pause, for server searches. The field follows `search` when the app changes it; an app that stores it trimmed keeps the space just typed. |
-| `searchPlaceholder`, `searchLabel`, `searchMaxLength`           | Placeholder ("Ara"), accessible name (default: the placeholder), the most characters the field takes (e.g. the server's limit).                                                                                                             |
-| `summary`                                                       | Result text at the row's end ("248 kullanıcı"), announced politely as it changes.                                                                                                                                                           |
-| `filtered`, `onClear`                                           | Something that the bar does not hold filters too (an `AdvancedFilterButton` in `trailing`, a control in `children`); clears all of it, called in place of `onValuesChange` and `onSearchChange`.                                            |
-| `children`                                                      | Extra controls after the chips.                                                                                                                                                                                                             |
-| `label`, `clearLabel`, `clearShortLabel`, `mobile`, `className` | Group name ("Filtreler"), reset text ("Filtreleri temizle"), what the reset shows in a joined row on a phone ("Temizle", a part of `clearLabel`, so change both together), forced presentation, classes.                                    |
-| `joined`                                                        | Search field and chips as one control (see above); default `false`, apart.                                                                                                                                                                  |
+| Prop                                                                     | Meaning                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `facets`                                                                 | `FilterFacet[]`: `id`, `label` (a noun), `icon`, `type` (`single` default, `multiple`, `toggle`, `text`), `options` (`ComboboxOption[]`), `searchable` (default: more than seven options), `maxLength` of a `text`, `hidden` (a filter this user may not use).                  |
+| `values`, `onValuesChange`                                               | `FilterValues` by facet id: an option value, a list, `true` for a toggle, the words of a `text`; `null` removes. The whole object is reported.                                                                                                                                  |
+| `search`, `onSearchChange`, `searchDelay`                                | The search field appears with `onSearchChange`; `searchDelay` (ms, default 0) waits for typing to pause, for server searches, also in a facet of the type `text`. The field follows `search` when the app changes it; an app that stores it trimmed keeps the space just typed. |
+| `searchPlaceholder`, `searchLabel`, `searchMaxLength`, `searchAutoFocus` | Placeholder ("Ara"), accessible name (default: the placeholder), the most characters the field takes (e.g. the server's limit). `searchAutoFocus`: the page starts in the field, for a list whose first step is always a search; a phone waits for a tap.                       |
+| `summary`                                                                | Result text at the row's end ("248 kullanıcı"), announced politely as it changes.                                                                                                                                                                                               |
+| `filtered`, `onClear`                                                    | Something that the bar does not hold filters too (an `AdvancedFilterButton` in `trailing`, a control in `children`); clears all of it, called in place of `onValuesChange` and `onSearchChange`.                                                                                |
+| `children`                                                               | Extra controls after the chips.                                                                                                                                                                                                                                                 |
+| `label`, `clearLabel`, `clearShortLabel`, `mobile`, `className`          | Group name ("Filtreler"), reset text ("Filtreleri temizle"), what the reset shows in a joined row on a phone ("Temizle", a part of `clearLabel`, so change both together), forced presentation, classes.                                                                        |
+| `joined`                                                                 | Search field and chips as one control (see above); default `false`, apart.                                                                                                                                                                                                      |
 
 `FilterFacetChip` is one facet on its own (`facet`, `value`, `onValueChange`,
-`removeLabel`, `clearLabel` "Filtreyi kaldır", `mobile`, `joined` for a
-segment of a joined bar). Helpers:
+`removeLabel`, `clearLabel` "Filtreyi kaldır", `delay` for a `text`, `mobile`,
+`joined` for a segment of a joined bar). Helpers:
 `isFilterActive(value)` (empty strings, lists and `false` do not filter),
 `activeFilterCount(facets, values)`, `filterValueLabel(facet, value,
 manyLabel?)`.

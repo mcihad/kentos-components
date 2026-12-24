@@ -1,9 +1,12 @@
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { CheckField, Field } from "@kentos/components/common/field";
 import { KvkkChip } from "@kentos/components/common/kvkk-chip";
 import { type LegalArticle, LegalChip } from "@kentos/components/common/legal-chip";
+import { Button } from "@kentos/components/ui/button";
 import { Checkbox } from "@kentos/components/ui/checkbox";
 import { Input } from "@kentos/components/ui/input";
 import { Label } from "@kentos/components/ui/label";
+import { EyeIcon } from "lucide-react";
 import { Demo, Page } from "../demo";
 
 // Article texts here are short summaries; applications pass the official text.
@@ -118,7 +121,7 @@ export function LegalPage() {
 
       <Demo
         title="Etiketin yanında"
-        description="inline, bir alanın etiketinin ya da bir değerin yanında durur: telefonda metnin hemen ardında yalnızca simgesi görünür, masaüstünde alçak bir çip olur. Dokunma alanı parmağa göredir, ekran okuyucu ikisinde de aynı adı okur."
+        description="inline, bir alanın etiketinin ya da bir değerin yanında durur: masaüstünde alçak bir çip olur, telefonda ve etiketin ya da değerin yer bırakmadığı her yerde yalnızca simgesi kalır. Satırı hiçbir genişlikte ikiye bölmez. Değerin yanındaki çip DescriptionItem’a chip ile verilir. Dokunma alanı parmağa göredir, ekran okuyucu ikisinde de aynı adı okur."
         className="grid gap-4 lg:grid-cols-2"
         code={`<Field
   label="Vergi sınıfı"
@@ -129,7 +132,13 @@ export function LegalPage() {
 </Field>
 <Field label="T.C. kimlik numarası" htmlFor="tckn" action={<KvkkChip inline notice="…" basis={["5/2-ç", "12"]} />}>
   <Input id="tckn" />
-</Field>`}
+</Field>
+
+<DescriptionList layout="record" columns={3}>
+  <DescriptionItem label="T.C. kimlik no" chip={<KvkkChip inline notice="…" basis={["5/2-ç", "12"]} />}>
+    •••••••8901
+  </DescriptionItem>
+</DescriptionList>`}
       >
         <Field
           label="İnşaat türü"
@@ -175,6 +184,41 @@ export function LegalPage() {
         >
           <Checkbox id="legal-inline-illegal" />
         </CheckField>
+        <DescriptionList layout="record" columns={3} className="lg:col-span-full">
+          <DescriptionItem
+            label="T.C. kimlik no"
+            chip={
+              <KvkkChip
+                inline
+                notice="T.C. kimlik numarası yalnızca işin gerektirdiği yerde kullanılır."
+                basis={["5/2-ç", "12"]}
+                categories={["Kimlik"]}
+              />
+            }
+          >
+            <span className="inline-flex items-center gap-1">
+              <span className="tabular">•••••••8901</span>
+              <Button size="icon-sm" variant="ghost" className="-my-2" aria-label="Tamamını göster">
+                <EyeIcon />
+              </Button>
+            </span>
+          </DescriptionItem>
+          <DescriptionItem
+            label="Kullanım"
+            chip={
+              <LegalChip
+                inline
+                law="3194 sayılı İmar Kanunu"
+                label="İmar K."
+                kind="Kanun"
+                articles={building.slice(1, 2)}
+              />
+            }
+          >
+            Ortak yerleriyle birlikte işyeri olarak kullanılan bağımsız bölüm
+          </DescriptionItem>
+          <DescriptionItem label="Sahibi">Ayşe Yılmaz</DescriptionItem>
+        </DescriptionList>
       </Demo>
 
       <Demo

@@ -24,8 +24,10 @@ import { SearchInput } from "./input-group";
  * filters names its value too ("Uygulama: Belediye portalı") and carries an
  * × that removes it, so the row itself is the summary of what is applied.
  * Facet chips open a picker: a dropdown on desktop, a bottom sheet on phones.
- * Long option lists get a search box. On phones the chips scroll sideways in
- * one row under the search field instead of wrapping into a wall of controls.
+ * Long option lists get a search box. A facet of the type "text" ("Şehir") is
+ * a small field in the row itself, for what people type faster than they pick.
+ * On phones the chips scroll sideways in one row under the search field
+ * instead of wrapping into a wall of controls.
  * `joined` draws the search field and the chips as one control: one frame,
  * square chips divided by hairlines, the chips beside the field on desktop
  * and under it on phones. "Filtreleri temizle" shows while anything filters;
@@ -38,6 +40,7 @@ import { SearchInput } from "./input-group";
  *       { id: "status", label: "Durum", options: [{ value: "active", label: "Aktif" }, …] },
  *       { id: "app", label: "Uygulama", options: apps },
  *       { id: "locked", label: "Kilitli", type: "toggle" },
+ *       { id: "city", label: "Şehir", type: "text" },
  *     ]}
  *     values={filters} onValuesChange={setFilters}
  *     summary="248 kullanıcı"
@@ -52,16 +55,18 @@ export type FilterFacet = {
   /** The facet's name, a noun: "Durum", "Uygulama". */
   label: string;
   icon?: Icon;
-  /** `single` (default) one option, `multiple` several, `toggle` on/off with no options. */
-  type?: "single" | "multiple" | "toggle";
+  /** `single` (default) one option, `multiple` several, `toggle` on/off with no options, `text` typed into the bar. */
+  type?: "single" | "multiple" | "toggle" | "text";
   options?: readonly ComboboxOption[];
+  /** The most characters a `text` takes, e.g. the server's limit. */
+  maxLength?: number;
   /** Search box over the options; on by default above seven options. */
   searchable?: boolean;
   /** Leaves the chip out (a filter this user may not use). */
   hidden?: boolean;
 };
 
-/** A facet's value: an option value, several, `true` for a toggle, or nothing. */
+/** A facet's value: an option value, several, `true` for a toggle, the words of a `text`, or nothing. */
 export type FilterValue = string | readonly string[] | boolean | null | undefined;
 
 /** Facet values by facet id. */
@@ -91,9 +96,156 @@ export function filterValueLabel(
 }
 
 /**
- * One facet as a chip: a toggle, or a menu chip that opens its options
- * (dropdown on desktop, sheet on phones) and shows the applied value with a
- * remove button.
+ * What somebody types, handed on once they pause for `delay` milliseconds. The
+ * application holds the value: the field follows it when it changes from
+ * outside (cleared by "Filtreleri temizle", restored from the address bar). An
+ * application that keeps the text trimmed has not changed it: the space just
+ * typed stays.
+ */
+function useTypedText(value: string, onChange: ((text: string) => void) | undefined, delay: number) {
+  const [text, setText] = useState(value);
+  const emitted = useRef(value);
+  // A new function on every drawing must not start the pause again.
+  const emit = useRef(onChange);
+  useEffect(() => {
+    emit.current = onChange;
+  });
+
+  useEffect(() => {
+    if (value !== emitted.current && value !== emitted.current.trim()) {
+      emitted.current = value;
+      setText(value);
+    }
+  }, [value]);
+
+  useEffect(() => {
+    if (text === emitted.current) return;
+    const send = () => {
+      emitted.current = text;
+      emit.current?.(text);
+    };
+    if (delay <= 0) {
+      send();
+      return;
+    }
+    const timer = setTimeout(send, delay);
+    return () => clearTimeout(timer);
+  }, [text, delay]);
+
+  /** Empties the field without telling the application, which clears its value itself. */
+  const forget = () => {
+    setText("");
+    emitted.current = "";
+  };
+
+  return { text, setText, forget };
+}
+
+/** The × at the end of an applied facet, over the room that the facet leaves for it. */
+function RemoveFacet({ label, ...props }: { label: string; onClick: () => void; tabIndex?: -1 }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      {...props}
+      className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-full text-(--text-brand) outline-none after:absolute after:content-[''] hover:bg-(--surface-brand-subtle) focus-visible:shadow-(--focus-shadow) max-md:after:-inset-1 md:size-6 md:pointer-coarse:after:-inset-2 [&>svg]:size-3.5"
+    >
+      <XIcon aria-hidden />
+    </button>
+  );
+}
+
+/**
+ * A facet of the type `text`: its name with room to type behind it, "Şehir:
+ * ankara". Its width stays the same while somebody types, so nothing beside it
+ * moves; in a narrow bar it gives room before the row scrolls.
+ */
+function TextFacet({
+  facet,
+  value,
+  onValueChange,
+  removeLabel,
+  delay,
+  joined,
+  className,
+}: {
+  facet: FilterFacet;
+  value: string;
+  onValueChange: (value: FilterValue) => void;
+  removeLabel: string;
+  delay: number;
+  joined: boolean;
+  className?: string;
+}) {
+  const field = useRef<HTMLInputElement>(null);
+  const { text, setText } = useTypedText(
+    value,
+    (typed) => onValueChange(typed.trim() === "" ? null : typed),
+    delay,
+  );
+  const FacetIcon = facet.icon;
+  return (
+    <span
+      data-slot="filter-facet-chip"
+      className={cn("relative inline-flex w-50 min-w-36 shrink-0 md:w-44 md:shrink 2xl:w-52", className)}
+    >
+      <label
+        data-slot="filter-facet"
+        data-selected={text ? "" : undefined}
+        className={cn(
+          "flex w-full min-w-0 cursor-text select-none items-center gap-1.5 whitespace-nowrap px-3 font-medium text-foreground text-sm",
+          "data-selected:bg-(--surface-brand-subtle) data-selected:pr-10 data-selected:text-(--text-brand) md:data-selected:pr-8",
+          "[&>svg]:size-3.5 [&>svg]:shrink-0",
+          joined
+            ? "transition-[color,background-color] duration-(--duration-fast) hover:bg-(--input-hover) has-[input:focus-visible]:shadow-(--focus-shadow-inset)"
+            : "h-10 rounded-full border border-(--border-default) bg-(--surface-card) transition-[color,background-color,border-color,box-shadow] duration-(--duration-fast) hover:border-(--border-strong) has-[input:focus-visible]:shadow-(--focus-shadow) data-selected:border-(--border-brand) md:h-[max(var(--control-h-sm),2rem)]",
+        )}
+      >
+        {FacetIcon ? <FacetIcon aria-hidden className={cn(!text && "text-muted-foreground")} /> : null}
+        {/* The colon keeps its room while nothing is typed, so the first letter moves nothing. */}
+        <span aria-hidden className={cn("min-w-0 truncate", !text && "text-muted-foreground")}>
+          {facet.label}
+          <span className={cn(!text && "invisible")}>:</span>
+        </span>
+        <input
+          ref={field}
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          aria-label={facet.label}
+          value={text}
+          maxLength={facet.maxLength}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && text) {
+              e.preventDefault();
+              setText("");
+            }
+          }}
+          autoComplete="off"
+          spellCheck={false}
+          className="min-w-16 flex-1 self-stretch bg-transparent font-medium text-base outline-none md:text-sm"
+        />
+      </label>
+      {text ? (
+        <RemoveFacet
+          // Escape does the same, so Tab goes straight to the next field.
+          tabIndex={-1}
+          label={removeLabel}
+          onClick={() => {
+            setText("");
+            field.current?.focus();
+          }}
+        />
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * One facet as a chip: a toggle, a small field to type into, or a menu chip
+ * that opens its options (dropdown on desktop, sheet on phones) and shows the
+ * applied value with a remove button.
  */
 export function FilterFacetChip({
   facet,
@@ -101,6 +253,7 @@ export function FilterFacetChip({
   onValueChange,
   removeLabel = (label: string) => `${label} filtresini kaldır`,
   clearLabel = "Filtreyi kaldır",
+  delay = 0,
   mobile,
   joined = false,
   className,
@@ -111,6 +264,8 @@ export function FilterFacetChip({
   removeLabel?: (label: string) => string;
   /** The button at the end of an open picker that removes the filter. */
   clearLabel?: string;
+  /** Milliseconds to wait after typing into a `text` before `onValueChange` (server searches). */
+  delay?: number;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
   /** A square segment of a joined `FilterBar` instead of a rounded chip. */
@@ -137,6 +292,20 @@ export function FilterFacetChip({
       >
         {facet.label}
       </FilterChip>
+    );
+  }
+
+  if (facet.type === "text") {
+    return (
+      <TextFacet
+        facet={facet}
+        value={typeof value === "string" ? value : ""}
+        onValueChange={onValueChange}
+        removeLabel={removeLabel(facet.label)}
+        delay={delay}
+        joined={joined}
+        className={className}
+      />
     );
   }
 
@@ -254,16 +423,7 @@ export function FilterFacetChip({
           </PopoverPrimitive.Portal>
         </PopoverPrimitive.Root>
       )}
-      {active ? (
-        <button
-          type="button"
-          aria-label={removeLabel(facet.label)}
-          onClick={clear}
-          className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-full text-(--text-brand) outline-none after:absolute after:content-[''] hover:bg-(--surface-brand-subtle) focus-visible:shadow-(--focus-shadow) max-md:after:-inset-1 md:size-6 md:pointer-coarse:after:-inset-2 [&>svg]:size-3.5"
-        >
-          <XIcon aria-hidden />
-        </button>
-      ) : null}
+      {active ? <RemoveFacet label={removeLabel(facet.label)} onClick={clear} /> : null}
     </span>
   );
 }
@@ -309,6 +469,7 @@ export function FilterBar({
   searchPlaceholder = "Ara",
   searchLabel,
   searchMaxLength,
+  searchAutoFocus = false,
   filtered = false,
   onClear,
   summary,
@@ -328,13 +489,15 @@ export function FilterBar({
   /** The search text; the field shows only with `onSearchChange`. */
   search?: string;
   onSearchChange?: (search: string) => void;
-  /** Milliseconds to wait after typing before `onSearchChange` (server searches). */
+  /** Milliseconds to wait after typing before `onSearchChange`, or `onValuesChange` for a `text` (server searches). */
   searchDelay?: number;
   searchPlaceholder?: string;
   /** The field's accessible name; defaults to the placeholder. */
   searchLabel?: string;
   /** The most characters the field takes, e.g. the server's limit. */
   searchMaxLength?: number;
+  /** The page starts in the search field, for a list whose first step is always a search. A phone waits for a tap, or its keyboard would cover the page. */
+  searchAutoFocus?: boolean;
   /** Something else filters the list too, such as an advanced filter in `trailing` or a control in `children`. */
   filtered?: boolean;
   /** Clears every filter at once, in place of `onValuesChange` and `onSearchChange`: goes with `filtered`. */
@@ -355,35 +518,12 @@ export function FilterBar({
   /** Extra controls after the chips (a date range, a view switch). */
   children?: ReactNode;
 }) {
-  const [text, setText] = useState(search ?? "");
-  const emitted = useRef(search ?? "");
+  const { text, setText, forget } = useTypedText(search ?? "", onSearchChange, searchDelay);
+  // Counts what "Filtreleri temizle" did: a field with words that are not handed on yet starts again without them.
+  const [cleared, setCleared] = useState(0);
   // Whether the joined chip row hides chips past its end: only then does it fade.
   const strip = useHiddenEnd();
-
-  // The search is the app's state: follow it when it changes from outside
-  // (cleared by "Filtreleri temizle", restored from the address bar). An app
-  // that keeps the text trimmed has not changed it: the space just typed stays.
-  useEffect(() => {
-    const next = search ?? "";
-    if (next !== emitted.current && next !== emitted.current.trim()) {
-      emitted.current = next;
-      setText(next);
-    }
-  }, [search]);
-
-  useEffect(() => {
-    if (!onSearchChange || text === emitted.current) return;
-    const send = () => {
-      emitted.current = text;
-      onSearchChange(text);
-    };
-    if (searchDelay <= 0) {
-      send();
-      return;
-    }
-    const timer = setTimeout(send, searchDelay);
-    return () => clearTimeout(timer);
-  }, [text, searchDelay, onSearchChange]);
+  const phone = useIsMobile(mobile);
 
   const visible = facets.filter((f) => !f.hidden);
   const anyActive = filtered || activeFilterCount(visible, values) > 0 || text.trim() !== "";
@@ -397,8 +537,8 @@ export function FilterBar({
       onValuesChange(next);
       onSearchChange?.("");
     }
-    setText("");
-    emitted.current = "";
+    forget();
+    setCleared((times) => times + 1);
     // The button goes with the last filter: the keyboard stays at its place.
     const bar = event.currentTarget.closest<HTMLElement>('[data-slot="filter-bar"]');
     if (bar) focusPlace(bar);
@@ -411,6 +551,8 @@ export function FilterBar({
       placeholder={searchPlaceholder}
       aria-label={searchLabel ?? searchPlaceholder}
       maxLength={searchMaxLength}
+      // biome-ignore lint/a11y/noAutofocus: only for a page whose first step is the search, and never on a phone.
+      autoFocus={searchAutoFocus && !phone}
       className={cn(
         "w-full",
         !joined && "md:w-72 lg:w-80",
@@ -426,9 +568,10 @@ export function FilterBar({
 
   const chips = visible.map((f) => (
     <FilterFacetChip
-      key={f.id}
+      key={f.type === "text" ? `${f.id}-${cleared}` : f.id}
       facet={f}
       value={values[f.id]}
+      delay={searchDelay}
       mobile={mobile}
       joined={joined}
       onValueChange={(v) => onValuesChange({ ...values, [f.id]: v })}
@@ -482,7 +625,8 @@ export function FilterBar({
           // "Filtreleri temizle" and the controls beside it leave the row; only below 20rem do they wrap.
           className={cn(
             "flex min-w-0 flex-col rounded-md border border-(--input-border) bg-(--input-bg) transition-[box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md) md:max-w-max md:flex-[1_1_20rem] md:flex-row",
-            "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow-bordered)",
+            // The search field has the ring of the frame; a facet has its own, inside.
+            "hover:border-(--input-border-hover) has-[input[type=search]:focus-visible]:border-(--input-border-focus) has-[input[type=search]:focus-visible]:shadow-(--focus-shadow-bordered)",
           )}
         >
           {field ? (
@@ -506,12 +650,11 @@ export function FilterBar({
               // click. Focus in a chip's picker bubbles here through its
               // portal: not that.
               onFocus={(e) => {
-                if (
-                  e.currentTarget.contains(e.target) &&
-                  e.target.matches(":focus-visible") &&
-                  e.target.closest('[data-slot="filter-bar-chips"]')
-                )
-                  e.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+                if (!e.currentTarget.contains(e.target) || !e.target.matches(":focus-visible")) return;
+                // The whole facet, with the name before the field that has the focus.
+                const facet = e.target.closest('[data-slot="filter-facet-chip"]') ?? e.target;
+                if (facet.closest('[data-slot="filter-bar-chips"]'))
+                  facet.scrollIntoView({ block: "nearest", inline: "nearest" });
               }}
               // Phones: a full-width row under the field. From md the row keeps its width while the field
               // narrows to 10rem. The outer corners follow the frame's, inside its 1px border, and clip a

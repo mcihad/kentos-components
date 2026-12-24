@@ -19,6 +19,7 @@ const status: FilterFacet = {
 };
 const apps: FilterFacet = { id: "app", label: "Uygulama", type: "multiple", options: [] };
 const locked: FilterFacet = { id: "locked", label: "Kilitli", type: "toggle" };
+const city: FilterFacet = { id: "city", label: "Şehir", type: "text", maxLength: 40 };
 
 describe("isFilterActive", () => {
   it("treats empty values as no filter", () => {
@@ -49,6 +50,11 @@ describe("filterValueLabel", () => {
   it("counts several choices", () => {
     expect(filterValueLabel(apps, ["a", "b", "c"])).toBe("3 seçili");
     expect(filterValueLabel(apps, ["a", "b"], (n) => `${n} uygulama`)).toBe("2 uygulama");
+  });
+
+  it("shows what was typed into a text", () => {
+    expect(filterValueLabel(city, "ankara")).toBe("ankara");
+    expect(filterValueLabel(city, "")).toBeNull();
   });
 
   it("has no text for an idle facet or a toggle", () => {
@@ -163,6 +169,44 @@ describe("FilterBar", () => {
     // Both stand in the one group of the filters.
     expect(inside.match(/role="group"/g)).toHaveLength(1);
     expect(inside.indexOf('role="group"')).toBeLessThan(facets);
+  });
+
+  it("starts in the search only when the page asks for it, and never on a phone", () => {
+    const html = (searchAutoFocus?: boolean, mobile = false) =>
+      renderToStaticMarkup(
+        createElement(FilterBar, {
+          search: "",
+          onSearchChange: () => {},
+          searchAutoFocus,
+          mobile,
+          facets: [],
+          values: {},
+          onValuesChange: () => {},
+        }),
+      );
+    expect(html()).not.toContain("autofocus");
+    expect(html(true)).toContain("autofocus");
+    expect(html(true, true)).not.toContain("autofocus");
+  });
+
+  it("draws a text as a field with its name, and the × only once something stands in it", () => {
+    const html = (value?: string) =>
+      renderToStaticMarkup(
+        createElement(FilterBar, {
+          joined: true,
+          facets: [city],
+          values: { city: value },
+          onValuesChange: () => {},
+        }),
+      );
+    const field = html("ankara").match(/<input[^>]*>/)?.[0] ?? "";
+    for (const part of ['aria-label="Şehir"', 'value="ankara"', 'maxLength="40"', 'autoComplete="off"']) {
+      expect(field).toContain(part);
+    }
+    expect(html("ankara")).toContain('aria-label="Şehir filtresini kaldır"');
+    expect(html("ankara")).toContain("Filtreleri temizle");
+    expect(html()).toContain('aria-label="Şehir"');
+    expect(html()).not.toContain("filtresini kaldır");
   });
 
   it("keeps them apart by default", () => {

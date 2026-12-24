@@ -29,8 +29,19 @@
     gap: 0.5rem;
     min-width: 0;
   }
-  [data-slot="field-control"] {
+  [data-slot="field-control"],
+  [data-slot="field-action"] {
     display: contents;
+  }
+  /* A chip beside a label takes the room that the label leaves, by which it shows its words or only its icon (`tight` in
+     tokens.css): it never breaks the label into another line. */
+  [data-slot="field-action"]:has(> [data-slot="legal-chip"]) {
+    container: chip / inline-size;
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 1.25rem;
   }
   /* It takes the height that is left in a column, such as a window that was pulled larger, and its control fills it. */
   [data-slot="field"][data-grows] {
@@ -219,6 +230,13 @@
       --label-action-mr: 0;
       justify-content: flex-end;
       text-align: end;
+    }
+    /* The label ends at its field, with the icon after it and no room between them. */
+    .form-grid[data-labels="end"]
+      > [data-slot="field"]:not([data-labels="top"])
+      > [data-slot="field-label"]
+      > [data-slot="field-action"]:has(> [data-slot="legal-chip"]) {
+      flex: 0 0 1.25rem;
     }
     .form-grid:not([data-labels="top"])
       > [data-slot="field"]:not([data-labels="top"])

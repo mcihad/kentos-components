@@ -54,11 +54,11 @@ name is its visible text plus the level.
 ```
 
 `inline` is for a place beside the label of a field (`action` of `Field`) or
-after a value: a low chip that keeps the row of labels in line. On a phone,
-in a narrow column of labels (`labels="start"` and `"end"` of a form), after
-the label of a check box in a narrow cell, and after a value in a narrow column
-of facts (`DescriptionList` with `layout="record"`), it is a bare icon in the
-colour of its level, right after the text, so it never leaves its cell. On a
+after a value (`chip` of `DescriptionItem`): a low chip that keeps the row in
+line. It never breaks the label or the value into another line: it takes only
+the room that the text leaves, and is a bare icon in the colour of its level,
+right after the text, where that is less than 10rem, on a phone, and in a narrow
+column of labels (`labels="start"` and `"end"` of a form). On a
 phone the icon has a finger's hit area. A screen reader hears the same name
 everywhere. The meter has no room beside the icon, so there the level in
 words stands in the panel; use the full chip where people must see the level
