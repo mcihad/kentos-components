@@ -1583,7 +1583,7 @@ function StageMessage({
           : null;
     body = (
       <div className="flex flex-col items-center gap-3 text-center" aria-live="polite">
-        <Spinner label={queued ? labels.queued : labels.starting} />
+        <Spinner label={null} />
         <p className="font-medium text-sm">{queued ? labels.queued : labels.starting}</p>
         {progress ? <p className="text-muted-foreground text-sm tabular">{progress}</p> : null}
         {queued ? (

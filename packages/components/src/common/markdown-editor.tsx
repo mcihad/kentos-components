@@ -42,6 +42,7 @@ import {
   toggleMark,
 } from "../lib/markdown-edit";
 import { ariaShortcut, formatShortcut, matchesShortcut } from "../lib/shortcut";
+import { applyTextEdit } from "../lib/text-edit";
 import { useScrolls } from "../lib/use-scrolls";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
@@ -160,20 +161,8 @@ export function MarkdownEditor({
 
   const apply = (command: Command) => {
     const el = area.current;
-    if (!el || el.disabled || el.readOnly) return false;
-    const edit = command(el.value, el.selectionStart, el.selectionEnd);
-    if (!edit) return false;
-    el.focus();
-    el.setSelectionRange(edit.from, edit.to);
-    // execCommand is deprecated, yet the only way to change a field and keep ⌘Z.
-    const done = edit.insert
-      ? document.execCommand("insertText", false, edit.insert)
-      : edit.from === edit.to || document.execCommand("delete");
-    if (!done) {
-      el.setRangeText(edit.insert, edit.from, edit.to, "end");
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    el.setSelectionRange(edit.selStart, edit.selEnd);
+    const edit = el && command(el.value, el.selectionStart, el.selectionEnd);
+    if (!edit || !applyTextEdit(el, edit)) return false;
     setCursor(edit.selEnd);
     return true;
   };

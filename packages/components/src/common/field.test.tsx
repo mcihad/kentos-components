@@ -6,6 +6,7 @@ import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { TooltipProvider } from "../ui/tooltip";
 import { AssigneePicker } from "./assignee-picker";
+import { CodeEditor } from "./code-editor";
 import { CodeField } from "./code-field";
 import { ColorPicker } from "./color-picker";
 import { Combobox, MultiSelect } from "./combobox";
@@ -25,6 +26,7 @@ import { ParcelInput } from "./parcel-input";
 import { PhoneInput } from "./phone-input";
 import { PlateInput } from "./plate-input";
 import { SignaturePad } from "./signature-pad";
+import { TagColorPicker } from "./tag-color-picker";
 import { TagInput } from "./tag-input";
 import { TcknInput } from "./tckn-input";
 import { TimePicker } from "./time-picker";
@@ -53,6 +55,7 @@ const controls: Record<string, ReactElement> = {
   ButtonInput: <ButtonInput actions={[]} />,
   TagInput: <TagInput value={[]} onValueChange={none} />,
   OtpInput: <OtpInput value="" onValueChange={none} />,
+  CodeEditor: <CodeEditor value="" onValueChange={none} />,
   CodeField: <CodeField value="" onValueChange={none} />,
   MarkdownEditor: <MarkdownEditor value="" onValueChange={none} />,
   CurrencyInput: <CurrencyInput value={null} onValueChange={none} />,
@@ -84,6 +87,7 @@ const controls: Record<string, ReactElement> = {
 const wholes: Record<string, ReactElement> = {
   ParcelInput: <ParcelInput value={{ ada: "", parsel: "" }} onValueChange={none} />,
   SignaturePad: <SignaturePad aria-label="İmza" />,
+  TagColorPicker: <TagColorPicker value={null} onValueChange={none} />,
 };
 const draw = (control: ReactElement) => {
   const html = renderToStaticMarkup(

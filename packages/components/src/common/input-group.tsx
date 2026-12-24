@@ -303,6 +303,12 @@ export function ButtonInput({
       <InputGroupInput
         disabled={disabled}
         aria-keyshortcuts={shortcut ? ariaShortcut(shortcut) : undefined}
+        // For a panel around it that closes on Escape too and may hear of it first (common/side-panel).
+        data-own-escape={
+          actions.some((a) => a.shortcut && usable(a) && ariaShortcut(a.shortcut).endsWith("Escape"))
+            ? ""
+            : undefined
+        }
         onChange={(e) => {
           onChange?.(e);
           onValueChange?.(e.target.value);

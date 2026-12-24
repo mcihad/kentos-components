@@ -36,6 +36,8 @@ Statuses, counts and tags. `variant`: solid `default` (brand) and
 `icon` with an icon, `onRemove` adds a remove button (filter chips, tags);
 below `md` and on touch screens a removable badge grows to 36px with a 32px
 remove button whose hit area is 40px (it reaches past the chip's edge).
+`tagColor` gives it one of the ten colours of tags that people define, in
+place of a variant: a colour they chose, not a state (`common/tag-badge`).
 
 A badge is never wider than its container: a text label longer than the room
 ends in an ellipsis (an element child is clipped, except in a removable
@@ -58,6 +60,50 @@ then widens the whole page.
 `showZero`) or a `dot` on its child's corner; give it a `label`.
 
 Type: `BadgeVariant` (the `variant` values).
+
+## `common/tag-badge` — `TagBadge`, `TagList`, types `TagBadgeProps`, `TagListItem`, `TagLinkProps`
+
+Tags that people name and colour themselves, such as "üretim" in red. Built on
+`Badge`; what a record is or how it goes ("Taslak", "Çalışıyor") stays a
+`Badge` with a `variant`, where the colour has a meaning.
+
+```tsx
+<TagBadge name="üretim" color="red" />
+<TagBadge name="üretim" color="red" onRemove={() => remove(tag)} />
+<TagBadge name="üretim" color="red" renderLink={(props) => <Link to="/etiketler/$id" params={{ id }} {...props} />} />
+
+<TagList tags={server.tags} size="sm" />
+<TagList tags={server.tags.map((tag) => ({ ...tag, onClick: () => filterBy(tag) }))} max={3} />
+```
+
+| Prop                        | Notes                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| `name`, `color`             | the text, and a `TagColor` (`"gray"` by default)                                             |
+| `renderLink`, `onClick`     | make the tag a link or a button; a press anywhere on it counts, and 40px high under a finger |
+| `onRemove`, `removeLabel`   | a remove button beside the link, never in it; "üretim etiketini kaldır" by default           |
+| `size`, `icon`, `className` | as on `Badge`                                                                                |
+| `TagList`: `tags`           | `{ name, color?, icon?, renderLink?, onClick? }[]`; other fields of a record are left alone  |
+| `TagList`: `max`            | no more than this many, however much room there is                                           |
+
+A name longer than its place ends in "…" and shows itself whole in a tooltip:
+under the mouse, with the focus (the tag is a tab stop only then) and, where a
+tap does nothing else, after a tap. A long name widens nothing around the tag.
+
+`TagList` stays in one line and measures itself: the tags that have room, then
+"+3" with the names of the others in a tooltip and for screen readers. It takes
+the width of its place; in a table column it asks for the width of all its tags.
+To show every tag, put `TagBadge`s into a `flex flex-wrap gap-1`.
+
+To choose the colour in a form: `TagColorPicker` ([choices.md](choices.md)).
+
+## `lib/tag-color` — `tagColors`, `tagColorNames`, type `TagColor`
+
+The ten colours by name, as an application stores them: `gray`, `red`,
+`orange`, `amber`, `green`, `teal`, `blue`, `indigo`, `purple`, `pink`.
+`tagColorNames.amber` is "Kehribar"; in an application that is read in another
+language `useKitWords()(tagColorNames.amber)`. What they look like are the
+tokens `--tag-*` ([tokens.md](../tokens.md)); a dot takes the tone as it is:
+`bg-(--tag-amber)`.
 
 ## `ui/skeleton` — `Skeleton`
 

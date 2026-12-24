@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TooltipProvider } from "../ui/tooltip";
-import { ButtonInput, NumberInput } from "./input-group";
+import { ButtonInput, type InputAction, NumberInput } from "./input-group";
 
 function render(node: ReactNode) {
   return renderToStaticMarkup(<TooltipProvider>{node}</TooltipProvider>);
@@ -43,6 +43,16 @@ describe("ButtonInput", () => {
     expect(buttons(html)[0]).toContain('aria-keyshortcuts="Control+C Meta+C"');
     expect(buttons(html)[1]).toContain('type="submit"');
     expect(html).toContain("↵");
+  });
+
+  it("says that Escape is its own while an action has the key, so that a side panel stays open", () => {
+    const own = (action: InputAction) =>
+      render(<ButtonInput aria-label="Ad" actions={[action]} />).includes("data-own-escape");
+    expect(own({ label: "Vazgeç", shortcut: "escape" })).toBe(true);
+    expect(own({ label: "Vazgeç", shortcut: "Esc" })).toBe(true);
+    expect(own({ label: "Vazgeç", shortcut: "escape", disabled: true })).toBe(false);
+    expect(own({ label: "Kaydet", shortcut: "enter" })).toBe(false);
+    expect(own({ label: "Kaydet" })).toBe(false);
   });
 
   it("disables its buttons with the field", () => {

@@ -249,6 +249,9 @@ function SidePanelContent({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || !root.current?.contains(document.activeElement)) return;
+      // A field that has a use for the key itself, such as a CodeEditor, has taken it already or says that it will: both
+      // listen on the window, and the one that began to listen first hears of it first.
+      if (e.defaultPrevented || document.activeElement?.hasAttribute("data-own-escape")) return;
       e.preventDefault();
       e.stopPropagation();
       close.current();

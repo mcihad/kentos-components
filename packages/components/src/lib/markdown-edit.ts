@@ -2,11 +2,13 @@
  * Editing commands for Markdown text, as a toolbar or a shortcut applies them.
  * Each takes the text and the selection and returns one replacement plus the
  * selection to leave behind, so the caller can apply it in a way that keeps
- * the field's undo history.
+ * the field's undo history (`applyTextEdit` in lib/text-edit).
  */
 
+import type { TextEdit } from "./text-edit";
+
 /** Replace `from`–`to` with `insert`, then select `selStart`–`selEnd`. */
-export type MarkdownEdit = { from: number; to: number; insert: string; selStart: number; selEnd: number };
+export type MarkdownEdit = TextEdit;
 
 export type MarkdownMark = "bold" | "italic" | "strike" | "code";
 export type MarkdownLineStyle =

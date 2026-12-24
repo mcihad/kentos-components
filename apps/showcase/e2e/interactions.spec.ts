@@ -3379,6 +3379,16 @@ test.describe("A resizable drawer", () => {
   });
 });
 
+test.describe("ConfirmDialog", () => {
+  test("a button that waits says so once, and not again with its spinner", async ({ page, isMobile }) => {
+    await openPage(page, "confirm-dialog");
+    await press(demo(page, "Onay").getByRole("button", { name: "Onay iste" }), isMobile);
+    const dialog = page.getByRole("alertdialog", { name: "Hata çözüldü olarak işaretlensin mi?" });
+    await press(dialog.getByRole("button", { name: "Çözüldü işaretle" }), isMobile);
+    await expect(dialog.getByRole("button", { name: "İşaretleniyor…", exact: true })).toBeVisible();
+  });
+});
+
 test.describe("A drawer form with unsaved changes", () => {
   test("a refused close leaves it open and in place; Çık closes it", async ({ page, isMobile }) => {
     await openPage(page, "unsaved-changes");
@@ -3416,6 +3426,22 @@ test.describe("A drawer form with unsaved changes", () => {
     await expect(question).toBeVisible();
     await press(question.getByRole("button", { name: "Çık", exact: true }), isMobile);
     await expect(drawer).toBeHidden();
+  });
+
+  test("asks also when Escape follows a letter at once", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone has no Escape");
+    await openPage(page, "unsaved-changes");
+    await demo(page, "Çekmecede form").getByRole("button", { name: "Başvuruyu düzenle" }).click();
+    const note = page.getByRole("dialog", { name: "Başvuruyu düzenle" }).getByLabel("Not");
+    await note.focus();
+    // In one go: no timer and no message of the page runs between the two.
+    await note.evaluate((field) => {
+      document.execCommand("insertText", false, "a");
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    const question = page.getByRole("alertdialog", { name: "Kaydedilmemiş değişiklikler var" });
+    await question.getByRole("button", { name: "Sayfada kal" }).click();
+    await expect(note).toHaveValue("a");
   });
 });
 

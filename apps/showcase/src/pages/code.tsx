@@ -1,4 +1,5 @@
 import { CodeBlock } from "@kentos/components/common/code-block";
+import type { CodeMark } from "@kentos/components/common/code-mark";
 import { JsonViewer } from "@kentos/components/common/json-viewer";
 import { type LogLevel, type LogLine, LogViewer } from "@kentos/components/common/log-viewer";
 import { QrCode } from "@kentos/components/common/qr-code";
@@ -23,6 +24,22 @@ builder.WebHost.UseSentry(options =>
 var app = builder.Build();
 app.MapGet("/", () => "Merhaba");
 app.Run();`;
+
+const script = `#!/usr/bin/env bash
+set -euo pipefail
+hedef="/var/backups/uygulama"
+tarih="$(date +%Y-%m-%d)"
+mkdir -p $hedef
+tar --create --gzip --file "$hedef/uygulama-$tarih.tar.gz" --exclude "*.log" --exclude "node_modules" /srv/uygulama
+chmod 777 "$hedef"
+echo "Yedek alındı: $hedef"`;
+
+const findings: CodeMark[] = [
+  { line: 5, tone: "warning", message: "Değişken tırnak içinde değil: yolda boşluk varsa komut bozulur." },
+  { line: 6, tone: "info", message: "Yalnızca dosyalar yedeklenir, veritabanı bunun içinde değildir." },
+  { line: 7, tone: "danger", message: "Klasöre sunucudaki her kullanıcı yazabilir." },
+  { line: 7, tone: "info", message: "Yalnızca yedekleyen kullanıcı için 700 yeter." },
+];
 
 const payload = {
   event_id: "9f2c4e1a7b3d4c6e8a0b1c2d3e4f5a6b",
@@ -220,6 +237,16 @@ export function CodePage() {
         <CodeBlock code={snippet} filename="Program.cs" highlight={[5, 6, 7, 8, 9]} />
         <CodeBlock code="dotnet add package Sentry.AspNetCore" language="bash" lineNumbers={false} />
         <CodeBlock code={request} title="HTTP" language="http" lineNumbers={false} />
+      </Demo>
+
+      <Demo
+        title="İşaretli satırlar"
+        description="Bir denetimin bulguları: ileti satırın numarasında durur; fareyle, dokununca ve klavyeyle görünür (oklar bir işaretten ötekine geçer). Türünü rengi, simgesi ve ekran okuyucunun okuduğu ad söyler. Yazılan bir alanda aynı işaretler Kod düzenleyicidedir."
+        className="grid w-full gap-4"
+        code={`<CodeBlock code={script} filename="yedekle.sh"
+  marks={[{ line: 5, tone: "warning", message: "Değişken tırnak içinde değil." }]} />`}
+      >
+        <CodeBlock code={script} filename="yedekle.sh" marks={findings} />
       </Demo>
 
       <Demo

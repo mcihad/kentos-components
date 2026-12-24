@@ -250,7 +250,9 @@ const box = useRef<HTMLUListElement>(null);
 A mouse opens it after 400 ms, the keyboard with the focus of a link in the
 item. The text in it can be selected and copied. Escape, a press, or a scroll
 closes it. Rules: for what is cut only; an explanation is a `Tooltip` or a
-line of text. A list for phones shows its texts whole instead.
+line of text. A list for phones shows its texts whole instead. A part that has
+a tooltip of its own for its cut text says `data-own-tip`, as a `TagBadge` does,
+and is left out.
 
 ## `common/table-export` — `TableExport`, `TableExportProvider`, types `TableExportScope`, `TableExportLoad`, `TableExportInfo`, `TableExportHandler`
 

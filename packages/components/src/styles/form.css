@@ -67,6 +67,7 @@
       > [data-slot="field-control"]
         > :is(
           [data-slot="checkbox-group"][data-variant="chips"],
+          [data-slot="tag-color-picker"],
           [data-slot="toggle-group"],
           [data-slot="otp-input"],
           [data-slot="slider-input"],
@@ -80,7 +81,10 @@
     --form-first-line: 2.75rem;
   }
   [data-slot="field"]:where(
-    :has(> [data-slot="field-control"] > [data-slot="checkbox-group"][data-variant="list"])
+    :has(
+      > [data-slot="field-control"]
+        > :is([data-slot="checkbox-group"][data-variant="list"], [data-slot="code-editor"])
+    )
   ) {
     --form-first-line: 2.5rem;
   }

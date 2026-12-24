@@ -211,6 +211,11 @@ exactly one dialog; use `ConfirmDialog` for questions that are not about
 leaving. The dialog is built on `ui/alert-dialog` only, so importing the
 hook does not load `common/dialogs`.
 
+Compute `dirty` in the component that calls the hook. Where the form is a
+component of its own inside the drawer, it tells the one around it in
+`useLayoutEffect`. After `useEffect` React draws the answer a moment later: an
+Escape right after a letter then closes the drawer without a question.
+
 ## `lib/dirty` — `isDirty`, `createLeaveGate`, `runSave`, `guardUnload`, `IsDirtyOptions`, `LeaveGate`, `UnloadTarget`
 
 - `isDirty(initial, current, options?)`: whether the values differ. Numbers,

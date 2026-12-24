@@ -372,6 +372,25 @@
   --status-neutral-border: var(--neutral-300);
   --status-neutral-solid: var(--neutral-700);
 
+  /* Tags that people name and colour (lib/tag-color). One tone for each colour, the same in light and dark: a dot can
+     take it as it is. The utility `tag-tone` mixes the fill, the line and the text of a tag from its tone; what follows
+     the tones says how much of it, so that the text keeps 4.5:1 in every colour. */
+  --tag-gray: #78818c;
+  --tag-red: #d6464d;
+  --tag-orange: #c3610d;
+  --tag-amber: #a37901;
+  --tag-green: #38964d;
+  --tag-teal: #04938e;
+  --tag-blue: #1e85d4;
+  --tag-indigo: #686fe9;
+  --tag-purple: #9e5cd1;
+  --tag-pink: #cf428c;
+  --tag-fill: 15%;
+  --tag-fill-hover: 24%;
+  --tag-line: 38%;
+  --tag-ink: 0.44; /* the lightness of the text */
+  --tag-ink-chroma: 1; /* how colourful it is, beside its tone */
+
   /* Components. */
   --card-bg: var(--surface-card);
   --card-radius: var(--radius-lg);
@@ -513,6 +532,12 @@
   --status-neutral-fg: var(--neutral-300);
   --status-neutral-bg: rgb(255 255 255 / 0.07);
   --status-neutral-border: rgb(255 255 255 / 0.16);
+
+  --tag-fill: 26%;
+  --tag-fill-hover: 36%;
+  --tag-line: 50%;
+  --tag-ink: 0.83;
+  --tag-ink-chroma: 0.65;
 
   --card-shadow: none;
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.28);
@@ -1314,8 +1339,9 @@
     outline-offset: var(--ring-offset);
   }
   /* The high contrast themes of Windows draw no shadows and give every element their own few colours. So the ring is an
-     outline there, also on a control that turns its outline off; what is chosen gets one inside; and what is told by a
-     fill alone (a switch that is on, how full a bar is) keeps its fill, in the colours of the system. */
+     outline there, also on a control that turns its outline off, and on the frame around a field that scrolls in it, which
+     would cut the outline of the field off; what is chosen gets one inside; and what is told by a fill alone (a switch that
+     is on, how full a bar is) keeps its fill, in the colours of the system. */
   @media (forced-colors: active) {
     :is(
       [aria-selected="true"],
@@ -1332,7 +1358,11 @@
       /* biome-ignore lint/complexity/noImportantStyles: over the utilities that turn the outline off */
       outline-offset: calc(var(--border-w-focus) * -1) !important;
     }
-    :is(:focus-visible, label:has(> input:focus-visible)) {
+    :is(
+      :focus-visible,
+      label:has(> input:focus-visible),
+      :is([data-slot="code-editor"], [data-slot="code-field"]):has(textarea:focus-visible)
+    ) {
       /* biome-ignore lint/complexity/noImportantStyles: over the utilities that turn the outline off */
       outline: var(--border-w-focus) solid Highlight !important;
       /* biome-ignore lint/complexity/noImportantStyles: over the utilities that turn the outline off */
@@ -1385,6 +1415,15 @@
   border: var(--border-w) solid var(--card-border-color);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
+}
+
+/* A tag in its colour: the fill, the line and the text, all from one tone (--tag-tone: var(--tag-red)). Mixed over the
+   card and not see-through, so the text keeps its contrast on a hovered and on a selected row too. */
+@utility tag-tone {
+  --tag-mix: var(--tag-fill);
+  border-color: color-mix(in oklab, var(--tag-tone) var(--tag-line), var(--surface-card));
+  background-color: color-mix(in oklab, var(--tag-tone) var(--tag-mix), var(--surface-card));
+  color: oklch(from var(--tag-tone) var(--tag-ink) calc(c * var(--tag-ink-chroma)) h);
 }
 
 @layer utilities {

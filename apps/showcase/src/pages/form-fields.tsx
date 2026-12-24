@@ -2,6 +2,7 @@ import { AddressPicker } from "@kentos/components/common/address-picker";
 import { AssigneePicker } from "@kentos/components/common/assignee-picker";
 import { CheckboxGroup } from "@kentos/components/common/checkbox-group";
 import { CheckboxCard, RadioCard, RadioCardGroup, SwitchCard } from "@kentos/components/common/choice-card";
+import { CodeEditor } from "@kentos/components/common/code-editor";
 import { ColorPicker } from "@kentos/components/common/color-picker";
 import { Combobox, MultiSelect } from "@kentos/components/common/combobox";
 import { CurrencyInput } from "@kentos/components/common/currency-input";
@@ -39,6 +40,7 @@ import { RangeInput, SliderInput } from "@kentos/components/common/range-input";
 import { Rating } from "@kentos/components/common/rating";
 import { Segmented } from "@kentos/components/common/segmented";
 import { type SignatureData, SignaturePad } from "@kentos/components/common/signature-pad";
+import { TagColorPicker } from "@kentos/components/common/tag-color-picker";
 import { TagInput } from "@kentos/components/common/tag-input";
 import { TcknInput } from "@kentos/components/common/tckn-input";
 import { TimePicker } from "@kentos/components/common/time-picker";
@@ -53,6 +55,7 @@ import { type KeyValueCategory, memoryKeyValueSource } from "@kentos/components/
 import type { AssigneeRef, OrgUnit } from "@kentos/components/lib/org";
 import type { CapturedPhoto } from "@kentos/components/lib/photo";
 import type { NumberRange } from "@kentos/components/lib/range";
+import type { TagColor } from "@kentos/components/lib/tag-color";
 import { Checkbox } from "@kentos/components/ui/checkbox";
 import { Input } from "@kentos/components/ui/input";
 import { Label } from "@kentos/components/ui/label";
@@ -364,6 +367,17 @@ const groups: { title: string; items: Item[] }[] = [
                 onChange={(e) => set(e.target.value)}
                 {...wired}
               />
+            )}
+          </Held>
+        ),
+      },
+      {
+        label: "Betik",
+        span: "full",
+        draw: (look) => (
+          <Held look={look} empty="" sample={'#!/usr/bin/env bash\necho "Merhaba"'}>
+            {(value, set, wired) => (
+              <CodeEditor language="bash" minRows={3} value={value} onValueChange={set} {...wired} />
             )}
           </Held>
         ),
@@ -852,6 +866,17 @@ const groups: { title: string; items: Item[] }[] = [
                 onValueChange={set}
                 disabled={disabled}
               />
+            )}
+          </Held>
+        ),
+      },
+      {
+        label: "Etiket rengi",
+        group: true,
+        draw: (look) => (
+          <Held look={look} empty={null as TagColor | null} sample={"teal" as TagColor}>
+            {(value, set, { disabled }) => (
+              <TagColorPicker value={value} onValueChange={set} disabled={disabled} />
             )}
           </Held>
         ),

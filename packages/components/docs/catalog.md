@@ -40,6 +40,8 @@ Shared conventions:
 | Properties of what is selected     | `ObjectInspector` with the `Inspector…` fields                                                |
 | Panels around a drawing or a map   | `DockLayout` + `useDock`; tools: `Toolbox`; scale: `Ruler`                                    |
 | Write a formula, SQL or JSON       | `CodeField`; to show it: `CodeBlock`                                                          |
+| Write a script or a settings file  | `CodeEditor` (line numbers, marks at lines, Tab indents)                                      |
+| Compare two versions               | of a text or a script: `TextDiff`; of a record: `AuditViewer`; two photos: `BeforeAfter`      |
 | Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                                               |
 | Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)                          |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
@@ -58,6 +60,7 @@ Shared conventions:
 | A period or band picked on a chart | `RangeChart`; over any picture or scale: `RangeBrush`                                         |
 | Pick from many (searchable)        | `Combobox`, `MultiSelect`; in a toolbar or page filters: `MultiSelectButton`                  |
 | A colour, a score                  | `ColorPicker`; `Rating` (stars, faces)                                                        |
+| Tags people name and colour        | `TagBadge`, `TagList` (one line, "+3"); to choose the colour: `TagColorPicker`                |
 | An account, unit or code of a tree | `TreeSelect` (search by name and code; `leavesOnly`)                                          |
 | Lookup list users extend (birim)   | `KeyValueSelect` (by category, + to add in place); data: `lib/key-value`                      |
 | Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)                       |
@@ -164,7 +167,8 @@ Shared conventions:
 - `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards; `picture` for choices that are quicker seen than read.
 - `common/checkbox-group` CheckboxGroup — several choices in sight: plain rows, a bordered list or chips; groups, select all, a limit.
 - `common/rating` Rating — stars or faces to give a score, or to show one.
-- `common/color-picker` ColorPicker, ColorPalette — a map layer's, tag's or category's colour: swatches, area, code.
+- `common/color-picker` ColorPicker, ColorPalette — a map layer's or category's colour: swatches, area, code.
+- `common/tag-color-picker` TagColorPicker — one of the ten colours of a tag, as radio buttons with their names.
 - `common/switch-list` SwitchList, SwitchRow — a settings screen; saves with a promise, turns back when it fails, nested settings.
 - `common/combobox` Combobox, MultiSelect, MultiSelectButton, ComboboxList — searchable pickers (sheet on phones); one line for toolbars; the bare option list for custom triggers (with an optional "“x” ekle" row).
 - `common/tree-select` TreeSelect — one item of a tree in a field: an account, a unit, a filing code; search by name and code, optionally only leaves; sheet on phones.
@@ -184,7 +188,7 @@ Shared conventions:
 - `common/range-brush` RangeBrush — drag over a picture or a plain track to pick a stretch of it; keyboard too.
 - `charts/range-chart` RangeChart, barsBetween — small ECharts bars under a brush, to choose the period a list or larger chart shows.
 - `lib/range` NumberRange, inRange, readNumber, countBars, drawSpan… — number ranges, uneven scales, distributions.
-- `lib/fit-labels` fitLabels, useFitLabels — hides labels along a scale that do not fit.
+- `lib/fit-labels` fitLabels, useFitLabels, fitRow — hides labels along a scale that do not fit; how many items of a row do, beside a "+3".
 
 ## Dates — [components/dates.md](components/dates.md)
 
@@ -205,7 +209,9 @@ Shared conventions:
 ## Feedback — [components/feedback.md](components/feedback.md)
 
 - `ui/alert` Alert… — inline message that stays on the page.
-- `ui/badge` Badge, BadgeAnchor, formatCount — status, count, tag.
+- `ui/badge` Badge, BadgeAnchor, formatCount — status, count.
+- `common/tag-badge` TagBadge, TagList — tags that people name and colour: as a link, a button, removable; a list in one line with "+3".
+- `lib/tag-color` tagColors, tagColorNames, TagColor — the ten colours of tags by name.
 - `ui/skeleton` Skeleton — loading placeholder.
 - `ui/sonner` Toaster, ToastTone — toasts (mount once).
 - `common/spinner` Spinner — rotating indicator.
@@ -311,7 +317,12 @@ Shared conventions:
 ## Code and data — [components/code.md](components/code.md)
 
 - `lib/highlight` highlightLines, languageOf — small syntax highlighter.
-- `common/code-block` CodeBlock — read-only code with copy.
+- `common/code-block` CodeBlock — read-only code with copy, and marks at its lines.
+- `common/code-editor` CodeEditor — a field for scripts and settings files: coloured, line numbers, marks at lines, Tab indents.
+- `common/code-mark` CodeMark, CodeLineMark — what there is to say about a line of code, at its number: the finding of a checker.
+- `lib/text-edit` indentText, breakLine, applyTextEdit… — edits of a text field that Ctrl+Z takes back like typing.
+- `common/text-diff` TextDiff — two versions of a text line by line: added, removed, equal parts folded; one column or side by side.
+- `lib/text-diff` diffLines, diffRows — which lines of two texts stayed, and the rows to draw.
 - `common/json-viewer` JsonViewer — collapsible JSON.
 - `common/stack-trace` StackTrace — exception frames.
 - `common/log-viewer` LogViewer — virtualised log lines.

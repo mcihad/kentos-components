@@ -128,6 +128,26 @@ Colours as data. `parseColor("1A2B3C" | "#abc")` gives `"#rrggbb"` or `null`;
 WCAG's (1–21); `colorSwatches` are eighteen named colours that tell layers
 apart.
 
+## `common/tag-color-picker` — `TagColorPicker`
+
+The colour of a tag, in the form where people define one: the ten `TagColor`s
+(`lib/tag-color`) with their names, drawn as the tag will be. Native radio
+buttons: arrow keys choose, Tab leaves. For a colour that has no name, such as
+a map layer's, use `ColorPicker`.
+
+```tsx
+<Field label="Renk" group>
+  <TagColorPicker value={color} onValueChange={setColor} />
+</Field>;
+```
+
+| Prop                           | Notes                                        |
+| ------------------------------ | -------------------------------------------- |
+| `value`, `onValueChange`       | a `TagColor`; `null` while nothing is chosen |
+| `colors`                       | only some of them                            |
+| `label`                        | what screen readers call the group ("Renk")  |
+| `name`, `required`, `disabled` | of the radio buttons in a form               |
+
 ## `common/rating` — `Rating`
 
 How good something was: stars, or five faces for a citizens' survey. Native
