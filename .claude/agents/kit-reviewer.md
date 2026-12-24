@@ -24,7 +24,8 @@ Be precise and brief; report only real problems.
    - Mobile first: phone layout as the base, touch sizes below `md`, no
      hover-only affordances, adaptive overlays, `svh`/safe-area, no
      sideways scroll at 360px.
-   - Tokens only; dark mode and every accent/density keep working.
+   - Tokens only; dark mode and every accent, density, and choice of corners
+     keep working.
    - One frame (DESIGN.md §4): no framed part on the edge of another frame and
      no band over a round corner; look at the corners and the last row of a box.
      Parts of one colour that meet on a base of another are one surface, or one

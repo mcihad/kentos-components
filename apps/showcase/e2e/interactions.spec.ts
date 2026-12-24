@@ -1746,7 +1746,7 @@ test.describe("Window dialog", () => {
     test.skip(isMobile, "a phone does not move it");
     const dialog = await openWindow(page, isMobile);
     const start = await boxOf(dialog);
-    expect((await boxOf(dialog.locator('[data-slot="window-dialog-header"]'))).height).toBe(40);
+    expect((await boxOf(dialog.locator('[data-slot="window-dialog-header"]'))).height).toBe(44);
     await expect(dialog.getByRole("textbox", { name: "Mahalle" })).toBeFocused();
 
     await dragBy(page, await headerOf(dialog), 90, 40);

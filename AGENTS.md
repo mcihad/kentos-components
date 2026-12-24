@@ -123,7 +123,13 @@ the place to `e2e/seams.spec.ts`. A part that stays in place while others
 scroll covers a line that it only meets in the same way, as the first columns
 of a table did with the line under the rows. What reaches over others holds no
 text: a text in a layer of its own (`isolate`, a z-index above such a part)
-loses its sharp edges on a screen at 100 %.
+loses its sharp edges on a screen at 100 %. A curve that runs into a straight
+side is the round corner of a box, or the shadow around one, never a gradient:
+Chrome puts a box on whole pixels, but not what it paints in it, and the curve
+stands a pixel beside the side. Look at such a place with every choice of
+corners (`radius-*`) and at a real zoom, which `--force-device-scale-factor`
+gives and the `deviceScaleFactor` of a test does not. The tests hide scroll
+bars, so what must not move is tested with them in `e2e/still.spec.ts`.
 
 ## Releasing
 

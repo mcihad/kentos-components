@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { Kbd } from "../common/kbd";
+import { useScrollbarWidth } from "../lib/scrollbar";
 import { formatShortcut } from "../lib/shortcut";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
@@ -67,6 +68,8 @@ type ShellState = {
   setNavOpen: (open: boolean) => void;
   /** The phone (true) or desktop (false) layout forced on the shell; undefined follows the viewport. */
   mobile?: boolean;
+  /** The shell is the page itself and scrolls with it, not a box of a fixed height. */
+  isPage: boolean;
   /** Where pages show their heading (see AppShell). */
   pageHeader: PageHeaderMode;
   /** Called by PageWrapper with its title (see AppShell's onPageTitle). */
@@ -168,14 +171,25 @@ export function AppShell({
       navOpen,
       setNavOpen,
       mobile,
+      isPage: !height,
       pageHeader,
       onPageTitle,
       pageSlot,
       setPageSlot,
     }),
-    [counts, register, navOpen, mobile, pageHeader, onPageTitle, pageSlot],
+    [counts, register, navOpen, mobile, height, pageHeader, onPageTitle, pageSlot],
   );
   const bottomNav = (counts.bottomNav ?? 0) > 0;
+  useScrollbarWidth();
+  // The page keeps the room of its scroll bar (`html[data-app-shell]` in tokens.css).
+  useLayoutEffect(() => {
+    if (height) return;
+    const root = document.documentElement;
+    root.toggleAttribute("data-app-shell", true);
+    return () => {
+      root.removeAttribute("data-app-shell");
+    };
+  }, [height]);
 
   return (
     <ShellContext.Provider value={state}>
@@ -299,9 +313,15 @@ export function AppShellHeader({
         mode !== "tabs" && "border-(--topbar-border) border-b bg-(--topbar-bg) shadow-(--topbar-shadow)",
         mode === "tabs" && !frame && "bg-background",
         frame && "on-dark gap-1 bg-(--sidebar-bg) pl-1.5 text-(--sidebar-fg) md:gap-1 md:pr-2 md:pl-1.5",
-        // The corner of the page. It reaches over the edges of the bar and the menu, so no light line shows between them.
+        // Up to the edge of the screen, also over the room that the page keeps for its scroll bar. One surface with the
+        // bar, above it: where two parts only met, the light page would show between them as a line.
         frame &&
-          "before:pointer-events-none before:absolute before:top-[calc(100%-1px)] before:-left-px before:size-[calc(var(--radius-lg)+1px)] before:bg-no-repeat before:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--radius-lg)-0.5px),var(--sidebar-bg)_var(--radius-lg))]",
+          shell?.isPage &&
+          "after:pointer-events-none after:fixed after:top-0 after:right-0 after:-z-10 after:h-[calc(var(--topbar-h)+env(safe-area-inset-top))] after:w-1/2 after:bg-(--sidebar-bg) print:after:hidden",
+        // The corner of the page, drawn like the foot of a tab (`kentos-page-tab`). It reaches over the edges of the bar
+        // and the menu, so no light line shows between them.
+        frame &&
+          "before:pointer-events-none before:absolute before:top-full before:left-0 before:size-(--frame-r) before:rounded-tl-(--frame-r) before:shadow-[0_0_0_var(--frame-r)_var(--sidebar-bg)] before:[clip-path:inset(-1px_1px_1px_-1px)]",
         className,
       )}
       {...props}
@@ -501,14 +521,16 @@ export function AppShellPageActions({ className, children, ...props }: Component
     <div
       data-slot="app-shell-page-actions"
       className={cn(
-        "relative isolate -mr-2 flex h-(--page-tab-h) min-w-0 max-w-[50%] shrink-0 self-end rounded-tl-lg bg-background [&:has(>[data-page-slot]:empty)]:hidden",
-        // Its curve and its foot reach over the edges, as those of the current tab do.
-        "before:pointer-events-none before:absolute before:-bottom-px before:-left-(--radius-lg) before:-z-10 before:h-[calc(var(--radius-lg)+1px)] before:w-[calc(var(--radius-lg)+2px)] before:bg-no-repeat before:bg-[radial-gradient(circle_at_0_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))]",
-        "after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:-z-10 after:h-0.75 after:bg-background",
+        "relative isolate -mr-2 flex h-(--page-tab-h) min-w-0 max-w-[50%] shrink-0 self-end [&:has(>[data-page-slot]:empty)]:hidden",
         className,
       )}
       {...props}
     >
+      <span
+        aria-hidden="true"
+        className="kentos-page-tab"
+        data-edge={shell?.isPage && shell.pageHeader === "tabs" ? "screen" : "page"}
+      />
       <div
         ref={ref}
         data-page-slot=""

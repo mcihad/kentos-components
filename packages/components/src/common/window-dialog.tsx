@@ -19,6 +19,7 @@ import { FormLayoutContext } from "../lib/form-layout";
 import { useFormState } from "../lib/form-state";
 import { usePortalContainer } from "../lib/fullscreen";
 import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
+import { useScrollbarWidth } from "../lib/scrollbar";
 import { type SheetDragHandlers, useSheetDrag } from "../lib/sheet-drag";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
 import { type SavedSize, useSavedSize } from "../lib/size-memory";
@@ -81,15 +82,16 @@ const headers: Record<WindowDialogVariant, string> = {
   danger: "border-(--status-danger-border) text-(--status-danger-fg)",
 };
 
-// The surface of the header, opaque in both themes. The top of the window itself is painted with it too, so no light
-// edge of the card shows through at the rounded corners of a dark header.
+// The surface of the header. Dark mode tints let what is below them through, so they alone get the card under them: every
+// opaque layer more hardens the edge of the round corners, until its steps show.
+const tint = "dark:[--window-under:var(--card)]";
 const headerSurfaces: Record<WindowDialogVariant, string> = {
   neutral: "[--window-header:var(--surface-muted)]",
-  brand: "[--window-base:var(--brand-bg)] [--window-header:var(--brand-bg)]",
-  info: "[--window-header:var(--status-info-bg)]",
-  success: "[--window-header:var(--status-success-bg)]",
-  warning: "[--window-header:var(--status-warning-bg)]",
-  danger: "[--window-header:var(--status-danger-bg)]",
+  brand: "[--window-header:var(--brand-bg)]",
+  info: cn("[--window-header:var(--status-info-bg)]", tint),
+  success: cn("[--window-header:var(--status-success-bg)]", tint),
+  warning: cn("[--window-header:var(--status-warning-bg)]", tint),
+  danger: cn("[--window-header:var(--status-danger-bg)]", tint),
 };
 
 /** The gap between the window and the edges of the screen, in pixels; full screen keeps it too. */
@@ -200,6 +202,7 @@ export function WindowDialog({
   const focus = useFocusReturn();
   const phone = useIsMobile(mobile);
   const container = usePortalContainer();
+  useScrollbarWidth();
   const saved = useSavedSize(sizeStorageKey);
   const [full, setFull] = useState(() => (expandable ? saved.read().full : undefined) ?? defaultFullScreen);
   // The size its user gave it at an earlier opening; empty where the window has its own.
@@ -421,6 +424,8 @@ export function WindowDialog({
           data-slot="window-dialog"
           data-variant={variant}
           data-full-screen={full && !phone ? "" : undefined}
+          // It has a height of its own, which its content fills.
+          data-tall={!phone && (full || tall) ? "" : undefined}
           style={{ ...style, ...own, ...place }}
           className={cn(
             // No border of its own: a light one would draw a line around a dark header. A thin shade parts it from the page.
@@ -477,7 +482,13 @@ export function WindowDialog({
           <WindowState.Provider value={state}>
             <div
               className={cn(
-                "@container/window flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit] [--window-base:var(--card)] [background-image:linear-gradient(var(--window-header)_2rem,transparent_2rem),linear-gradient(var(--window-base)_2rem,var(--card)_2rem)]",
+                "@container/window flex min-h-0 flex-1 flex-col overflow-hidden",
+                // The sheet of a phone cuts its corners itself (`contain: paint`). A second cut would thin their edge.
+                !phone && "rounded-[inherit]",
+                // The card ends behind the header and the footer, which paint the round corners alone: two layers there
+                // would harden the edge, and a light card would show around a dark header.
+                "bg-[linear-gradient(var(--card),var(--card))] bg-no-repeat [--window-foot:0px] [--window-head:0px] [background-position:0_var(--window-head)] [background-size:100%_calc(100%-var(--window-head)-var(--window-foot))]",
+                "has-[[data-slot=window-dialog-footer]]:[--window-foot:2rem] has-[[data-slot=window-dialog-header]]:[--window-head:2rem]",
                 // Without a footer the body keeps clear of the home bar of the phone.
                 "not-has-[[data-slot=window-dialog-footer]]:pb-(--window-safe,0px)",
                 headerSurfaces[variant],
@@ -600,26 +611,28 @@ export function WindowDialogHeader({
         if (state.expandable && !(e.target as Element).closest(controls)) state.toggleFull();
       }}
       className={cn(
-        "flex min-h-10 shrink-0 select-none items-center gap-2 border-b bg-(--window-base) py-0.5 pr-1 pl-3 [background-image:linear-gradient(var(--window-header),var(--window-header))]",
+        // The icon and the title begin where the fields below them do.
+        "flex min-h-11 shrink-0 select-none items-center gap-2.5 border-b bg-(--window-under,transparent) py-0.5 pr-2 pl-4 [background-image:linear-gradient(var(--window-header),var(--window-header))] sm:pl-5",
         state.movable && "cursor-move touch-none",
         // One surface with the handle, which lies on its top: where two parts of one colour meet between two pixels, the
         // light card behind them shows as a thin line.
-        pull && "-mt-3.5 min-h-13.5 touch-none pt-4",
+        pull && "-mt-3.5 min-h-14.5 touch-none pt-4",
         headers[state.variant],
         className,
       )}
       {...props}
     >
-      {Icon ? <Icon aria-hidden className="size-4 shrink-0 opacity-80" /> : null}
-      {/* One line: the title first, then as much of the description as fits. */}
-      <div className="flex min-w-0 flex-1 items-baseline gap-2">
-        <DialogTitle className="max-w-full shrink-0 truncate font-semibold text-current text-sm leading-snug tracking-tight">
+      {Icon ? <Icon aria-hidden className="size-4.5 shrink-0 opacity-80" /> : null}
+      {/* One line: the title first, 2px larger than the text of the fields, on a phone too, then as much of the
+          description as fits. */}
+      <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
+        <DialogTitle className="max-w-full shrink-0 truncate font-semibold text-current text-lg leading-snug tracking-tight md:text-base">
           {title}
         </DialogTitle>
         {described ? (
           <DialogDescription
             className={cn(
-              "min-w-0 truncate text-xs leading-snug",
+              "min-w-0 truncate text-sm leading-snug",
               state.variant === "neutral" ? "text-muted-foreground" : "text-current opacity-85",
             )}
           >
@@ -712,7 +725,12 @@ export function WindowDialogBody({ className, ...props }: ComponentProps<"div">)
       data-slot="window-dialog-body"
       className={cn(
         // A frame that scrolls by itself: what sticks to the bars of the page sticks to its own edges.
-        "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 [--form-bleed-top:0.875rem] [--form-bleed:1rem] [--inspector-h:var(--control-h-md)] [--inspector-r:var(--radius-md)] [--form-surface:var(--card)] [--shell-bottom:0px] [--shell-top:0px]",
+        "min-h-0 flex-1 overflow-y-auto overscroll-contain py-(--form-bleed-top) pr-(--form-bleed-end) pl-(--form-bleed) [--form-bleed-top:1rem] [--form-bleed:1rem] [--form-surface:var(--card)] [--inspector-h:var(--control-h-md)] [--inspector-r:var(--radius-md)] [--shell-bottom:0px] [--shell-top:0px] sm:[--form-bleed:1.25rem]",
+        // The scroll bar stands in the space at the right, which is there without one too: no field moves when an error
+        // or another part makes the content longer.
+        "[--form-bleed-end:max(0px,var(--form-bleed)-var(--scrollbar-w,0px))] [scrollbar-gutter:stable]",
+        // Its tabs stand still, and each of their parts scrolls by itself (FormTabs).
+        "has-[>[data-slot=form-tabs]]:flex has-[>[data-slot=form-tabs]]:flex-col has-[>[data-slot=form-tabs]]:overflow-hidden has-[>[data-slot=form-tabs]:last-child]:pb-0 has-[>[data-slot=form-tabs]]:[--form-bleed-end:var(--form-bleed)] has-[>[data-slot=form-tabs]]:[scrollbar-gutter:auto]",
         className,
       )}
       {...props}
@@ -735,7 +753,7 @@ export function WindowDialogFooter({
       data-slot="window-dialog-footer"
       className={cn(
         // Down to the edge of a phone's screen, with its buttons above the home bar.
-        "flex shrink-0 items-center gap-2 border-t bg-(--surface-muted) px-4 pt-2.5 pb-[max(0.625rem,var(--window-safe,0px))] max-sm:flex-wrap max-sm:[&>button]:flex-1",
+        "flex shrink-0 items-center gap-2 border-t bg-(--surface-muted) px-4 pt-3 pb-[max(0.75rem,var(--window-safe,0px))] max-sm:flex-wrap sm:px-5 max-sm:[&>button]:flex-1",
         className,
       )}
       {...props}

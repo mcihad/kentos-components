@@ -90,6 +90,9 @@ export function FormTabs({
       className={cn(
         "gap-0 first:[--form-tabs-rise:var(--form-bleed-top,0px)]",
         grows && "flex shrink-0 grow flex-col",
+        // A window is as high as its highest part, whichever is open, and each part scrolls by itself: the window, its
+        // tabs, and its buttons stand still when another part opens (`window-tabs:` below, WindowDialogBody).
+        "[[data-slot=window-dialog-body]>&]:min-h-0 [[data-slot=window-dialog-body]>&]:shrink [[data-slot=window-dialog-body]>&]:grow",
         className,
       )}
     >
@@ -98,7 +101,7 @@ export function FormTabs({
         aria-label={label}
         // In sight while a long part scrolls under it, from edge to edge of the frame that it stands in. Its tabs reach
         // the width of a focus ring beyond the row, which must not make the frame scroll sideways.
-        rowClassName="sticky top-[calc(var(--shell-top,0px)-var(--form-tabs-rise,0px))] z-10 -mt-(--form-tabs-rise,0px) -mx-(--form-bleed,0px) bg-(--form-surface,var(--background)) px-[max(var(--ring-w),calc(var(--form-bleed,0px)-0.875rem))]"
+        rowClassName="sticky top-[calc(var(--shell-top,0px)-var(--form-tabs-rise,0px))] z-10 -mt-(--form-tabs-rise,0px) -mr-(--form-bleed-end,var(--form-bleed,0px)) -ml-(--form-bleed,0px) bg-(--form-surface,var(--background)) px-[max(var(--ring-w),calc(var(--form-bleed,0px)-0.875rem))]"
       >
         {tabs.map((tab) => {
           const section = sections?.find((section) => section.id === sectionOf(tab));
@@ -119,10 +122,16 @@ export function FormTabs({
           );
         })}
       </TabsList>
-      {/* All parts lie on one another, so the form is as high as its highest part and a window does not jump from tab to
-          tab. A closed one counts only up to the height of a usual form, and never more than a window shows without
-          scrolling: a long list must not leave an empty page, or an empty end to scroll to. */}
-      <div className={cn("grid grid-cols-[minmax(0,1fr)] pt-(--section-gap)", grows && "grow")}>
+      {/* All parts lie on one another, so the form is as high as its highest part and does not jump from tab to tab. On a
+          page, which scrolls as a whole, a closed one counts only up to the height of a usual form: a long list must not
+          leave an empty page, or an empty end to scroll to. A window that nobody pulled higher stops at 44rem. */}
+      <div
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)] pt-(--section-gap)",
+          grows && "grow",
+          "window-tabs:-mx-(--form-bleed) window-tabs:max-h-[44rem] window-tabs:min-h-0 window-tabs:grow window-tabs:grid-rows-[minmax(0,1fr)] window-tabs:pt-0 window-tabs:in-data-tall:max-h-none",
+        )}
+      >
         {tabs.map((tab) => (
           <TabsContent
             key={tab.id}
@@ -133,6 +142,8 @@ export function FormTabs({
             className={cn(
               "col-start-1 row-start-1 data-[state=inactive]:invisible data-[state=inactive]:block data-[state=inactive]:max-h-[min(24rem,100dvh-14rem)] sm:data-[state=inactive]:max-h-[min(28rem,100dvh-14rem)] data-[state=inactive]:overflow-hidden",
               grows && "flex flex-col",
+              // The scroll bar stands in the space at the edge, which is there without one too: no field moves.
+              "window-tabs:max-h-none! window-tabs:min-h-0 window-tabs:overflow-y-auto! window-tabs:overflow-x-hidden! window-tabs:overscroll-contain window-tabs:pt-(--section-gap) window-tabs:pr-[max(0px,var(--form-bleed)-var(--scrollbar-w,0px))] window-tabs:pb-(--form-bleed-top) window-tabs:pl-(--form-bleed) window-tabs:[scrollbar-gutter:stable]",
             )}
           >
             <FormTabPart id={sectionOf(tab)} title={tab.title} grows={grows} onReveal={() => show(tab.id)}>

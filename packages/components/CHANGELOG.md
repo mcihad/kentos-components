@@ -38,6 +38,19 @@ No export was renamed or removed. Every new prop is optional.
   pixels lower. `--row-h` is in rem now and grows with the text size.
 - **The header of a `Card`** is up to 15px shorter where its `CardAction` holds
   something small: a button or a badge there stands level with the title.
+- **`WindowDialog`** has a larger title (16px, 18px on a phone; it was 14px and
+  looked small above the text of the fields), a header of 44px instead of 40px,
+  and 4px more room at its left and right edges on a desktop. A part of the
+  application's own that reaches the edges of the body takes `--form-bleed` and
+  `--form-bleed-top` instead of fixed margins.
+- **The page of an `AppShell`** keeps the room of its scroll bar on a short page
+  too, on a desktop where the bar takes room: its content is as much narrower.
+  `<html>` gets a background and `<body>` a right margin for it
+  (`html[data-app-shell]`), so an application sets neither itself.
+- **`FormTabs`** directly in a `WindowDialogBody`: each part scrolls by itself, not
+  the body. Code that scrolled the body to something calls `scrollIntoView` on it.
+- **`PageTabs`** draws the open tab as one part, `data-slot="page-tab-shape"`, in
+  place of its background and its two `page-tab-curve`.
 - **`Pagination`** leaves out the choice of the page size when all the records
   fit on a page of the smallest one.
 - **`ReportViewer`** opens a page in the width of the window but at most at
@@ -112,6 +125,19 @@ No export was renamed or removed. Every new prop is optional.
 
 ### Fixed
 
+- Nothing trembles any more when another tab opens. The new content stands there
+  at once, without a moment of nothing; a window keeps one height for all of its
+  tabs, and its fields their width with and without a scroll bar; the arrows at
+  the ends of a row of tabs lie over it instead of pushing it aside; the page
+  neither moves sideways with its scroll bar nor jumps up when a shorter tab
+  opens; and the open tab of `PageTabs` changes its colour with the page.
+- The curves of the open tab of `PageTabs`, of `AppShellPageActions`, and of the
+  corner of the page are smooth and meet their straight sides with every choice
+  of corners and at every zoom; their steps showed, and with tight or soft
+  corners a line of the dark frame stood in the right side of the tab.
+- The round corners of a `WindowDialog` are smooth: several layers of colour lay
+  on one another there, and the edge showed its steps, most of all around a dark
+  header on a screen without a scale.
 - After "Filtreleri temizle" of a `FilterBar` the focus stays at the bar; it was
   lost with the button.
 - The hint and the error of a `Field` are read out for every picker as well

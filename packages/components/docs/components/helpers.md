@@ -142,6 +142,23 @@ system takes away closes nothing. `offsetOf` and `onSettle` are for a sheet
 that also changes its height. Used by `Drawer`, `ActionSheet` and
 `WindowDialog`. A pull is an extra: the sheet has a close button too (M9).
 
+## `lib/scrollbar` — `useScrollbarWidth`, `scrollbarWidth`
+
+The room of a scroll bar, so that nothing moves sideways when it comes or goes.
+`useScrollbarWidth()` sets `--scrollbar-w` on `<html>`, also after a zoom:
+`AppShell` and `WindowDialog` call it. A box of your own that scrolls keeps the
+room free in the space at its edge:
+`overflow-y-auto pl-5 pr-[max(0px,1.25rem-var(--scrollbar-w,0px))] [scrollbar-gutter:stable]`.
+`scrollbarWidth()` measures it once, in pixels: 0 where the bar lies over what it
+scrolls, as on phones.
+
+## `lib/hold-place` — `holdPlace`
+
+Call it before the content of an element gets shorter: `holdPlace(element)`
+gives it the height that ends at the lower edge of what shows now, so somebody
+who has scrolled down is not thrown up. `Tabs` calls it when another tab opens.
+At the top of the page the element needs no height and gets none.
+
 ## `lib/fullscreen` — `usePortalContainer`
 
 Where an overlay must be drawn to be seen: inside the element shown full

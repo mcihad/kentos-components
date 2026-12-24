@@ -131,11 +131,15 @@ back when the screen shrinks, moves up when its content grows, and full
 screen keeps the same gap. A double click on an edge gives it its own size
 again. A height that nobody pulled stays that of the content, and where the
 window stood is not remembered. `WindowDialogBody` scrolls; its fields follow the
-width of the window, not of the screen, with `@md/window:grid-cols-2`.
+width of the window, not of the screen, with `@md/window:grid-cols-2`. It keeps
+the room of its scroll bar in the space at its right, so no field moves when an
+error makes the content longer; `--form-bleed` and `--form-bleed-end` are the
+spaces at the left and at the right.
 `WindowDialogForm` is the `<form>` around the three parts (`noValidate`,
-prevents the default). `WindowDialogHeader` is one line, 40px high: `icon`,
-`title`, a few words of `description` after it, such as the name of the record,
-and small `actions`. `WindowDialogFooter` keeps the buttons at the bottom;
+prevents the default). `WindowDialogHeader` is one line, 44px high: `icon`,
+`title`, 2px larger than the text of the fields, a few words of `description`
+after it, such as the name of the record, and small `actions`. Its icon begins
+where the fields do: 20px from the edge of the window, 16px on a phone. `WindowDialogFooter` keeps the buttons at the bottom;
 its `status` is a few words beside them, such as "3 hatalı alan", and on a
 phone a line above them. On opening, the first field of the body gets the
 focus, not a tab before it nor the line between two panes. Moving and resizing need a pointer; with the keyboard the full screen

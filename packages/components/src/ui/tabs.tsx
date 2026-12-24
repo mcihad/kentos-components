@@ -2,6 +2,7 @@ import * as React from "react";
 import { cva } from "class-variance-authority";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { Slot, Tabs as TabsPrimitive } from "radix-ui";
+import { holdPlace } from "../lib/hold-place";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Skeleton } from "./skeleton";
@@ -11,8 +12,10 @@ import { Skeleton } from "./skeleton";
  * sliding indicator, pill: rounded chips). Tabs carry an icon, a badge,
  * a close button and can be disabled. A row that does not fit scrolls with
  * the wheel, touch or the edge buttons, fades at the edges and keeps the
- * active tab in view. Content can mount lazily (on first visit, then kept)
- * and suspends with a skeleton.
+ * active tab in view. When another tab opens, its content stands there in
+ * the same frame and nothing around it moves: neither the row, nor the page
+ * of somebody who has scrolled down. Content can mount lazily (on first
+ * visit, then kept) and suspends with a skeleton.
  *
  * TabsNav / TabsNavItem draw the same row for router links (sections bound
  * to the URL).
@@ -30,14 +33,25 @@ function Tabs({
   value: valueProp,
   defaultValue,
   onValueChange,
+  ref,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Root>) {
+  const root = React.useRef<HTMLDivElement | null>(null);
+  const setRoot = React.useCallback(
+    (element: HTMLDivElement | null) => {
+      root.current = element;
+      if (typeof ref === "function") ref(element);
+      else if (ref) ref.current = element;
+    },
+    [ref],
+  );
   const [inner, setInner] = React.useState(defaultValue);
   const value = valueProp ?? inner;
   const visited = React.useRef(new Set<string>());
   if (value !== undefined) visited.current.add(value);
   const change = React.useCallback(
     (next: string) => {
+      holdPlace(root.current);
       if (valueProp === undefined) setInner(next);
       onValueChange?.(next);
     },
@@ -46,6 +60,7 @@ function Tabs({
   return (
     <TabsContext.Provider value={{ value, visited: visited.current, orientation }}>
       <TabsPrimitive.Root
+        ref={setRoot}
         data-slot="tabs"
         data-orientation={orientation}
         orientation={orientation}
@@ -146,7 +161,8 @@ function useTabsRow(variant: TabsVariant, horizontal: boolean) {
       if (active && (reveal || active !== lastActive)) {
         const vr = v.getBoundingClientRect();
         const ar = active.getBoundingClientRect();
-        const pad = 40;
+        // Clear of the button and of the fade beside it.
+        const pad = 56;
         const behavior: ScrollBehavior = animate ? "smooth" : "auto";
         if (ar.left < vr.left + pad) v.scrollBy({ left: ar.left - vr.left - pad, behavior });
         else if (ar.right > vr.right - pad) v.scrollBy({ left: ar.right - vr.right + pad, behavior });
@@ -196,7 +212,8 @@ function useTabsRow(variant: TabsVariant, horizontal: boolean) {
   return { viewport, list, indicator, edges, scroll };
 }
 
-// Edge buttons for mice and trackpads; touch screens swipe instead.
+// Edge buttons for mice and trackpads; touch screens swipe instead. They lie over the row, which fades below them: in the
+// row they pushed the tabs aside each time they came and went.
 function ScrollButton({ side, onClick }: { side: "start" | "end"; onClick: () => void }) {
   const Chevron = side === "start" ? ChevronLeftIcon : ChevronRightIcon;
   return (
@@ -205,7 +222,10 @@ function ScrollButton({ side, onClick }: { side: "start" | "end"; onClick: () =>
       tabIndex={-1}
       aria-hidden
       onClick={onClick}
-      className="z-10 hidden size-7 shrink-0 place-items-center self-center rounded-md text-muted-foreground transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground pointer-fine:grid"
+      className={cn(
+        "absolute inset-y-0 z-10 my-auto hidden size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) hover:text-foreground pointer-fine:grid",
+        side === "start" ? "left-0" : "right-0",
+      )}
     >
       <Chevron className="size-4" />
     </button>
@@ -214,8 +234,10 @@ function ScrollButton({ side, onClick }: { side: "start" | "end"; onClick: () =>
 
 function fadeMask(start: boolean, end: boolean): React.CSSProperties | undefined {
   if (!start && !end) return undefined;
-  const mask = `linear-gradient(to right, ${start ? "transparent, black 2rem" : "black"}, ${
-    end ? "black calc(100% - 2rem), transparent" : "black"
+  // Clear below a button, which only a mouse has.
+  const clear = "var(--tabs-button, 0px)";
+  const mask = `linear-gradient(to right, ${start ? `transparent ${clear}, black calc(${clear} + 1.5rem)` : "black"}, ${
+    end ? `black calc(100% - ${clear} - 1.5rem), transparent calc(100% - ${clear})` : "black"
   })`;
   return { maskImage: mask, WebkitMaskImage: mask };
 }
@@ -281,20 +303,22 @@ function TabsRow({
       data-variant={variant}
       className={cn("relative flex min-w-0 items-center gap-1", variant === "line" && "border-b", className)}
     >
-      {edges.start ? <ScrollButton side="start" onClick={() => scroll(-1)} /> : null}
-      {/* The row scrolls sideways, so it clips on every side, and the focus ring of a tab reaches past the tab by
-          --ring-w. The viewport keeps that room inside and gives it back outside, and a tab that scrolls into view
-          stops that far from the edge: the ring shows whole, also at the ends of the row, and the layout stays the
-          same. */}
-      <div
-        ref={viewport}
-        data-slot="tabs-viewport"
-        className="scrollbar-none -mx-(--ring-w) -my-(--ring-w) min-w-0 flex-1 scroll-px-(--ring-w) touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain px-(--ring-w) py-(--ring-w)"
-        style={fadeMask(edges.start, edges.end)}
-      >
-        {listNode}
+      <div className="relative flex min-w-0 flex-1">
+        {edges.start ? <ScrollButton side="start" onClick={() => scroll(-1)} /> : null}
+        {/* The row scrolls sideways, so it clips on every side, and the focus ring of a tab reaches past the tab by
+            --ring-w. The viewport keeps that room inside and gives it back outside, and a tab that scrolls into view
+            stops that far from the edge: the ring shows whole, also at the ends of the row, and the layout stays the
+            same. */}
+        <div
+          ref={viewport}
+          data-slot="tabs-viewport"
+          className="scrollbar-none -mx-(--ring-w) -my-(--ring-w) min-w-0 flex-1 scroll-px-(--ring-w) touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain px-(--ring-w) py-(--ring-w) pointer-fine:[--tabs-button:1.75rem]"
+          style={fadeMask(edges.start, edges.end)}
+        >
+          {listNode}
+        </div>
+        {edges.end ? <ScrollButton side="end" onClick={() => scroll(1)} /> : null}
       </div>
-      {edges.end ? <ScrollButton side="end" onClick={() => scroll(1)} /> : null}
       {action ? <div className="flex shrink-0 items-center gap-1">{action}</div> : null}
     </div>
   );
@@ -508,7 +532,9 @@ function TabsContent({
       value={value}
       forceMount={mount === "active" ? undefined : true}
       className={cn(
-        "min-w-0 flex-1 outline-none data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:duration-200 data-[state=inactive]:hidden",
+        // It stands there whole in the frame in which the other one goes: faded in, the page would show nothing for a
+        // moment, which flickers. What moves is the line under the tabs.
+        "min-w-0 flex-1 outline-none data-[state=inactive]:hidden",
         // The Tab key stops at the panel itself as well.
         "focus-visible:rounded-sm focus-visible:shadow-(--focus-shadow)",
         className,

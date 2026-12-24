@@ -63,9 +63,9 @@ const view = (over: Partial<FormView>): FormView => ({ ...defaultFormView, ...ov
 
 describe("formWindowRoom", () => {
   it("is the narrowest window with every column, and with the labels beside their fields", () => {
-    expect(formWindowRoom(view({ columns: 2 }))).toBe(31);
-    expect(formWindowRoom(view({ columns: 2, labels: "start" }))).toBe(49);
-    expect(formWindowRoom(view({ columns: 3, density: "compact" }))).toBe(39);
+    expect(formWindowRoom(view({ columns: 2 }))).toBe(31.5);
+    expect(formWindowRoom(view({ columns: 2, labels: "start" }))).toBe(49.5);
+    expect(formWindowRoom(view({ columns: 3, density: "compact" }))).toBe(39.5);
   });
 
   it("is never wider than the window that opens for the form, up to the widest one", () => {

@@ -261,6 +261,67 @@ export async function coloursIn(page: Page, clip: Clip): Promise<string[]> {
   return colours.map((colour) => colour.join(","));
 }
 
+/** How far apart two pictures of one size are where they differ most, in steps of one channel (0 to 255). */
+const farthest = (one: Colour[][], other: Colour[][]) =>
+  Math.max(
+    ...one.flatMap((row, y) =>
+      row.flatMap((colour, x) =>
+        colour.map((channel, c) => Math.abs(channel - (other[y]?.[x]?.[c] ?? Number.POSITIVE_INFINITY))),
+      ),
+    ),
+  );
+
+/** How far a change moves the colour of the pixel that it moves most: 0 where a part looks the same before and after it. */
+export async function farthestIn(page: Page, clip: Clip, change: () => Promise<unknown>): Promise<number> {
+  const before = await pixelsIn(page, clip);
+  await change();
+  return farthest(before, await pixelsIn(page, clip));
+}
+
+/**
+ * How far the edges of a light surface on a dark ground leave their course from one row of pixels to the next, in pixels:
+ * near 0 where each runs on evenly, and 1 where a piece of it stands a pixel beside the next one. The part of the screen
+ * begins and ends inside the surface, so its first and its last row belong to it too.
+ */
+export async function kinkIn(page: Page, clip: Clip): Promise<number> {
+  const rows = (await pixelsIn(page, clip)).map((row) =>
+    row.map((colour) => colour.reduce((sum, c) => sum + c, 0)),
+  );
+  const all = rows.flat();
+  const dark = Math.min(...all);
+  const whole = Math.max(...all) - dark;
+  const middle = Math.floor((rows[0]?.length ?? 0) / 2);
+  const kinkOf = (side: (row: number[]) => number[]) => {
+    const reach = rows.map((row) => side(row).reduce((sum, light) => sum + (light - dark) / whole, 0));
+    const steps = reach.slice(1).map((value, y) => Math.abs(value - (reach[y] ?? value)));
+    // A curve takes longer steps towards its flat end; the step of a kink is longer than both of its neighbours.
+    return Math.max(
+      ...steps.slice(1, -1).map((step, y) => step - Math.max(steps[y] ?? 0, steps[y + 2] ?? 0)),
+    );
+  };
+  return Math.max(
+    kinkOf((row) => row.slice(0, middle)),
+    kinkOf((row) => row.slice(middle)),
+  );
+}
+
+/**
+ * How often two neighbours in a row of pixels go from one of the two colours of a part to the other with nothing between
+ * them: the steps of a curve that is not smooth.
+ */
+export async function hardStepsIn(page: Page, clip: Clip): Promise<number> {
+  const rows = (await pixelsIn(page, clip)).map((row) =>
+    row.map((colour) => colour.reduce((sum, c) => sum + c, 0)),
+  );
+  const all = rows.flat();
+  const whole = Math.max(...all) - Math.min(...all);
+  return rows.reduce(
+    (steps, row) =>
+      steps + row.filter((light, x) => Math.abs(light - (row[x - 1] ?? light)) > whole * 0.9).length,
+    0,
+  );
+}
+
 /**
  * The rows of pixels, counted from the top of the part, whose first and last pixel differ in colour: where a line that
  * runs from side to side is thicker, thinner, or broken on one side.

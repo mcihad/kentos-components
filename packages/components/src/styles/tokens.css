@@ -1,4 +1,12 @@
 @custom-variant dark (&:is(.dark *));
+/* What lies in a form in tabs that fills a window, and its parts, but no form in tabs inside one of them (common/form-tabs
+   in a WindowDialogBody). */
+@custom-variant window-tabs (
+  &:where(
+    [data-slot="window-dialog-body"] > [data-slot="form-tabs"] > *,
+    [data-slot="window-dialog-body"] > [data-slot="form-tabs"] > * > *
+  )
+);
 /* No room for the text of a chip beside a label or a value: on a phone, in a narrow column of labels, after a check
    box, and in a narrow column of the facts of a record. */
 @custom-variant tight {
@@ -181,6 +189,9 @@
   --topbar-h: 52px;
   /* The open pages in the app bar (PageTabs) and AppShellPageActions, whatever the height of the bar. */
   --page-tab-h: max(38px, var(--touch-min));
+  /* The curves between the dark frame and the light page (`kentos-page-tab`, the corner of the page in AppShellHeader):
+     a little rounder than a card, and a whole number of pixels in every choice of corners. */
+  --frame-r: min(var(--radius-lg) * 2, var(--radius-lg) + 2px);
   --sidebar-w: 248px;
   --sidebar-w-collapsed: 56px;
   --content-max-wide: 1680px;
@@ -1211,6 +1222,24 @@
   body {
     @apply bg-background font-sans text-md text-foreground;
   }
+  /* The page of an AppShell keeps the room of its scroll bar without one, so nothing moves sideways between a long page
+     and a short one, or when a window takes the bar away: `100vw - 100%` is the bar that shows now, and the margin what it
+     lacks. `scrollbar-gutter` would leave a light strip there that no window darkens. */
+  @media screen {
+    html[data-app-shell] {
+      background: var(--background);
+    }
+    html[data-app-shell] body {
+      margin-right: calc(var(--scrollbar-w, 0px) - (100vw - 100%));
+    }
+    /* Over the room that the scroll lock of a window gives the page (react-remove-scroll-bar). */
+    html[data-app-shell] body[data-scroll-locked] {
+      /* biome-ignore lint/complexity/noImportantStyles: over the scroll lock, which sets its own with it */
+      margin-right: calc(var(--scrollbar-w, 0px) - (100vw - 100%)) !important;
+      /* biome-ignore lint/complexity/noImportantStyles: over the scroll lock, which sets its own with it */
+      padding-right: 0 !important;
+    }
+  }
   h1,
   h2,
   h3,
@@ -1481,6 +1510,62 @@
   to {
     opacity: 1;
     transform: scale3d(1, 1, 1);
+  }
+}
+
+@layer components {
+  /* The surface of the open page's tab (layout/page-tabs) and of the actions at the end of the bar (AppShellPageActions),
+     in the colour of the page: round at its top, and curved into the page at its foot, which reaches one pixel into the
+     page. Every curve is the round corner of a box, so the browser itself lets it meet the straight side at every radius
+     and every scale of the screen. A curve of the foot is what lies around the corner of a box beside it: the shadow of
+     that box, cut to the corner. A gradient has no such edge to keep to, and stood a pixel beside the side. */
+  .kentos-page-tab {
+    position: absolute;
+    inset: 0 0 -1px;
+    z-index: -10;
+    pointer-events: none;
+    border-radius: var(--frame-r) var(--frame-r) 0 0;
+    background: var(--background);
+  }
+  .kentos-page-tab::before,
+  .kentos-page-tab::after {
+    content: "";
+    position: absolute;
+    bottom: 1px;
+    width: var(--frame-r);
+    height: var(--frame-r);
+    box-shadow: 0 0 0 var(--frame-r) var(--background);
+  }
+  /* The cut leaves a pixel of the shadow over the side and over the page, so no line shows between them. */
+  .kentos-page-tab::before {
+    right: 100%;
+    border-bottom-right-radius: var(--frame-r);
+    clip-path: inset(1px -1px -1px 1px);
+  }
+  .kentos-page-tab::after {
+    left: 100%;
+    border-bottom-left-radius: var(--frame-r);
+    clip-path: inset(1px 1px -1px -1px);
+  }
+  /* At the end of the bar it runs on to the edge of the page, and of the screen over the room of the scroll bar. */
+  .kentos-page-tab[data-edge] {
+    border-top-right-radius: 0;
+  }
+  .kentos-page-tab[data-edge="page"]::after {
+    display: none;
+  }
+  .kentos-page-tab[data-edge="screen"]::after {
+    position: fixed;
+    top: calc(var(--topbar-h) + env(safe-area-inset-top) - var(--page-tab-h));
+    right: 0;
+    bottom: auto;
+    left: auto;
+    width: calc(var(--scrollbar-w, 0px) + 1px);
+    height: calc(var(--page-tab-h) + 1px);
+    border-radius: 0;
+    background: var(--background);
+    box-shadow: none;
+    clip-path: none;
   }
 }
 

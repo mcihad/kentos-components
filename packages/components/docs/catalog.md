@@ -439,6 +439,8 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `lib/size-memory` SizeMemoryProvider, useSavedSize — the sizes people give to windows, drawers and panels: in the browser, or in the user's settings on the server.
 - `lib/shortcut` useShortcuts, useShortcutFocus, formatShortcut… — keyboard shortcuts and their keycap texts.
 - `lib/sheet-drag` useSheetDrag — pulls a bottom sheet down to close it.
+- `lib/scrollbar` useScrollbarWidth, scrollbarWidth — the room of a scroll bar, so nothing moves when it comes or goes.
+- `lib/hold-place` holdPlace — a page scrolled down stays there when its content gets shorter.
 - `lib/sheet-viewport` followVisualViewport, focusSheetOnTouch — sheets above the keyboard.
 - `lib/fullscreen` usePortalContainer — overlays above an element shown full screen.
 - `lib/opening-press` endsOpeningPress — the release that opened a menu chooses nothing.

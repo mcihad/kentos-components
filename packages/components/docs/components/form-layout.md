@@ -129,8 +129,12 @@ low without packing its fields. It stands inside a `WindowDialogForm` or a
 
 Every part stays mounted, so nothing typed is lost. A tab counts the errors
 of its fields in red, and a refused submit opens the tab of the first one and
-focuses its field. The form is as high as its highest part, so the window
-does not jump from tab to tab; a closed part counts up to 28rem, 24rem on a
+focuses its field. The form is as high as its highest part, so nothing jumps
+from tab to tab. As a direct child of a `WindowDialogBody` it gives the window
+one height, whichever part is open, up to 44rem unless somebody pulls it higher;
+each part scrolls by itself, and its scroll bar stands in the space beside the
+fields. What stands above or below the tabs in the body, such as a short
+message, stays in sight. On a page a closed part counts up to 28rem, 24rem on a
 phone, so a long list in it leaves no empty page. Rules: two to five tabs of
 related fields; the tab is the only title of its part, so no heading that
 repeats it, and a control that fills a part stands in a `Field` with

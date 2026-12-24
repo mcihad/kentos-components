@@ -90,12 +90,15 @@ export function FormViewPreview({
             transform: fit && fit.scale < 1 ? `scale(${fit.scale})` : undefined,
           }}
         >
-          <div className="bg-(--brand-bg) px-4 py-2 font-semibold text-(--brand-fg) text-sm">{title}</div>
+          {/* As the header and the body of a `WindowDialog` on a desktop. */}
+          <div className="bg-(--brand-bg) px-5 py-2.5 font-semibold text-(--brand-fg) text-base leading-snug tracking-tight">
+            {title}
+          </div>
           {/* The fields are no part of a form around the picture. */}
           <FormLayoutContext.Provider value={null}>
             <FormSectionContext.Provider value={null}>
               {/* The line starts below the header: around a dark one it would show as a light edge. */}
-              <div className="rounded-b-lg border border-t-0 px-4 py-3.5">
+              <div className="rounded-b-lg border border-t-0 px-5 py-4">
                 <FormGroup {...value}>{children ?? <SampleFields />}</FormGroup>
               </div>
             </FormSectionContext.Provider>

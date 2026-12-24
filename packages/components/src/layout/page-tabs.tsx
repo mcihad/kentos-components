@@ -220,7 +220,7 @@ function PageTabsStrip({
       className={cn(
         // The room at the sides keeps the curves of the first and the last tab in view, and the pixel below the bar the
         // foot of the current one.
-        "scrollbar-none relative -mb-px flex min-w-40 flex-1 items-end gap-0.5 self-stretch overflow-x-auto overflow-y-hidden px-(--radius-lg) pt-1.5 pb-px",
+        "scrollbar-none relative -mb-px flex min-w-40 flex-1 items-end gap-0.5 self-stretch overflow-x-auto overflow-y-hidden px-(--frame-r) pt-1.5 pb-px",
         hidden.start &&
           hidden.end &&
           "[mask-image:linear-gradient(to_right,transparent,black_32px,black_calc(100%-32px),transparent)]",
@@ -246,37 +246,22 @@ function PageTabsStrip({
             className={cn(
               // Between a lower and an upper width, with the label at the start and the close button at
               // the end, the tabs keep one calm rhythm: a short name is not a stub, a long one shortens.
-              "group/tab relative flex h-(--page-tab-h) shrink-0 items-center rounded-t-lg font-medium text-(--sidebar-fg-muted) text-sm transition-colors duration-(--duration-fast) hover:text-(--sidebar-fg)",
+              // Only the pointer fades a colour in: the tab that is chosen has its own in the frame in which the page
+              // changes. Faded, it came after the page and passed through a grey without a readable name.
+              "group/tab relative flex h-(--page-tab-h) shrink-0 items-center rounded-t-lg font-medium text-(--sidebar-fg-muted) text-sm hover:text-(--sidebar-fg) hover:not-data-active:transition-colors hover:not-data-active:duration-(--duration-fast)",
               pinned ? "w-11" : "min-w-32 max-w-48",
               // The other tabs: a soft pill on hover, and a thin line between two of them that gives way
               // beside the current and the hovered tab.
-              "before:absolute before:inset-x-0.5 before:inset-y-1 before:rounded-lg before:transition-colors before:duration-(--duration-fast) hover:before:bg-(--sidebar-item-hover) data-active:before:hidden",
+              "before:absolute before:inset-x-0.5 before:inset-y-1 before:rounded-lg hover:before:bg-(--sidebar-item-hover) hover:before:transition-colors hover:before:duration-(--duration-fast) data-active:before:hidden",
               "after:absolute after:top-1/2 after:-right-px after:h-4 after:w-px after:-translate-y-1/2 after:bg-(--sidebar-tree-line) last:after:hidden hover:after:hidden data-active:after:hidden [&:has(+:hover)]:after:hidden [&:has(+[data-active])]:after:hidden",
-              // The current tab has the page's colour and runs into the page below it.
-              "data-active:z-10 data-active:bg-background data-active:text-strong",
+              // The current tab has the page's colour and runs into the page below it (`kentos-page-tab`).
+              "data-active:z-10 data-active:text-strong",
               // The tab whose menu is open keeps the pill of the hover, so the menu shows whose it is.
               "data-[state=open]:text-(--sidebar-fg) data-[state=open]:before:bg-(--sidebar-item-hover)",
             )}
           >
             {active ? (
-              // The tab, its curves, and the page are one surface. The curves reach into the tab and over the foot of the
-              // bar: where their edges only met, the bar behind them would show as a thin line between two pixels.
-              <>
-                <span
-                  aria-hidden="true"
-                  data-slot="page-tab-curve"
-                  className="pointer-events-none absolute -bottom-px -left-(--radius-lg) -z-10 h-[calc(var(--radius-lg)+1px)] w-[calc(var(--radius-lg)+2px)] bg-[radial-gradient(circle_at_0_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))] bg-no-repeat"
-                />
-                <span
-                  aria-hidden="true"
-                  data-slot="page-tab-curve"
-                  className="pointer-events-none absolute -right-(--radius-lg) -bottom-px -z-10 h-[calc(var(--radius-lg)+1px)] w-[calc(var(--radius-lg)+2px)] bg-[radial-gradient(circle_at_100%_0,transparent_calc(var(--radius-lg)-0.5px),var(--background)_var(--radius-lg))] bg-no-repeat"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 -bottom-px -z-10 h-0.75 bg-background"
-                />
-              </>
+              <span aria-hidden="true" data-slot="page-tab-shape" className="kentos-page-tab" />
             ) : null}
             <button
               type="button"
@@ -318,7 +303,7 @@ function PageTabsStrip({
                   // A round button with a fine cross, shown on the current tab and on hover; it gives a
                   // little when pressed.
                   // On a touch screen the small cross is hit within 40px (DESIGN §2).
-                  "relative mr-2 grid size-5 shrink-0 place-items-center rounded-full after:absolute after:content-[''] pointer-coarse:after:-inset-2.5 text-(--sidebar-fg-muted) transition-[color,background-color,opacity,scale] duration-(--duration-fast) hover:bg-(--sidebar-item-active-bg) hover:text-(--sidebar-item-active-fg) active:scale-90 motion-reduce:transition-none",
+                  "relative mr-2 grid size-5 shrink-0 place-items-center rounded-full after:absolute after:content-[''] pointer-coarse:after:-inset-2.5 text-(--sidebar-fg-muted) transition-[color,background-color,scale] duration-(--duration-fast) hover:bg-(--sidebar-item-active-bg) hover:text-(--sidebar-item-active-fg) active:scale-90 motion-reduce:transition-none",
                   "group-data-active/tab:text-muted-foreground group-data-active/tab:hover:bg-(--surface-active) group-data-active/tab:hover:text-foreground",
                   "pointer-fine:opacity-0 pointer-fine:group-hover/tab:opacity-100 pointer-fine:group-data-active/tab:opacity-100",
                 )}

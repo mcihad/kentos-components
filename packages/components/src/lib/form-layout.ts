@@ -72,7 +72,7 @@ const roomFor = {
 } satisfies Record<string, Record<FormColumns, number>>;
 
 // What a WindowDialog keeps for itself: the space beside its fields, its lines and a scroll bar.
-const windowSides = 3;
+const windowSides = 3.5;
 
 function windowRoom(view: FormView, columns: FormColumns): number {
   const rooms =

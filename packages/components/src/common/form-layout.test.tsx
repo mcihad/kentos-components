@@ -272,7 +272,7 @@ describe("FormViewPreview", () => {
     expect(attr(markup, "div", "data-columns")).toBe("2");
     expect(attr(markup, "div", "data-labels")).toBe("start");
     // As wide as the window that opens for this view, and in less room as narrow as its two columns allow.
-    expect(markup).toContain("width:clamp(49rem, 100%, 56rem)");
+    expect(markup).toContain("width:clamp(49.5rem, 100%, 56rem)");
   });
 });
 
