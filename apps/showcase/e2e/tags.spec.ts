@@ -61,7 +61,7 @@ test.describe("TagBadge", () => {
     // On its icon at the start of the tag, or 7px above it.
     if (isMobile) await page.touchscreen.tap(box.x + box.width / 2, box.y - 7);
     else await page.mouse.click(box.x + 4, box.y + box.height / 2);
-    await expect(page.getByText("Liste “veritabanı” etiketine göre süzüldü.")).toBeVisible();
+    await expect(page.getByText("Liste “veritabanı” etiketine göre filtrelendi.")).toBeVisible();
   });
 });
 

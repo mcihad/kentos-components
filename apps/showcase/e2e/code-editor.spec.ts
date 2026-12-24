@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { BASE_URL } from "./env";
-import { caretToLineEnd, demo, faintTexts, openPage, pageUrl } from "./support";
+import { caretToLineEnd, demo, openPage, pageUrl } from "./support";
 
 // The field for code in a real browser: its colours stand behind the letters of a textarea, so the two must never drift
 // apart, and it takes keys that a page needs too, so nobody may be caught in it.
@@ -190,34 +190,6 @@ test.describe("CodeEditor: the colours and the letters", () => {
       expect(place.fromEnd).toBeGreaterThan(8);
     }
   });
-});
-
-test("code stays readable on a marked line, in every theme", async ({ page, isMobile }) => {
-  test.skip(isMobile, "the colours are the same");
-  await openPage(page, "code-editor");
-  const inks = ["foreground", "code-comment", "code-string", "code-number", "code-keyword", "code-type"];
-  const tones = ["info", "warning", "danger"].map((tone) => `var(--status-${tone}-bg)`);
-  const grounds = ["var(--input-bg)", "var(--code-bg)"].flatMap((base) => tones.map((tone) => [base, tone]));
-  expect(
-    await faintTexts(
-      page,
-      inks.map((ink) => `var(--${ink})`),
-      grounds,
-    ),
-  ).toEqual([]);
-  // The numbers of the lines, and those of the marked ones.
-  expect(await faintTexts(page, ["var(--muted-foreground)"], [["var(--surface-muted)"]])).toEqual([]);
-  for (const tone of ["info", "warning", "danger"])
-    expect(
-      await faintTexts(
-        page,
-        [`var(--status-${tone}-fg)`],
-        [
-          ["var(--surface-muted)", `var(--status-${tone}-bg)`],
-          ["var(--code-bg)", `var(--status-${tone}-bg)`],
-        ],
-      ),
-    ).toEqual([]);
 });
 
 test("CodeEditor: a short text in place of a long one is in sight, wherever the long one was scrolled to", async ({

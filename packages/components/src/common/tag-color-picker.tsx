@@ -76,7 +76,7 @@ export function TagColorPicker({
               {value === color ? (
                 <CheckIcon className="size-4" />
               ) : (
-                <span className="size-2.5 rounded-full bg-(--tag-tone)" />
+                <span className="size-2.5 rounded-full bg-(--tag-tone) forced-color-adjust-none" />
               )}
             </span>
             {say(tagColorNames[color])}

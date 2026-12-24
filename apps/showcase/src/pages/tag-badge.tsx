@@ -89,7 +89,10 @@ tagColorNames.amber; // "Kehribar"`}
       >
         <div className="flex flex-wrap items-center gap-2">
           <TagBadge {...tags.production} renderLink={(props) => <a href="#tag-badge" {...props} />} />
-          <TagBadge {...tags.database} onClick={() => toast("Liste “veritabanı” etiketine göre süzüldü.")} />
+          <TagBadge
+            {...tags.database}
+            onClick={() => toast("Liste “veritabanı” etiketine göre filtrelendi.")}
+          />
         </div>
         <div className="flex min-h-9 flex-wrap items-center gap-2">
           {kept.map((tag) => (

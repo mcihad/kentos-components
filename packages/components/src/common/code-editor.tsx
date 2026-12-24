@@ -25,7 +25,7 @@ import {
   type TextEdit,
   widestColumns,
 } from "../lib/text-edit";
-import { cn } from "../lib/utils";
+import { cn, idRefs } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { CodeText } from "./code-block";
 import { CodeLineMark, type CodeMark, codeMarkLine, marksByLine, useMarkStop } from "./code-mark";
@@ -348,8 +348,8 @@ export function CodeEditor({
       data-slot="code-editor"
       className={cn(
         "group/editor relative isolate flex max-h-(--editor-max) min-h-(--editor-min) w-full min-w-0 flex-col overflow-clip rounded-md border border-(--input-border) bg-(--input-bg) font-mono text-base leading-6 transition-[box-shadow,border-color] duration-(--duration-fast) hover:border-(--input-border-hover) md:text-sm md:leading-5.5",
-        "has-[textarea:focus-visible]:border-(--input-border-focus) has-[textarea:focus-visible]:shadow-(--focus-shadow)",
-        "has-[textarea[aria-invalid=true]]:border-(--input-border-invalid) has-[textarea[aria-invalid=true]]:bg-(--input-bg-invalid) has-[textarea[aria-invalid=true]:focus-visible]:shadow-(--shadow-focus-danger)",
+        "has-[textarea:focus-visible]:border-(--input-border-focus) has-[textarea:focus-visible]:shadow-(--focus-shadow-bordered)",
+        "has-[textarea[aria-invalid=true]]:border-(--input-border-invalid) has-[textarea[aria-invalid=true]]:bg-(--input-bg-invalid) has-[textarea[aria-invalid=true]:focus-visible]:border-destructive has-[textarea[aria-invalid=true]:focus-visible]:shadow-(--shadow-focus-danger-bordered)",
         props.disabled && "bg-(--surface-muted) opacity-70",
         className,
       )}
@@ -439,7 +439,7 @@ export function CodeEditor({
               ref={field}
               value={text}
               wrap="off"
-              aria-describedby={[describedBy, captures && hint].filter(Boolean).join(" ") || undefined}
+              aria-describedby={idRefs(describedBy, captures && hint)}
               // For a panel around it that closes on Escape too (common/side-panel).
               data-own-escape={leaves ? undefined : ""}
               onChange={(e) => {

@@ -267,7 +267,7 @@ export function TagList({
                     <li key={index} className="flex min-w-0 items-center gap-1.5">
                       <span
                         aria-hidden
-                        className="size-2 shrink-0 rounded-full"
+                        className="size-2 shrink-0 rounded-full forced-color-adjust-none"
                         style={{ backgroundColor: `var(--tag-${tag.color ?? "gray"})` }}
                       />
                       <span className="min-w-0 [overflow-wrap:anywhere]">{tag.name}</span>

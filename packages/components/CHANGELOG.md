@@ -83,6 +83,17 @@ No export was renamed or removed. Every new prop is optional.
   fields, `Toolbox`, `Ruler`, `FoldingToolbar`, `GridSizePicker`.
 - **Texts and code**: `RichTextEditor`, `TemplateField` (a text with named
   places in it), `CodeField`.
+- **`CodeEditor`**: a field for a script or a settings file, in the colours of
+  its language, with the numbers of its lines. Tab indents, and Escape before it
+  leaves the field. `marks` stand at the line they speak of, such as what a
+  checker found, and `CodeBlock` takes them too.
+- **`TextDiff`**: two versions of a text line by line, in one column or side by
+  side, with equal parts folded. `diffLines` (`lib/text-diff`) gives the lines
+  alone.
+- **Tags that people define**: `TagBadge`, a name in one of ten colours, also as
+  a link, a button, or with a button that removes it; `TagList`, several in one
+  line and the others as "+3"; `TagColorPicker` for the form in which a tag is
+  made. `tagColor` gives a `Badge` one of these colours (`lib/tag-color`).
 - **`Explorer`**: folders and what is in them, gone through as on a desktop.
 - **`DescriptionList`** with `layout="record"` shows the facts of one record:
   rows of label and value between hairlines, several beside each other, and two
@@ -127,6 +138,9 @@ No export was renamed or removed. Every new prop is optional.
   open; it stayed on the page behind them. Where the button has gone with what
   was confirmed, the focus stays at that place.
 - A drawer that can be resized opens in its first field, not on its grip.
+- `Spinner` with `label={null}` is silent; it said "Yükleniyor". The button of a
+  `ConfirmDialog` or an `InputDialog` says once that it waits; a screen reader
+  heard it twice.
 - A step of a `Wizard` that does not pass goes to its first field with an error
   (`focusErrors`); the focus stayed on "İleri". The message goes with the last
   error, also when a picker puts it right.

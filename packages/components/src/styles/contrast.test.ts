@@ -1,6 +1,7 @@
 // kit-lint-ignore-file hex-colour: colours of institutions, to see what tokens.css makes of them.
 // kit-lint-ignore-file palette-ramp: the test compares the tokens with the ramps they come from.
 import { describe, expect, it } from "vitest";
+import { tagColors } from "../lib/tag-color";
 
 // Contrast belongs to two tokens and to the theme they meet in: six accents and the colour of any institution, light
 // and dark, at rest, under the pointer and pressed. No page shows all of that, so this test works the colours out of
@@ -158,7 +159,12 @@ function colour(value: string, theme: Theme): Colour {
 }
 
 function work(value: string, theme: Theme): Colour {
-  const text = value.trim().replace(/\(\s+/g, "(").replace(/\s+\)/g, ")");
+  const text = value
+    .trim()
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")")
+    // A share or an amount that is a token itself: --tag-fill is 15%.
+    .replace(/var\((--[\w-]+)\)/g, (read, token) => theme.get(token)?.match(/^[\d.]+%?$/)?.[0] ?? read);
   if (text === "white") return [1, 1, 1, 1];
   if (text === "transparent") return [0, 0, 0, 0];
   if (/^#[0-9a-f]{6}$/i.test(text)) {
@@ -239,6 +245,17 @@ const card = ["--surface-card"];
 const page = ["--surface-page"];
 const rail = ["--sidebar-bg"];
 const [text, line] = [4.5, 3];
+/** The name of a tag, as the utility `tag-tone` colours it. */
+const tagInk = (color: string) =>
+  `oklch(from var(--tag-${color}) var(--tag-ink) calc(c * var(--tag-ink-chroma)) h)`;
+const codeInks = [
+  "--text-body",
+  "--code-comment",
+  "--code-string",
+  "--code-number",
+  "--code-keyword",
+  "--code-type",
+];
 const pairs: Pair[] = [
   ...["--text-strong", "--text-body", "--text-muted", "--text-subtle"].flatMap((token): Pair[] => [
     [token, card, text],
@@ -276,6 +293,33 @@ const pairs: Pair[] = [
       [`color-mix(in oklab, var(--cat-${tone}) 18%, var(--surface-card))`],
       text,
     ],
+  ),
+  // The name of a tag, also under the pointer, and the dot that shows its colour (common/tag-badge, tag-color-picker).
+  ...tagColors.flatMap((color): Pair[] => [
+    ...["--tag-fill", "--tag-fill-hover"].map(
+      (fill): Pair => [
+        tagInk(color),
+        [`color-mix(in oklab, var(--tag-${color}) var(${fill}), var(--surface-card))`],
+        text,
+      ],
+    ),
+    [`--tag-${color}`, card, line],
+  ]),
+  // Code in its colours, and in a marked line (common/code-mark) or a changed one (common/text-diff).
+  ...["--code-bg", "--input-bg", "--input-bg-invalid"].flatMap((paper) =>
+    ["", "info", "warning", "danger", "success"].flatMap((status) => {
+      const ground = status ? [paper, `--status-${status}-bg`] : [paper];
+      const inks = status ? [...codeInks, `--status-${status}-fg`] : codeInks;
+      return inks.map((ink): Pair => [ink, ground, text]);
+    }),
+  ),
+  // The numbers of its lines, and that of a marked one.
+  ...["success", "danger"].map(
+    (status): Pair => ["--code-gutter", ["--code-bg", `--status-${status}-bg`], text],
+  ),
+  ["--code-gutter", ["--code-bg"], text],
+  ...["info", "warning", "danger"].map(
+    (status): Pair => [`--status-${status}-fg`, ["--surface-muted", `--status-${status}-bg`], text],
   ),
   // Lines and signs: the ring of the keyboard, what is chosen, the edge of a check box.
   ["--focus-ring", card, line],
@@ -325,6 +369,19 @@ describe.each(modes)("contrast in $mode", ({ classes }) => {
     expect(tooLow(more, quiet)).toEqual([]);
     expect(tooLow(usual, quiet).length).toBeGreaterThan(0);
     expect(tooLow(more)).toEqual([]);
+  });
+});
+
+describe.each(modes)("the colours of tags in $mode", ({ classes }) => {
+  it("are told apart: no two names have nearly the same", () => {
+    const theme = themeOf(classes);
+    const inks = tagColors.map((color) => ({ color, lab: labOf(colour(tagInk(color), theme)) }));
+    for (const [at, one] of inks.entries())
+      for (const other of inks.slice(at + 1))
+        expect(
+          Math.hypot(one.lab[1] - other.lab[1], one.lab[2] - other.lab[2]),
+          `${one.color} and ${other.color}`,
+        ).toBeGreaterThan(0.04);
   });
 });
 

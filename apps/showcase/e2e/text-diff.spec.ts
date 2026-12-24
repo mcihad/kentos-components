@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { demo, faintTexts, openPage } from "./support";
+import { demo, openPage } from "./support";
 
 const rowsOf = (card: Locator) => card.locator('[data-slot="text-diff-row"]');
 const foldsOf = (card: Locator) => card.getByRole("button", { name: /satır daha$/ });
@@ -98,23 +98,4 @@ test("TextDiff: a long comparison is drawn in steps", async ({ page }) => {
   expect(await lineCount(rest)).toBeLessThan(before);
   // What takes the focus is the first of the new rows, be it a line or a fold.
   expect(await all.nth(1000).evaluate((el) => el === document.activeElement)).toBe(true);
-});
-
-test("TextDiff: what is added and removed stays readable, in every theme", async ({ page, isMobile }) => {
-  test.skip(isMobile, "the colours are the same");
-  await openPage(page, "text-diff");
-  const inks = ["foreground", "code-comment", "code-string", "code-number", "code-keyword", "code-type"];
-  const tints = ["success", "danger"];
-  expect(
-    await faintTexts(
-      page,
-      [...inks, "code-gutter"].map((ink) => `var(--${ink})`),
-      tints.map((tint) => ["var(--code-bg)", `var(--status-${tint}-bg)`]),
-    ),
-  ).toEqual([]);
-  for (const tint of tints)
-    expect(
-      await faintTexts(page, [`var(--status-${tint}-fg)`], [["var(--code-bg)", `var(--status-${tint}-bg)`]]),
-    ).toEqual([]);
-  expect(await faintTexts(page, ["var(--muted-foreground)"], [["var(--surface-muted)"]])).toEqual([]);
 });
