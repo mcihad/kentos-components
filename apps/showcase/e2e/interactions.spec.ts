@@ -3189,6 +3189,22 @@ test.describe("A drawer form with unsaved changes", () => {
     await press(question.getByRole("button", { name: "Çık", exact: true }), isMobile);
     await expect(drawer).toBeHidden();
   });
+
+  test("asks also when Escape follows a letter at once", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone has no Escape");
+    await openPage(page, "unsaved-changes");
+    await demo(page, "Çekmecede form").getByRole("button", { name: "Başvuruyu düzenle" }).click();
+    const note = page.getByRole("dialog", { name: "Başvuruyu düzenle" }).getByLabel("Not");
+    await note.focus();
+    // In one go: no timer and no message of the page runs between the two.
+    await note.evaluate((field) => {
+      document.execCommand("insertText", false, "a");
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    const question = page.getByRole("alertdialog", { name: "Kaydedilmemiş değişiklikler var" });
+    await question.getByRole("button", { name: "Sayfada kal" }).click();
+    await expect(note).toHaveValue("a");
+  });
 });
 
 test.describe("TreeView with check boxes", () => {

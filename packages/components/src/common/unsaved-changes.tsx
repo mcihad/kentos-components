@@ -78,7 +78,9 @@ export type UnsavedChangesGuard = {
  * Guards a dirty form: the browser's prompt before the tab closes, and
  * `confirmLeave()` for the application's own navigation (render
  * `UnsavedChangesDialog` with `dialogProps`). Compute `dirty` with `isDirty`
- * from `lib/dirty`.
+ * from `lib/dirty`. A form in a component of its own tells it in
+ * `useLayoutEffect`: after `useEffect` it arrives a moment late, and an Escape
+ * right after a letter leaves without a question.
  */
 export function useUnsavedChanges(
   dirty: boolean,
