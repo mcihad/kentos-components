@@ -316,6 +316,36 @@ test.describe("Wizard", () => {
     await expect(wizard.getByText("Ad soyadı yazın.")).toBeHidden();
     await expect(wizard.getByText("Telefonu alan koduyla, 10 haneli yazın.")).toBeVisible();
   });
+
+  test("a step that does not pass goes to its first wrong field, and is right again with the last one", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "wizard");
+    const wizard = demo(page, "Sihirbaz");
+    const next = wizard.getByRole("button", { name: "İleri", exact: true });
+    const failed = wizard.locator('[data-slot="step"][data-state="error"]');
+    const district = wizard.getByLabel("Oturduğu ilçe");
+
+    await press(next, isMobile);
+    await expect(wizard.getByLabel("Ad soyad")).toBeFocused();
+
+    await wizard.getByLabel("Ad soyad").fill("Ayşe Yılmaz");
+    await wizard.getByLabel("Cep telefonu").fill("0532 123 45 67");
+    await press(next, isMobile);
+    await expect(district).toBeFocused();
+    await expect(failed).toHaveCount(1);
+
+    // The picker gives its value to the application, without an event of the form.
+    await press(district, isMobile);
+    await press(page.getByRole("option", { name: "Çankaya" }), isMobile);
+    await expect(wizard.getByText("İlçeyi seçin.")).toBeHidden();
+    await expect(failed).toHaveCount(0);
+
+    // A step that passes gives the focus to the heading of the next one.
+    await press(next, isMobile);
+    await expect(wizard.getByRole("heading", { name: "İşyeri" })).toBeFocused();
+  });
 });
 
 test.describe("InlineEdit", () => {

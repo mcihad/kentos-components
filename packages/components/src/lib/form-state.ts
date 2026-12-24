@@ -2,10 +2,11 @@ import { type RefObject, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { createFormIndex, type FormIndexMessage, type FormLayoutState } from "./form-layout";
 
 /*
- * What makes a `<form>` a form of the kit (FormLayout, WindowDialogForm): the
- * live index that its fields and sections report to, the ways to move in it,
- * and the step to the first error after a submit, or to the message about the
- * whole form, whether it is there at once or comes back from the server.
+ * What makes a `<form>` a form of the kit (FormLayout, WindowDialogForm,
+ * Wizard): the live index that its fields and sections report to, the ways to
+ * move in it, and the step to the first error after a submit, or to the
+ * message about the whole form, whether it is there at once or comes back from
+ * the server.
  */
 
 const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;

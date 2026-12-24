@@ -1,3 +1,4 @@
+import { Combobox } from "@kentos/components/common/combobox";
 import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { Field } from "@kentos/components/common/field";
 import { FilterBar, type FilterFacet, type FilterValues } from "@kentos/components/common/filter-bar";
@@ -283,8 +284,19 @@ const accounts = [
   { name: "Zeynep Şahin", status: "active", app: "Su abonelik", group: "fen", locked: false },
 ];
 
-type PermitForm = { name: string; phone: string; shop: string; taxNo: string; consent: boolean };
-const emptyPermit: PermitForm = { name: "", phone: "", shop: "", taxNo: "", consent: false };
+type PermitForm = {
+  name: string;
+  phone: string;
+  district: string | null;
+  shop: string;
+  taxNo: string;
+  consent: boolean;
+};
+const emptyPermit: PermitForm = { name: "", phone: "", district: null, shop: "", taxNo: "", consent: false };
+const districts = ["Altındağ", "Çankaya", "Keçiören", "Mamak", "Yenimahalle"].map((name) => ({
+  value: name,
+  label: name,
+}));
 const digits = (text: string) => text.replace(/\D/g, "");
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -293,7 +305,7 @@ function PermitWizard({ startAt = 0, initial }: { startAt?: number; initial?: Pa
   const id = useId();
   const [step, setStep] = useState(startAt);
   const [form, setForm] = useState<PermitForm>({ ...emptyPermit, ...initial });
-  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; district?: string }>({});
   const [reference, setReference] = useState<string | null>(null);
   const set = (patch: Partial<PermitForm>) => setForm((f) => ({ ...f, ...patch }));
 
@@ -342,10 +354,11 @@ function PermitWizard({ startAt = 0, initial }: { startAt?: number; initial?: Pa
           const next = {
             name: form.name.trim() ? undefined : "Ad soyadı yazın.",
             phone: digits(form.phone).length >= 10 ? undefined : "Telefonu alan koduyla, 10 haneli yazın.",
+            district: form.district ? undefined : "İlçeyi seçin.",
           };
           setErrors(next);
           // false blocks without a message: the fields show their own errors.
-          return !next.name && !next.phone;
+          return !next.name && !next.phone && !next.district;
         }}
       >
         <Field label="Ad soyad" htmlFor={`${id}-name`} error={errors.name}>
@@ -372,6 +385,17 @@ function PermitWizard({ startAt = 0, initial }: { startAt?: number; initial?: Pa
             onChange={(e) => {
               set({ phone: e.target.value });
               setErrors((x) => ({ ...x, phone: undefined }));
+            }}
+          />
+        </Field>
+        <Field label="Oturduğu ilçe" error={errors.district}>
+          <Combobox
+            title="İlçe"
+            options={districts}
+            value={form.district}
+            onValueChange={(district) => {
+              set({ district });
+              setErrors((x) => ({ ...x, district: undefined }));
             }}
           />
         </Field>
@@ -410,6 +434,7 @@ function PermitWizard({ startAt = 0, initial }: { startAt?: number; initial?: Pa
         <DescriptionList divided labelWidth="8rem" className="rounded-lg border px-4">
           <DescriptionItem label="Ad soyad">{form.name}</DescriptionItem>
           <DescriptionItem label="Telefon">{form.phone}</DescriptionItem>
+          <DescriptionItem label="İlçe">{form.district}</DescriptionItem>
           <DescriptionItem label="İşyeri">{form.shop}</DescriptionItem>
           <DescriptionItem label="Vergi no" mono>
             {form.taxNo}
@@ -702,7 +727,7 @@ export function BasicsPage() {
 
       <Demo
         title="Sihirbaz"
-        description="Uzun ya da adımları birbirine bağlı formlar için: adım başına doğrulamalı çok adımlı form. validate mesaj döndürürse İleri durur ve mesaj düğmelerin üstünde görünür; false döndürürse alanlar kendi hatasını gösterir; async olursa düğme yüklenir (İşyeri adımı). Geçilen adımlara Stepper'dan dönülebilir; yeni adımda odak başlığa gider. Son adım Gönder: onComplete bitince sihirbazın yerine SuccessState gelir ve odak onun başlığına geçer (autoFocus), çünkü formla birlikte odak da kaybolur. Telefonda Stepper yerine “Adım 1 / 3”, adım başlığı ve ince bir ilerleme çubuğu görünür; düğmeler yarı yarıya bölünür ve kaydırma alanının altına yapışır."
+        description="Uzun ya da adımları birbirine bağlı formlar için: adım başına doğrulamalı çok adımlı form. validate mesaj döndürürse İleri durur ve mesaj düğmelerin üstünde görünür; false döndürürse alanlar kendi hatasını gösterir; async olursa düğme yüklenir (İşyeri adımı). Geçmeyen adımda odak ilk hatalı alana gider; son hata düzelince adımın mesajı da kalkar. Geçilen adımlara Stepper'dan dönülebilir; yeni adımda odak başlığa gider. Son adım Gönder: onComplete bitince sihirbazın yerine SuccessState gelir ve odak onun başlığına geçer (autoFocus), çünkü formla birlikte odak da kaybolur. Telefonda Stepper yerine “Adım 1 / 3”, adım başlığı ve ince bir ilerleme çubuğu görünür; düğmeler yarı yarıya bölünür ve kaydırma alanının altına yapışır."
         className="grid w-full"
         code={`<Wizard
   value={step}
@@ -772,7 +797,10 @@ export function BasicsPage() {
 </div>`}
       >
         <div className="w-full max-md:h-[26rem] max-md:overflow-y-auto max-md:rounded-md max-md:border max-md:px-3 max-md:pt-3 max-md:[--wizard-bottom:0px]">
-          <PermitWizard startAt={1} initial={{ name: "Ayşe Yılmaz", phone: "0532 123 45 67" }} />
+          <PermitWizard
+            startAt={1}
+            initial={{ name: "Ayşe Yılmaz", phone: "0532 123 45 67", district: "Çankaya" }}
+          />
         </div>
       </Demo>
 

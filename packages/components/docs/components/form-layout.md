@@ -218,10 +218,10 @@ Types `FormView`, `FormColumns`, `FormLabels`, `FormDensity`, `FormVariant`,
 ## `lib/form-state` — `useFormState`, `controlsOf`, `scrollerOf`
 
 What makes a `<form>` a form of the kit; for a form frame of your own beside
-`FormLayout` and `WindowDialogForm`. `useFormState(root, { flow, focusErrors,
-onSectionChange })` gives the `state` for a `FormLayoutContext`, the `id` for
-the form's `data-form`, and `submitted` and `typed` to call on submit and on
-input: it keeps the index of the fields and goes to the first error after a
-submit, or to the message about the whole form. `controlsOf(field)` lists the
-controls of a field that are filled in, `scrollerOf(element)` finds what
-scrolls it.
+`FormLayout`, `WindowDialogForm` and `Wizard`. `useFormState(root, { flow,
+focusErrors, onSectionChange })` gives the `state` for a `FormLayoutContext`,
+the `id` for the form's `data-form`, and `submitted` and `typed` to call on
+submit and on input: it keeps the index of the fields and goes to the first
+error after a submit, or to the message about the whole form.
+`controlsOf(field)` lists the controls of a field that are filled in,
+`scrollerOf(element)` finds what scrolls it.

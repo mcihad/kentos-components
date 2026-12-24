@@ -9,6 +9,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { FormLayoutContext } from "../lib/form-layout";
+import { useFormState } from "../lib/form-state";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
 import { Progress } from "../ui/progress";
@@ -18,7 +20,8 @@ import { Step, Stepper } from "./stepper";
 /*
  * A multi-step form on top of Stepper: one WizardStep at a time, "Geri" and
  * "İleri" below, the last step's button sends. A step's `validate` runs
- * before the wizard moves on (sync or async) and blocks it with a message.
+ * before the wizard moves on (sync or async) and blocks it with a message;
+ * the focus then goes to the first field of the step with an error.
  *
  *   <Wizard value={step} onValueChange={setStep} onComplete={submit}>
  *     <WizardStep title="Başvuran" validate={() => (name ? undefined : "Adınızı yazın.")}>…</WizardStep>
@@ -158,8 +161,11 @@ export function Wizard({
   progressLabel = (step, total) => `Adım ${step} / ${total}`,
   failedMessage = "Adım doğrulanamadı. Yeniden deneyin.",
   completeFailedMessage = "Gönderilemedi. Yeniden deneyin.",
+  focusErrors = true,
   onChange,
+  onInput,
   className,
+  ref,
   children,
   ...props
 }: Omit<ComponentProps<"form">, "onSubmit" | "defaultValue" | "children"> & {
@@ -182,6 +188,8 @@ export function Wizard({
   failedMessage?: string;
   /** Shown when `onComplete` throws or rejects. */
   completeFailedMessage?: string;
+  /** Goes to the first error of a step that did not pass (default true). */
+  focusErrors?: boolean;
   children: ReactNode;
 }) {
   const steps = Children.toArray(children).filter(isValidElement) as ReactElement<WizardStepProps>[];
@@ -197,6 +205,9 @@ export function Wizard({
   const run = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(current);
+  const root = useRef<HTMLFormElement | null>(null);
+  const form = useFormState(root, { focusErrors });
+  const { index } = form.state;
 
   useEffect(() => {
     // Moving to a step moves focus to its heading (a screen reader reads
@@ -214,11 +225,24 @@ export function Wizard({
     [],
   );
 
-  function goTo(index: number) {
-    const to = clampStep(index, count);
+  useEffect(() => {
+    // The message goes with the last wrong field: a value that comes from a
+    // picker or from the application sends no event to the form.
+    if (!problem) return;
+    index.flush();
+    if (!index.read().errors.length) return;
+    return index.subscribe(() => {
+      if (!index.read().errors.length) setProblem(null);
+    });
+  }, [problem, index]);
+
+  function goTo(target: number) {
+    const to = clampStep(target, count);
     run.current += 1;
     setBusy(false);
     setProblem(null);
+    // The step begins at its heading, also when a field of it has an error already.
+    form.typed();
     if (value === undefined) setInner(to);
     if (to !== current) onValueChange?.(to);
   }
@@ -227,6 +251,7 @@ export function Wizard({
     if (busy) return;
     const id = ++run.current;
     setProblem(null);
+    form.submitted();
     const checks: [WizardCheckFn | undefined, string][] = [[step?.validate, failedMessage]];
     if (nav.last) checks.push([onComplete, completeFailedMessage]);
     for (const [check, failed] of checks) {
@@ -247,75 +272,94 @@ export function Wizard({
   }
 
   return (
-    <form
-      noValidate
-      data-slot="wizard"
-      data-step={current}
-      aria-busy={busy || undefined}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void advance();
-      }}
-      onChange={(event) => {
-        // Editing a field retires the message about the old value.
-        if (problem) setProblem(null);
-        onChange?.(event);
-      }}
-      className={cn("flex min-w-0 flex-col gap-(--section-gap)", className)}
-      {...props}
-    >
-      <div data-slot="wizard-header" className="grid gap-2 md:gap-(--section-gap)">
-        {/* Desktop: the full stepper; passed steps go back on click. */}
-        <Stepper current={current} label={label} className="max-md:hidden">
-          {steps.map((s, i) => (
-            <Step
-              key={s.key ?? i}
-              title={s.props.title}
-              // While a message blocks the step, it shows as failed; it stays the current step.
-              state={i === current && problem ? "error" : undefined}
-              aria-current={i === current ? "step" : undefined}
-              onClick={canJumpTo(i, current, count) && !busy ? () => goTo(i) : undefined}
-            />
-          ))}
-        </Stepper>
-        <p data-slot="wizard-progress-label" className="tabular text-muted-foreground text-sm md:hidden">
-          {progressLabel(current + 1, count)}
-        </p>
-        <h2
-          ref={heading}
-          tabIndex={-1}
-          data-slot="wizard-heading"
-          className="scroll-mt-4 font-semibold text-lg text-strong leading-snug outline-none"
-        >
-          {step?.title}
-        </h2>
-        <Progress aria-hidden value={nav.progress} data-slot="wizard-progress" className="h-1 md:hidden" />
-      </div>
-      <div data-slot="wizard-body" className="grid gap-(--section-gap)">
-        {step?.description ? <p className="-mt-2 text-muted-foreground text-sm">{step.description}</p> : null}
-        <Fragment key={current}>{steps[current]}</Fragment>
-      </div>
-      <div
-        data-slot="wizard-footer"
-        className={cn(
-          // Phones: stuck to the bottom of the scrolling area, clear of the bottom
-          // bar (--shell-bottom) and the home indicator.
-          "sticky bottom-[var(--wizard-bottom,var(--shell-bottom,0px))] z-10 grid gap-3 border-t bg-background pt-3 pb-[max(0.75rem,var(--page-safe-bottom,env(safe-area-inset-bottom)))]",
-          "md:static md:border-0 md:bg-transparent md:p-0",
-        )}
+    <FormLayoutContext.Provider value={form.state}>
+      <form
+        ref={(element) => {
+          root.current = element;
+          if (typeof ref === "function") return ref(element);
+          if (ref) ref.current = element;
+        }}
+        noValidate
+        data-slot="wizard"
+        data-form={form.id}
+        data-step={current}
+        aria-busy={busy || undefined}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void advance();
+        }}
+        onChange={(event) => {
+          // Editing a field retires the message about the old value.
+          if (problem) setProblem(null);
+          onChange?.(event);
+        }}
+        onInput={(event) => {
+          form.typed();
+          onInput?.(event);
+        }}
+        className={cn("flex min-w-0 flex-col gap-(--section-gap)", className)}
+        {...props}
       >
-        <FormError message={problem?.message} />
-        <div className="grid grid-cols-2 gap-3 md:flex md:justify-end">
-          {nav.back !== null ? (
-            <Button type="button" variant="outline" disabled={busy} onClick={() => goTo(nav.back as number)}>
-              {backLabel}
-            </Button>
-          ) : null}
-          <Button type="submit" loading={busy} className={cn(nav.first && "col-span-2 md:col-span-1")}>
-            {nav.last ? completeLabel : nextLabel}
-          </Button>
+        <div data-slot="wizard-header" className="grid gap-2 md:gap-(--section-gap)">
+          {/* Desktop: the full stepper; passed steps go back on click. */}
+          <Stepper current={current} label={label} className="max-md:hidden">
+            {steps.map((s, i) => (
+              <Step
+                key={s.key ?? i}
+                title={s.props.title}
+                // While a message blocks the step, it shows as failed; it stays the current step.
+                state={i === current && problem ? "error" : undefined}
+                aria-current={i === current ? "step" : undefined}
+                onClick={canJumpTo(i, current, count) && !busy ? () => goTo(i) : undefined}
+              />
+            ))}
+          </Stepper>
+          <p data-slot="wizard-progress-label" className="tabular text-muted-foreground text-sm md:hidden">
+            {progressLabel(current + 1, count)}
+          </p>
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            data-slot="wizard-heading"
+            className="scroll-mt-4 font-semibold text-lg text-strong leading-snug outline-none"
+          >
+            {step?.title}
+          </h2>
+          <Progress aria-hidden value={nav.progress} data-slot="wizard-progress" className="h-1 md:hidden" />
         </div>
-      </div>
-    </form>
+        <div data-slot="wizard-body" className="grid gap-(--section-gap)">
+          {step?.description ? (
+            <p className="-mt-2 text-muted-foreground text-sm">{step.description}</p>
+          ) : null}
+          <Fragment key={current}>{steps[current]}</Fragment>
+        </div>
+        <div
+          data-slot="wizard-footer"
+          className={cn(
+            // Phones: stuck to the bottom of the scrolling area, clear of the bottom
+            // bar (--shell-bottom) and the home indicator.
+            "sticky bottom-[var(--wizard-bottom,var(--shell-bottom,0px))] z-10 grid gap-3 border-t bg-background pt-3 pb-[max(0.75rem,var(--page-safe-bottom,env(safe-area-inset-bottom)))]",
+            "md:static md:border-0 md:bg-transparent md:p-0",
+          )}
+        >
+          <FormError message={problem?.message} />
+          <div className="grid grid-cols-2 gap-3 md:flex md:justify-end">
+            {nav.back !== null ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => goTo(nav.back as number)}
+              >
+                {backLabel}
+              </Button>
+            ) : null}
+            <Button type="submit" loading={busy} className={cn(nav.first && "col-span-2 md:col-span-1")}>
+              {nav.last ? completeLabel : nextLabel}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </FormLayoutContext.Provider>
   );
 }
