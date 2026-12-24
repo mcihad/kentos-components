@@ -63,15 +63,17 @@ function CardBody({
           <IconTile />
         </span>
       ) : null}
-      <span className="grid min-w-0 flex-1 gap-0.5">
-        <span data-slot="choice-title" className="flex items-baseline justify-between gap-3">
+      {/* A long word widens neither the card nor its column (`grid-cols-1`: at least nothing, not its longest word). */}
+      <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5 break-words">
+        {/* The aside goes under the title before a word of the title would break beside it. */}
+        <span data-slot="choice-title" className="flex flex-wrap items-baseline gap-x-3">
           <span
             id={titleId}
-            className="min-w-0 font-medium text-sm text-strong group-data-picture/choice:text-xs"
+            className="max-w-full flex-1 font-medium text-sm text-strong group-data-picture/choice:text-xs"
           >
             {title}
           </span>
-          {aside ? <span className="shrink-0 text-muted-foreground text-sm">{aside}</span> : null}
+          {aside ? <span className="max-w-full shrink-0 text-muted-foreground text-sm">{aside}</span> : null}
         </span>
         {description ? (
           <span id={descriptionId} className="text-muted-foreground text-sm leading-snug">
@@ -190,7 +192,8 @@ export function RadioCardGroup({
 const pictureCardClass = cn(
   "flex-col items-stretch gap-1 p-1 pb-1.5 text-center",
   "has-[[data-state=checked]]:outline-1 has-[[data-state=checked]]:outline-(--border-brand)",
-  "[&_[data-slot=choice-title]]:justify-center",
+  // Four of them on a phone leave little room for a word: it takes the padding too before it breaks.
+  "[&_[data-slot=choice-title]]:-mx-1",
 );
 const pictureRadioClass = "pointer-events-none absolute inset-0 size-full rounded-[inherit] opacity-0";
 

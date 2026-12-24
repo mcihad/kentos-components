@@ -195,6 +195,8 @@ export type ReportParameterFormState = {
   showErrors: boolean;
   /** How often `reveal` was called: the form goes to its first missing answer each time. */
   revealed?: number;
+  /** How often the values were given anew (`apply`, `reset`): a typed text that says no value goes then. */
+  renewed?: number;
   commit: (name: string, value: WireValue) => void;
   applyPreset: (name: string, preset: string) => void;
   /** Replaces all values (a saved set, the last run). */
@@ -231,6 +233,7 @@ export function useReportParameterForm({
   const [error, setError] = useState<ReportViewerError | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const [revealed, setRevealed] = useState(0);
+  const [renewed, setRenewed] = useState(0);
   const sequence = useRef(0);
   const valuesRef = useRef<FormValues>(initial);
   const formRef = useRef<FormDto | null>(null);
@@ -280,6 +283,11 @@ export function useReportParameterForm({
     [api, code, store],
   );
 
+  const renew = useCallback(() => {
+    setShowErrors(false);
+    setRenewed((times) => times + 1);
+  }, []);
+
   const projected = useRef<{ initial: FormValues; code: string } | null>(null);
   useEffect(() => {
     const fresh =
@@ -288,9 +296,9 @@ export function useReportParameterForm({
     const from = fresh ? initial : valuesRef.current;
     valuesRef.current = from;
     setValues(from);
-    setShowErrors(false);
+    renew();
     void request(from, null, null);
-  }, [initial, code, request]);
+  }, [initial, code, renew, request]);
 
   const commit = useCallback(
     (name: string, value: WireValue) => {
@@ -308,18 +316,18 @@ export function useReportParameterForm({
   );
   const apply = useCallback(
     (next: FormValues) => {
-      setShowErrors(false);
+      renew();
       store(next);
       void request(next, null, null);
     },
-    [request, store],
+    [renew, request, store],
   );
   const reset = useCallback(() => {
     const before = valuesRef.current;
-    setShowErrors(false);
+    renew();
     store({});
     void request(before, { kind: "reset" }, null);
-  }, [request, store]);
+  }, [renew, request, store]);
   const reveal = useCallback(() => {
     setShowErrors(true);
     setRevealed((times) => times + 1);
@@ -345,6 +353,7 @@ export function useReportParameterForm({
     error,
     showErrors,
     revealed,
+    renewed,
     commit,
     applyPreset,
     apply,
@@ -360,6 +369,7 @@ export function useReportParameterForm({
  * section and a Reset / Run footer. Enter in a field runs the report.
  */
 export function ReportParameterForm({
+  id,
   state,
   onRun,
   busy = false,
@@ -370,6 +380,8 @@ export function ReportParameterForm({
   mobile,
   className,
 }: {
+  /** Of the `<form>`: a run button that stands outside of it is a `type="submit"` with this `form`. */
+  id?: string;
   state: ReportParameterFormState;
   /** Called by Run and by Enter; leave it out for a form without a run button. */
   onRun?: () => void;
@@ -412,6 +424,7 @@ export function ReportParameterForm({
   return (
     <form
       ref={frame}
+      id={id}
       data-slot="report-parameter-form"
       aria-label={labels.title}
       aria-busy={state.loading || state.applying || undefined}
@@ -508,6 +521,9 @@ type FieldProps = {
 
 function ReportField({ field, state, labels, sheet, notes }: FieldProps & { notes: string[] }) {
   const id = `report-field-${field.name}`;
+  // A preset, a saved set and "Sıfırla" can give the value that the field has already: a typed picker begins anew with
+  // it, or a text that says no value would stay there.
+  const [preset, setPreset] = useState(0);
   const error = state.showErrors || field.dirty ? field.errors[0]?.message : undefined;
   const invalid = error !== undefined;
   const commit = (value: WireValue) => state.commit(field.name, value);
@@ -544,21 +560,25 @@ function ReportField({ field, state, labels, sheet, notes }: FieldProps & { note
         invalid={invalid}
         caption={caption}
         describedBy={hint ? `${id}-hint` : undefined}
+        given={`${state.renewed}-${preset}`}
         commit={commit}
       />
       {field.presets && field.presets.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
-          {field.presets.map((preset) => (
+          {field.presets.map((name) => (
             <Button
-              key={preset}
+              key={name}
               type="button"
               size="xs"
               variant="outline"
               className="touch-area relative max-md:h-8"
               disabled={!field.enabled}
-              onClick={() => state.applyPreset(field.name, preset)}
+              onClick={() => {
+                state.applyPreset(field.name, name);
+                setPreset((times) => times + 1);
+              }}
             >
-              {labels.presets[preset] ?? preset}
+              {labels.presets[name] ?? name}
             </Button>
           ))}
         </div>
@@ -588,12 +608,15 @@ function Editor({
   invalid,
   caption,
   describedBy,
+  given,
   commit,
 }: FieldProps & {
   id: string;
   invalid: boolean;
   caption: ReactNode;
   describedBy?: string;
+  /** Changes with each value that was given anew: the key of a typed picker. */
+  given: string;
   commit: (value: WireValue) => void;
 }) {
   const aria = { "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
@@ -625,6 +648,7 @@ function Editor({
     case "date":
       return (
         <DatePicker
+          key={given}
           id={id}
           editable
           clearable={!field.isRequired}
@@ -638,6 +662,7 @@ function Editor({
     case "time":
       return (
         <TimePicker
+          key={given}
           id={id}
           editable
           value={wireTime(field.value)}
@@ -682,7 +707,7 @@ function Editor({
     case "timeRange": {
       const range = rangeOf(field.value);
       return (
-        <div className="grid grid-cols-2 gap-2">
+        <div key={given} className="grid grid-cols-2 gap-2">
           <TimePicker
             id={id}
             editable

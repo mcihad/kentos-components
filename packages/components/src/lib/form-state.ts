@@ -6,7 +6,7 @@ import { createFormIndex, type FormIndexMessage, type FormLayoutState } from "./
  * Wizard): the live index that its fields and sections report to, the ways to
  * move in it, and the step to the first error after a submit, or to the
  * message about the whole form, whether it is there at once or comes back from
- * the server.
+ * the server. And where work on a form begins, for the panel that opens with it.
  */
 
 const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -46,7 +46,10 @@ function usable(element: HTMLElement): boolean {
 
 /** The controls of one field that are filled in: its inputs, or its one button (a picker, a check box). */
 export function controlsOf(field: HTMLElement): HTMLElement[] {
-  const all = [...field.querySelectorAll<HTMLElement>(focusable)].filter(usable);
+  const all = [...field.querySelectorAll<HTMLElement>(focusable)].filter(
+    // The help beside the label is not filled in.
+    (el) => usable(el) && !el.closest('[data-slot="field-action"]'),
+  );
   let radio = false;
   const typed = all.filter((el) => {
     if (!el.matches("input, textarea, select")) return false;
@@ -59,6 +62,89 @@ export function controlsOf(field: HTMLElement): HTMLElement[] {
   if (typed.length) return typed;
   const chosen = all.find((el) => el.getAttribute("aria-checked") === "true");
   return chosen ? [chosen] : all.slice(0, 1);
+}
+
+/** Whether something is typed or chosen in the control that the label of a field names; undefined where it names several. */
+function isFilled(field: HTMLElement): boolean | undefined {
+  const control = field.querySelector<HTMLLabelElement>(':scope > [data-slot="field-label"] label')?.control;
+  if (!control) return undefined;
+  if (!control.matches("input, textarea, select")) return control.dataset.placeholder === undefined;
+  return (control as HTMLInputElement).value !== "" || control.dataset.filled !== undefined;
+}
+
+/** Whether the start of a control shows without scrolling, also while the panel around it still slides in. */
+function showsAtFirst(control: HTMLElement): boolean {
+  const end = scrollerOf(control)?.getBoundingClientRect().bottom;
+  return end === undefined || control.getBoundingClientRect().top + 40 <= end;
+}
+
+/**
+ * Where work on a form begins: the control of its first field. Where that one is filled in already, such as a kind that
+ * is chosen from the start, the control of the first required field that is still empty, if it shows without scrolling: a
+ * form opens at its top. Null without a field, and where something else comes before it, such as a tab or a button.
+ */
+function startOfForm(root: HTMLElement): HTMLElement | null {
+  const first = [...root.querySelectorAll<HTMLElement>(focusable)]
+    .find(usable)
+    ?.closest<HTMLElement>('[data-slot="field"]');
+  if (!first) return null;
+  if (isFilled(first)) {
+    for (const field of root.querySelectorAll<HTMLElement>('[data-slot="field"][data-required]')) {
+      const control = isFilled(field) === false ? controlsOf(field)[0] : undefined;
+      if (control && showsAtFirst(control)) return control;
+    }
+  }
+  return controlsOf(first)[0] ?? null;
+}
+
+/** Gives the focus to the start of the form in a panel, if there is one. */
+function focusStart(panel: HTMLElement): boolean {
+  const start = startOfForm(panel);
+  start?.focus({ preventScroll: true });
+  // A group of radio buttons gives it on to the chosen one.
+  if (!start?.contains(document.activeElement)) return false;
+  // As Tab does: whoever types replaces the text.
+  if (start instanceof HTMLInputElement) start.select();
+  return true;
+}
+
+/** How long a form may take to come and still get the focus, in ms: after that the person reads what is there. */
+const formWait = 10_000;
+
+/**
+ * Open-focus handler for a panel that can hold a form: the focus goes to where work on it begins, and a panel without a
+ * form keeps its default. That is its first field or, where that one is filled in already, the first required field that
+ * is still empty. A form that comes a moment later, because something is loaded first, gets the focus then, unless the
+ * person has moved it meanwhile; not on a touch screen, where it would open the keyboard.
+ */
+export function focusFormOnOpen(e: Event, panel: HTMLElement | null) {
+  if (e.defaultPrevented || !panel) return;
+  if (focusStart(panel)) {
+    e.preventDefault();
+    return;
+  }
+  if (matchMedia("(pointer: coarse)").matches) return;
+  let holder: Element | null = null;
+  let begun = false;
+  // The default comes right after this handler.
+  queueMicrotask(() => {
+    holder = document.activeElement;
+  });
+  const watch = new MutationObserver(() => {
+    const now = document.activeElement;
+    const there = holder?.isConnected;
+    // What had the focus can go with the text "Yükleniyor", and leave it to the panel.
+    if (there ? now !== holder : now !== panel && now !== document.body) {
+      watch.disconnect();
+      return;
+    }
+    // Radix draws the button of a picker twice (`hasCustomAnchor`), and the first one takes the focus with it.
+    if ((begun && there) || !focusStart(panel)) return;
+    holder = document.activeElement;
+    begun = true;
+  });
+  watch.observe(panel, { childList: true, subtree: true });
+  setTimeout(() => watch.disconnect(), formWait);
 }
 
 /** Goes on once the element shows: a section or a tab that was just asked to open is drawn a moment later. */
@@ -136,9 +222,12 @@ export function useFormState(
         lastField.current = element;
         open(field.section, element, () => {
           scrollTo(element, "center");
-          controlsOf(element)[0]?.focus({ preventScroll: true });
+          const controls = controlsOf(element);
+          // Of several in one field, such as a day and its time, the one that is wrong.
+          const wrong = controls.find((control) => control.matches('[aria-invalid="true"]'));
+          (wrong ?? controls[0])?.focus({ preventScroll: true });
           // A wrong field is red already and has the focus.
-          if (field.error) return;
+          if (field.error || wrong) return;
           element.removeAttribute("data-flash");
           requestAnimationFrame(() => element.setAttribute("data-flash", ""));
           setTimeout(() => element.removeAttribute("data-flash"), 1700);

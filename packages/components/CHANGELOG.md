@@ -47,6 +47,14 @@ No export was renamed or removed. Every new prop is optional.
   too, on a desktop where the bar takes room: its content is as much narrower.
   `<html>` gets a background and `<body>` a right margin for it
   (`html[data-app-shell]`), so an application sets neither itself.
+- **A `PageAction` that is `disabled`** and has a `description` is
+  `aria-disabled` now where it is a button, so that the keyboard reaches it and
+  its reason: a test that looks for the attribute `disabled` there finds none.
+- **A form with an `editable` `DatePicker`, `TimePicker` or `DateTimePicker`** is
+  not sent while the text in one of them says no value: `onSubmit` is not called,
+  and the focus goes there. The form needs nothing for it. A screen that saves from
+  an `onClick` instead reads the new `onValidityChange`
+  ([dates.md](docs/components/dates.md#typed-days-and-times-in-a-form)).
 - **`FormTabs`** directly in a `WindowDialogBody`: each part scrolls by itself, not
   the body. Code that scrolled the body to something calls `scrollIntoView` on it.
 - **`PageTabs`** draws the open tab as one part, `data-slot="page-tab-shape"`, in
@@ -148,8 +156,12 @@ No export was renamed or removed. Every new prop is optional.
   an entry of `ModuleLauncher` shows the logo of its application (`picture`).
 - **`WindowDialog`** keeps its place while somebody works in it; `Field grows`
   and `FormTabs grows` take the height that is left.
-- **`PageAction`**: an action that is off shows its `description` in a menu too,
-  so the menu can say why.
+- **`PageAction`**: an action that is off says why everywhere. Its `description`
+  shows in a menu too, and as a button in a tooltip that comes with the keyboard
+  and with a tap as well. `ToolbarButton` has `disabledReason` for that, and
+  `DisabledReason` does it for any other button.
+- **`useTypedValue`** (`lib/typed-value`): the text of a picker of your own that can
+  be typed, and no form is sent while it says no value.
 - **`ErrorState`** takes a `title` and an `icon`; `ReportViewer` an `autoRun`
   and a handle that prints; `DockLayout` a `narrowBelow`.
 
@@ -185,10 +197,33 @@ No export was renamed or removed. Every new prop is optional.
   `BusyDialog`, `ProgressDialog` and `CountdownDialog` take the focus as they
   open; it stayed on the page behind them. Where the button has gone with what
   was confirmed, the focus stays at that place.
-- A drawer that can be resized opens in its first field, not on its grip.
+- A drawer that can be resized opens in its first field, not on its grip. Where
+  that one is filled in already, it opens in the first required field that is
+  still empty, and a form that comes a moment later, because something is loaded
+  first, gets the focus then; it stayed on "Kapat".
+- A window that begins with a filled `MultiSelect` opens on the field, not on the
+  × of its first value, where Enter took that away. After a × the focus stays at
+  the field.
+- A form cannot store something else than an `editable` `DatePicker`, `TimePicker`
+  or `DateTimePicker` in it shows: "2:5" was typed over 03:00, and a press on
+  "Kaydet" stored 03:00. A text that is a value but not finished, such as "9", is
+  read before the form is sent, also when a key sends it and the focus is still in
+  the field. Escape takes back what is being typed and no longer closes the drawer
+  around the field with it, and a wrong day in a `DateTimePicker` stays there when
+  its time changes. A `ReportViewer` does not run with such a text either, and
+  "Sıfırla", saved values and a shortcut take it away.
 - A `SidePanel` stays open when a field in it has a use for Escape itself, such
   as a `ButtonInput` with an action on that key; it closed, and what was typed
   in it was lost. A field of your own says so with `data-own-escape`.
+- In a narrow card with a `CardAction` the `CardDescription` takes the whole
+  width below the title and the action; it stood in what the action left of the
+  row, in many short lines. So does the description of a `FormSection` with
+  `actions`. A card with such a header that is only as wide as its content needs
+  a width now (`w-full max-w-md`, `flex-1`).
+- A long word in a `RadioCard`, a `CheckboxCard` or a `SwitchCard` breaks; it
+  widened the column and ran under the next card. Their `aside` goes under the
+  title before a word of it has no room. A long word breaks in a
+  `CardDescription` too.
 - `Spinner` with `label={null}` is silent; it said "Yükleniyor". The button of a
   `ConfirmDialog` or an `InputDialog` says once that it waits; a screen reader
   heard it twice.
@@ -205,6 +240,8 @@ No export was renamed or removed. Every new prop is optional.
   drawn inside: the headings of a `DataTable`, `ChatThread`, `CheckboxGroup` as
   a list, a `Toolbar` that scrolls. A picture of `PhotoCapture` has it around
   its frame. A `Fab` that the keyboard is on does not slide away.
+- A `Fab` that is `disabled` looks so, also as the only action of a page; it
+  looked ready and did nothing.
 - A `Skeleton` shows on the page and on a tinted part too; it had their colour.
 - An `Accordion` keeps its height in a column that is too short; an open section
   was cut off there.
@@ -217,7 +254,8 @@ No export was renamed or removed. Every new prop is optional.
 - In the high contrast themes of Windows the series of a chart have their own
   colours (all of them were white or black there), a colour that was picked
   shows, and so do small marks, such as the dot of an unread notification, and
-  the ring of a `CodeField`.
+  the ring of a `CodeField`. A `CodeBlock` has an edge at its highlighted lines
+  only.
 - A long word in the note of a `StatStrip` breaks; it ran out of its card. The
   search box of `ModuleLauncher` keeps to a narrow phone with large text, and
   the `note` of a module takes two lines there; its end was cut off.

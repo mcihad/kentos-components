@@ -286,7 +286,7 @@ export function ContentPage() {
     >
       <Demo
         title="Kart"
-        description="Başlık, açıklama, sağ üstte eylem, içerik ve alt bilgi. Küçük bir düğme başlıkla aynı hizada durur ve kartı yükseltmez. divider başlığın altına ya da alt bilginin üstüne çizgi koyar; flush içeriğin yan boşluğunu kaldırır (tablolar için)."
+        description="Başlık, açıklama, sağ üstte eylem, içerik ve alt bilgi. Küçük bir düğme başlıkla aynı hizada durur ve kartı yükseltmez; dar bir kartta açıklama ikisinin altında bütün genişliği kaplar. divider başlığın altına ya da alt bilginin üstüne çizgi koyar; flush içeriğin yan boşluğunu kaldırır (tablolar için)."
         className="grid w-full items-start gap-4 lg:grid-cols-2"
         code={`<Card>
   <CardHeader>
@@ -325,7 +325,9 @@ export function ContentPage() {
         <Card>
           <CardHeader divider>
             <CardTitle>Ekip</CardTitle>
-            <CardDescription>Projeye erişimi olan kişiler</CardDescription>
+            <CardDescription>
+              Projeye erişimi olan kişiler. Davet ettikleriniz bağlantıyı bir hafta içinde açabilir.
+            </CardDescription>
             <CardAction>
               <Button size="sm" variant="outline">
                 <UserPlusIcon />

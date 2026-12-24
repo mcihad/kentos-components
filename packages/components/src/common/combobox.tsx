@@ -600,31 +600,8 @@ export function MultiSelect({
         className,
       )}
     >
-      {shown.map((o) => (
-        <Badge
-          key={o.value}
-          variant="secondary"
-          // One row of chips makes the field as high as an Input: 3px above and below them, and the border.
-          className="h-[calc(max(var(--control-h-md),2.5rem)-8px)] max-w-40 gap-0.5 overflow-visible bg-(--input-chip-bg) pr-0.5 md:h-[calc(var(--control-h-md)-8px)]"
-        >
-          <span className="truncate">{o.label}</span>
-          <button
-            type="button"
-            aria-label={removeLabel(o.label)}
-            disabled={disabled}
-            onClick={() => toggle(o.value)}
-            className="relative z-10 grid size-8 place-items-center rounded-sm opacity-60 outline-none after:absolute after:content-[''] hover:bg-(--surface-active) hover:opacity-100 focus-visible:shadow-(--focus-shadow) after:-inset-1 md:size-4 md:pointer-coarse:size-8 md:pointer-fine:after:hidden [&>svg]:size-3"
-          >
-            <XIcon />
-          </button>
-        </Badge>
-      ))}
-      {hidden > 0 ? (
-        <Badge variant="outline" className="tabular">
-          +{hidden}
-        </Badge>
-      ) : null}
-      {/* The trigger covers the field; badges and the clear button sit above it. */}
+      {/* The trigger covers the field; badges and the clear button sit above it. It comes before them, so that whatever goes
+          into the field, such as a window that opens, starts at the field and not at the × of its first badge. */}
       <TriggerSlot sheet={sheet} onOpen={() => setOpen(true)}>
         <button
           ref={button}
@@ -638,6 +615,7 @@ export function MultiSelect({
           aria-describedby={idRefs(!ownName && valueId, aria["aria-describedby"])}
           aria-invalid={aria["aria-invalid"]}
           disabled={disabled}
+          data-placeholder={chosen.length ? undefined : ""}
           className={cn(
             "text-left outline-none disabled:cursor-not-allowed",
             // Out of the row of chips, where it would wrap and open an empty line under them.
@@ -651,6 +629,34 @@ export function MultiSelect({
           </span>
         </button>
       </TriggerSlot>
+      {shown.map((o) => (
+        <Badge
+          key={o.value}
+          variant="secondary"
+          // One row of chips makes the field as high as an Input: 3px above and below them, and the border.
+          className="h-[calc(max(var(--control-h-md),2.5rem)-8px)] max-w-40 gap-0.5 overflow-visible bg-(--input-chip-bg) pr-0.5 md:h-[calc(var(--control-h-md)-8px)]"
+        >
+          <span className="truncate">{o.label}</span>
+          <button
+            type="button"
+            aria-label={removeLabel(o.label)}
+            disabled={disabled}
+            onClick={() => {
+              toggle(o.value);
+              // It goes with its badge.
+              button.current?.focus();
+            }}
+            className="relative z-10 grid size-8 place-items-center rounded-sm opacity-60 outline-none after:absolute after:content-[''] hover:bg-(--surface-active) hover:opacity-100 focus-visible:shadow-(--focus-shadow) after:-inset-1 md:size-4 md:pointer-coarse:size-8 md:pointer-fine:after:hidden [&>svg]:size-3"
+          >
+            <XIcon />
+          </button>
+        </Badge>
+      ))}
+      {hidden > 0 ? (
+        <Badge variant="outline" className="tabular">
+          +{hidden}
+        </Badge>
+      ) : null}
       {chosen.length > 0 && !disabled ? (
         <button
           type="button"

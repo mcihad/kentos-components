@@ -29,6 +29,8 @@ own props (`checked`/`onCheckedChange`, `value`, `disabled`, `id`,
 
 `RadioCardGroup` `columns` (1–4) counts where the group itself is wide enough:
 two from 24rem, three from 36rem, four from 48rem; below that the cards stack.
+Where a word of the title has no room beside the `aside`, that goes under the
+title; a word that is longer than the card breaks.
 Use `SwitchCard` for settings that apply at once, `CheckboxCard` inside forms.
 
 A choice that is quicker seen than read, such as a layout, gets a `picture`: the

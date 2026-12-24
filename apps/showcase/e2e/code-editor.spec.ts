@@ -537,4 +537,23 @@ test.describe("CodeBlock: marks", () => {
       "Yalnızca yedekleyen kullanıcı için 700 yeter.",
     );
   });
+
+  test("alone have an edge in high contrast, and it moves no code", async ({ page }) => {
+    // These themes draw a transparent edge in the colour of the text.
+    await page.emulateMedia({ forcedColors: "active" });
+    await openPage(page, "code-block");
+    const blocks = await page.locator('[data-slot="code-block"] code').evaluateAll((codes) =>
+      codes.map((code) =>
+        [...code.children].map((line) => ({
+          stands: line.matches('[data-highlighted], :has([data-slot="code-mark"])'),
+          edge: getComputedStyle(line).borderLeftWidth !== "0px",
+          at: line.lastElementChild?.getBoundingClientRect().left,
+        })),
+      ),
+    );
+    const lines = blocks.flat();
+    expect(lines.filter((line) => line.edge).length).toBeGreaterThan(3);
+    expect(lines.filter((line) => line.edge !== line.stands)).toEqual([]);
+    for (const block of blocks) expect(new Set(block.map((line) => line.at)).size).toBe(1);
+  });
 });

@@ -53,7 +53,8 @@ enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
 - **M3 No hover-only affordances.** Anything revealed on hover is always
   visible on touch: hide it only with `pointer-fine:opacity-0` plus a
   `group-hover`/`focus-within` reveal. Tooltips never carry essential text;
-  tooltips on non-controls (avatars, times) use `openOnTap`. `HoverCard`
+  tooltips on non-controls (avatars, times) use `openOnTap`. The one that
+  says why a button is off opens on a tap too (`DisabledReason`). `HoverCard`
   only previews what its link opens.
 - **M4 Inputs at 16px on phones** (iOS zooms below it); the kit's inputs do
   this. `textsize-small` applies from `md` only.
@@ -121,7 +122,8 @@ and `compact` density.
   in the bar; on the page a slim title row with `meta` and the actions as a
   toolbar. The description stays plain text (screen-reader only); visible
   chips and links go in `meta`. Unavailable actions: `hidden` if the user
-  may never use them, `disabled` if not now.
+  may never use them, `disabled` if not now, with a `description` that says
+  why.
 - **Records.** `DataTable`: sentence-case labels on a light band, numbers
   and dates end-aligned and tabular, the primary column
   `font-medium text-strong`, row actions as ghost buttons or `ActionMenu`;

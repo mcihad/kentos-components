@@ -171,6 +171,8 @@ export function TagInput({
             ref={input}
             id={inputId}
             value={draft}
+            // The tags stand beside the text, which is empty with them too.
+            data-filled={value.length ? "" : undefined}
             disabled={disabled}
             placeholder={value.length === 0 ? placeholder : undefined}
             aria-invalid={wrong || undefined}

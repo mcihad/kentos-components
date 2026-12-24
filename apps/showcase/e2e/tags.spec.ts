@@ -112,6 +112,29 @@ test.describe("TagList", () => {
     expect(counts, "more room never shows fewer").toEqual([...counts].sort((a, b) => a - b));
   });
 
+  test("shows as many tags as `max` says, also in a place that is only as wide as what is in it", async ({
+    page,
+  }) => {
+    await openPage(page, "tag-badge");
+    const list = demo(page, "Tek satırda etiketler").locator('[data-slot="tag-list"]').nth(1);
+    const row = list.locator("xpath=..");
+    const give = (style: string) =>
+      row.evaluate((box, style) => box.setAttribute("style", style), `${style};max-width:none`);
+    for (const place of ["width:700px", "width:max-content", "display:table"]) {
+      await give(place);
+      await expect
+        .poll(() => look(list), { message: place })
+        .toMatchObject({ tags: 3, rest: 4, lines: 1, cut: 0, overlaps: false });
+      expect((await look(list)).over, place).toBeLessThanOrEqual(0.5);
+    }
+    // Where there is less room, fewer, and the counter takes in the others.
+    await give("width:230px");
+    await expect.poll(async () => (await look(list)).tags).toBeLessThan(3);
+    const narrow = await look(list);
+    expect(narrow).toMatchObject({ rest: 7 - narrow.tags, lines: 1 });
+    expect(narrow.over).toBeLessThanOrEqual(0.5);
+  });
+
   test("keeps to the room inside of its padding", async ({ page }) => {
     await openPage(page, "tag-badge");
     const list = demo(page, "Tek satırda etiketler").locator('[data-slot="tag-list"]').first();
@@ -178,6 +201,96 @@ test.describe("TagList", () => {
     });
     expect(new Set(widths.slice(2)).size, widths.join(" ")).toBe(1);
     expect(await look(list)).toMatchObject({ lines: 1 });
+  });
+
+  test("asks a column without room for its first tag, up to 8rem of it, and for the counter", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a table is a list of cards on a phone");
+    await openPage(page, "tag-badge");
+    const table = demo(page, "Yana kayan tabloda").locator("table");
+    const box = table.locator("xpath=..");
+    expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth), "it scrolls").toBeGreaterThan(40);
+    // One row at a time: a column is as wide as the widest of its cells.
+    const alone = async (name: string) => {
+      const rows = table.locator("tbody tr");
+      await rows.evaluateAll((all, name) => {
+        for (const row of all as HTMLElement[])
+          row.style.display = row.textContent?.includes(name) ? "" : "none";
+      }, name);
+      return rows.filter({ hasText: name }).locator('[data-slot="tag-list"]');
+    };
+    const inCell = (list: Locator) =>
+      list.evaluate((ul) => {
+        const cell = ul.parentElement as HTMLElement;
+        const end =
+          cell.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(cell).paddingRight);
+        return ul.getBoundingClientRect().right - end;
+      });
+    for (const [name, expected] of [
+      ["Arşiv sunucusu", { tags: 1, rest: 1, cut: 0 }],
+      ["Deneme sunucusu", { tags: 1, rest: 0, cut: 0 }],
+      ["E-posta sunucusu", { tags: 1, rest: 0, cut: 1 }],
+    ] as const) {
+      const list = await alone(name);
+      await expect.poll(() => look(list), { message: name }).toMatchObject({ ...expected, lines: 1 });
+      expect((await look(list)).over, name).toBeLessThanOrEqual(0.5);
+      expect(await inCell(list), name).toBeLessThanOrEqual(0.5);
+    }
+    const long = await alone("E-posta sunucusu");
+    expect(await long.evaluate((ul) => ul.getBoundingClientRect().width)).toBeCloseTo(8 * 16, 0);
+
+    // Larger letters ask for more.
+    const list = await alone("Arşiv sunucusu");
+    const textSize = (size: string, on: boolean) =>
+      page.evaluate(([size, on]) => document.documentElement.classList.toggle(size, on), [size, on] as const);
+    for (const size of ["textsize-larger", "textsize-small"]) {
+      await textSize(size, true);
+      await expect
+        .poll(() => look(list), { message: size })
+        .toMatchObject({ tags: 1, rest: 1, cut: 0, lines: 1 });
+      expect(await inCell(list), size).toBeLessThanOrEqual(0.5);
+      await textSize(size, false);
+    }
+
+    // Where the columns cannot grow, the list has to do with less, and pushes nothing out.
+    for (const limit of ["table-layout: fixed; width: 640px", "td: max-width: 90px"]) {
+      await table.evaluate((el, limit) => {
+        const cell = limit.startsWith("td: ")
+          ? el.querySelectorAll<HTMLElement>("tbody td:nth-child(2)")
+          : [];
+        el.style.cssText = cell.length ? "" : limit;
+        for (const one of cell) one.style.cssText = limit.slice(4);
+      }, limit);
+      await expect.poll(() => inCell(list), { message: limit }).toBeLessThanOrEqual(0.5);
+      expect(await look(list), limit).toMatchObject({ tags: 1, rest: 1, lines: 1 });
+    }
+  });
+
+  test("asks for nothing in the card of a phone, where no column can grow", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a table is a list of cards on a phone only");
+    await openPage(page, "tag-badge");
+    const list = demo(page, "Yana kayan tabloda").locator('[data-slot="tag-list"]').first();
+    const fields = list.locator("xpath=ancestor::dl");
+    const cuts: number[] = [];
+    for (const width of [280, 180, 130]) {
+      await fields.evaluate((dl, width) => {
+        dl.style.width = `${width}px`;
+      }, width);
+      const past = async () => {
+        const [end, edge] = await Promise.all(
+          [list, fields].map((part) => part.evaluate((el) => el.getBoundingClientRect().right)),
+        );
+        return (end ?? 0) - (edge ?? 0);
+      };
+      await expect.poll(past, { message: `${width}px` }).toBeLessThanOrEqual(0.5);
+      const now = await look(list);
+      expect(now, `${width}px`).toMatchObject({ lines: 1, overlaps: false });
+      expect(now.over, `${width}px`).toBeLessThanOrEqual(0.5);
+      cuts.push(now.cut);
+    }
+    expect(cuts, "both tags, one and the counter, and one that is cut").toEqual([0, 0, 1]);
   });
 
   test("has its own tooltip in a table: the name of the tag, not all that is in the cell", async ({

@@ -1,4 +1,11 @@
-import { type ComponentProps, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { fitRow } from "../lib/fit-labels";
 import type { TagColor } from "../lib/tag-color";
@@ -169,14 +176,33 @@ const roomIn = (el: Element) => {
 };
 
 /**
+ * Whether a box stands in a column that grows with what its cells ask for: not in one whose width the table or the cell
+ * limits, nor in a cell that a narrow screen shows as a block.
+ */
+const inColumn = (el: Element) => {
+  const cell = el.parentElement;
+  if (!cell) return false;
+  const { display, maxWidth } = getComputedStyle(cell);
+  const table = cell.closest("table");
+  return (
+    display === "table-cell" &&
+    // More than a list ever asks for, with the padding of the cell.
+    !(Number.parseFloat(maxWidth) < 240) &&
+    !(table && getComputedStyle(table).tableLayout === "fixed")
+  );
+};
+
+/**
  * The tags of a record in one line. As many as have room are shown, then "+3" with the names of the others in a tooltip;
- * for a table cell, a card, a header.
+ * for a table cell, a card, a header. A column that has to be narrow, because its table scrolls sideways, still shows the
+ * first tag, up to 8rem of it, and the counter.
  */
 export function TagList({
   tags,
   max,
   size = "md",
   className,
+  style,
   ...props
 }: Omit<ComponentProps<"ul">, "children"> & {
   tags: readonly TagListItem[];
@@ -186,7 +212,7 @@ export function TagList({
 }) {
   const say = useKitWords();
   const list = useRef<HTMLUListElement>(null);
-  const [fit, setFit] = useState({ count: tags.length, counter: 0 });
+  const [fit, setFit] = useState({ count: tags.length, counter: 0, first: 0 });
   const drawn = max === undefined ? tags : tags.slice(0, Math.max(1, max));
   const more = drawn.length < tags.length;
   const shown = Math.min(fit.count, drawn.length);
@@ -202,24 +228,34 @@ export function TagList({
       const counter = box.querySelector(':scope > [data-slot="tag-list-rest"] > *');
       const room = roomIn(box);
       // Not on the screen, such as in a closed tab.
-      if (!counter || !(room > 0)) return;
+      if (!(room > 0)) return;
       const widths = [...box.querySelectorAll(':scope > [data-slot="tag-list-item"]')].map((item) => {
         const name = item.querySelector('[data-slot="tag-name"]');
         // With what "…" hides of a name.
         return widthOf(item) + (name ? name.scrollWidth - name.clientWidth : 0);
       });
       const gap = Number.parseFloat(getComputedStyle(box).columnGap) || 0;
+      const counterWidth = counter ? widthOf(counter) : 0;
       const next = {
-        count: fitRow(widths, { room, gap, counter: widthOf(counter), more }),
-        counter: widthOf(counter) + gap,
+        count: fitRow(widths, { room, gap, counter: counterWidth, more }),
+        counter: counter ? counterWidth + gap : 0,
+        // One more: what a name hides is known in whole pixels only, and with less than all of them it ends in "…".
+        first: inColumn(box) ? Math.ceil(widths[0] ?? 0) + 1 : 0,
       };
-      setFit((now) => (now.count === next.count && now.counter === next.counter ? now : next));
+      // For the same reason a cut name comes out a pixel wider or narrower than a whole one.
+      setFit((now) =>
+        now.count === next.count && now.counter === next.counter && Math.abs(now.first - next.first) < 2
+          ? now
+          : next,
+      );
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     // At once: a later drawing would show a second line for a moment.
     const watch = new ResizeObserver(() => flushSync(measure));
     watch.observe(box);
+    // A list that asks for a width keeps it in a cell that has less all of a sudden.
+    if (box.parentElement) watch.observe(box.parentElement);
     for (const item of box.children) watch.observe(item);
     return () => watch.disconnect();
   }, [drawn.map((tag) => tag.name).join("\n"), tags.length, more, size]);
@@ -232,10 +268,16 @@ export function TagList({
       data-slot="tag-list"
       aria-label={say("Etiketler")}
       className={cn(
-        "relative flex min-w-0 max-w-full flex-wrap items-center gap-x-1",
+        "relative flex min-w-(--tag-list-min,0px) max-w-full flex-wrap items-center gap-x-1",
         lineHeight[size],
         className,
       )}
+      style={
+        {
+          "--tag-list-min": fit.first ? `calc(min(${fit.first}px, 8rem) + ${fit.counter}px)` : undefined,
+          ...style,
+        } as CSSProperties
+      }
       {...props}
     >
       {drawn.map((tag, index) => (
@@ -261,10 +303,15 @@ export function TagList({
         </li>
       ))}
       {tags.length > 1 ? (
-        // Takes no width of the line. Without a rest it is there to be measured.
+        // It comes where the tags have no room, and takes no width of the line, which would change what the list asks for.
+        // With `max` it is always there and has a width of its own, or it would take the place of the last tag. Without a
+        // rest it is there to be measured.
         <li
           data-slot="tag-list-rest"
-          className={cn("flex", rest.length ? "order-1 -mr-1 w-0" : "invisible absolute left-0")}
+          className={cn(
+            "flex",
+            rest.length ? cn("order-1", !more && "-mr-1 w-0") : "invisible absolute left-0",
+          )}
         >
           {rest.length ? (
             <Tooltip openOnTap>

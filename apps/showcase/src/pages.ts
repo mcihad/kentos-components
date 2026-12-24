@@ -174,6 +174,14 @@ const sections: Section[] = [
             ["Varyantlar", "Boyutlar", "Simgeli düğmeler", "Yükleniyor durumu"],
           ),
           part(
+            "disabled-reason",
+            "Devre dışı düğmenin nedeni",
+            "Şimdilik kullanılamayan düğme nedenini söyler: üzerine gelince, klavyeyle, dokununca.",
+            "DisabledReason, disabled, pasif, neden, kapalı düğme",
+            ButtonsPage,
+            ["Devre dışı düğmenin nedeni"],
+          ),
+          part(
             "button-group",
             "Düğme grubu",
             "Birbirine bağlı düğmeleri tek parça olarak yan yana dizer.",
@@ -603,9 +611,9 @@ const sections: Section[] = [
             "date-time-picker",
             "Tarih ve saat seçici",
             "Gün ile saati birlikte alır.",
-            "DateTimePicker",
+            "DateTimePicker, useTypedValue, yazılan tarih, yazılan saat, form",
             DatesPage,
-            ["Tarih ve saat seçici"],
+            ["Tarih ve saat seçici", "Formda yazılan tarih ve saat"],
           ),
           part(
             "picker-field",

@@ -112,6 +112,11 @@ function presetRange(preset: string): { from: string; to: string } {
   }
 }
 
+function presetDay(preset: string): string {
+  const now = new Date();
+  return iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (preset === "yesterday" ? 1 : 0)));
+}
+
 function asList(value: WireValue | undefined): WireValue[] {
   return Array.isArray(value) ? value : value === null || value === undefined ? [] : [value];
 }
@@ -198,10 +203,19 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
         : null,
     }),
     field({
+      name: "gun",
+      caption: "Veri günü",
+      editor: "date",
+      order: 3,
+      value: values.gun ?? null,
+      presets: ["today", "yesterday"],
+      helpText: "Bu günden sonra girilen tahsilatlar sayılmaz.",
+    }),
+    field({
       name: "ilce",
       caption: "İlçe",
       editor: "select",
-      order: 3,
+      order: 4,
       value: district,
       dependents: ["mahalle"],
       hasOptions: true,
@@ -213,7 +227,7 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
       caption: "Mahalle",
       editor: "multiSelect",
       isMultiValue: true,
-      order: 4,
+      order: 5,
       dependsOn: ["ilce"],
       enabled: district !== null,
       value: asList(values.mahalle),
@@ -230,7 +244,7 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
       caption: "Gelir türü",
       editor: "multiTreePicker",
       isMultiValue: true,
-      order: 5,
+      order: 6,
       value: asList(values.gelir),
       hasOptions: true,
       placeholder: "Bütün gelir türleri",
@@ -240,7 +254,7 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
       name: "mukellef",
       caption: "Mükellef",
       editor: "entityPicker",
-      order: 6,
+      order: 7,
       value: values.mukellef ?? null,
       hasOptions: true,
       supportsSearch: true,
@@ -253,7 +267,7 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
       caption: "Tahsilat kanalı",
       editor: "checkList",
       isMultiValue: true,
-      order: 7,
+      order: 8,
       value: asList(values.kanal),
       hasOptions: true,
       options: channels,
@@ -263,7 +277,7 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
       caption: "Tutar aralığı (₺)",
       editor: "numberRange",
       isRange: true,
-      order: 8,
+      order: 9,
       value: values.tutar ?? null,
       rangeText: tutar,
       errors:
@@ -275,7 +289,7 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
       name: "detay",
       caption: "Gelir türü kırılımı açık gelsin",
       editor: "boolean",
-      order: 9,
+      order: 10,
       value: values.detay === true,
     }),
   ].map((f) => ({ ...f, dirty: touched.has(f.name), state: f.errors.length ? "error" : "normal" }));
@@ -286,7 +300,7 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
     level: "publish",
     isEmpty: false,
     sections: [
-      { key: "zaman", caption: "Zaman", order: 1, fields: ["donem", "ay"] },
+      { key: "zaman", caption: "Zaman", order: 1, fields: ["donem", "ay", "gun"] },
       { key: "yer", caption: "Yer ve gelir", order: 2, fields: ["ilce", "mahalle", "gelir", "mukellef"] },
       { key: "diger", caption: "Diğer", order: 3, fields: ["kanal", "tutar", "detay"] },
     ],
@@ -477,7 +491,7 @@ function html(pages: Run["pages"], values: FormValues): string {
       const sum = page.rows.filter((row) => row.depth === 0).reduce((s, row) => s + row.amount, 0);
       return `<section class="page" id="kos-page-${n}" data-page="${n}">
 <div class="a h1" style="left:40pt;top:40pt">Gelir özeti · ${escapeHtml(page.title)}</div>
-<div class="a muted" style="left:40pt;top:66pt">Dönem: ${escapeHtml(donem.from)} – ${escapeHtml(donem.to)}</div>
+<div class="a muted" style="left:40pt;top:66pt">Dönem: ${escapeHtml(donem.from)} – ${escapeHtml(donem.to)}${typeof values.gun === "string" ? ` · Veri günü: ${escapeHtml(values.gun)}` : ""}</div>
 ${head}${rows}
 <div class="a td total" style="left:40pt;top:${140 + page.rows.length * ROW_H}pt;width:300pt">Toplam</div>
 <div class="a td total r" style="left:400pt;top:${140 + page.rows.length * ROW_H}pt;width:155pt">${money(sum)}</div>
@@ -602,7 +616,8 @@ export function createSampleReportApi(onNavigate?: SampleNavigate): ReportViewer
         touched.clear();
         values = {};
       } else if (change.kind === "preset") {
-        values.donem = presetRange(change.preset);
+        if (change.field === "gun") values.gun = presetDay(change.preset);
+        else values.donem = presetRange(change.preset);
         touched.add(change.field);
       } else {
         touched.add(change.field);

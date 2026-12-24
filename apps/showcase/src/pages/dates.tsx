@@ -27,6 +27,7 @@ import { formatTimeSpan } from "@kentos/components/lib/schedule";
 import { formatTime, timeOfDay, withTime } from "@kentos/components/lib/time";
 import { useIsMobile } from "@kentos/components/lib/use-mobile";
 import { cn } from "@kentos/components/lib/utils";
+import { Button } from "@kentos/components/ui/button";
 import { CalendarRangeIcon } from "lucide-react";
 import { useState } from "react";
 import { Demo, Page } from "../demo";
@@ -358,7 +359,7 @@ export function DatesPage() {
 
       <Demo
         title="Yazılabilir tarih"
-        description='editable alanı metin kutusu yapar: rakamlar yazıldıkça noktalar eklenir ("15031987" → "15.03.1987"), tam ve izin verilen bir gün hemen uygulanır; geçersiz ya da seçilemeyen bir gün alanı kırmızı yapar, altına nedenini yazar ve değeri değiştirmez. Ortadaki düzeltmeler Enter ya da alandan çıkınca okunur; "2026-11-26" yapıştırılabilir. Takvim simgeden (ya da Alt+↓) açılır. Doğum tarihi gibi uzak günler için yıl listesiyle birlikte kullanın. "87" gibi iki haneli yıl 1987 okunur.'
+        description='editable alanı metin kutusu yapar: rakamlar yazıldıkça noktalar eklenir ("15031987" → "15.03.1987"), tam ve izin verilen bir gün hemen uygulanır; geçersiz ya da seçilemeyen bir gün alanı kırmızı yapar, altına nedenini yazar ve değeri değiştirmez; form da böyle bir metinle gönderilmez. Ortadaki düzeltmeler Enter ya da alandan çıkınca okunur; "2026-11-26" yapıştırılabilir. Takvim simgeden (ya da Alt+↓) açılır. Doğum tarihi gibi uzak günler için yıl listesiyle birlikte kullanın. "87" gibi iki haneli yıl 1987 okunur.'
         className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<DatePicker value={birth} onValueChange={setBirth} editable max={today()} clearable />
 <DatePicker value={start} onValueChange={setStart} editable />`}
@@ -451,7 +452,7 @@ export function DatesPage() {
 
       <Demo
         title="Yazılabilir saat"
-        description='editable alanı metin kutusu yapar: "930" yazınca "09:30" olur, iki nokta kendiliğinden eklenir; tam ve izin verilen saat hemen uygulanır, eksik olan ("9.5" → 09:05) Enter ya da alandan çıkınca okunur. Listede olmayan dakikalar da yazılabilir (09:07). Geçersiz ya da min/max dışındaki saat alanı kırmızı yapar ve nedenini altına yazar. Liste simgeden (ya da Alt+↓) açılır; telefonda sayısal klavye gelir.'
+        description='editable alanı metin kutusu yapar: "930" yazınca "09:30" olur, iki nokta kendiliğinden eklenir; tam ve izin verilen saat hemen uygulanır, eksik olan ("9" → 09:00) Enter ya da alandan çıkınca okunur. Listede olmayan dakikalar da yazılabilir (09:07). Geçersiz ya da min/max dışındaki saat alanı kırmızı yapar, nedenini altına yazar ve değeri değiştirmez; form da böyle bir metinle gönderilmez. Liste simgeden (ya da Alt+↓) açılır; telefonda sayısal klavye gelir.'
         className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<TimePicker value={typed} onValueChange={setTyped} editable clearable />
 <TimePicker value={lunch} onValueChange={setLunch} editable min="12:00" max="13:30" step={5} />`}
@@ -518,6 +519,8 @@ export function DatesPage() {
         </Field>
       </Demo>
 
+      <TypedFormDemo />
+
       <Demo
         title="Kendi seçicin: PickerField"
         description="Tarih ve saat seçicilerin ortak kabuğu: değeri gösteren düğme (ya da yazılabilir alan), × düğmesi ve masaüstünde açılır panel, telefonda alttan açılan sayfa. İçeriği (liste, takvim) siz verirsiniz; değeri seçici tutar. Açılan panel odağı kendisi almaz: klavye için seçili satıra odağı siz verirsiniz. Telefonda ve dokunmatik ekranlarda × düğmesinin vuruş alanı 40 pikseldir."
@@ -550,6 +553,117 @@ export function DatesPage() {
       <DeadlineDemo />
       <BusinessDaysDemo />
     </Page>
+  );
+}
+
+const publishFrom = new Date(2026, 10, 26, 14, 45);
+
+/** A form with days and times that are typed: it is not sent with a text that says none. */
+function TypedFormDemo() {
+  const [from, setFrom] = useState(publishFrom);
+  const [wrong, setWrong] = useState(false);
+  const [remind, setRemind] = useState<string | null>("09:00");
+  const [until, setUntil] = useState<Date | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  // The values that are given back can be the ones the fields have: only a new key takes a wrong text away.
+  const [given, setGiven] = useState(0);
+  const takeBack = () => {
+    setFrom(publishFrom);
+    setRemind("09:00");
+    setUntil(null);
+    setGiven((times) => times + 1);
+  };
+  return (
+    <Demo
+      title="Formda yazılan tarih ve saat"
+      description='Bir alanda gün ya da saat söylemeyen bir metin dururken form gönderilmez: odak o alana gider, altında nedeni yazar. "Günlük hatırlatma" alanına "9:3" ya da "18" yazıp doğrudan Kaydet&apos;e basın. Tamamlanmamış ama okunabilen bir metin ("10") gönderilmeden önce okunur, Esc son değeri geri getirir. Formun bunun için bir şey yapması gerekmez. onValidityChange, değerden türeyen bir metni (burada ilk alanın altındaki gün) gizlemek ve <form> kullanmayan bir ekranda kaydetmeyi durdurmak içindir.'
+      className="w-full max-w-xl"
+      code={`<form noValidate onSubmit={save}>
+  <DateTimePicker
+    key={given}
+    value={from}
+    onValueChange={(next) => next && setFrom(next)}
+    onValidityChange={(problem) => setWrong(problem !== null)}
+    editable
+  />
+  <TimePicker key={given} value={remind} onValueChange={setRemind} editable clearable min="08:00" max="17:30" />
+  <DatePicker key={given} value={until} onValueChange={setUntil} editable clearable />
+  <Button type="submit">Kaydet</Button>
+  {/* Alanlara yeni bir key verir (given), böylece yanlış yazılan metin de gider. */}
+  <Button type="button" variant="outline" onClick={takeBack}>Geri al</Button>
+</form>
+
+// <form> kullanmayan bir ekranda
+<Button disabled={wrong} onClick={save}>Kaydet</Button>`}
+    >
+      <form
+        noValidate
+        aria-label="Duyuru yayını"
+        className="grid w-full gap-(--form-gap)"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSaved(
+            [
+              `${formatDay(from)} ${formatTime(timeOfDay(from))}`,
+              remind ? `hatırlatma ${remind}` : "hatırlatma yok",
+              until ? `bitiş ${formatDay(until)}` : "süresiz",
+            ].join(", "),
+          );
+        }}
+      >
+        <Field
+          label="Yayın başlangıcı"
+          htmlFor="tf-from"
+          required
+          hint={
+            // It keeps its place, or the button below would move away from under a press.
+            <span className={cn(wrong && "invisible")}>
+              {formatDayLong(from)}, saat {formatTime(timeOfDay(from))}
+            </span>
+          }
+        >
+          {/* It is never empty: an emptied field shows its last value again. */}
+          <DateTimePicker
+            key={given}
+            id="tf-from"
+            value={from}
+            onValueChange={(next) => next && setFrom(next)}
+            onValidityChange={(problem) => setWrong(problem !== null)}
+            editable
+          />
+        </Field>
+        <Field
+          label="Günlük hatırlatma"
+          htmlFor="tf-remind"
+          hint="08:00–17:30 arası. Boş bırakırsanız hatırlatılmaz."
+        >
+          <TimePicker
+            key={given}
+            id="tf-remind"
+            value={remind}
+            onValueChange={setRemind}
+            editable
+            clearable
+            min="08:00"
+            max="17:30"
+          />
+        </Field>
+        <Field label="Yayın bitişi" htmlFor="tf-until" hint="Boş bırakırsanız süresiz yayınlanır.">
+          <DatePicker key={given} id="tf-until" value={until} onValueChange={setUntil} editable clearable />
+        </Field>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit">Kaydet</Button>
+            <Button type="button" variant="outline" onClick={takeBack}>
+              Geri al
+            </Button>
+          </div>
+          <p role="status" className="min-w-0 text-muted-foreground text-sm">
+            {saved ? `Kaydedilen: ${saved}` : "Henüz kaydedilmedi."}
+          </p>
+        </div>
+      </form>
+    </Demo>
   );
 }
 

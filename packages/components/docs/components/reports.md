@@ -107,7 +107,9 @@ values, also right after an edit inside an event handler), `loading`,
 for the edit the service is still answering; check `valid` on the form it
 resolves with, not on `form`). Form props:
 `header` (title row), `leading` (before the title), `footer` (Run / Reset),
-`labels`, `mobile`, `className`.
+`labels`, `mobile`, `className`, and `id` for a run button that stands outside of
+the form: `<Button type="submit" form={id}>`. One with an `onClick` would run past
+a [typed day that says none](dates.md#typed-days-and-times-in-a-form).
 
 ## `lib/report` — the service contract and form helpers
 

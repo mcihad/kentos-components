@@ -1,13 +1,5 @@
 import { CalendarIcon } from "lucide-react";
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useId, useState } from "react";
 import {
   compareDays,
   type DateRange,
@@ -21,6 +13,7 @@ import {
   parseDay,
   today,
 } from "../lib/date";
+import { type TypedProblem, useTypedValue } from "../lib/typed-value";
 import { useIsMobile } from "../lib/use-mobile";
 import { ariaOn, cn, idRefs } from "../lib/utils";
 import { Calendar } from "./calendar";
@@ -69,6 +62,7 @@ const footerButton =
 export function DatePicker({
   value,
   onValueChange,
+  onValidityChange,
   editable = false,
   placeholder = editable ? "GG.AA.YYYY" : "Tarih seçin",
   sheetTitle = editable ? "Tarih seçin" : placeholder,
@@ -92,10 +86,13 @@ export function DatePicker({
   onValueChange: (value: Date | null) => void;
   /**
    * A text input ("GG.AA.YYYY") instead of the field button; the calendar
-   * opens from its icon (or Alt+↓). A complete, allowed date applies at once;
-   * anything else marks the field invalid and keeps the value.
+   * opens from its icon (or Alt+↓). A complete, allowed date applies at once. A
+   * text that says none marks the field invalid and keeps the value, and the
+   * form around the field is not sent with it.
    */
   editable?: boolean;
+  /** Told why the text of an editable field is no day, and null once it is one again: for what is not a form. */
+  onValidityChange?: (problem: TypedProblem | null) => void;
   /** Name of the calendar button of an editable field. */
   calendarLabel?: string;
   /** Shown under an editable field holding text that is not a date. */
@@ -114,72 +111,39 @@ export function DatePicker({
     (!min || compareDays(d, min) >= 0) && (!max || compareDays(d, max) <= 0) && !(isDisabled?.(d) ?? false);
   const todayAllowed = allowed(now);
 
-  // Editable: the typed text, and why it cannot be applied (if it cannot).
-  const [text, setText] = useState(() => (value ? formatDayNumeric(value) : ""));
-  const [problem, setProblem] = useState<"format" | "unavailable" | null>(null);
-  const typing = useRef(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const caret = useRef<number | null>(null);
+  // Editable: what is typed, and why it is no day (if it is none).
   const messageId = useId();
-  useEffect(() => {
-    if (typing.current) return;
-    setText(value ? formatDayNumeric(value) : "");
-    setProblem(null);
-  }, [value]);
-  // Keeps the caret where it was when a character is removed mid-text.
-  useLayoutEffect(() => {
-    if (caret.current === null) return;
-    inputRef.current?.setSelectionRange(caret.current, caret.current);
-    caret.current = null;
+  const typed = useTypedValue({
+    value,
+    parse: parseDay,
+    format: formatDayNumeric,
+    allowed,
+    shape: (text, atEnd) => {
+      // A pasted ISO day ("2026-11-26") is read as it is.
+      const iso = /^\s*\d{4}-\d{1,2}-\d{1,2}\s*$/.test(text) ? parseDay(text) : null;
+      if (iso) return formatDayNumeric(iso);
+      // The mask (dots, padding) works at the end; an edit in the middle is only
+      // cleaned, so the caret stays and the day is read on Enter or blur.
+      return atEnd ? maskDayInput(text) : text.replace(/[^\d.]/g, "").slice(0, 10);
+    },
+    length: 10,
+    locked: !editable || disabled,
+    onValueChange,
+    onValidityChange,
   });
-  const commit = (t: string) => {
-    if (!t) {
-      setProblem(null);
-      if (value) onValueChange(null);
-      return;
-    }
-    const d = parseDay(t);
-    if (!d || !allowed(d)) {
-      setProblem(d ? "unavailable" : "format");
-      return;
-    }
-    setProblem(null);
-    setText(formatDayNumeric(d));
-    if (!isSameDay(d, value)) onValueChange(d);
-  };
-  const committed = value ? formatDayNumeric(value) : "";
-
-  const onType = (e: ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value;
-    // A pasted ISO day ("2026-11-26") is read as it is.
-    if (/^\s*\d{4}-\d{1,2}-\d{1,2}\s*$/.test(raw)) {
-      const d = parseDay(raw);
-      if (d) {
-        commit(formatDayNumeric(d));
-        return;
-      }
-    }
-    const at = e.target.selectionStart ?? raw.length;
-    // The mask (dots, padding) works at the end; mid-text edits are only
-    // cleaned, so the caret stays and the day is read on Enter or blur.
-    const next = at >= raw.length ? maskDayInput(raw) : raw.replace(/[^\d.]/g, "").slice(0, 10);
-    if (at < raw.length && next !== raw) caret.current = Math.max(0, at - (raw.length - next.length));
-    setText(next);
-    if (next.length === 10) commit(next);
-    else setProblem(null);
-  };
 
   const choose = (d: Date | null) => {
-    onValueChange(d);
-    setText(d ? formatDayNumeric(d) : "");
-    setProblem(null);
+    typed.show(d);
+    if (d || value) onValueChange(d);
     setOpen(false);
   };
+  // Also for a text that says no day: the × is the way out of it for a finger.
+  const clears = clearable && !disabled && (!!value || typed.problem !== null);
 
   const externalInvalid = ariaOn(aria["aria-invalid"]);
   const input = editable ? (
     <input
-      ref={inputRef}
+      {...typed.inputProps}
       id={id}
       type="text"
       inputMode="numeric"
@@ -187,35 +151,17 @@ export function DatePicker({
       enterKeyHint="done"
       maxLength={10}
       placeholder={placeholder}
-      value={text}
       disabled={disabled}
       aria-label={aria["aria-label"]}
-      aria-invalid={!!problem || externalInvalid || undefined}
-      aria-describedby={idRefs(problem && messageId, aria["aria-describedby"])}
-      onFocus={() => {
-        typing.current = true;
+      aria-invalid={!!typed.problem || externalInvalid || undefined}
+      aria-describedby={idRefs(typed.problem && messageId, aria["aria-describedby"])}
+      onKeyDown={(e) => {
+        typed.inputProps.onKeyDown(e);
+        if (e.key !== "ArrowDown" || !e.altKey) return;
+        e.preventDefault();
+        setOpen(true);
       }}
-      onBlur={(e) => {
-        typing.current = false;
-        // Not while the focus moves to the calendar (its button or Alt+↓).
-        const to = e.relatedTarget as HTMLElement | null;
-        if (open || to?.closest("[data-slot=date-field]")) return;
-        commit(text);
-      }}
-      onChange={onType}
-      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "Enter" && text !== committed) {
-          e.preventDefault();
-          commit(text);
-        } else if (e.key === "Escape" && text !== committed) {
-          setText(committed);
-          setProblem(null);
-        } else if (e.key === "ArrowDown" && e.altKey) {
-          e.preventDefault();
-          setOpen(true);
-        }
-      }}
-      className={cn(pickerInputClass, clearable && value && "pr-11 md:pr-9")}
+      className={cn(pickerInputClass, clears && "pr-11 md:pr-9")}
     />
   ) : undefined;
   const field = (
@@ -227,18 +173,20 @@ export function DatePicker({
       text={value ? format(value) : null}
       placeholder={placeholder}
       sheetTitle={sheetTitle}
-      onClear={clearable && value && !disabled ? () => choose(null) : undefined}
+      onClear={clears ? () => choose(null) : undefined}
       clearLabel={clearLabel}
       disabled={disabled}
       id={id}
       className={editable ? undefined : className}
+      // Not while the focus moves to the calendar.
+      rootProps={editable && !open ? { onBlur: typed.onBlur } : undefined}
       ariaLabel={aria["aria-label"]}
       ariaInvalid={aria["aria-invalid"]}
       ariaDescribedby={aria["aria-describedby"]}
       sheet={sheet}
       input={input}
-      inputRef={inputRef}
-      invalid={!!problem || externalInvalid}
+      inputRef={typed.inputRef}
+      invalid={!!typed.problem || externalInvalid}
       iconLabel={calendarLabel}
       sheetProps={{ bodyClassName: "items-center" }}
     >
@@ -277,9 +225,9 @@ export function DatePicker({
   return (
     <div data-slot="date-picker" className={cn("grid w-full min-w-0 gap-1.5", className)}>
       {field}
-      {problem ? (
+      {typed.problem ? (
         <p id={messageId} role="alert" className="text-destructive text-xs">
-          {problem === "format" ? invalidLabel : unavailableLabel}
+          {typed.problem === "format" ? invalidLabel : unavailableLabel}
         </p>
       ) : null}
     </div>

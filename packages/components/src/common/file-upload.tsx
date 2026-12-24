@@ -867,6 +867,7 @@ export function FileUpload({
             ariaDescribedby,
           )}
           data-slot="file-upload-trigger"
+          data-placeholder={items.length ? undefined : ""}
           data-dragging={dragging ? "" : undefined}
           onClick={() => {
             if (!full) input.current?.click();

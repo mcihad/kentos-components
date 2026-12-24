@@ -45,6 +45,62 @@ const columns: DataColumn<Server>[] = [
   },
 ];
 
+type Machine = Record<"id" | "name" | "address" | "place" | "system" | "memory" | "disk" | "seen", string> & {
+  tags: TagListItem[];
+};
+
+const machines: Machine[] = [
+  {
+    id: "archive",
+    name: "Arşiv sunucusu",
+    tags: [{ name: "arşiv odası", color: "amber" }, tags.backup],
+    address: "10.20.4.11",
+    place: "Ana bina, 2. kat",
+    system: "Debian 13",
+    memory: "41 / 64 GB",
+    disk: "7,2 / 12 TB",
+    seen: "2 dakika önce",
+  },
+  {
+    id: "trial",
+    name: "Deneme sunucusu",
+    tags: [{ name: "deneme", color: "teal" }],
+    address: "10.20.4.27",
+    place: "Ana bina, 2. kat",
+    system: "Ubuntu 26.04",
+    memory: "6 / 16 GB",
+    disk: "0,1 / 1 TB",
+    seen: "1 dakika önce",
+  },
+  {
+    id: "mail",
+    name: "E-posta sunucusu",
+    tags: [{ name: "Mesai dışında güncellenir", color: "blue" }],
+    address: "10.20.6.3",
+    place: "Ek bina, bodrum",
+    system: "Debian 13",
+    memory: "22 / 32 GB",
+    disk: "1,8 / 4 TB",
+    seen: "şimdi",
+  },
+];
+
+const machineColumns: DataColumn<Machine>[] = [
+  { id: "name", header: "Sunucu", value: (machine) => machine.name, mobile: "title" },
+  {
+    id: "tags",
+    header: "Etiketler",
+    value: (machine) => machine.tags.map((tag) => tag.name).join(", "),
+    cell: (machine) => <TagList tags={machine.tags} size="sm" />,
+  },
+  { id: "address", header: "Adres", value: (machine) => machine.address, mobile: "subtitle" },
+  { id: "place", header: "Yer", value: (machine) => machine.place },
+  { id: "system", header: "Sistem", value: (machine) => machine.system, mobile: "hidden" },
+  { id: "memory", header: "Bellek", value: (machine) => machine.memory, mobile: "hidden" },
+  { id: "disk", header: "Disk", value: (machine) => machine.disk, mobile: "hidden" },
+  { id: "seen", header: "Son bağlantı", value: (machine) => machine.seen, mobile: "hidden" },
+];
+
 export function TagBadgePage() {
   const [kept, setKept] = useState<TagListItem[]>([tags.production, tags.backup, tags.old]);
   const [width, setWidth] = useState(320);
@@ -127,7 +183,7 @@ tagColorNames.amber; // "Kehribar"`}
         description="TagList bulunduğu yerin genişliğine sığanları gösterir, kalanları “+3” diye sayar; adları ipucunda durur. max, yer olsa da en çok kaç etiket görüneceğini söyler."
         className="grid w-full gap-5"
         code={`<TagList tags={server.tags} />
-<TagList tags={server.tags} max={2} size="sm" />
+<TagList tags={server.tags} max={3} size="sm" />
 
 // Tabloda
 { id: "tags", header: "Etiketler", value: (s) => s.tags.map((t) => t.name).join(", "), cell: (s) => <TagList tags={s.tags} size="sm" /> }`}
@@ -147,11 +203,36 @@ tagColorNames.amber; // "Kehribar"`}
             <TagList tags={Object.values(tags)} />
           </div>
         </div>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="shrink-0 font-medium text-sm">ana-sunucu</span>
+          <TagList tags={Object.values(tags)} max={3} size="sm" />
+        </div>
         <DataTable
           caption="Sunucular ve etiketleri"
           rows={servers}
           columns={columns}
           getRowId={(server) => server.id}
+        />
+      </Demo>
+
+      <Demo
+        title="Yana kayan tabloda"
+        description="Sütunlara yer yetmeyen bir tablo yana kayar ve her sütuna yalnızca istediği en az yeri verir. TagList o zaman ilk etiketin yerini ister, en çok 8rem: kısa bir ad bütün kalır, uzun ad üç noktayla biter, öteki etiketler sayaca geçer."
+        className="grid w-full max-w-[44rem]"
+        code={`<DataTable
+  rows={machines}
+  columns={[
+    { id: "name", header: "Sunucu", value: (m) => m.name },
+    { id: "tags", header: "Etiketler", cell: (m) => <TagList tags={m.tags} size="sm" /> },
+    // … altı sütun daha
+  ]}
+/>`}
+      >
+        <DataTable
+          caption="Sunucular, etiketleri ve kaynakları"
+          rows={machines}
+          columns={machineColumns}
+          getRowId={(machine) => machine.id}
         />
       </Demo>
 

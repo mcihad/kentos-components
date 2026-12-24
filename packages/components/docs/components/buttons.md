@@ -22,6 +22,32 @@ Rules: label says the action ("Kaydet", "Hatayı çöz"); icon-only buttons need
 `buttonVariants({ variant, size })` gives the classes for non-button elements.
 `loading` is ignored with `asChild`.
 
+## `common/disabled-reason` — `DisabledReason`
+
+Says why a button cannot be used now. One that is only `disabled` gives no
+answer: the keyboard passes it by, and the pointer finds nothing there.
+
+| Prop        | Type                 | Notes                                                                                                            |
+| ----------- | -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `reason`    | `ReactNode`          | why, best with what to do about it; it switches the button off, and without one the button works                 |
+| `label`     | `string`             | the name of a button that shows only its icon, for the tooltip: above the reason, or alone                       |
+| `children`  | one `Button` or link | without a tooltip of its own                                                                                     |
+| `className` | `string`             | for the box around the button: its place in a row (`ml-auto`), and its corners if the button is not `rounded-md` |
+
+```tsx
+<DisabledReason reason={approved ? undefined : "Önce bir sürümü onaylayın."}>
+  <Button onClick={run}>Çalıştır</Button>
+</DisabledReason>;
+```
+
+The button is pale and does nothing, but Tab and the arrow keys still reach it
+(`aria-disabled`), and the focus stays on it when it goes off and comes back.
+Its reason stands in a tooltip under the pointer, with the focus, and after a
+press or a tap, and a screen reader says it after the name. A `ToolbarButton`
+(`disabledReason`) and a `PageAction` (`description`) do this by themselves.
+Not for the trigger of a menu, which opens before it is pressed, and not in a
+`ButtonGroup`, which joins its direct children.
+
 ## `common/button-group` — `ButtonGroup`, `SplitButton`
 
 `ButtonGroup` draws adjacent buttons as one control: borders merge and only

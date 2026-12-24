@@ -54,6 +54,9 @@ a `FormSection` or `FormGroup` is a cell of its grid: a `Field` or
 | `focusErrors`          | `true`                           | after a submit, to the first field with an `error`, or else to a `FormError`, also a later one |
 
 It is `noValidate`: the application validates and gives each `Field` its `error`.
+One thing holds a form back by itself: a typed day or time that says no value,
+because the application does not hear of such a text
+([dates.md](dates.md#typed-days-and-times-in-a-form)).
 
 `<FormViewProvider value={view}>` around the application gives every
 `FormLayout`, `FormSection` and `FormGroup` the layout that it does not choose
@@ -70,7 +73,7 @@ const size = formWindowSize(useFormView()); // or formWindowSize(view, "lg")
 
 | `FormSection`                                        | Notes                                                                                                             |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `title`, `description`, `actions`                    | `title` required; `id` is the anchor (give stable ones)                                                           |
+| `title`, `description`, `actions`                    | `title` required; `id` is the anchor (give stable ones); under 28rem the description goes below title and actions |
 | `heading`                                            | `"start"`: heading beside the fields, a rule between sections, `actions` under the description (not with `ruled`) |
 | `collapsible`, `open`, `defaultOpen`, `onOpenChange` | folded fields stay mounted and counted; the browser's find, the field search and errors open them                 |
 | `columns`, `labels`                                  | override the form's                                                                                               |
@@ -226,7 +229,7 @@ Types `FormView`, `FormColumns`, `FormLabels`, `FormDensity`, `FormVariant`,
   `FormViewContext`, `FormDefaultsContext`, `trackSpan`, `spanVariables`. The grid itself is CSS:
   `styles/form.css`.
 
-## `lib/form-state` — `useFormState`, `controlsOf`, `scrollerOf`
+## `lib/form-state` — `useFormState`, `focusFormOnOpen`, `controlsOf`, `scrollerOf`
 
 What makes a `<form>` a form of the kit; for a form frame of your own beside
 `FormLayout`, `WindowDialogForm` and `Wizard`. `useFormState(root, { flow,
@@ -236,3 +239,9 @@ submit and on input: it keeps the index of the fields and goes to the first
 error after a submit, or to the message about the whole form.
 `controlsOf(field)` lists the controls of a field that are filled in,
 `scrollerOf(element)` finds what scrolls it.
+
+`focusFormOnOpen(event, panel)` is for the `onOpenAutoFocus` of a panel that
+can hold a form, as a [`Drawer`](dialogs.md) has it: the focus goes to the
+first field or, where that one is filled in already, to the first required one
+that is still empty and shows without scrolling, also when the form comes a
+moment later. A panel without a form keeps its default.

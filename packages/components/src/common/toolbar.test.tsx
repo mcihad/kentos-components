@@ -60,6 +60,19 @@ describe("Toolbar", () => {
     expect(html).toContain('role="group"');
   });
 
+  it("says why a button is disabled, and keeps it as a stop of the arrow keys then", () => {
+    const button = (disabled: boolean) =>
+      render(
+        <Toolbar aria-label="İşlemler">
+          <ToolbarButton label="Sil" disabled={disabled} disabledReason="Önce bir kayıt seçin" />
+        </Toolbar>,
+      );
+    expect(button(true)).toContain('aria-disabled="true"');
+    expect(button(true)).not.toContain('disabled=""');
+    expect(button(true)).toContain('hidden="">Önce bir kayıt seçin</span>');
+    expect(button(false)).not.toMatch(/disabled="|Önce bir kayıt seçin/);
+  });
+
   it("cuts a label that is longer than the width it is given, instead of running over its neighbours", () => {
     const html = render(
       <Toolbar aria-label="Araçlar">

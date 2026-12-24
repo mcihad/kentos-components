@@ -51,8 +51,10 @@ function Card({
 }
 
 /**
- * Title, description and an optional CardAction on the right. `divider`
- * draws a rule under it (for cards whose content is a list or table).
+ * Title, description and an optional CardAction on the right. In a narrow
+ * card the action stands beside the title only, and the description takes the
+ * whole width below them. `divider` draws a rule under it (for cards whose
+ * content is a list or table).
  */
 function CardHeader({ className, divider = false, ...props }: React.ComponentProps<"div"> & { divider?: boolean }) {
   return (
@@ -62,6 +64,14 @@ function CardHeader({ className, divider = false, ...props }: React.ComponentPro
         "grid auto-rows-min grid-cols-[1fr_auto] items-start gap-x-3 gap-y-0.5 px-(--card-p) pt-(--card-p) [&:last-child]:pb-(--card-p)",
         // The action reaches over the description. Without one it must not make a second row, whose gap adds height.
         "has-[>:nth-child(3)]:*:data-[slot=card-action]:row-end-3",
+        // With too little room beside the action the description goes below it. A container has no width from its content,
+        // so only a header with all three parts is one, and says a width for the card that is as wide as its content.
+        "has-[>[data-slot=card-title]~[data-slot=card-description]]:has-[>[data-slot=card-action]]:@container/card-header [contain-intrinsic-inline-size:10rem]",
+        "@max-md/card-header:has-[>:nth-child(3)]:*:data-[slot=card-action]:row-end-2",
+        // What a small control is higher than the title's line, on each side.
+        "[--card-action-over:calc((var(--control-h-sm)-var(--text-md)*var(--leading-snug))/2)]",
+        // A description below it begins where the control ends. A badge or an icon is no higher than the title's line.
+        "has-[>[data-slot=card-action]_:is(a,button,input,select)]:[--card-action-under:max(0px,calc(var(--card-action-over)-0.125rem))]",
         divider && "border-b pb-(--card-p)",
         className,
       )}
@@ -86,7 +96,14 @@ function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="card-description"
-      className={cn("col-start-1 text-muted-foreground text-sm leading-relaxed", className)}
+      className={cn(
+        "col-start-1 min-w-0 break-words text-muted-foreground text-sm leading-relaxed",
+        // Below the action. Where cards stand side by side, the room under the text gives way for the distance from a
+        // control, and the header stays as high as the one beside it.
+        "@max-md/card-header:col-end-3 @max-md/card-header:mt-(--card-action-under,0px)",
+        "md:@max-md/card-header:-mb-(--card-action-under,0px)",
+        className,
+      )}
       {...props}
     />
   );
@@ -101,7 +118,7 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
         "col-start-2 row-start-1 flex min-h-(--control-h-sm) items-center gap-1 self-start",
         // What a small control has more than the title's line goes above and below it, into the padding of the card and
         // of its content, which must not take the presses there: `relative`.
-        "relative -my-[calc((var(--control-h-sm)-var(--text-md)*var(--leading-snug))/2)]",
+        "relative -my-(--card-action-over)",
         className,
       )}
       {...props}

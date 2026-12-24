@@ -173,7 +173,9 @@ export function CodeBlock({
                   data-highlighted={hl || undefined}
                   className={cn(
                     // As tall as the others when it is empty, also without a number beside it.
-                    "flex min-h-6 border-l-2 border-transparent",
+                    "flex min-h-6",
+                    // Only a line that stands out has an edge: high contrast would draw a transparent one too.
+                    hl || tone ? "border-l-2" : "pl-[2px]",
                     underButton && i < 2 ? "pr-12" : "pr-4",
                     hl && "border-(--code-line-hl-border) bg-(--code-line-hl)",
                     tone && codeMarkLine[tone],

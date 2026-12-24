@@ -36,7 +36,11 @@ padding.
 
 A small control in the `CardAction` (`size="sm"`, `icon-sm`, a badge) stands
 level with the title and adds no height, so the cards of a row line up whether
-they have one or not.
+they have one or not. In a narrow card (its header has less than 28rem inside)
+the action stands beside the title only, and the description takes the whole
+width below them. The header goes by the width that the card is given: a card
+with all three that would be as wide as its content needs one, such as
+`w-full max-w-md` or `flex-1`.
 
 A whole-card link: `<Card asChild interactive><Link …>…</Link></Card>`.
 

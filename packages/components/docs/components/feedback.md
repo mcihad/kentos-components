@@ -91,7 +91,9 @@ tap does nothing else, after a tap. A long name widens nothing around the tag.
 
 `TagList` stays in one line and measures itself: the tags that have room, then
 "+3" with the names of the others in a tooltip and for screen readers. It takes
-the width of its place; in a table column it asks for the width of all its tags.
+the width of its place. Directly in a table cell it asks for the width of all
+its tags and, where the table has no room and scrolls sideways, at least for the
+first one, up to 8rem of it, and for the counter.
 To show every tag, put `TagBadge`s into a `flex flex-wrap gap-1`.
 
 To choose the colour in a form: `TagColorPicker` ([choices.md](choices.md)).

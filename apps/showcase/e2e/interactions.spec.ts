@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { APPEARANCE_KEY } from "./env";
+import { findBrokenWords } from "./room";
 import {
   caretToLineEnd,
   caretToStart,
@@ -28,12 +29,33 @@ const png = Buffer.from(
 /** Presses with a finger on the phone project and with the mouse on desktop. */
 const press = (target: Locator, isMobile: boolean) => (isMobile ? target.tap() : target.click());
 
+/** The tooltip that is open: the one before it still fades out for a moment. */
+const openTip = (page: Page) => page.locator('[data-slot="tooltip-content"]:not([data-state="closed"])');
+
 /** The box of an element that is scrolled into view first (viewport coordinates). */
 async function boxOf(target: Locator) {
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
   if (!box) throw new Error("element has no box");
   return box;
+}
+
+/** The boxes of several elements at one moment: `boxOf` scrolls to each of them, which can move the one before. */
+async function boxesOf<Name extends string>(page: Page, targets: Record<Name, Locator>) {
+  const names = Object.keys(targets) as Name[];
+  const elements = await Promise.all(names.map((name) => targets[name].elementHandle()));
+  const boxes = await page.evaluate(
+    (elements) =>
+      elements.map((element) => {
+        const { x, y, width, height } = (element as Element).getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    elements,
+  );
+  return Object.fromEntries(names.map((name, at) => [name, boxes[at]])) as Record<
+    Name,
+    (typeof boxes)[number]
+  >;
 }
 
 test.describe("SignaturePad", () => {
@@ -452,6 +474,25 @@ test.describe("Combobox that takes typed text", () => {
     await search.press("Enter");
     await expect(card.locator("#cb-street")).toHaveText("LALE SK.");
     await expect(page.getByRole("combobox", { name: "Kapı ara", exact: true })).toBeFocused();
+  });
+});
+
+test.describe("MultiSelect", () => {
+  test("the field comes before the × of its values, and has the focus again when one is removed", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a keyboard");
+    await openPage(page, "multi-select");
+    const card = demo(page, "Çoklu seçim");
+    const field = card.getByRole("combobox", { name: "Etiketler" });
+    await page.keyboard.press("Shift");
+    await field.focus();
+    await page.keyboard.press("Tab");
+    await expect(card.getByRole("button", { name: "ödeme seçimini kaldır" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveAccessibleDescription("mobil");
+    await expect(field).toBeFocused();
   });
 });
 
@@ -2305,6 +2346,38 @@ test.describe("Field work", () => {
 });
 
 test.describe("Form layout", () => {
+  test("a narrow section puts its description below the title and the actions", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "form-layout");
+    const section = demo(page, "Kolonlar ve alan genişliği").locator('[data-slot="form-section"]');
+    const header = section.locator('[data-slot="form-section-header"]');
+    const measure = async (width: number) => {
+      await section.evaluate((element, width) => {
+        element.style.width = `${width}px`;
+      }, width);
+      return boxesOf(page, {
+        head: header,
+        title: header.getByRole("heading", { name: "Adres" }),
+        text: header.locator("p"),
+        button: header.getByRole("button", { name: "Haritada seç" }),
+      });
+    };
+
+    const narrow = await measure(300);
+    expect(narrow.button.x).toBeGreaterThanOrEqual(narrow.title.x + narrow.title.width);
+    expect(narrow.button.y + narrow.button.height / 2).toBeCloseTo(
+      narrow.title.y + narrow.title.height / 2,
+      0,
+    );
+    expect(narrow.text.width).toBeCloseTo(narrow.head.width, 0);
+    expect(narrow.text.y).toBeGreaterThanOrEqual(narrow.button.y + narrow.button.height);
+    if (isMobile) return;
+    const wide = await measure(640);
+    expect(wide.text.x + wide.text.width).toBeLessThanOrEqual(wide.button.x);
+  });
+
   test("a form without a layout of its own follows the application, in a window with room for every column", async ({
     page,
     isMobile,
@@ -3416,6 +3489,65 @@ test.describe("A resizable drawer", () => {
   });
 });
 
+test.describe("A drawer with a form", () => {
+  const open = async (page: Page, name: string, isMobile: boolean) => {
+    await openPage(page, "drawer");
+    await press(demo(page, "Form").getByRole("button", { name }), isMobile);
+    return page.getByRole("dialog", { name });
+  };
+
+  test("begins in the first required field that is still empty, when the form is there", async ({
+    page,
+    isMobile,
+  }) => {
+    const drawer = await open(page, "Yeni duyuru", isMobile);
+    await expect(drawer.getByRole("status", { name: "Kanallar yükleniyor" })).toBeVisible();
+    if (isMobile) {
+      // A field would open the keyboard: a sheet keeps the focus, also when its form comes later.
+      await expect(drawer).toBeFocused();
+      await expect(drawer.getByLabel("Konu")).toBeVisible();
+      await expect(drawer).toBeFocused();
+      return;
+    }
+    // Its channels are chosen from the start.
+    await expect(drawer.getByLabel("Konu")).toBeFocused();
+  });
+
+  test("begins in the first field when nothing required is missing", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a sheet keeps the focus");
+    const drawer = await open(page, "Duyuruyu düzenle", isMobile);
+    const channels = drawer.getByRole("combobox", { name: "Kanallar" });
+    const inChannels = async () => {
+      await expect(channels).toBeFocused();
+      // On the field, not on the × of the value in it: Enter opens the list and takes nothing away.
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("option", { name: "SMS" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("option", { name: "SMS" })).toBeHidden();
+      await expect(channels).toHaveAccessibleDescription("SMS");
+    };
+    // The form comes after the drawer, and draws the button of this field twice.
+    await inChannels();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    // Its channels are there now: the form comes with the drawer.
+    await demo(page, "Form").getByRole("button", { name: "Duyuruyu düzenle" }).click();
+    await inChannels();
+  });
+
+  test("leaves the focus where the person has put it before the form came", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a sheet keeps the focus");
+    const drawer = await open(page, "Yeni duyuru", isMobile);
+    await expect(drawer.getByRole("button", { name: "Kapat" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    const grip = drawer.getByRole("separator", { name: "Boyutu değiştir" });
+    await expect(grip).toBeFocused();
+    await expect(drawer.getByLabel("Konu")).toBeVisible();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    await expect(grip).toBeFocused();
+  });
+});
+
 test.describe("ConfirmDialog", () => {
   test("a button that waits says so once, and not again with its spinner", async ({ page, isMobile }) => {
     await openPage(page, "confirm-dialog");
@@ -4363,6 +4495,161 @@ test.describe("PageWrapper", () => {
     // An action that works has no second line here.
     await expect(menu.getByText("Geri alınamaz")).toHaveCount(0);
   });
+
+  test("an icon of its toolbar that is off says its name and why, under the mouse and with the keys", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the sheet shows every description");
+    await openPage(page, "page");
+    const bar = demo(page, "Tam sayfa").getByRole("toolbar", { name: "Liste" });
+    const off = bar.getByRole("button", { name: "Geri al" });
+    const tip = openTip(page);
+    await expect(off).toBeDisabled();
+    await expect(off).toHaveAccessibleDescription("Geri alınacak bir değişiklik yok");
+
+    await bar.getByRole("button", { name: "Dışa aktar" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(off).toBeFocused();
+    await expect(tip).toContainText("Geri alınacak bir değişiklik yok");
+    await page.keyboard.press("ArrowLeft");
+    // An action that works says its name and nothing more.
+    await expect(tip).toContainText("Dışa aktar");
+    await expect(tip).not.toContainText("CSV");
+
+    const { x, y } = within(await boxOf(off), 0.5, 0.5);
+    await page.mouse.move(x, y);
+    await expect(tip).toContainText("Geri al");
+    await expect(tip).toContainText("Geri alınacak bir değişiklik yok");
+  });
+
+  test("on a phone its only action says why it is off after a tap, and works again", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "page");
+    const card = demo(page, "Telefon: tek işlem");
+    const frame = card.locator(".overflow-y-auto").first();
+    // By its mark: while it is hidden, it has no role.
+    const button = frame.locator('[data-slot="fab"]');
+    const tip = openTip(page);
+    const pressIt = async () => {
+      const { x, y } = within(await boxOf(button), 0.5, 0.5);
+      await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    };
+    const ready = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+    await press(card.getByRole("switch", { name: "Birim türleri tanımlı" }), isMobile);
+    await expect(button).toHaveAccessibleName("Birim ekle");
+    await expect(button).toBeDisabled();
+    // It looks off, and the rows under it do not show through it.
+    await expect(button).toHaveCSS("opacity", "1");
+    await expect(button).not.toHaveCSS("background-color", ready);
+    await pressIt();
+    await expect(tip).toContainText("Önce birim türlerini tanımlayın");
+    await expect(page.getByText("Birim ekleme açıldı")).toHaveCount(0);
+
+    // Hidden, it leaves its place to what is under it.
+    const place = within(await boxOf(button), 0.5, 0.5);
+    await frame.evaluate((box) => box.scrollTo(0, 120));
+    await expect(button).toHaveCSS("opacity", "0");
+    const taken = await page.evaluate(
+      ({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[data-slot="page-fab"]'),
+      place,
+    );
+    expect(taken).toBe(false);
+    await frame.evaluate((box) => box.scrollTo(0, 0));
+
+    await press(card.getByRole("switch", { name: "Birim türleri tanımlı" }), isMobile);
+    await pressIt();
+    await expect(page.getByText("Birim ekleme açıldı")).toBeVisible();
+  });
+});
+
+test.describe("A button that is off and says why", () => {
+  const reason = "Önce bir sürümü onaylayın.";
+  const parts = (page: Page) => {
+    const card = demo(page, "Devre dışı düğmenin nedeni");
+    return {
+      card,
+      button: card.getByRole("button", { name: "Çalıştır" }),
+      link: card.getByRole("link", { name: "Sürümün sayfası" }),
+      tip: openTip(page),
+      ran: page.getByText("Çalıştırıldı"),
+      // As when an answer of the server comes: nobody moves the focus or the mouse.
+      change: () => card.getByRole("switch").evaluate((el) => (el as HTMLElement).click()),
+    };
+  };
+
+  test("is a stop of the keyboard, which stays on it when it comes back", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a keyboard");
+    await openPage(page, "disabled-reason");
+    const { button, tip, ran, change } = parts(page);
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAccessibleDescription(reason);
+
+    await page.keyboard.press("Shift");
+    await button.focus();
+    await expect(tip).toContainText(reason);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    await expect(tip).toContainText(reason);
+
+    await change();
+    await expect(button).toBeEnabled();
+    await expect(button).toBeFocused();
+    await expect(tip).toHaveCount(0);
+    await expect(ran).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(ran).toBeVisible();
+
+    // Off again under the focus, it says why to whoever asks, not by itself.
+    await change();
+    await expect(button).toBeDisabled();
+    await expect(button).toBeFocused();
+    await expect(tip).toHaveCount(0);
+  });
+
+  test("answers a press with the reason and with nothing else", async ({ page, isMobile }) => {
+    await openPage(page, "disabled-reason");
+    const { card, button, link, tip, ran, change } = parts(page);
+    const address = page.url();
+    const pressIt = async (control: Locator) => {
+      const { x, y } = within(await boxOf(control), 0.5, 0.5);
+      await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    };
+    for (const control of [button, link]) {
+      await pressIt(control);
+      await expect(tip).toContainText(reason);
+      // A press on the title closes it, one on the button never does.
+      await pressIt(control);
+      await expect(tip).toContainText(reason);
+      await press(card.locator("h2"), isMobile);
+      await expect(tip).toHaveCount(0);
+    }
+    expect(page.url()).toBe(address);
+    await expect(ran).toHaveCount(0);
+
+    await change();
+    await pressIt(button);
+    await expect(ran).toBeVisible();
+    await expect(tip).toHaveCount(0);
+  });
+
+  test("shows its ring in full, though it is pale", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a keyboard");
+    await openPage(page, "disabled-reason");
+    const { button, change } = parts(page);
+    await page.keyboard.press("Shift");
+    await button.focus();
+    await expect(button).toHaveCSS("opacity", "0.5");
+    const box = button.locator("xpath=..");
+    await expect(box).toHaveCSS("opacity", "1");
+    const ring = await box.evaluate((el) => getComputedStyle(el).boxShadow);
+    // The one that the button shows when it is on.
+    await change();
+    await expect(button).toHaveCSS("box-shadow", ring);
+  });
 });
 
 test.describe("High contrast themes of Windows", () => {
@@ -5061,6 +5348,128 @@ test.describe("Card", () => {
     );
     await page.mouse.click(box.x + box.width / 2, box.y + box.height - 1);
     await expect(button).toHaveAttribute("data-pressed", "");
+  });
+
+  test("goes by its own width: a narrow one puts its description below the title and the action", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "card");
+    const card = demo(page, "Kart")
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByRole("heading", { name: "Ekip" }) });
+    const header = card.locator('[data-slot="card-header"]');
+    const measure = async (width: number) => {
+      await card.evaluate((element, width) => {
+        element.style.width = `${width}px`;
+      }, width);
+      const { title, text, button } = await boxesOf(page, {
+        title: card.getByRole("heading"),
+        text: card.locator('[data-slot="card-description"]'),
+        button: card.getByRole("button", { name: "Davet et" }),
+      });
+      expect(button.y + button.height / 2, `level with the title at ${width}px`).toBeCloseTo(
+        title.y + title.height / 2,
+        0,
+      );
+      return { text, button };
+    };
+
+    const narrow = await measure(328);
+    expect(narrow.text.x + narrow.text.width).toBeCloseTo(narrow.button.x + narrow.button.width, 0);
+    expect(narrow.text.y).toBeGreaterThanOrEqual(narrow.button.y + narrow.button.height - 0.5);
+    // A phone has one card in a row, and no window for a wide one.
+    if (isMobile) return;
+    const { height } = await boxOf(header);
+    await card.locator('[data-slot="card-action"]').evaluate((element) => {
+      element.style.display = "none";
+    });
+    expect((await boxOf(header)).height, "as high as without the action").toBeCloseTo(height, 1);
+    await card.locator('[data-slot="card-action"]').evaluate((element) => {
+      element.style.display = "";
+    });
+    const wide = await measure(640);
+    expect(wide.text.x + wide.text.width).toBeLessThanOrEqual(wide.button.x);
+  });
+
+  test("an icon or a badge beside the title leaves the description of a narrow card close to it", async ({
+    page,
+  }) => {
+    const card = (title: string) => page.locator('[data-slot="card"]').filter({ hasText: title }).last();
+    const distance = async (title: string) => {
+      await card(title).evaluate((element) => {
+        element.style.width = "328px";
+      });
+      const { head, text } = await boxesOf(page, {
+        head: card(title).locator('[data-slot="card-title"]'),
+        text: card(title).locator('[data-slot="card-description"]'),
+      });
+      return text.y - head.y - head.height;
+    };
+    await openPage(page, "card");
+    const usual = await distance("Sessiz kart");
+    expect(await distance("Kurulum rehberi")).toBeCloseTo(usual, 1);
+    await openPage(page, "data-table");
+    expect(await distance("Son hareketler")).toBeCloseTo(usual, 1);
+  });
+});
+
+test.describe("The cards for a choice", () => {
+  test("a word that is longer than its card breaks in it, at every text size", async ({ page }) => {
+    await openPage(page, "choice-card");
+    const cards = page.locator(
+      "main :is([data-slot=radio-card], [data-slot=checkbox-card], [data-slot=switch-card])",
+    );
+    expect(await cards.count()).toBeGreaterThan(10);
+    await cards.evaluateAll((cards) => {
+      for (const card of cards)
+        for (const text of card.querySelectorAll('[id$="-title"], [id$="-desc"]'))
+          text.textContent = "Kişiselleştirilebilirlikleştirmelerimizdenmişsinizcesine";
+    });
+    for (const size of ["textsize-small", "textsize-standard", "textsize-large", "textsize-larger"]) {
+      await page.evaluate((size) => {
+        const { classList } = document.documentElement;
+        for (const other of [...classList]) if (other.startsWith("textsize-")) classList.remove(other);
+        classList.add(size);
+      }, size);
+      const over = await cards.evaluateAll((cards) =>
+        cards.flatMap((card) => {
+          const text = document.createRange();
+          text.selectNodeContents(card);
+          const by = Math.max(...[...text.getClientRects()].map((box) => box.right));
+          const past = Math.round(by - card.getBoundingClientRect().right);
+          return past > 0 ? [`${card.getAttribute("data-slot")}: ${past}px over its edge`] : [];
+        }),
+      );
+      expect(over, size).toEqual([]);
+      const sideways = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(sideways, `${size}: the page moves sideways`).toBe(0);
+    }
+  });
+
+  test("a price goes under a title that has no room beside it, before a word breaks", async ({ page }) => {
+    await openPage(page, "choice-card");
+    const group = page.getByRole("radiogroup", { name: "Plan" });
+    // As wide as a card is where three of them just fit beside each other.
+    await group.evaluate((element) => {
+      element.style.width = "11.5rem";
+      const [title, aside] = element.querySelectorAll('[data-slot="choice-title"]')[2]?.children ?? [];
+      if (title && aside) [title.textContent, aside.textContent] = ["Kurumsal", "₺4.900/ay"];
+    });
+    const lines = async (at: number) => {
+      const [title, aside] = await group.locator('[data-slot="choice-title"]').nth(at).locator("> *").all();
+      if (!title || !aside) throw new Error("A card has no price");
+      const boxes = await boxesOf(page, { title, aside });
+      return [boxes.title, boxes.aside] as const;
+    };
+    const [free, nothing] = await lines(0);
+    expect(nothing.y, "a short title keeps its price beside it").toBeCloseTo(free.y, 0);
+    const [title, price] = await lines(2);
+    expect(price.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+    expect(price.x).toBeCloseTo(title.x, 0);
+    expect(await page.evaluate(findBrokenWords, "main [role=radiogroup]")).toEqual([]);
   });
 });
 

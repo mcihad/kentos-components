@@ -68,6 +68,7 @@ Shared conventions:
 | Pick several records from a table  | `EntityMultiSelect` (check boxes, "Seç (n)")                                                  |
 | Tick items of a hierarchy          | `TreeView` `checkable` (tri-state branches) + `query` (search)                                |
 | Row or overflow actions            | `ActionMenu` (dropdown on desktop, sheet on phones)                                           |
+| A button that is off for now       | `DisabledReason` (says why); `ToolbarButton` `disabledReason`, `PageAction` `description`     |
 | Ask before acting                  | `ConfirmDialog` / `dialogs.confirm`; never `window.confirm`                                   |
 | Show a new user around             | `Tour` + `useTour`                                                                            |
 | Protect a form with unsaved edits  | `useUnsavedChanges` + `UnsavedChangesDialog` (pages and drawers); dirty check: `isDirty`      |
@@ -102,6 +103,7 @@ Shared conventions:
 ## Buttons — [components/buttons.md](components/buttons.md)
 
 - `ui/button` Button, buttonVariants — variants (`soft`: seen beside the primary one), sizes, icon buttons, `loading`.
+- `common/disabled-reason` DisabledReason — why a button cannot be used now: in a tooltip that the keyboard and a tap open too, and for screen readers.
 - `common/button-group` ButtonGroup, SplitButton — joined buttons; main action + menu chevron.
 
 ## Form controls — [components/form-controls.md](components/form-controls.md)
@@ -129,7 +131,7 @@ Shared conventions:
 - `common/form-view-preview` FormViewPreview, FormViewPicture — a picture of a form in that choice, for a settings page, and a small sketch of one for the card of each choice.
 - `common/form-nav` FormNav, FormSectionState — section menu with progress, errors and a field search (`FormLayout nav` shows it).
 - `lib/form-layout` useFormLayout, isFilled, parseFormView, formWindowSize… — the form's sections, fields and errors, live; saved views; the window a view needs.
-- `lib/form-state` useFormState, controlsOf, scrollerOf — what makes a `<form>` of your own a form of the kit.
+- `lib/form-state` useFormState, focusFormOnOpen, controlsOf, scrollerOf — what makes a `<form>` of your own a form of the kit; where a panel with a form puts the focus as it opens.
 
 ## Turkish identity and contact fields — [components/tr-fields.md](components/tr-fields.md)
 
@@ -193,14 +195,15 @@ Shared conventions:
 ## Dates — [components/dates.md](components/dates.md)
 
 - `common/calendar` Calendar — Turkish month grid, single/range; month and year pickers, swipe on phones.
-- `common/date-picker` DatePicker, DateRangePicker — field + calendar (sheet on phones); `editable` to type "GG.AA.YYYY".
+- `common/date-picker` DatePicker, DateRangePicker — field + calendar (sheet on phones); `editable` to type "GG.AA.YYYY", and no form is sent with a text that is no day.
 - `common/month-picker` MonthPicker, YearPicker — a month or a year (accrual, budget, report periods).
-- `common/time-picker` TimePicker — time of day "09:30" by `step`, `min`/`max`; list on desktop, hour/minute sheet on phones; `editable` to type "SS:DD".
-- `common/date-time-picker` DateTimePicker — `Date` edited as date + time fields on one row.
+- `common/time-picker` TimePicker — time of day "09:30" by `step`, `min`/`max`; list on desktop, hour/minute sheet on phones; `editable` to type "SS:DD", and no form is sent with a text that is no time.
+- `common/date-time-picker` DateTimePicker — `Date` edited as date + time fields on one row; `editable` to type both.
 - `common/schedule` ScheduleView — day/week appointment grid: overlaps side by side, now line, bookable slots, hatched unavailable times; on phones a day strip and swipe.
 - `common/deadline-chip` DeadlineChip, deadlineChipContent — "3 iş günü kaldı" / "Bugün son gün" / "2 gün gecikti" chip for legal deadlines; on time or late once done.
 - `common/picker-field` PickerField, pickerInputClass — the field shell the date and time pickers share (value button or input, ×, joined action buttons, dropdown or phone sheet); build your own picker on it.
 - `common/picker-grid` PickerGrid — months or years as a grid of buttons with arrow keys.
+- `lib/typed-value` useTypedValue — a value that is typed into a picker of your own: when its text is read, why it is none, and that no form is sent with such a text.
 - `lib/schedule` layoutDay, daySlots, weekDays, moveSlotFocus, swipeDirection… — the schedule's overlap layout, slots and keyboard maths.
 - `lib/business-days` legalDeadline, deadlineStatus, addBusinessDays, businessDaysBetween, turkishHolidays, workCalendar… — Turkish working days with public holidays and bayram eves; legal deadlines that move past days off.
 - `lib/date` startOfDay, addDays, monthGrid, parseDay, formatRange, groupByDay… — day maths, tr-TR day formats, grouping dated items by day.

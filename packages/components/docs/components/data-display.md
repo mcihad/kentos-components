@@ -53,7 +53,8 @@ full in a tooltip (`common/overflow-tip`): under a resting mouse, while the
 row's link has the keyboard's focus and, where a row opens nothing, after a
 tap. No cell asks for more than 28rem, though its column grows with the room
 there is. In a narrow table the columns of long texts give way first, down to
-12rem or their `minWidth`, then the table scrolls sideways. A cell of several parts writes them
+12rem or their `minWidth`, and those of a `TagList` down to its first tag and
+the counter, then the table scrolls sideways. A cell of several parts writes them
 like words, a text and an inline badge behind it, so they stay on one line
 here and wrap on a phone. `wrap` lets a column run over several lines, for
 the rare text that is the point of the table.

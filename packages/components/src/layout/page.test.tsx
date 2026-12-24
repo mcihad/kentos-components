@@ -1,6 +1,7 @@
 import { type ComponentProps, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { TooltipProvider } from "../ui/tooltip";
 import { AppShell, AppShellMain } from "./app-shell";
 import { PageAction, PageActionMenu, PageActionSeparator, PageWrapper, soleAction } from "./page";
 
@@ -176,6 +177,33 @@ describe("PageWrapper header", () => {
       /data-slot="toolbar-menu"[^>]*data-tone="primary"|data-tone="primary"[^>]*data-slot="toolbar-menu"/,
     );
     expect(html).not.toContain('data-slot="toolbar-group"');
+  });
+
+  it("says why an action is off wherever it is a button: in the header, in a toolbar, floating on a phone", () => {
+    const page = (action: Partial<ComponentProps<typeof PageAction>>, shell: Parameters<typeof render>[1]) =>
+      renderToStaticMarkup(
+        <TooltipProvider>
+          <AppShell mobile={false} {...shell}>
+            <AppShellMain>
+              {usersPage({
+                actions: (
+                  <PageAction label="Kullanıcı ekle" description="Önce bir birim ekleyin" {...action} />
+                ),
+              })}
+            </AppShellMain>
+          </AppShell>
+        </TooltipProvider>,
+      );
+    for (const shell of [{ pageHeader: "page" }, { pageHeader: "bar" }, { mobile: true }] as const) {
+      const off = page({ disabled: true }, shell);
+      const button = off.match(/<button[^>]*aria-disabled="true"[^>]*>/)?.[0] ?? "";
+      const reason = button.match(/aria-describedby="([^"]*)"/)?.[1];
+      expect(button).not.toContain('disabled=""');
+      expect(off).toContain(`<span id="${reason}" hidden="">Önce bir birim ekleyin</span>`);
+      // What an action does is said in the phone sheet only.
+      expect(page({ disabled: false }, shell)).not.toMatch(/disabled="|Önce bir birim ekleyin/);
+      expect(page({}, shell)).not.toMatch(/disabled="|Önce bir birim ekleyin/);
+    }
   });
 
   it("leaves hidden actions out; with none left there is no toolbar and no floating button", () => {

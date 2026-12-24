@@ -40,6 +40,8 @@ export function Fab({
       tabIndex={hidden ? -1 : undefined}
       className={cn(
         "kentos-fab inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground shadow-(--shadow-lg) outline-none hover:bg-(--brand-bg-hover) focus-visible:shadow-(--focus-shadow) [&_svg]:size-6",
+        // Off, it is pale by its colours and not half transparent: it floats over the text of the page.
+        "disabled:pointer-events-none disabled:bg-(--surface-active) disabled:text-muted-foreground aria-disabled:bg-(--surface-active) aria-disabled:text-muted-foreground aria-disabled:opacity-100 forced-colors:aria-disabled:text-[GrayText] data-hidden:opacity-0",
         extended ? "pr-5 pl-4 font-semibold text-md" : "w-14",
         className,
       )}

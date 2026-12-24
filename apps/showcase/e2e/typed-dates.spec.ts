@@ -1,0 +1,290 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { demo, openPage } from "./support";
+
+// Days and times that are typed (lib/typed-value): a form is not sent with a text that says no value, so it cannot store
+// something else than what its fields show.
+
+const press = (target: Locator, isMobile: boolean) => (isMobile ? target.tap() : target.click());
+
+/** Types in place of what stands in a field. */
+async function typeOver(field: Locator, text: string) {
+  await field.click();
+  await field.press("ControlOrMeta+a");
+  if (text) await field.pressSequentially(text);
+  else await field.press("Delete");
+}
+
+const noTime = "Geçerli bir saat yazın (SS:DD).";
+const noDay = "Geçerli bir tarih yazın (GG.AA.YYYY).";
+const outside = "08:00 – 17:30 arasında bir saat yazın.";
+
+test.describe("A form with typed days and times", () => {
+  const card = (page: Page) => demo(page, "Formda yazılan tarih ve saat");
+  const day = (page: Page) => card(page).locator("#tf-from");
+  const time = (page: Page) => card(page).locator("#tf-from-time");
+  const remind = (page: Page) => card(page).locator("#tf-remind");
+  const until = (page: Page) => card(page).locator("#tf-until");
+  const save = (page: Page) => card(page).getByRole("button", { name: "Kaydet" });
+  const alert = (page: Page) => card(page).getByRole("alert");
+  const expectSaved = (page: Page, text: string) =>
+    expect(card(page).getByRole("status")).toHaveText(`Kaydedilen: ${text}`);
+  const expectNothingSaved = (page: Page) =>
+    expect(card(page).getByRole("status")).toHaveText("Henüz kaydedilmedi.");
+
+  test.beforeEach(({ page }) => openPage(page, "date-time-picker"));
+
+  test("is not sent while a text says no value, also straight from its field", async ({ page, isMobile }) => {
+    const cases: [field: Locator, typed: string, shown: string, message: string][] = [
+      [remind(page), "9:3", "09:3", noTime],
+      [remind(page), "18", "18", outside],
+      [remind(page), "1845", "18:45", outside],
+      // An empty one would do here, so nothing but the text can tell that it is wrong.
+      [until(page), "12.0", "12.0", noDay],
+      [until(page), "31022026", "31.02.2026", noDay],
+      [day(page), "31022026", "31.02.2026", noDay],
+      [time(page), "2:5", "02:5", noTime],
+    ];
+    for (const [field, typed, shown, message] of cases) {
+      const before = await field.inputValue();
+      await typeOver(field, typed);
+      await press(save(page), isMobile);
+      await expect(alert(page)).toHaveText(message);
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue(shown);
+      await expect(field).toHaveAttribute("aria-invalid", "true");
+      await expect(field).toHaveAccessibleDescription(new RegExp(message.slice(0, 20)));
+      await expectNothingSaved(page);
+      // Escape brings the last value back, and the message goes with the text.
+      await field.press("Escape");
+      await expect(field).toHaveValue(before);
+      await expect(alert(page)).toHaveCount(0);
+    }
+    await press(save(page), isMobile);
+    await expectSaved(page, "26 Kas 2026 14:45, hatırlatma 09:00, süresiz");
+  });
+
+  test("reads what is still being typed before it is sent", async ({ page }) => {
+    // As a key of the application does it: the focus is still in the field.
+    const send = () =>
+      card(page)
+        .locator("form")
+        .evaluate((form: HTMLFormElement) => form.requestSubmit());
+    await typeOver(remind(page), "9:3");
+    await send();
+    await expect(alert(page)).toHaveText(noTime);
+    await expect(remind(page)).toBeFocused();
+    await expectNothingSaved(page);
+
+    await typeOver(remind(page), "10");
+    await send();
+    await expectSaved(page, "26 Kas 2026 14:45, hatırlatma 10:00, süresiz");
+    await expect(remind(page)).toHaveValue("10:00");
+
+    await typeOver(until(page), "5.3.27");
+    await send();
+    await expectSaved(page, "26 Kas 2026 14:45, hatırlatma 10:00, bitiş 5 Mar 2027");
+
+    await typeOver(remind(page), "");
+    await send();
+    await expectSaved(page, "26 Kas 2026 14:45, hatırlatma yok, bitiş 5 Mar 2027");
+  });
+
+  test("Enter reads the text, and sends the form only after that", async ({ page }) => {
+    await typeOver(remind(page), "9:3");
+    await remind(page).press("Enter");
+    await expect(alert(page)).toHaveText(noTime);
+    await remind(page).press("Enter");
+    await expect(remind(page)).toHaveValue("09:3");
+    await expectNothingSaved(page);
+
+    await typeOver(remind(page), "10");
+    await remind(page).press("Enter");
+    await expect(remind(page)).toHaveValue("10:00");
+    await expectNothingSaved(page);
+    await remind(page).press("Enter");
+    await expectSaved(page, "26 Kas 2026 14:45, hatırlatma 10:00, süresiz");
+  });
+
+  test("goes from one wrong text to the next, and × takes one away", async ({ page, isMobile }) => {
+    await typeOver(until(page), "31022026");
+    await typeOver(time(page), "2:5");
+    await press(save(page), isMobile);
+    // The first one on the page, and in its field the half that is wrong.
+    await expect(time(page)).toBeFocused();
+    await expect(alert(page)).toHaveText([noTime, noDay]);
+
+    await typeOver(time(page), "0830");
+    await press(save(page), isMobile);
+    await expect(until(page)).toBeFocused();
+    await expect(until(page)).toHaveValue("31.02.2026");
+    await expectNothingSaved(page);
+
+    await press(card(page).getByRole("button", { name: "Tarihi temizle" }), isMobile);
+    await expect(until(page)).toHaveValue("");
+    await press(save(page), isMobile);
+    await expectSaved(page, "26 Kas 2026 08:30, hatırlatma 09:00, süresiz");
+  });
+
+  test("shows the value again where the application has not taken what was typed", async ({
+    page,
+    isMobile,
+  }) => {
+    // The start of the example is never empty.
+    await typeOver(day(page), "");
+    await press(save(page), isMobile);
+    await expectSaved(page, "26 Kas 2026 14:45, hatırlatma 09:00, süresiz");
+    await expect(day(page)).toHaveValue("26.11.2026");
+  });
+
+  test("a wrong day outlives a change of the time beside it, and what follows the value hears of it", async ({
+    page,
+    isMobile,
+  }) => {
+    const moment = (text: string) => card(page).getByText(text, { exact: true });
+    await expect(moment("26 Kasım 2026 Perşembe, saat 14:45")).toBeVisible();
+    await typeOver(day(page), "31022026");
+    await expect(moment("26 Kasım 2026 Perşembe, saat 14:45")).toBeHidden();
+    // The time is right and the day is not: there is still no moment to show.
+    await typeOver(time(page), "0830");
+    await expect(moment("26 Kasım 2026 Perşembe, saat 08:30")).toBeHidden();
+    await expect(day(page)).toHaveValue("31.02.2026");
+    await expect(alert(page)).toHaveText(noDay);
+    await typeOver(day(page), "27112026");
+    await expect(moment("27 Kasım 2026 Cuma, saat 08:30")).toBeVisible();
+
+    // A field that is drawn anew takes the wrong text with it, and says so.
+    await typeOver(time(page), "2:5");
+    await press(card(page).getByRole("button", { name: "Geri al" }), isMobile);
+    await expect(time(page)).toHaveValue("14:45");
+    await expect(alert(page)).toHaveCount(0);
+    await expect(moment("26 Kasım 2026 Perşembe, saat 14:45")).toBeVisible();
+  });
+
+  test("a text is read as the focus leaves the field with its buttons", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone has no Tab");
+    const picker = card(page).locator('[data-slot="time-picker"]', { has: page.locator("#tf-remind") });
+    await typeOver(remind(page), "10");
+    // The × stands after the text, the clock before it.
+    await page.keyboard.press("Tab");
+    await expect(picker.getByRole("button", { name: "Saati temizle" })).toBeFocused();
+    await expect(remind(page)).toHaveValue("10");
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(picker.getByRole("button", { name: "Saat listesini aç" })).toBeFocused();
+    await expect(remind(page)).toHaveValue("10");
+    await page.keyboard.press("Shift+Tab");
+    await expect(remind(page)).toHaveValue("10:00");
+  });
+});
+
+test("a drawer stays open over a text that is no time, and the first Escape belongs to the text", async ({
+  page,
+  isMobile,
+}) => {
+  await openPage(page, "drawer");
+  const open = demo(page, "Form").getByRole("button", { name: "Duyuruyu düzenle" });
+  await press(open, isMobile);
+  const drawer = page.getByRole("dialog", { name: "Duyuruyu düzenle" });
+  const time = drawer.getByRole("textbox", { name: "Gönderim saati" });
+  await expect(time).toHaveValue("14:30");
+  await typeOver(time, "2:5");
+  await press(drawer.getByRole("button", { name: "Kaydet" }), isMobile);
+  await expect(drawer.getByRole("alert")).toHaveText(noTime);
+  await expect(time).toBeFocused();
+  await expect(drawer).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(time).toHaveValue("14:30");
+  await expect(drawer.getByRole("alert")).toHaveCount(0);
+  await time.press("End");
+  await page.keyboard.press("Backspace");
+  await expect(time).toHaveValue("14:3");
+  await page.keyboard.press("Escape");
+  await expect(time).toHaveValue("14:30");
+  await expect(drawer).toBeVisible();
+
+  await typeOver(time, "1545");
+  await press(drawer.getByRole("button", { name: "Kaydet" }), isMobile);
+  await expect(page.getByText("Duyuru 15:45 için kaydedildi")).toBeVisible();
+  await expect(drawer).toBeHidden();
+
+  await press(open, isMobile);
+  await expect(time).toHaveValue("14:30");
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+});
+
+test("a form with sections opens the one with the wrong text", async ({ page, isMobile }) => {
+  await openPage(page, "big-form");
+  const section = page.locator("#basvuru");
+  const date = section.getByRole("textbox", { name: "Başvuru tarihi" });
+  const save = page.locator('[data-slot="form-layout"]').getByRole("button", { name: "Kaydet", exact: true });
+  await typeOver(date, "31022026");
+  await expect(section.getByRole("alert")).toHaveText(noDay);
+
+  // Folded away.
+  await press(section.getByRole("button", { name: "Başvuru", exact: true }), isMobile);
+  await expect(date).toBeHidden();
+  await press(save, isMobile);
+  await expect(date).toBeFocused();
+  await expect(date).toBeInViewport();
+  // The form was not asked to save: it would have marked what is missing.
+  await expect(page.locator('[data-slot="form-layout"] [role="alert"]')).toHaveText([noDay]);
+
+  // On a page of the form that is not open.
+  await press(page.getByText("Bölüm bölüm"), isMobile);
+  await expect(date).toHaveValue("31.02.2026");
+  await press(page.getByRole("button", { name: /^Sonraki bölüm/ }), isMobile);
+  await expect(date).toBeHidden();
+  await press(save, isMobile);
+  await expect(date).toBeFocused();
+});
+
+test.describe("The parameters of a report", () => {
+  test("a report does not run with a day that is none", async ({ page, isMobile }) => {
+    await openPage(page, "report-viewer");
+    const viewer = demo(page, "Görüntüleyici").locator('[data-slot="report-viewer"]');
+    const parameters = isMobile
+      ? page.getByRole("dialog")
+      : viewer.locator('[data-slot="report-parameters"]');
+    if (isMobile) await press(viewer.getByRole("button", { name: "Parametreler" }).last(), true);
+    // On a phone it stands at the foot of the sheet, outside of the form.
+    const run = parameters.getByRole("button", { name: "Çalıştır" }).last();
+    const day = parameters.getByRole("textbox", { name: "Veri günü" });
+    await press(parameters.getByRole("button", { name: "Bu yıl", exact: true }), isMobile);
+    await typeOver(day, "31022026");
+    await press(run, isMobile);
+    await expect(parameters.getByRole("alert")).toHaveText(noDay);
+    await expect(day).toBeFocused();
+    await expect(viewer.locator('[data-slot="report-document"] iframe')).toHaveCount(0);
+
+    // Not finished, but a day: it is read before the report runs.
+    await typeOver(day, "5.3.26");
+    await press(run, isMobile);
+    const document = viewer.locator('[data-slot="report-document"] iframe');
+    await expect(document.contentFrame().getByText("Veri günü: 2026-03-05").first()).toBeAttached();
+  });
+
+  test("a value that is given anew takes a wrong text away", async ({ page, isMobile }) => {
+    await openPage(page, "report-parameter-form");
+    const form = demo(page, "Parametre formu tek başına").locator('[data-slot="report-parameter-form"]');
+    const day = form.getByRole("textbox", { name: "Veri günü" });
+    await expect(day).toHaveValue("");
+    await typeOver(day, "31022026");
+    await expect(form.getByRole("alert")).toHaveText(noDay);
+    // It was empty and is so again: the value stays the same.
+    await press(form.getByRole("button", { name: "Sıfırla" }), isMobile);
+    await expect(day).toHaveValue("");
+    await expect(form.getByRole("alert")).toHaveCount(0);
+
+    const today = form.getByRole("button", { name: "Bugün", exact: true });
+    await press(today, isMobile);
+    await expect(day).toHaveValue(/^\d\d\.\d\d\.\d{4}$/);
+    const text = await day.inputValue();
+    await typeOver(day, "31022026");
+    await expect(form.getByRole("alert")).toHaveText(noDay);
+    await press(today, isMobile);
+    await expect(day).toHaveValue(text);
+    await expect(form.getByRole("alert")).toHaveCount(0);
+  });
+});

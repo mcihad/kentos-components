@@ -20,6 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { ActionMenu, type MenuEntry } from "./action-menu";
 import { ActionSheet, ActionSheetContent, ActionSheetTrigger } from "./action-sheet";
+import { DisabledReason } from "./disabled-reason";
 
 /*
  * A row of controls: one tab stop, arrow keys move between the controls.
@@ -104,11 +105,16 @@ const heights: Record<Size, string> = {
   md: "h-[max(var(--control-h-md),2.875rem)] md:h-(--control-h-md)",
 };
 
+const cornersInFrame = "rounded-[max(calc(var(--radius-md)-2px),0px)]";
+
 function controlClass(size: Size, framed: boolean, tone: ToolbarTone) {
   return cn(
     "inline-flex h-full shrink-0 items-center justify-center gap-1.5 font-semibold outline-none transition-colors duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
     framed
-      ? "relative rounded-[max(calc(var(--radius-md)-2px),0px)] after:absolute after:inset-x-0 after:content-[''] md:pointer-coarse:after:-inset-y-0.75"
+      ? cn(
+          cornersInFrame,
+          "relative after:absolute after:inset-x-0 after:content-[''] md:pointer-coarse:after:-inset-y-0.75",
+        )
       : "rounded-md",
     size === "sm"
       ? "min-w-[calc(max(var(--control-h-sm),2.625rem)-6px)] px-2 text-xs md:min-w-[calc(var(--control-h-sm)-6px)] md:pointer-coarse:min-w-(--control-h-sm)"
@@ -223,7 +229,7 @@ export function ToolbarGroup({
 /**
  * A toolbar button. With an icon it shows only the icon (label in a tooltip)
  * unless showLabel; with asChild it renders the given link. `hidden` leaves
- * it out.
+ * it out; `disabledReason` says why it is `disabled`.
  */
 export function ToolbarButton({
   icon: ButtonIcon,
@@ -233,6 +239,7 @@ export function ToolbarButton({
   pressed,
   asChild = false,
   hidden = false,
+  disabledReason,
   className,
   children,
   ...props
@@ -243,6 +250,8 @@ export function ToolbarButton({
   tone?: ToolbarTone;
   /** For a button that is on or off by itself, such as bold; several together are a ToolbarToggleGroup. */
   pressed?: boolean;
+  /** Why it is `disabled`, in its tooltip: the arrow keys reach it then, and a screen reader says it. Give it always. */
+  disabledReason?: ReactNode;
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
@@ -277,6 +286,17 @@ export function ToolbarButton({
       )}
     </ToolbarPrimitive.Button>
   );
+  if (disabledReason) {
+    return (
+      <DisabledReason
+        reason={props.disabled ? disabledReason : undefined}
+        label={iconOnly ? label : undefined}
+        className={cn("h-full", framed && cornersInFrame)}
+      >
+        {element}
+      </DisabledReason>
+    );
+  }
   return withTooltip(element, label, iconOnly);
 }
 

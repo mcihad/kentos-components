@@ -1,3 +1,4 @@
+import { MultiSelect } from "@kentos/components/common/combobox";
 import {
   Drawer,
   DrawerBody,
@@ -10,13 +11,16 @@ import {
   DrawerTrigger,
 } from "@kentos/components/common/drawer";
 import { Field } from "@kentos/components/common/field";
+import { TimePicker } from "@kentos/components/common/time-picker";
+import { WindowDialogForm } from "@kentos/components/common/window-dialog";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import { Checkbox } from "@kentos/components/ui/checkbox";
 import { Input } from "@kentos/components/ui/input";
 import { Label } from "@kentos/components/ui/label";
+import { Skeleton } from "@kentos/components/ui/skeleton";
 import { Textarea } from "@kentos/components/ui/textarea";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
 
@@ -55,6 +59,118 @@ function IssueDetails() {
       </dd>
     </dl>
   );
+}
+
+const channels = [
+  { value: "email", label: "E-posta" },
+  { value: "sms", label: "SMS" },
+  { value: "push", label: "Mobil bildirim" },
+];
+
+type Announcement = { channels: string[]; subject: string; time: string | null; note: string };
+
+const announcements: Record<"new" | "edit", { title: string; start: Announcement }> = {
+  new: { title: "Yeni duyuru", start: { channels: ["email", "push"], subject: "", time: "09:00", note: "" } },
+  edit: {
+    title: "Duyuruyu düzenle",
+    start: { channels: ["sms"], subject: "Su kesintisi", time: "14:30", note: "" },
+  },
+};
+
+function AnnouncementForm({ start, onSaved }: { start: Announcement; onSaved: () => void }) {
+  const [form, setForm] = useState(start);
+  const [tried, setTried] = useState(false);
+  const save = () => {
+    setTried(true);
+    if (!form.channels.length || !form.subject.trim()) return;
+    toast(form.time ? `Duyuru ${form.time} için kaydedildi` : "Duyuru gönderiliyor");
+    onSaved();
+  };
+  return (
+    <WindowDialogForm onSubmit={save}>
+      <DrawerBody className="grid content-start gap-(--form-gap)">
+        <Field
+          label="Kanallar"
+          required
+          error={tried && !form.channels.length ? "En az bir kanal seçin." : undefined}
+        >
+          <MultiSelect
+            options={channels}
+            value={form.channels}
+            onValueChange={(value) => setForm({ ...form, channels: value })}
+          />
+        </Field>
+        <Field
+          label="Konu"
+          required
+          error={tried && !form.subject.trim() ? "Duyurunun konusunu yazın." : undefined}
+        >
+          <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
+        </Field>
+        <Field label="Gönderim saati" hint="Boş bırakırsanız hemen gönderilir.">
+          <TimePicker
+            value={form.time}
+            onValueChange={(time) => setForm({ ...form, time })}
+            editable
+            clearable
+          />
+        </Field>
+        <Field label="Not">
+          <Textarea value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+        </Field>
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerClose asChild>
+          <Button type="button" variant="outline">
+            Vazgeç
+          </Button>
+        </DrawerClose>
+        <Button type="submit">Kaydet</Button>
+      </DrawerFooter>
+    </WindowDialogForm>
+  );
+}
+
+/** Two drawers with one form. Its channels are loaded once: it comes a moment after the drawer that opens first. */
+function AnnouncementDrawers() {
+  const [open, setOpen] = useState<"new" | "edit" | null>(null);
+  const [asked, setAsked] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (!asked) return;
+    const timer = setTimeout(() => setLoaded(true), 700);
+    return () => clearTimeout(timer);
+  }, [asked]);
+  return (["new", "edit"] as const).map((kind) => (
+    <Drawer
+      key={kind}
+      open={open === kind}
+      onOpenChange={(next) => {
+        setAsked(true);
+        setOpen(next ? kind : null);
+      }}
+    >
+      <DrawerTrigger asChild>
+        <Button variant="outline">{announcements[kind].title}</Button>
+      </DrawerTrigger>
+      <DrawerContent resizable>
+        <DrawerHeader>
+          <DrawerTitle>{announcements[kind].title}</DrawerTitle>
+          <DrawerDescription>Seçtiğiniz kanallardan gönderilir.</DrawerDescription>
+        </DrawerHeader>
+        {loaded ? (
+          <AnnouncementForm start={announcements[kind].start} onSaved={() => setOpen(null)} />
+        ) : (
+          <DrawerBody>
+            <div role="status" aria-label="Kanallar yükleniyor" className="grid gap-(--form-gap)">
+              <Skeleton className="h-10" />
+              <Skeleton className="h-10" />
+            </div>
+          </DrawerBody>
+        )}
+      </DrawerContent>
+    </Drawer>
+  ));
 }
 
 /** Drawers from every edge, resizable and non-modal. */
@@ -216,6 +332,27 @@ export function DrawerPage() {
             </DrawerBody>
           </DrawerContent>
         </Drawer>
+      </Demo>
+
+      <Demo
+        title="Form"
+        description="Çekmece formun ilk alanından başlar. İlk alan baştan doluysa odak boş duran ilk zorunlu alana gider: yeni duyuruda Konu'ya, kayıtlı duyuruyu düzenlerken Kanallar'a. Form, bir şey yüklendiği için sonradan geliyorsa odağı gelince alır. Dokunmatik ekranda odak çekmecede kalır, klavye kendiliğinden açılmaz. Gönderim saatinde saat olmayan bir metin dururken Kaydet çekmeceyi kapatmaz, o alana döner; ilk Esc yazılanı geri alır, sonraki çekmeceyi kapatır."
+        code={`<DrawerContent>
+  <DrawerHeader><DrawerTitle>Yeni duyuru</DrawerTitle></DrawerHeader>
+  {channels ? <AnnouncementForm channels={channels} /> : <DrawerBody><Skeleton className="h-10" /></DrawerBody>}
+</DrawerContent>
+
+// AnnouncementForm: kanallar seçili gelir, odak Konu'ya gider
+<WindowDialogForm onSubmit={save}>
+  <DrawerBody>
+    <Field label="Kanallar" required><MultiSelect value={["email", "push"]} … /></Field>
+    <Field label="Konu" required><Input … /></Field>
+    <Field label="Gönderim saati"><TimePicker … editable clearable /></Field>
+  </DrawerBody>
+  <DrawerFooter><Button type="submit">Kaydet</Button></DrawerFooter>
+</WindowDialogForm>`}
+      >
+        <AnnouncementDrawers />
       </Demo>
 
       <Demo

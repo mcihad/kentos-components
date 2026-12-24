@@ -36,6 +36,7 @@ import {
   type TouchEvent,
   useCallback,
   useEffect,
+  useId,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -662,6 +663,7 @@ export function ReportViewer({
 }) {
   const labels = { ...reportViewerLabels, ...labelsProp };
   const root = useRef<HTMLElement>(null);
+  const formId = useId();
   // The parameters take 20rem: with less than this beside them, a report cannot be read.
   const phone = useIsNarrow(root, 44, mobile);
   const state = useReportParameterForm({ api, code, initialValues, onValuesChange, onError });
@@ -1107,6 +1109,7 @@ export function ReportViewer({
     </EmptyState>
   ) : (
     <ReportParameterForm
+      id={formId}
       state={state}
       onRun={execute}
       busy={run.starting}
@@ -1455,10 +1458,11 @@ export function ReportViewer({
                 <Button type="button" variant="ghost" onClick={state.reset}>
                   {labels.reset}
                 </Button>
+                {/* Sends the form above: a typed day that says none holds the run back there. */}
                 <Button
-                  type="button"
+                  type="submit"
+                  form={formId}
                   className="flex-1"
-                  onClick={execute}
                   disabled={run.starting || forbidden || !state.form}
                 >
                   {labels.run}

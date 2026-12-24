@@ -129,7 +129,8 @@ that can be seen, not on the one a window puts on its first control, so touch
 screens never see them; `<Tooltip openOnTap>` also opens on
 a tap (and closes on a tap elsewhere). Use it for text that labels
 something that is not a control (an avatar's name, a time's exact date);
-never on buttons, whose tap is their action.
+never on buttons, whose tap is their action. A button that is `disabled` opens
+no tooltip: [`DisabledReason`](buttons.md) says why it is off.
 
 ```tsx
 <Tooltip openOnTap>

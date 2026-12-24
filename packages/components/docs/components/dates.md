@@ -57,6 +57,9 @@ phones; `mobile` forces either).
   from the icon button (`calendarLabel`, "Takvimden seç") or Alt+↓. Use it
   where people know the date (birth, document dates); keep the button field
   where they browse for one.
+- A form around it has nothing to do for a text that is no day: it is not sent
+  while one stands there. A screen without a `<form>` reads `onValidityChange`.
+  See [typed days and times in a form](#typed-days-and-times-in-a-form).
 - `DateRangePicker`: `value: DateRange` (`{ from, to }`, nulls when empty);
   `presets` (default `defaultRangePresets`: Bugün, Dün, Son 7/30/90 gün, Bu
   ay, Geçen ay, Bu yıl; `[]` hides them; a column on desktop, chips on
@@ -100,6 +103,7 @@ an appointment or shift, `DateTimePicker` when a day goes with it.
 | `min`, `max`                  | earliest and latest time, "HH:mm"                                                   |
 | `step`                        | minutes between the listed times, default 15 (see `timeOptions`)                    |
 | `editable`                    | text input "SS:DD" instead of the field button; the list opens from the clock icon  |
+| `onValidityChange`            | why the text of an editable field is no time, for a screen without a `<form>`       |
 | `clearable`, `clearLabel`     | × that sets `null`; "Saati temizle"                                                 |
 | `placeholder`                 | "Saat seçin" ("SS:DD" when `editable`)                                              |
 | `sheetTitle`                  | title of the phone sheet and name of the list; "Saat seçin"                         |
@@ -118,10 +122,13 @@ an appointment or shift, `DateTimePicker` when a day goes with it.
   typed or set off the step is listed too.
 - `editable`: the colon is added while typing (`maskTimeInput`: "930" →
   "09:30", "93" → "09:3"); a complete, allowed time applies at once,
-  otherwise on Enter or blur ("9" → 09:00, "9.5" → 09:05). Any minute may be
-  typed, not only listed ones. An unreadable or unpickable time marks the
-  field invalid with a message under it and keeps the value; Escape restores
-  the text; an empty field sets `null`; Alt+↓ opens the list.
+  otherwise on Enter or blur ("9" → 09:00, while "09:3" is not finished). Any
+  minute may be typed, not only listed ones. An unreadable or unpickable time
+  marks the field invalid with a message under it and keeps the value; Escape
+  restores the text; an empty field sets `null`; Alt+↓ opens the list.
+- A form around it has nothing to do for a text that is no time: it is not sent
+  while one stands there. See
+  [typed days and times in a form](#typed-days-and-times-in-a-form).
 - Phones (below `md`; `mobile` forces either): a bottom sheet kept above the
   keyboard, with an hour column and a minute column of 48px rows and
   "Vazgeç" / "Tamam" at the bottom. The columns edit a draft that starts on
@@ -151,6 +158,7 @@ row that fits 360px (the date takes the remaining width, the time a fixed
 | `step`                               | minutes between the listed times, default 15                                                   |
 | `defaultTime`                        | time a day gets when picked while empty; "09:00"                                               |
 | `editable`                           | both fields become text inputs ("GG.AA.YYYY", "SS:DD")                                         |
+| `onValidityChange`                   | why the text of one of the two is no value, for a screen without a `<form>`                    |
 | `clearable`                          | × on the date field; empties the whole value                                                   |
 | `datePlaceholder`, `timePlaceholder` | field texts; "Tarih seçin", "Saat seçin"                                                       |
 | `dateLabel`, `timeLabel`             | accessible names; "Tarih", "Saat"                                                              |
@@ -163,6 +171,10 @@ row that fits 360px (the date takes the remaining width, the time a fixed
   first uses `defaultTime`. Emptying the date (or the ×) sets `null`; a
   cleared editable time keeps the day and goes back to `defaultTime`.
 - The result has zero seconds. Each field opens its own dropdown or sheet.
+- A form around it has nothing to do for a text that is no day or no time: it is
+  not sent while one stands there, and the focus goes to the half that is wrong.
+  See [typed days and times in a form](#typed-days-and-times-in-a-form). A wrong
+  day stays there when the time beside it changes.
 
 ## `common/schedule` — `ScheduleView`, types `ScheduleViewMode`, `ScheduleTone`, `ScheduleEvent`, `ScheduleUnavailable`, `ScheduleLabels`
 
@@ -321,7 +333,7 @@ gives on as `ariaDescribedby` and `ariaInvalid`. `KeyValueSelect`,
 | `leading`                      | drawn before the text in place of the icon: a colour, a flag                                                                                                                 |
 | `trailing`                     | drawn after the text inside the field button: a code, a chevron                                                                                                              |
 | `actions`                      | `PickerFieldAction[]` (`{ icon, label, onClick, disabled? }`, at most two): buttons joined to the field's end, after the ×, inside its border; hovering one hovers the field |
-| `input`, `inputRef`, `invalid` | an editable field: your `<input className={pickerInputClass}>` (add `pr-11 md:pr-9` while the × shows)                                                                       |
+| `input`, `inputRef`, `invalid` | an editable field: your `<input className={pickerInputClass}>` (add `pr-11 md:pr-9` while the × shows), read by `useTypedValue` (below)                                      |
 | `onClear`, `clearLabel`        | the × shows when `onClear` is given; it focuses the input or the field button afterwards                                                                                     |
 | `sheet`                        | phone presentation (pass `useIsMobile(mobile)`); `sheetTitle` titles the sheet, `sheetProps` is `className` / `bodyClassName` / `showCancel` / `cancelLabel`                 |
 | `children`                     | what opens; leave out and the field only calls `onOpenChange(true)`, for a dialog of your own (`EntitySelect`)                                                               |
@@ -342,6 +354,87 @@ one tab stop, moved by the arrow keys, Home/End and Page Up/Down. Give it
 `cells` (`{ id, label, name, selected, current, disabled }`), `start`,
 `onPick(index)`, `label`, `slot` and the columns as `className`; `autoFocus`
 focuses the cursor's cell on mount.
+
+## `lib/typed-value` — `useTypedValue`, type `TypedProblem`
+
+What `editable` means for the form around a `DatePicker`, a `TimePicker` or a
+`DateTimePicker`, and the hook that does it, for a typed picker of your own.
+
+### Typed days and times in a form
+
+A text such as "2:5", "31.02.2026" or a time outside of `min` and `max` says no
+value. The application keeps the value it has, the field turns red and says why,
+and the form around it **is not sent**: a form cannot store something else than
+what its fields show.
+
+- **A `<form>` has nothing to do.** It is sent by a submit button or, from a key
+  of the application, by `form.requestSubmit()`. Before `onSubmit` runs, the
+  typed texts are read, also the one that still has the focus ("9" → 09:00), so
+  it finds their values. While one of them says no value, `onSubmit` is not
+  called and the focus goes there; a `FormLayout`, a `WindowDialogForm` and a
+  `Wizard` open the section or the tab it stands in. A submit button with
+  `formNoValidate` ("Taslak kaydet") sends the form as it is, with the last
+  values.
+- **A screen that saves from an `onClick`** is not a form: it reads
+  `onValidityChange(problem)` of the picker and does not save while there is one.
+  `problem` is `"format"` (no day, no time), `"unavailable"` (one that cannot be
+  chosen) or null, also when the picker goes. It is told as the text is read, so
+  before the `onClick` of a button, but not before a key that saves: that needs a
+  form.
+- **What follows the value**, such as a preview, hides by `onValidityChange` too.
+  Let it keep its place (`invisible`): gone at once, it would move a button that is
+  being pressed away from under the pointer. And a drawer that asks before it
+  throws something away counts a problem as something entered: the value is still
+  the old one.
+- **A button that takes the changes back** ("Sıfırla") gives a typed picker a new
+  `key`. Its value may be the same as before, and then only that says that its
+  text has to go too.
+- An application may keep its value, `(day) => day && setDay(day)`, or round it:
+  the field shows the value of the application again once it is left empty, the
+  value changes, or the form is sent.
+- The message of a text comes a moment after the focus has left the field (0.3
+  seconds): at once, it would push a button that is being pressed away.
+
+```tsx
+<form noValidate onSubmit={save}>
+  <TimePicker value={time} onValueChange={setTime} editable min="08:00" max="17:30" />
+  <Button type="submit">Kaydet</Button>
+</form>;
+
+// Without a form
+<TimePicker
+  value={time}
+  onValueChange={setTime}
+  editable
+  onValidityChange={(problem) => setWrong(!!problem)}
+/>;
+```
+
+### A typed picker of your own
+
+`useTypedValue` holds the text of an `input` in a `PickerField` (above). Give it
+`value`, `onValueChange`, `onValidityChange`, how a text is read and written
+(`parse`, `format`), what may be chosen (`allowed`), the mask
+(`shape(text, atEnd)`), the `length` of a complete text, and `locked` while the
+field is disabled or not typed.
+
+```tsx
+const typed = useTypedValue({ value, onValueChange, parse, format, shape, length: 7 });
+
+<PickerField
+  input={<input {...typed.inputProps} className={pickerInputClass} aria-invalid={!!typed.problem || undefined} />}
+  inputRef={typed.inputRef}
+  invalid={!!typed.problem}
+  // Not while the focus moves to what opens.
+  rootProps={{ onBlur: open ? undefined : typed.onBlur }}
+  …
+/>;
+```
+
+`typed.show(value)` belongs before the `onValueChange` of a choice that was not
+typed (a list, the ×), and `typed.problem` says which message to write under the
+field. A field of plain characters, such as a phone number, is a
+[masked one](tr-fields.md) instead.
 
 ## `lib/schedule` — `layoutDay`, `daySlots`, `clipToGrid`, `weekDays`, `shiftDate`, `scheduleTitle`, `formatTimeSpan`, `eventLabel`, `nowMinutes`, `moveSlotFocus`, `swipeDirection`, `gridHours`, `gridMinutes`, `atGridMinute`, `overlapsAny`, `touchesDay`, types `TimeSpan`, `GridHours`, `GridSpan`, `PlacedItem`, `Slot`, `SlotPosition`
 

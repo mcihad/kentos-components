@@ -101,13 +101,22 @@ const draw = (control: ReactElement) => {
 };
 
 const attribute = (tag: string, name: string) => tag.match(new RegExp(` ${name}="([^"]*)"`))?.[1];
+/** The element that the label of the field names. */
+const labelled = (html: string) => {
+  const id = html.match(/<label[^>]* for="([^"]+)"/)?.[1];
+  return html.match(new RegExp(`<[a-z]+[^>]* id="${id}"[^>]*>`))?.[0] ?? "";
+};
+/** What `lib/form-state` reads to open a form where something is still missing. */
+const isEmpty = (tag: string) =>
+  /^<(input|textarea) /.test(tag)
+    ? !attribute(tag, "value") && !tag.includes(" data-filled")
+    : tag.includes(" data-placeholder");
 
 describe("a control in a Field", () => {
   for (const [name, control] of Object.entries(controls)) {
     it(`${name} is called by the label, and says what is wrong with it`, () => {
       const { html, message } = draw(control);
-      const id = html.match(/<label[^>]* for="([^"]+)"/)?.[1];
-      const tag = html.match(new RegExp(`<[a-z]+[^>]* id="${id}"[^>]*>`))?.[0] ?? "";
+      const tag = labelled(html);
       expect(tag, "an element has the id that the label names").not.toBe("");
       expect(attribute(tag, "aria-describedby")?.split(" ") ?? [], "aria-describedby").toContain(message);
       expect(attribute(tag, "aria-invalid"), "aria-invalid").toBe("true");
@@ -115,6 +124,15 @@ describe("a control in a Field", () => {
       expect(attribute(tag, "aria-label"), "aria-label").toBeUndefined();
     });
   }
+  it("says in the page whether something is in it", () => {
+    const filled = Object.entries(controls)
+      .filter(([, control]) => !isEmpty(labelled(draw(control).html)))
+      .map(([name]) => name);
+    // Every other one in the list is empty.
+    expect(filled).toEqual(["MultiSelect"]);
+    expect(isEmpty(labelled(draw(<TagInput value={["çatı"]} onValueChange={none} />).html))).toBe(false);
+    expect(isEmpty(labelled(draw(<DatePicker value={new Date()} onValueChange={none} />).html))).toBe(false);
+  });
   for (const [name, control] of Object.entries(wholes)) {
     it(`${name} says what is wrong with it`, () => {
       const { html, message } = draw(control);

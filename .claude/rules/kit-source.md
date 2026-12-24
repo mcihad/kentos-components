@@ -59,12 +59,14 @@ pressed, disabled, wrong (`aria-invalid`) and read-only, in light and dark. What
 only a fill tells needs help in forced colours: a state an outline, a dot
 `forced-colors:bg-[CanvasText]`, a swatch `forced-color-adjust-none`.
 
-A control for a form takes the `id`, `aria-invalid` and `aria-describedby` that a
-`Field` hands down and puts them on the element that gets the focus (`ariaOn`,
-`idRefs` of `../lib/utils`), and its frame turns red by them. Add it to the list in
-`common/field.test.tsx`, which holds every control to that. Whoever takes the
-focus away gives it back: a layer with `lib/focus-return`, a bar or a row that
-goes with `focusPlace`.
+A control for a form takes the `id`, `aria-invalid` and `aria-describedby` that
+a `Field` hands down and puts them on the element that gets the focus (`ariaOn`,
+`idRefs` of `../lib/utils`), and its frame turns red by them. Add it to the list
+in `common/field.test.tsx`, which holds every control to that. A value that is
+typed and may be none for a while goes through `lib/typed-value`: a form never
+stores something else than its field shows. Whoever takes the focus away gives
+it back: a layer with `lib/focus-return`, a bar or a row that goes with
+`focusPlace`.
 
 Tests: pure logic (`lib/`, helpers such as `pageWindow`, `mobileLayout`) gets
 a colocated `*.test.ts(x)` (vitest). Run `pnpm test`.

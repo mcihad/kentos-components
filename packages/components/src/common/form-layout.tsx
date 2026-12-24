@@ -416,6 +416,8 @@ export function FormSection({
   const counts = useSectionCounts(sectionId);
   const shown = useIsShown(sectionId);
   const side = heading === "start" && variant !== "ruled";
+  // In a narrow section the actions stand beside the title only, and the description below both takes the whole width.
+  const below = Boolean(description && actions) && !side;
 
   const setOpen = (next: boolean) => {
     if (open === undefined) setInner(next);
@@ -479,17 +481,25 @@ export function FormSection({
               data-slot="form-section-header"
               className={cn(
                 "flex min-w-0 flex-wrap items-start gap-3",
+                below && "@max-md/section:items-center @max-md/section:gap-y-0",
                 side && "@3xl/section:flex-col",
                 variant === "plain" && !side && cn("border-b pb-2.5", shownOpen && "mb-5"),
                 variant === "card" && !side && cn("px-4 py-3 md:px-(--card-p)", shownOpen && "border-b"),
                 variant === "ruled" && cn("bg-(--surface-muted) px-3 py-2", shownOpen && "border-b"),
               )}
             >
-              <div className={cn("min-w-0", side ? "flex-[1_1_14rem] @3xl/section:flex-none" : "flex-1")}>
+              <div
+                className={cn(
+                  "min-w-0",
+                  side ? "flex-[1_1_14rem] @3xl/section:flex-none" : "flex-1",
+                  below && "@max-md/section:contents",
+                )}
+              >
                 <h2
                   id={headingId}
                   className={cn(
                     "font-semibold text-strong leading-snug tracking-tight",
+                    below && "@max-md/section:flex-1",
                     variant === "plain" ? "text-lg" : variant === "card" ? "text-md" : "text-sm",
                   )}
                 >
@@ -521,6 +531,7 @@ export function FormSection({
                   <p
                     className={cn(
                       "mt-0.5 text-muted-foreground text-sm leading-relaxed",
+                      below && "@max-md/section:order-1 @max-md/section:basis-full",
                       collapsible && "pl-6",
                     )}
                   >

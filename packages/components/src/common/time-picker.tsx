@@ -1,9 +1,7 @@
 import { ClockIcon } from "lucide-react";
 import {
-  type ChangeEvent,
   type ComponentProps,
   type KeyboardEvent,
-  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -11,6 +9,7 @@ import {
   useState,
 } from "react";
 import { formatTime, maskTimeInput, nearestTime, parseTime, timeOfDay, timeOptions } from "../lib/time";
+import { type TypedProblem, useTypedValue } from "../lib/typed-value";
 import { useIsMobile } from "../lib/use-mobile";
 import { ariaOn, cn, idRefs } from "../lib/utils";
 import { Button } from "../ui/button";
@@ -286,6 +285,7 @@ export function TimePicker({
   value: valueProp,
   defaultValue = null,
   onValueChange,
+  onValidityChange,
   editable = false,
   placeholder = editable ? "SS:DD" : "Saat seçin",
   sheetTitle = "Saat seçin",
@@ -321,11 +321,14 @@ export function TimePicker({
   onValueChange?: (value: string | null) => void;
   /**
    * A text input ("SS:DD") instead of the field button; the list opens from
-   * its clock icon (or Alt+↓). A complete, allowed time applies at once;
-   * anything else marks the field invalid and keeps the value. Any minute
-   * may be typed, whatever `step` is.
+   * its clock icon (or Alt+↓). A complete, allowed time applies at once. A text
+   * that says none marks the field invalid and keeps the value, and the form
+   * around the field is not sent with it. Any minute may be typed, whatever
+   * `step` is.
    */
   editable?: boolean;
+  /** Told why the text of an editable field is no time, and null once it is one again: for what is not a form. */
+  onValidityChange?: (problem: TypedProblem | null) => void;
   placeholder?: string;
   /** Title of the phone sheet and name of the dropdown. */
   sheetTitle?: string;
@@ -384,69 +387,35 @@ export function TimePicker({
           ? `${formatTime(hi)} veya daha erken bir saat yazın.`
           : "Bu saat seçilemez.");
 
-  // Editable: the typed text, and why it cannot be applied (if it cannot).
-  const [text, setText] = useState(() => (minutes != null ? formatTime(minutes) : ""));
-  const [problem, setProblem] = useState<"format" | "unavailable" | null>(null);
-  const typing = useRef(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const caret = useRef<number | null>(null);
+  // Editable: what is typed, and why it is no time (if it is none).
   const messageId = useId();
-  // Bumped when an empty field is committed, so the text follows a parent that keeps its value.
-  const [revision, setRevision] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: revision re-runs the sync on purpose.
-  useEffect(() => {
-    if (typing.current) return;
-    setText(minutes != null ? formatTime(minutes) : "");
-    setProblem(null);
-  }, [minutes, revision]);
-  // Keeps the caret where it was when a character is removed mid-text.
-  useLayoutEffect(() => {
-    if (caret.current === null) return;
-    inputRef.current?.setSelectionRange(caret.current, caret.current);
-    caret.current = null;
-  });
-  const committed = minutes != null ? formatTime(minutes) : "";
-  const commit = (t: string) => {
-    if (!t) {
-      setProblem(null);
-      if (minutes != null) setValue(null);
-      setRevision((r) => r + 1);
-      return;
-    }
+  const typed = useTypedValue({
+    value: minutes,
     // A half-typed minute ("09:3") is not read as 09:03.
-    const m = /[:.,\s]\d$/.test(t.trim()) ? null : parseTime(t);
-    if (m == null || !allowed(m)) {
-      setProblem(m == null ? "format" : "unavailable");
-      return;
-    }
-    setProblem(null);
-    setText(formatTime(m));
-    if (m !== minutes) setValue(formatTime(m));
-  };
-
-  const onType = (e: ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value;
-    const at = e.target.selectionStart ?? raw.length;
-    // The mask (colon, padding) works at the end; mid-text edits are only
+    parse: (text) => (/[:.,\s]\d$/.test(text.trim()) ? null : parseTime(text)),
+    format: formatTime,
+    allowed,
+    // The mask (colon, padding) works at the end; an edit in the middle is only
     // cleaned, so the caret stays and the time is read on Enter or blur.
-    const next = at >= raw.length ? maskTimeInput(raw) : raw.replace(/[^\d:]/g, "").slice(0, 5);
-    if (at < raw.length && next !== raw) caret.current = Math.max(0, at - (raw.length - next.length));
-    setText(next);
-    if (next.length === 5) commit(next);
-    else setProblem(null);
-  };
+    shape: (text, atEnd) => (atEnd ? maskTimeInput(text) : text.replace(/[^\d:]/g, "").slice(0, 5)),
+    length: 5,
+    locked: !editable || disabled,
+    onValueChange: (m) => setValue(m === null ? null : formatTime(m)),
+    onValidityChange,
+  });
 
   const choose = (m: number | null) => {
-    setValue(m == null ? null : formatTime(m));
-    setText(m == null ? "" : formatTime(m));
-    setProblem(null);
+    typed.show(m);
+    if (m !== null || minutes !== null) setValue(m === null ? null : formatTime(m));
     setOpen(false);
   };
+  // Also for a text that says no time: the × is the way out of it for a finger.
+  const clears = clearable && !disabled && (minutes !== null || typed.problem !== null);
 
   const externalInvalid = ariaOn(ariaInvalid);
   const input = editable ? (
     <input
-      ref={inputRef}
+      {...typed.inputProps}
       id={id}
       type="text"
       inputMode="numeric"
@@ -454,35 +423,17 @@ export function TimePicker({
       enterKeyHint="done"
       maxLength={5}
       placeholder={placeholder}
-      value={text}
       disabled={disabled}
       aria-label={ariaLabel}
-      aria-invalid={!!problem || externalInvalid || undefined}
-      aria-describedby={idRefs(problem && messageId, ariaDescribedby)}
-      onFocus={() => {
-        typing.current = true;
+      aria-invalid={!!typed.problem || externalInvalid || undefined}
+      aria-describedby={idRefs(typed.problem && messageId, ariaDescribedby)}
+      onKeyDown={(e) => {
+        typed.inputProps.onKeyDown(e);
+        if (e.key !== "ArrowDown" || !e.altKey) return;
+        e.preventDefault();
+        setOpen(true);
       }}
-      onBlur={(e) => {
-        typing.current = false;
-        // Not while the focus moves to the list (its button or Alt+↓).
-        const to = e.relatedTarget as HTMLElement | null;
-        if (open || to?.closest("[data-slot=time-field]")) return;
-        commit(text);
-      }}
-      onChange={onType}
-      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "Enter" && text !== committed) {
-          e.preventDefault();
-          commit(text);
-        } else if (e.key === "Escape" && text !== committed) {
-          setText(committed);
-          setProblem(null);
-        } else if (e.key === "ArrowDown" && e.altKey) {
-          e.preventDefault();
-          setOpen(true);
-        }
-      }}
-      className={cn(pickerInputClass, clearable && minutes != null && "pr-11 md:pr-9")}
+      className={cn(pickerInputClass, clears && "pr-11 md:pr-9")}
     />
   ) : undefined;
 
@@ -495,19 +446,20 @@ export function TimePicker({
       text={minutes != null ? formatTime(minutes) : null}
       placeholder={placeholder}
       sheetTitle={sheetTitle}
-      onClear={clearable && minutes != null && !disabled ? () => choose(null) : undefined}
+      onClear={clears ? () => choose(null) : undefined}
       clearLabel={clearLabel}
       disabled={disabled}
       id={id}
       className={editable ? undefined : className}
-      rootProps={editable ? undefined : rootProps}
+      // Not while the focus moves to the list.
+      rootProps={editable ? { onBlur: open ? undefined : typed.onBlur } : rootProps}
       ariaLabel={ariaLabel}
       ariaInvalid={ariaInvalid}
       ariaDescribedby={ariaDescribedby}
       sheet={sheet}
       input={input}
-      inputRef={inputRef}
-      invalid={!!problem || externalInvalid}
+      inputRef={typed.inputRef}
+      invalid={!!typed.problem || externalInvalid}
       iconLabel={clockLabel}
       sheetProps={{ showCancel: false }}
       popoverProps={{ className: "w-(--radix-popover-trigger-width) min-w-28", "aria-label": sheetTitle }}
@@ -539,9 +491,9 @@ export function TimePicker({
   return (
     <div data-slot="time-picker" {...rootProps} className={cn("grid w-full min-w-0 gap-1.5", className)}>
       {field}
-      {problem ? (
+      {typed.problem ? (
         <p id={messageId} role="alert" className="text-destructive text-xs">
-          {problem === "format" ? invalidLabel : unavailable}
+          {typed.problem === "format" ? invalidLabel : unavailable}
         </p>
       ) : null}
     </div>

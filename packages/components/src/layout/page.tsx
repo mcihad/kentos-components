@@ -23,6 +23,7 @@ import {
   ActionSheetSeparator,
   ActionSheetTrigger,
 } from "../common/action-sheet";
+import { DisabledReason } from "../common/disabled-reason";
 import { Fab, useHideOnScroll } from "../common/fab";
 import { OverflowTip } from "../common/overflow-tip";
 import {
@@ -794,33 +795,53 @@ export function soleAction(actions: ReactNode): ReactElement<PageActionProps> | 
     : null;
 }
 
+/**
+ * Whether an action can be off and says why then. Its button has the box of the
+ * reason at all times, so that it stays the same button when that changes.
+ */
+function canBeOff({ disabled, description }: Pick<PageActionProps, "disabled" | "description">): boolean {
+  return disabled !== undefined && Boolean(description);
+}
+
 // The floating button runs a sole PageAction itself: its icon, label and
-// handler, or its link (asChild).
+// handler, or its link (asChild). While it is off, a tap says why.
 function SingleActionFab({ action, hidden }: { action: ReactElement<PageActionProps>; hidden: boolean }) {
   const {
     icon,
     label,
     asChild,
     children,
-    description: _description,
+    description,
     variant: _variant,
     hideLabel: _hideLabel,
     hidden: _hidden,
     className: _className,
     ...props
   } = action.props;
-  return (
+  const place = "absolute right-4 bottom-4";
+  const boxed = canBeOff(action.props);
+  const button = (
     <Fab
       icon={icon}
       label={label}
       extended
       hidden={hidden}
       asChild={asChild}
-      className="pointer-events-auto absolute right-4 bottom-4"
+      className={cn("pointer-events-auto", !boxed && place)}
       {...props}
     >
       {children}
     </Fab>
+  );
+  if (!boxed) return button;
+  return (
+    <DisabledReason
+      reason={props.disabled ? description : undefined}
+      // The box would keep the taps of the place that a hidden button has left.
+      className={cn("rounded-2xl", place, !hidden && "pointer-events-auto")}
+    >
+      {button}
+    </DisabledReason>
   );
 }
 
@@ -828,14 +849,14 @@ type ButtonVariant = "default" | "secondary" | "outline" | "ghost" | "destructiv
 
 /**
  * One action. In the header it is a small button (variant default for the
- * page's primary action); in a menu an item, which says in its description why
- * it is disabled; in a toolbar an icon button; in the phone sheet a row with
- * its description.
+ * page's primary action); in a menu an item; in a toolbar an icon button; in
+ * the phone sheet a row with its description. While it is disabled, its
+ * description says why everywhere: in a tooltip where it is a button.
  */
 export type PageActionProps = Omit<ComponentProps<"button">, "title"> & {
   icon?: Icon;
   label: string;
-  /** Second line in the phone sheet, and in a menu while the action is disabled: say why there. */
+  /** Second line in the phone sheet. While the action is disabled, also in a menu and in the tooltip of a button: say why there. */
   description?: ReactNode;
   variant?: ButtonVariant;
   /** Icon-only button with a tooltip in the header and the page toolbar. */
@@ -863,6 +884,8 @@ export function PageAction({
   const iconsOnly = useContext(IconsContext);
   const inheritedDisabled = useContext(DisabledContext);
   const disabled = ownDisabled || inheritedDisabled;
+  const reason = ownDisabled ? description : undefined;
+  const boxed = canBeOff({ disabled: ownDisabled, description });
   if (hidden) return null;
 
   if (surface === "sheet") {
@@ -892,6 +915,7 @@ export function PageAction({
         tone={toneOf(variant)}
         asChild={asChild}
         disabled={disabled}
+        disabledReason={boxed ? description : undefined}
         className={className}
         {...props}
       >
@@ -902,7 +926,6 @@ export function PageAction({
 
   const Comp = asChild ? Slot.Root : "button";
   if (surface === "menu") {
-    const reason = ownDisabled ? description : undefined;
     return (
       <DropdownMenuItem
         asChild
@@ -943,6 +966,13 @@ export function PageAction({
       {iconOnly ? null : label}
     </Button>
   );
+  if (boxed) {
+    return (
+      <DisabledReason reason={reason} label={iconOnly ? label : undefined}>
+        {button}
+      </DisabledReason>
+    );
+  }
   if (!iconOnly) return button;
   return (
     <Tooltip>

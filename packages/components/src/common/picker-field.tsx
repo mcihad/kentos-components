@@ -86,7 +86,7 @@ export type PickerFieldProps = {
   disabled?: boolean;
   id?: string;
   className?: string;
-  /** Native props of the root `div` (not used by an editable field, whose wrapper is the picker's). */
+  /** Native props of the root `div`; the `onBlur` of a typed picker goes here (`useTypedValue`). */
   rootProps?: ComponentProps<"div">;
   ariaLabel?: string;
   ariaInvalid?: boolean | "true" | "false";
@@ -94,7 +94,7 @@ export type PickerFieldProps = {
   ariaDescribedby?: string;
   /** The phone presentation: a bottom sheet instead of a dropdown. */
   sheet: boolean;
-  /** A text input instead of the field button; style it with `pickerInputClass`. */
+  /** A text input instead of the field button: style it with `pickerInputClass`, and read it with `useTypedValue`. */
   input?: ReactNode;
   inputRef?: RefObject<HTMLInputElement | null>;
   /** Marks the editable field invalid (red border). */
@@ -177,6 +177,7 @@ export function PickerField({
       aria-describedby={idRefs(!ariaLabel && id && valueId, ariaDescribedby)}
       aria-invalid={ariaInvalid}
       disabled={disabled}
+      data-placeholder={text ? undefined : ""}
       className={cn(triggerClass, onClear ? clearPad[joined] : actionPad[joined])}
     >
       {leading ?? (Icon ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null)}

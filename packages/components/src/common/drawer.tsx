@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { FocusOrigin, useFocusReturn } from "../lib/focus-return";
+import { focusFormOnOpen } from "../lib/form-state";
 import { usePortalContainer } from "../lib/fullscreen";
 import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
 import { useSheetDrag } from "../lib/sheet-drag";
@@ -236,6 +237,7 @@ export function DrawerContent({
         onOpenAutoFocus={(e) => {
           onOpenAutoFocus?.(e);
           if (effective === "bottom") focusSheetOnTouch(e, panel.current);
+          focusFormOnOpen(e, panel.current);
         }}
         onSubmit={stopSubmitAtEdge(onSubmit)}
         onInteractOutside={keepOpenOnToast(onInteractOutside)}

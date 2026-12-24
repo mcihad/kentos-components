@@ -100,6 +100,13 @@ function ProjectActions() {
           description="CSV dosyası olarak indir"
           onClick={say("CSV hazırlanıyor")}
         />
+        <PageAction
+          icon={Undo2Icon}
+          label="Geri al"
+          description="Geri alınacak bir değişiklik yok"
+          disabled
+          onClick={say("Geri alındı")}
+        />
       </PageActionToolbar>
       <PageActionMenu icon={EllipsisIcon} label="Diğer işlemler" hideLabel>
         <PageAction icon={CopyIcon} label="Bağlantıyı kopyala" onClick={say("Bağlantı kopyalandı")} />
@@ -173,6 +180,7 @@ function PageToolbarExample() {
               showLabel
               hidden={!admin}
               disabled={!selected}
+              disabledReason="Önce listeden bir satır seçin"
               onClick={say("Arşivlendi")}
             />
             <ToolbarButton
@@ -182,6 +190,7 @@ function PageToolbarExample() {
               tone="danger"
               hidden={!admin}
               disabled={!selected}
+              disabledReason="Önce listeden bir satır seçin"
               onClick={say("Silme onayı istenir")}
             />
             <ToolbarSeparator />
@@ -222,7 +231,7 @@ const pageToolbarCode = `<Toolbar aria-label="Proje işlemleri" size="md" framed
       { label: "CSV dosyası", icon: FileTextIcon, onSelect: exportCsv },
     ]} />
     <ToolbarSeparator />
-    <ToolbarButton icon={ArchiveIcon} label="Arşivle" showLabel hidden={!can("proje.arsivle")} disabled={!selection} />
+    <ToolbarButton icon={ArchiveIcon} label="Arşivle" showLabel hidden={!can("proje.arsivle")} disabled={!selection} disabledReason="Önce listeden bir satır seçin" />
     <ToolbarButton icon={Trash2Icon} label="Sil" showLabel tone="danger" hidden={!can("proje.sil")} disabled={!selection} />
     <ToolbarSeparator />
     <ToolbarMenu icon={EllipsisIcon} label="Diğer işlemler">…</ToolbarMenu>
@@ -303,6 +312,8 @@ const pageCode = `<PageWrapper
         <PageAction icon={FilterIcon} label="Filtrele" onClick={openFilters} />
         <PageActionSeparator />
         <PageAction icon={DownloadIcon} label="Dışa aktar" description="CSV dosyası olarak indir" onClick={exportCsv} />
+        {/* While it is disabled, the description says why: here, in a menu, and on the phone. */}
+        <PageAction icon={Undo2Icon} label="Geri al" description="Geri alınacak bir değişiklik yok" disabled={!changed} onClick={undo} />
       </PageActionToolbar>
       <PageActionMenu icon={EllipsisIcon} label="Diğer işlemler" hideLabel>
         <PageAction icon={CopyIcon} label="Bağlantıyı kopyala" onClick={copyLink} />
@@ -360,6 +371,7 @@ const parts: [string, string][] = [
 export function PageLayoutPage() {
   const [view, setView] = useState("list");
   const [footer, setFooter] = useState(true);
+  const [unitTypes, setUnitTypes] = useState(true);
   return (
     <Page
       title="Sayfa düzeni"
@@ -392,28 +404,48 @@ export function PageLayoutPage() {
       </Demo>
       <Demo
         title="Telefon: tek işlem"
-        description="Sayfanın tek işlemi varsa yüzen düğme o işlemin kendisidir: simgesi ve adıyla görünür, dokununca menü açmadan çalışır (bağlantıysa gider)."
+        description="Sayfanın tek işlemi varsa yüzen düğme o işlemin kendisidir: simgesi ve adıyla görünür, dokununca menü açmadan çalışır (bağlantıysa gider). İşlem kapalıyken düğme solar ve dokununca açıklamasını, yani nedenini gösterir."
         className="justify-center bg-sunken p-4 md:p-8"
-        code={`<PageWrapper title="Birimler" actions={<PageAction icon={PlusIcon} label="Birim ekle" variant="default" onClick={add} />}>`}
+        code={`<PageWrapper
+  title="Birimler"
+  actions={
+    <PageAction
+      icon={PlusIcon}
+      label="Birim ekle"
+      variant="default"
+      description={types.length ? "Ağaca yeni bir birim ekler" : "Önce birim türlerini tanımlayın"}
+      disabled={!types.length}
+      onClick={add}
+    />
+  }
+>`}
       >
-        <div className="isolate h-[min(520px,calc(100svh-11rem))] w-full max-w-[390px] overflow-y-auto overscroll-contain rounded-[2rem] border-8 border-(--border-strong) bg-background shadow-(--shadow-lg)">
-          <PageWrapper
-            mobile
-            className="min-h-full"
-            icon={BoxesIcon}
-            title="Birimler"
-            description="Kurumun birim ağacı"
-            actions={
-              <PageAction
-                icon={PlusIcon}
-                label="Birim ekle"
-                variant="default"
-                onClick={() => toast.success("Birim ekleme açıldı")}
-              />
-            }
-          >
-            <ProjectList />
-          </PageWrapper>
+        <div className="grid w-full max-w-[390px] gap-4">
+          <div className="flex items-center justify-center gap-2.5">
+            <Switch id="page-unit-types" checked={unitTypes} onCheckedChange={setUnitTypes} />
+            <Label htmlFor="page-unit-types">Birim türleri tanımlı</Label>
+          </div>
+          <div className="isolate h-[min(520px,calc(100svh-11rem))] overflow-y-auto overscroll-contain rounded-[2rem] border-8 border-(--border-strong) bg-background shadow-(--shadow-lg)">
+            <PageWrapper
+              mobile
+              className="min-h-full"
+              icon={BoxesIcon}
+              title="Birimler"
+              description="Kurumun birim ağacı"
+              actions={
+                <PageAction
+                  icon={PlusIcon}
+                  label="Birim ekle"
+                  variant="default"
+                  description={unitTypes ? "Ağaca yeni bir birim ekler" : "Önce birim türlerini tanımlayın"}
+                  disabled={!unitTypes}
+                  onClick={() => toast.success("Birim ekleme açıldı")}
+                />
+              }
+            >
+              <ProjectList />
+            </PageWrapper>
+          </div>
         </div>
       </Demo>
       <Demo

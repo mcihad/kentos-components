@@ -419,9 +419,13 @@ const size = formWindowSize(useFormView());
 
       <Demo
         title="Kolonlar ve alan genişliği"
-        description="columns en çok kaç kolon olacağını, span bir alanın kaç kolon kaplayacağını söyler. Yer daraldıkça kolonlar azalır, alanlar payını korur. short ile işaretlenen kısa alanlar telefonda ikişer ikişer dizilir."
+        description="columns en çok kaç kolon olacağını, span bir alanın kaç kolon kaplayacağını söyler. Yer daraldıkça kolonlar azalır, alanlar payını korur. short ile işaretlenen kısa alanlar telefonda ikişer ikişer dizilir. Bölümün eylemleri başlığının yanında durur; dar bir formda açıklama ikisinin altında bütün genişliği kaplar."
         code={`<FormLayout columns={4}>
-  <FormSection title="Adres">
+  <FormSection
+    title="Adres"
+    description="Tebligat bu adrese gider. Haritada seçilen yapı ili, ilçeyi ve sokağı doldurur."
+    actions={<Button type="button" variant="outline" size="sm">Haritada seç</Button>}
+  >
     <Field label="İl"><Input /></Field>
     <Field label="İlçe"><Input /></Field>
     <Field label="Cadde ya da sokak" span={2}><Input /></Field>
@@ -434,7 +438,16 @@ const size = formWindowSize(useFormView());
 </FormLayout>`}
       >
         <FormLayout columns={4}>
-          <FormSection id="fl-adres" title="Adres">
+          <FormSection
+            id="fl-adres"
+            title="Adres"
+            description="Tebligat bu adrese gider. Haritada seçilen yapı ili, ilçeyi ve sokağı doldurur."
+            actions={
+              <Button type="button" variant="outline" size="sm">
+                Haritada seç
+              </Button>
+            }
+          >
             <Field label="İl">
               <Input defaultValue="Bursa" />
             </Field>

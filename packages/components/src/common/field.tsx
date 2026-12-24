@@ -258,6 +258,7 @@ export function Field({
       data-short={short || undefined}
       data-labels={labelHidden ? "top" : labels}
       data-invalid={error ? "" : undefined}
+      data-required={required ? "" : undefined}
       data-grows={grows ? "" : undefined}
       role={group ? "group" : undefined}
       aria-labelledby={group ? labelId : undefined}

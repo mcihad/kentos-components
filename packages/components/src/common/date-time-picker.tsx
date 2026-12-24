@@ -1,6 +1,7 @@
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 import { clampDay, startOfDay, today } from "../lib/date";
 import { applyDay, applyTime, formatTime, parseTime, timeBounds, timeOfDay } from "../lib/time";
+import type { TypedProblem } from "../lib/typed-value";
 import { cn } from "../lib/utils";
 import { DatePicker } from "./date-picker";
 import { TimePicker } from "./time-picker";
@@ -18,6 +19,7 @@ export function DateTimePicker({
   value: valueProp,
   defaultValue = null,
   onValueChange,
+  onValidityChange,
   min,
   max,
   isDisabled,
@@ -53,8 +55,13 @@ export function DateTimePicker({
   step?: number;
   /** The time a day gets when it is picked while the field is empty, "HH:mm". */
   defaultTime?: string;
-  /** Both fields become text inputs ("GG.AA.YYYY" and "SS:DD"). */
+  /**
+   * Both fields become text inputs ("GG.AA.YYYY" and "SS:DD"). A text that says
+   * no day or no time keeps the value, and the form around it is not sent with it.
+   */
   editable?: boolean;
+  /** Told why the text of one of the two is no value, and null once both are right again: for what is not a form. */
+  onValidityChange?: (problem: TypedProblem | null) => void;
   /** Shows an × on the date field that empties the whole value. */
   clearable?: boolean;
   datePlaceholder?: string;
@@ -93,6 +100,14 @@ export function DateTimePicker({
     else if (value) emit(applyTime(value, parseTime(defaultTime) ?? 9 * 60, { min, max }));
   };
 
+  const problems = useRef<Record<"day" | "time", TypedProblem | null>>({ day: null, time: null });
+  const report = (part: "day" | "time") => (problem: TypedProblem | null) => {
+    const before = problems.current.day ?? problems.current.time;
+    problems.current[part] = problem;
+    const now = problems.current.day ?? problems.current.time;
+    if (now !== before) onValidityChange?.(now);
+  };
+
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to a pair of fields.
     <div
@@ -106,6 +121,7 @@ export function DateTimePicker({
         id={id}
         value={day}
         onValueChange={onDate}
+        onValidityChange={report("day")}
         min={min}
         max={max}
         isDisabled={isDisabled}
@@ -121,6 +137,7 @@ export function DateTimePicker({
         id={id ? `${id}-time` : undefined}
         value={time == null ? null : formatTime(time)}
         onValueChange={onTime}
+        onValidityChange={report("time")}
         min={bounds.min != null ? formatTime(bounds.min) : undefined}
         max={bounds.max != null ? formatTime(bounds.max) : undefined}
         step={step}

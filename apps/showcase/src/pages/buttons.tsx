@@ -1,6 +1,9 @@
 import { ButtonGroup, SplitButton } from "@kentos/components/common/button-group";
+import { DisabledReason } from "@kentos/components/common/disabled-reason";
 import { PageAction, PageActionMenu, PageActionSeparator } from "@kentos/components/layout/page";
 import { Button } from "@kentos/components/ui/button";
+import { Label } from "@kentos/components/ui/label";
+import { Switch } from "@kentos/components/ui/switch";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -11,6 +14,7 @@ import {
   EllipsisIcon,
   FileIcon,
   LinkIcon,
+  PlayIcon,
   PlusIcon,
   PrinterIcon,
   RefreshCwIcon,
@@ -35,6 +39,8 @@ function copyLink() {
 export function ButtonsPage() {
   const [saving, setSaving] = useState(false);
   const [zoom, setZoom] = useState(100);
+  const [approved, setApproved] = useState(false);
+  const obstacle = approved ? undefined : "Önce bir sürümü onaylayın.";
   const run = () => {
     setSaving(true);
     setTimeout(() => setSaving(false), 1800);
@@ -149,6 +155,46 @@ export function ButtonsPage() {
         <Button asChild variant="link">
           <a href="#/input">Bağlantı olarak</a>
         </Button>
+      </Demo>
+      <Demo
+        title="Devre dışı düğmenin nedeni"
+        description="Şimdilik kullanılamayan düğme nedenini söyler: üzerine gelince, klavyeyle odaklanınca, basınca ya da dokununca. Ekran okuyucu nedeni adından sonra okur. Düğme soluktur ve bir şey yapmaz, ama Tab ile ulaşılır; açılıp kapanınca odak üzerinde kalır. ToolbarButton (disabledReason) ve PageAction (description) bunu kendiliğinden yapar."
+        code={`const obstacle = approved ? undefined : "Önce bir sürümü onaylayın.";
+
+<DisabledReason reason={obstacle}>
+  <Button onClick={run}><PlayIcon />Çalıştır</Button>
+</DisabledReason>
+
+// Yalnız simge: ipucunda adı da yazar
+<DisabledReason reason={obstacle} label="Yazdır">
+  <Button variant="outline" size="icon" aria-label="Yazdır" onClick={print}><PrinterIcon /></Button>
+</DisabledReason>`}
+      >
+        <DisabledReason reason={obstacle}>
+          <Button onClick={() => toast("Çalıştırıldı")}>
+            <PlayIcon />
+            Çalıştır
+          </Button>
+        </DisabledReason>
+        <DisabledReason reason={obstacle} label="Yazdır">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Yazdır"
+            onClick={() => toast("Yazıcıya gönderildi")}
+          >
+            <PrinterIcon />
+          </Button>
+        </DisabledReason>
+        <DisabledReason reason={obstacle}>
+          <Button asChild variant="link">
+            <a href="#/toolbar">Sürümün sayfası</a>
+          </Button>
+        </DisabledReason>
+        <div className="flex items-center gap-2.5">
+          <Switch id="approved" checked={approved} onCheckedChange={setApproved} />
+          <Label htmlFor="approved">Sürüm onaylandı</Label>
+        </div>
       </Demo>
       <Demo
         title="Düğme grubu"
