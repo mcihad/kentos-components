@@ -551,7 +551,7 @@ export function FilterBar({
       placeholder={searchPlaceholder}
       aria-label={searchLabel ?? searchPlaceholder}
       maxLength={searchMaxLength}
-      // biome-ignore lint/a11y/noAutofocus: only for a page whose first step is the search, and never on a phone.
+      // Only for a page whose first step is the search, and never on a phone, whose keyboard would cover the page.
       autoFocus={searchAutoFocus && !phone}
       className={cn(
         "w-full",
