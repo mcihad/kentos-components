@@ -1,4 +1,4 @@
-import { CircleCheckIcon, InboxIcon, type LucideIcon } from "lucide-react";
+import { CircleCheckIcon, CircleXIcon, InboxIcon, type LucideIcon } from "lucide-react";
 import type * as React from "react";
 import { useEffect, useRef } from "react";
 import { cn } from "../lib/utils";
@@ -21,9 +21,12 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center gap-2.5 px-6 py-12 text-center", className)}>
+    <div
+      data-slot="empty-state"
+      className={cn("flex flex-col items-center gap-2.5 px-6 py-12 text-center", className)}
+    >
       <span className="mb-0.5 grid size-12 place-items-center rounded-lg bg-(--surface-muted) text-muted-foreground">
-        <Icon className="size-6" strokeWidth={1.75} />
+        <Icon aria-hidden className="size-6" strokeWidth={1.75} />
       </span>
       <div className="max-w-sm space-y-1">
         <p className="font-semibold text-md text-strong">{title}</p>
@@ -36,14 +39,20 @@ export function EmptyState({
 
 /**
  * Shown when loading failed: what went wrong, in the user's language, and a
- * way to try again. Applications turn their errors into `message`.
+ * way to try again. Applications turn their errors into `message`; a `title`
+ * above it names what could not be loaded.
  */
 export function ErrorState({
+  icon: Icon = CircleXIcon,
+  title,
   message,
   onRetry,
   retryLabel: ownRetryLabel,
   className,
 }: {
+  icon?: LucideIcon;
+  /** What failed, e.g. "Kayıtlar yüklenemedi"; `message` then says why. */
+  title?: string;
   message: React.ReactNode;
   onRetry?: () => void;
   retryLabel?: string;
@@ -52,8 +61,17 @@ export function ErrorState({
   const say = useKitWords();
   const retryLabel = ownRetryLabel ?? say("Yeniden dene");
   return (
-    <div className={cn("flex flex-col items-center gap-3 px-6 py-12 text-center", className)}>
-      <p className="max-w-sm text-sm text-muted-foreground">{message}</p>
+    <div
+      data-slot="error-state"
+      className={cn("flex flex-col items-center gap-2.5 px-6 py-12 text-center", className)}
+    >
+      <span className="mb-0.5 grid size-12 place-items-center rounded-lg bg-status-danger-bg text-status-danger-fg">
+        <Icon aria-hidden className="size-6" strokeWidth={1.75} />
+      </span>
+      <div className="max-w-sm space-y-1">
+        {title ? <p className="font-semibold text-md text-strong">{title}</p> : null}
+        <div className="text-muted-foreground text-sm leading-relaxed">{message}</div>
+      </div>
       {onRetry ? (
         <Button variant="outline" size="sm" onClick={onRetry}>
           {retryLabel}

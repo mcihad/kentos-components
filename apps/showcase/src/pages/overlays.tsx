@@ -11,6 +11,7 @@ import {
 } from "@kentos/components/common/drawer";
 import { Field } from "@kentos/components/common/field";
 import { Kbd } from "@kentos/components/common/kbd";
+import { formatShortcut } from "@kentos/components/lib/shortcut";
 import { Button } from "@kentos/components/ui/button";
 import {
   CommandDialog,
@@ -290,7 +291,7 @@ export function OverlaysPage() {
       </Demo>
       <Demo
         title="Açılır pencere"
-        description="Bir düğmenin yanında açılan küçük alan: süzgeç, kısa ayar."
+        description="Bir düğmenin yanında açılan küçük alan: filtre, kısa ayar."
         code={`<Popover>
   <PopoverTrigger asChild><Button variant="outline">Filtre</Button></PopoverTrigger>
   <PopoverContent>…</PopoverContent>
@@ -390,7 +391,7 @@ export function OverlaysPage() {
       </Demo>
       <Demo
         title="Komut paleti"
-        description="Klavyeyle her yere gitmek için; genellikle ⌘K ile açılır."
+        description={`Klavyeyle her yere gitmek için; genellikle ${formatShortcut("mod+k")} ile açılır.`}
         code={`<CommandDialog open={open} onOpenChange={setOpen}>
   <CommandInput placeholder="Hata, proje ya da sayfa ara" />
   <CommandList>
@@ -402,7 +403,7 @@ export function OverlaysPage() {
 </CommandDialog>`}
       >
         <Button variant="outline" onClick={() => setPalette(true)}>
-          Komut paletini aç <Kbd>⌘K</Kbd>
+          Komut paletini aç <Kbd>{formatShortcut("mod+k")}</Kbd>
         </Button>
         <CommandDialog open={palette} onOpenChange={setPalette}>
           <CommandInput placeholder="Hata, proje ya da sayfa ara" />

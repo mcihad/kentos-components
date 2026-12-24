@@ -125,6 +125,24 @@ before + and −. `1000+20%` is 1200, `1000-10%` is 900, `1000*20%` is 200.
 | `formatExpression(expression, format?)` | "1.250,5 × 1,2"                                                               |
 | `CalculationEntry`                      | `{ expression, result }`, one line of history                                 |
 
+## `lib/number-words` — `numberInWords`, `amountInWords`, type `AmountWords`
+
+Numbers in Turkish words, as official papers ask for them beside the digits.
+
+| Export                                    | Use                                                                                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `amountInWords(value, options?)`          | `650.35` → "altıyüzelliTL,otuzbeşkr.": one word, the rule of the Turkish Language Association for money on commercial papers |
+| `amountInWords(value, { joined: false })` | running text: "altı yüz elli lira otuz beş kuruş"; `unit` and `subunit` name another currency ("avro", "sent")               |
+| `numberInWords(value, options?)`          | `15` → "on beş"; `number` or `bigint`, `joined: true` for one word                                                           |
+
+```tsx
+<p>Yalnız {amountInWords(receipt.total)}</p>; // capitals: .toLocaleUpperCase("tr")
+```
+
+Rounded to hundredths like the amount beside it; a part that is zero is left
+out. What is no amount (`NaN`) or has no exact hundredths (from 10 trillion)
+throws a `RangeError`: a wrong sum in words is worse than none.
+
 ## `lib/money` — `formatMoney`, `formatAmount`, `parseAmount`, `maskAmount`, `roundAmount`, `groupDigits`, `currencyInfo`, `amountFormat`, `AmountFormat`, `AmountEdit`, `CurrencyInfo`
 
 | Export                                    | Use                                                                                   |

@@ -21,7 +21,7 @@ import {
   inspectionSummary,
 } from "../lib/inspection";
 import type { CapturedPhoto } from "../lib/photo";
-import { cn } from "../lib/utils";
+import { cn, idRefs } from "../lib/utils";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
@@ -408,11 +408,10 @@ function InspectionRow({
           <div
             role="radiogroup"
             aria-labelledby={`${id}-title`}
-            aria-describedby={
-              [item.description ? `${id}-description` : "", problem === "unanswered" ? problemId : ""]
-                .filter(Boolean)
-                .join(" ") || undefined
-            }
+            aria-describedby={idRefs(
+              item.description && `${id}-description`,
+              problem === "unanswered" && problemId,
+            )}
             aria-invalid={problem === "unanswered" || undefined}
             aria-required={!item.optional || undefined}
             className={cn("grid gap-2 @2xl:flex", choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { filterTree, type TreeNode, TreeView } from "./tree-view";
+import { filterTree, findInTree, type TreeNode, TreeView, treePath } from "./tree-view";
 
 const permissions: TreeNode[] = [
   {
@@ -39,6 +39,31 @@ const ids = (nodes: TreeNode[]): string[] => nodes.flatMap((n) => [n.id, ...ids(
 
 /** The aria-checked of every treeitem, by the order of the markup. */
 const checks = (html: string) => [...html.matchAll(/aria-checked="(\w+)"/g)].map((m) => m[1]);
+
+describe("findInTree", () => {
+  const found = (query: string) => findInTree(permissions, query).map((node) => node.id);
+
+  it("finds the items themselves, without the way to them and what is below", () => {
+    expect(found("onayla")).toEqual(["ruhsat.basvuru.onayla"]);
+    expect(found("başvuru")).toEqual(["ruhsat.basvuru"]);
+    // Words may stand on the item and above it.
+    expect(found("zabıta listele")).toEqual(["zabita.tutanak.listele"]);
+    expect(found("yok böyle bir şey")).toEqual([]);
+    expect(found("  ")).toEqual([]);
+  });
+});
+
+describe("treePath", () => {
+  it("lists the items from the top down to one of them", () => {
+    expect(treePath(permissions, "zabita.tutanak.listele").map((node) => node.id)).toEqual([
+      "zabita",
+      "zabita.tutanak",
+      "zabita.tutanak.listele",
+    ]);
+    expect(treePath(permissions, "ruhsat").map((node) => node.id)).toEqual(["ruhsat"]);
+    expect(treePath(permissions, "yok")).toEqual([]);
+  });
+});
 
 describe("filterTree", () => {
   it("returns the nodes for an empty query", () => {

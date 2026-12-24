@@ -224,7 +224,12 @@ export function EChart({
 
   return (
     <figure data-slot="echart" className={cn("grid min-w-0 gap-2", className)} {...props}>
-      <div className="relative min-w-0" style={{ height }}>
+      <div
+        // The high contrast themes of Windows would draw every series in one colour: the chart keeps its own, on the
+        // ground that they were chosen for.
+        className="relative min-w-0 forced-color-adjust-none forced-colors:bg-card"
+        style={{ height }}
+      >
         <div ref={box} role="img" aria-label={label} className="size-full" />
         {failed || broken ? (
           <p className="absolute inset-0 grid place-content-center px-4 text-center text-muted-foreground text-sm">

@@ -127,7 +127,7 @@ export const reportFormLabels: ReportFormLabels = {
   rangeFrom: "Başlangıç",
   rangeTo: "Bitiş",
   noOptions: "Seçenek yok",
-  pickPlaceholder: "Seçiniz",
+  pickPlaceholder: "Seçin",
   pickSearch: "Ara",
   selectedCount: (count) => `${count} seçili`,
   treeExpand: "Alt dalları göster",

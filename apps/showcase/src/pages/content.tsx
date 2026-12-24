@@ -575,13 +575,13 @@ const [address, setAddress] = useState("Atatürk Mah. 12. Sok. No: 4\\nNilüfer 
           </TimelineItem>
         </Timeline>
         <Timeline compact>
-          <TimelineItem tone="success" title="Yedekleme tamamlandı" time="03.00" />
-          <TimelineItem tone="warning" title="Disk kullanımı %85" time="02.41" />
-          <TimelineItem title="Bakım penceresi başladı" time="02.00" />
-          <TimelineItem tone="danger" title="Veritabanı bağlantısı koptu" time="01.12">
+          <TimelineItem tone="success" title="Yedekleme tamamlandı" time="03:00" />
+          <TimelineItem tone="warning" title="Disk kullanımı %85" time="02:41" />
+          <TimelineItem title="Bakım penceresi başladı" time="02:00" />
+          <TimelineItem tone="danger" title="Veritabanı bağlantısı koptu" time="01:12">
             12 saniye sonra yeniden bağlandı.
           </TimelineItem>
-          <TimelineItem tone="muted" title="Gece işleri başladı" time="00.00" />
+          <TimelineItem tone="muted" title="Gece işleri başladı" time="00:00" />
         </Timeline>
       </Demo>
 

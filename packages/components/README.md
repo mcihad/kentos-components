@@ -7,3 +7,4 @@ Tailwind CSS v4 applications.
 - [DESIGN.md](DESIGN.md) — design language, mobile-first rules, page patterns.
 - [docs/catalog.md](docs/catalog.md) — every component, one line each.
 - [docs/integration.md](docs/integration.md) — wiring an application.
+- [CHANGELOG.md](CHANGELOG.md) — what to look at when moving to a newer version.

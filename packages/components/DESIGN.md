@@ -95,7 +95,7 @@ and `compact` density.
 
 | Aspect    | Rule                                                                                                                                                                                                                                                  |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Colour    | By role, never by value: `--surface-*`, `--text-*`, `--border-*`, `--status-*`, brand. Coloured text uses `*-fg`/`*-ink` tokens (4.5:1).                                                                                                              |
+| Colour    | By role, never by value: `--surface-*`, `--text-*`, `--border-*`, `--status-*`, brand. Coloured text uses `*-fg`/`*-ink` tokens (4.5:1). The brand is the user's accent or the institution's one colour; status colours stay.                         |
 | Status    | success/warning/danger/info/neutral as `bg`/`fg`/`border` triples; always with text or an icon, never colour alone.                                                                                                                                   |
 | Type      | Sans (Jakarta default) for UI, mono for code and identifiers only. Scale `text-2xs` 12 → `text-3xl` 30; body `text-md` 15; nothing below 12px.                                                                                                        |
 | Headings  | `text-strong`, semibold, `tracking-tight`; sentence case. No all-caps except tiny `tracking-caps` labels.                                                                                                                                             |
@@ -135,7 +135,10 @@ and `compact` density.
   folders as the branches of a `DataTable` (`togglesBranches`), with a switch
   between the two. What can be done to a folder or a record is in the menu on
   it, not in the header of the page. A search says where each match stands.
-- **Lists.** A `card` with `divide-y` rows.
+- **Lists.** A `card` with `divide-y` rows. The heading of a group of rows, such
+  as a day, is a quiet band with a line below it (`bg-(--surface-sunken)`,
+  `text-xs`, muted); in a list without a frame, the same words with a line
+  beside them.
 - **One frame.** A part that fills a card from edge to edge has no frame of
   its own: `flush` on a `DataTable` or a `RecordList`. Where two frames meet,
   the line is doubled and the corners do not match. A card with coloured
@@ -197,9 +200,15 @@ and `compact` density.
 - Empty states invite the next step: "Henüz proje yok. İlk projenizi
   oluşturun."
 - Name things as users do ("bildirimler", not "webhook yapılandırması").
+- One word for one thing, in every application: "filtre" and "filtrele" (not
+  süzgeç, süz), "klasör" (not dizin), "Seçin" (not Seçiniz), "Vazgeç" leaves a
+  dialog, "Kapat" closes what has nothing to save, "Seçimi temizle" empties a
+  selection, "Dışa aktar" saves a file.
+- Keys as the keyboard at hand has them: `formatShortcut("mod+k")` of
+  `lib/shortcut` ("Ctrl+K", "⌘K" on an Apple keyboard).
 - Numbers and dates through `lib/format` / `lib/date`; never
-  `toLocaleString()` without `"tr-TR"`. Casing with
-  `toLocaleUpperCase("tr-TR")` (İ/ı).
+  `toLocaleString()` without `"tr-TR"`. In a text write a time as they do:
+  "09:15". Casing with `toLocaleUpperCase("tr-TR")` (İ/ı).
 
 ## 8. Accessibility
 
@@ -208,13 +217,27 @@ and `compact` density.
 - Dialogs and sheets have a title (`sr-only` if hidden) and ideally a
   description.
 - Focus is visible: `focus-visible:shadow-(--focus-shadow)` on custom
-  controls; never remove outlines without a replacement. A control that
-  Radix focuses by script on a press, as it does a tab, shows the ring only
-  for the keys, as `TabsTrigger` does with `data-pointer-focus`.
+  controls, a 2px line at 3:1; a fill alone is too faint. A control whose own
+  border takes the ring's colour uses `--focus-shadow-bordered`, so the line is
+  as wide there; a row, or what fills a box that cuts off its edge, draws it
+  inside with `--focus-shadow-inset`. A strip that scrolls cuts it off as well:
+  give it `-my-(--ring-w) py-(--ring-w)`, or let what stands in it draw inside
+  (`[--focus-shadow:var(--focus-shadow-inset)]`, and `--focus-shadow-bordered`
+  in the same way), as `Toolbar` does. Never remove outlines without a
+  replacement: after `outline-none` an `outline-2` draws nothing, and a
+  `shadow-none` with a variant takes the ring away. A control that Radix focuses
+  by script on a press, as it does a tab, shows the ring only for the keys, as
+  `TabsTrigger` does with `data-pointer-focus`.
 - Keep Radix semantics and keyboard behaviour; one tab stop per composite
   (toolbar, radio group, tree).
 - Contrast 4.5:1 for text (use `*-fg`/`*-ink`), 3:1 for control borders and
-  icons; colour is never the only signal.
+  icons; colour is never the only signal. It holds in every state: a fill
+  under the pointer and pressed too, in every accent and for any colour of an
+  institution (`styles/contrast.test.ts`).
+- What only a fill or a shadow tells is lost in the high contrast themes of
+  Windows: a state gets an outline there, a small mark the colour of the text,
+  and a swatch keeps its own
+  ([theming.md](docs/theming.md#contrast-forced-colours-print)).
 - Motion respects `prefers-reduced-motion`; text resizes to 125% without
   clipping.
 

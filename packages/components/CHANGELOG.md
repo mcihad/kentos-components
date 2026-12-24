@@ -1,0 +1,164 @@
+# Changelog
+
+What an application notices when it moves to a newer version of the kit: what
+to look at, what is new, what was wrong. The newest comes first. What nobody
+outside the kit sees, and versions before 0.4.0, are in the git history.
+
+## Unreleased
+
+No export was renamed or removed. Every new prop is optional.
+
+### Look at this when you update
+
+- **The focus ring** is a line of 2px in a soft halo; it was the halo alone,
+  which was hard to see (1.4:1, now at least 3:1). A control of the
+  application's own that gives its border the ring's colour takes
+  `--focus-shadow-bordered` (`--shadow-focus-danger-bordered` where it is
+  wrong) in place of `--focus-shadow`, or its line is 1px wider there. One that
+  draws the ring inside takes `--focus-shadow-inset` in place of
+  `inset var(--focus-shadow)`, or the halo shows outside.
+- **Buttons under the pointer** go darker in the accents teal, green and amber,
+  where they went lighter and their white text lost its contrast. Selected text
+  has the colour of the accent, and dark mode has shadows of its own.
+- **Default texts** that tests of an application may look for: "Seçiniz" →
+  "Seçin" (`ReportParameterForm`), "Rapor süzgeci" → "Rapor filtresi"
+  (`ReportViewer`), "İşleme göre süz" → "İşleme göre filtrele" (`AuditViewer`),
+  and the description of `AdvancedFilterPanel`. The kit says "filtre"
+  everywhere.
+- **A `MultiSelect` in a `Field`** (`AssigneePicker` too) is called by its
+  label: a test that finds it by its placeholder ("Seçin") looks for the label
+  instead.
+- **`ErrorState`** looks like `EmptyState`: an icon in a tile above the message.
+- **`DataTable`** cuts off what leaves its frame with `overflow: clip`, not
+  `hidden`, so the bar of the checked rows can stick to the screen.
+- **The rows of a table** (`DataTable`, `tdClass`) are as high as `--row-h`
+  says, also with a badge or a small picture in them: a compact row is a few
+  pixels lower. `--row-h` is in rem now and grows with the text size.
+- **The header of a `Card`** is up to 15px shorter where its `CardAction` holds
+  something small: a button or a badge there stands level with the title.
+- **`Pagination`** leaves out the choice of the page size when all the records
+  fit on a page of the smallest one.
+- **`ReportViewer`** opens a page in the width of the window but at most at
+  120 % (`defaultZoom="auto"`); a wide window made its letters twice the size of
+  everything around it.
+- **`Accent`** has the value `brand`: an application that lists every accent in
+  a `Record<Accent, …>` or a `switch` needs a line for it.
+- **`theme-init.js`** of the application may stay as it is. Only one that uses
+  `brandColor`, `setBrandColor`, `defaults` or `choices` (below) copies it
+  again, or a page shows the kit's look for a moment as it opens.
+- **The appearance on a server**: an application that saves it from
+  `onAppearanceChange` saves the second argument, the parts that the user chose,
+  in place of the whole look. The browser keeps only these too, so everybody
+  else follows the application when its institution gives a colour.
+- **Peers**: `radix-ui` 1.9, `lucide-react` 1.95 and TypeScript 7.1 are what the
+  kit is tested with now; the lowest versions it takes are the same.
+
+### New
+
+- **The colour of an institution.** `configureAppearance({ brandColor })`, or
+  `setBrandColor` once the server has said which: the whole interface, light and
+  dark, is drawn from that one colour, and every text on it stays readable.
+  `defaults` and `choices` say what users start with and what they may change
+  ([theming.md](docs/theming.md#the-institutions-colour-defaults-and-choices)).
+- **More contrast** for people who ask their system for it, the high contrast
+  themes of Windows, and light paper for a page that is printed in dark mode.
+- **`DataTable`**: rows that are checked (`checkable`, `checked`,
+  `onCheckedChange`) with a bar of what can be done with them (`bulkActions`),
+  a row of totals (`total` of a column), branches that open with a click
+  (`togglesBranches`), and a file of every record of a server's list
+  (`exportable.loadAll`, `exportable.columns`).
+- **`RecordRow`** with `renderLink` is one link to its record, and what stands
+  on the row still works.
+- **`TreeSelect`**: a field whose value comes from a tree, such as a chart of
+  accounts or the units of an organisation. `TreeView` exports what it needs for
+  that: `findInTree`, `treePath`.
+- **`numberInWords`, `amountInWords`** (`lib/number-words`): a number or an
+  amount as a cheque, a receipt or a payment order writes it.
+- **Another language**: `KitWords` gives the components other words than the
+  Turkish ones, once for the whole application; `english` holds ready ones
+  (`lib/words`, `lib/english`). Not every component asks for its words yet.
+- **Around a drawing or a document**: `DockLayout`, `ObjectInspector` with its
+  fields, `Toolbox`, `Ruler`, `FoldingToolbar`, `GridSizePicker`.
+- **Texts and code**: `RichTextEditor`, `TemplateField` (a text with named
+  places in it), `CodeField`.
+- **`Explorer`**: folders and what is in them, gone through as on a desktop.
+- **`Meter`** with `layout="inline"` is one line, for the cell of a table, and
+  an entry of `ModuleLauncher` shows the logo of its application (`picture`).
+- **`WindowDialog`** keeps its place while somebody works in it; `Field grows`
+  and `FormTabs grows` take the height that is left.
+- **`PageAction`**: an action that is off shows its `description` in a menu too,
+  so the menu can say why.
+- **`ErrorState`** takes a `title` and an `icon`; `ReportViewer` an `autoRun`
+  and a handle that prints; `DockLayout` a `narrowBelow`.
+
+### Fixed
+
+- The hint and the error of a `Field` are read out for every picker as well
+  (`Combobox`, `MultiSelect`, `DatePicker`, `EntitySelect`, …). `TagInput` and
+  `ParcelInput` turn red with the error of their `Field`.
+- After a submit a message about the whole form (`FormError`) comes into view;
+  it stayed out of sight above a long form.
+- The list of a `Combobox`, `MultiSelect` or `ForeignSelect` opens on the
+  choice; a long one opened at its top.
+- A window that no trigger opened gives the focus back when it closes, also
+  `ConfirmDialog` and the others on `AlertDialog`. `MessageDialog`,
+  `BusyDialog`, `ProgressDialog` and `CountdownDialog` take the focus as they
+  open; it stayed on the page behind them. Where the button has gone with what
+  was confirmed, the focus stays at that place.
+- A drawer that can be resized opens in its first field, not on its grip.
+- A step of a `Wizard` that does not pass goes to its first field with an error
+  (`focusErrors`); the focus stayed on "İleri". The message goes with the last
+  error, also when a picker puts it right.
+- Filters beside a page's title narrow with it, the search first; they ran under
+  the menu, or moved above the title while there was still room.
+- Every control shows where the keyboard is. The joined buttons of a
+  `ToggleGroup`, the panels of `Tabs`, the free times of a `ScheduleView`, the
+  pages of `PdfViewer`, the calculator of `CurrencyInput` and a `MarkdownEditor`
+  in a ruled form showed nothing; the rows of a `DataTable` and the tabs at the
+  bottom of a phone had a faint fill only. Where a box cut off the ring it is
+  drawn inside: the headings of a `DataTable`, `ChatThread`, `CheckboxGroup` as
+  a list, a `Toolbar` that scrolls. A picture of `PhotoCapture` has it around
+  its frame. A `Fab` that the keyboard is on does not slide away.
+- A `Skeleton` shows on the page and on a tinted part too; it had their colour.
+- An `Accordion` keeps its height in a column that is too short; an open section
+  was cut off there.
+- What sticks to the lower edge of a page (`FormActions`, `Wizard`, `DebtList`,
+  `InspectionChecklist`) stands above its fixed footer, not under it.
+- A tap of the right mouse button chooses nothing in the menu it opens, and a
+  tooltip takes no press from what it names.
+- The texts of a chart have the text colour of the theme; they took the colour
+  of whatever stood around the chart.
+- In the high contrast themes of Windows the series of a chart have their own
+  colours (all of them were white or black there), a colour that was picked
+  shows, and so do small marks, such as the dot of an unread notification.
+- A long word in the note of a `StatStrip` breaks; it ran out of its card. The
+  search box of `ModuleLauncher` keeps to a narrow phone with large text, and
+  the `note` of a module takes two lines there; its end was cut off.
+- The heading of a day looks the same in `AuditList` and in `NotificationPanel`.
+
+## 0.4.0 — 2026-12-22
+
+No export was renamed or removed.
+
+### Look at this when you update
+
+- The outer element of `RadioCardGroup` and `StatStrip` is a box around the
+  grid, that of `Pagination` takes the whole width, and their `className` goes
+  on it.
+- `--sidebar-current-w` is gone: `data-sidebar` on the frame of the shell says
+  how the sidebar stands.
+- The header of a window is 40px high instead of 36.
+
+### New
+
+- `WindowDialog` for forms, `FormTabs` with the errors of each tab,
+  `FormViewProvider` for one look of every form, `RequiredMark`.
+- `AdvancedFilterPanel` and `FilterBuilder` with `lib/filter`: conditions in
+  nested groups, or a form to fill in (`view="form"`).
+- `DataTable` saves its records as an Excel, OpenOffice, CSV or text file, and
+  shows trees.
+- Tabs of open pages in the app bar, `SidePanelArea`, `LegalChip` and
+  `KvkkChip` beside a label.
+- Windows and drawers remember their size (`lib/size-memory`).
+- Parts go by their own width, not by that of the screen (`useIsNarrow`,
+  `stackBelow`), and a change of the appearance is one fade of the page.

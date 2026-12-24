@@ -79,7 +79,7 @@ export function TokensPage() {
                 <div
                   key={s}
                   title={`--${r}-${s}`}
-                  className="h-9 rounded"
+                  className="h-9 rounded forced-color-adjust-none"
                   style={{ background: `var(--${r}-${s})` }}
                 />
               ))}

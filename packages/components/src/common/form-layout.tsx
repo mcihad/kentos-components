@@ -652,7 +652,7 @@ export function FormActions({
 }: ComponentProps<"div"> & {
   /** Stays at the bottom of the screen while the form scrolls (default true). */
   sticky?: boolean;
-  /** What to say when there is no error ("Taslak 14.32'de kaydedildi"); instead of the progress. */
+  /** What to say when there is no error ("Taslak 14:32'de kaydedildi"); instead of the progress. */
   status?: ReactNode;
   /** The button that goes to the next error. */
   errorLabel?: (count: number) => string;

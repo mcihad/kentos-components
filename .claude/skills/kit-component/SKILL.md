@@ -30,6 +30,8 @@ source rules (loaded with the file) and DESIGN.md §2:
 - design the 360px layout first, then `md:`; touch sizes below `md`;
 - adaptive overlays via existing parts (`ActionMenu`, `Drawer`, sheets);
 - tokens only, Turkish defaults as props, `aria-*` and keyboard support;
+- names of props, words and helpers as the source rules say; look in `lib/`
+  before writing a helper;
 - pure logic in a function with a colocated `*.test.ts`.
 
 ## 3. Show it
@@ -46,6 +48,8 @@ page in `apps/showcase/src/pages.ts`.
 - One line in `packages/components/docs/catalog.md` (and the "Choosing"
   table if it answers a common need).
 - New token: `docs/tokens.md`. New appearance value: `docs/theming.md`.
+- A line in `packages/components/CHANGELOG.md` under "Unreleased" when an
+  application notices the change; what it must look at comes first.
 
 ## 5. Verify
 

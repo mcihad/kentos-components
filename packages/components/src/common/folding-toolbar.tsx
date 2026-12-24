@@ -89,8 +89,11 @@ export function FoldingToolbar({
     <Toolbar
       ref={root}
       framed={false}
-      // The focus ring of a control at the edge is not cut.
-      className={cn("min-w-0 flex-1 shrink gap-0 overflow-x-clip [overflow-clip-margin:3px]", className)}
+      // It cuts off what is too wide, so the focus ring of what stands in it is inside.
+      className={cn(
+        "min-w-0 flex-1 shrink gap-0 overflow-x-clip [--focus-shadow-bordered:var(--focus-shadow-inset)] [--focus-shadow:var(--focus-shadow-inset)]",
+        className,
+      )}
       {...props}
     >
       {parts.map(({ id, label, content }) =>

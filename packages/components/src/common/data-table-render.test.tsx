@@ -204,6 +204,145 @@ describe("DataTable", () => {
   });
 });
 
+describe("the checked rows of a DataTable", () => {
+  const boxes = (table: string) =>
+    [...table.matchAll(/<button[^>]*role="checkbox"[^>]*>/g)].map(([tag]) => ({
+      state: tag.match(/aria-checked="([^"]*)"/)?.[1],
+      label: tag.match(/aria-label="([^"]*)"/)?.[1],
+      named: tag.match(/aria-labelledby="([^"]*)"/)?.[1],
+      disabled: / disabled=""/.test(tag),
+    }));
+
+  it("puts a box before every row, called by the row, and one for all of them", () => {
+    expect(boxes(html())).toHaveLength(0);
+    const table = html({ checkable: true, defaultChecked: ["2"] });
+    const [all, first, second] = boxes(table);
+    expect(all).toMatchObject({ label: "Tümünü seç", state: "mixed" });
+    expect([first?.state, second?.state]).toEqual(["false", "true"]);
+    for (const [box, name] of [
+      [first, "Ayşe"],
+      [second, "Ali"],
+    ] as const)
+      expect(table).toMatch(new RegExp(`id="${box?.named}"[^>]*>(<[^>]*>)*${name}`));
+    expect(boxes(html({ checkable: true, checked: ["1", "2"] }))[0]?.state).toBe("true");
+    expect(boxes(html({ checkable: true }))[0]?.state).toBe("false");
+  });
+
+  it("locks the box of a row that cannot be checked, and leaves it out of all", () => {
+    const [all, first, second] = boxes(html({ checkable: (row) => row.id === "1", checked: ["1"] }));
+    expect(all).toMatchObject({ state: "true", disabled: false });
+    expect([first?.disabled, second?.disabled]).toEqual([false, true]);
+    expect(boxes(html({ checkable: () => false }))[0]).toMatchObject({ state: "false", disabled: true });
+  });
+
+  it("shows what can be done only while rows are checked, and says how many are out of sight", () => {
+    const bulk = { checkable: true, bulkActions: <button type="button">Onayla</button> };
+    expect(html(bulk)).not.toContain("Onayla");
+    const some = html({ ...bulk, checked: ["1"] });
+    expect(some).toContain("1 kişi seçildi");
+    expect(some).toContain("Onayla");
+    expect(some).not.toContain("görünmüyor");
+    expect(html({ ...bulk, checked: ["1", "7", "8"] })).toContain("2 tanesi görünmüyor");
+  });
+
+  it("offers the rest of a list in pages, and calls the box above the rows by its page", () => {
+    const paged = html({ checkable: true, checked: ["1"], pageSize: 1 });
+    expect(boxes(paged)[0]).toMatchObject({ label: "Bu sayfadakileri seç", state: "true" });
+    expect(paged).toContain("Tümünü seç (2)");
+    expect(html({ checkable: true, checked: ["1"] })).not.toContain("Tümünü seç (2)");
+    expect(html({ checkable: true, checked: ["1", "2"], pageSize: 1 })).not.toContain("Tümünü seç (2)");
+  });
+
+  it("offers the rows of a tree that are not on the screen, on other pages and in closed branches", () => {
+    const getSubRows = (row: Row) => (row.id === "2" ? [{ ...row, id: "2a" }] : undefined);
+    const tree = { checkable: true, checked: ["1"], getSubRows };
+    expect(html({ ...tree, pageSize: 1 })).toContain("Tümünü seç (3)");
+    expect(html(tree)).toContain("Tümünü seç (3)");
+    expect(html({ ...tree, defaultExpanded: ["2"] })).not.toContain("Tümünü seç (3)");
+    // What a server has below them is not known.
+    expect(html({ ...tree, manual: true })).not.toContain("Tümünü seç (");
+  });
+
+  it("calls the box of a branch by its row, without the toggle that stands before it", () => {
+    const getSubRows = (row: Row) => (row.id === "1" ? [{ ...row, id: "1a" }] : undefined);
+    const table = html({ checkable: true, getSubRows });
+    const [, branch] = boxes(table);
+    const named = table.split(`id="${branch?.named}"`);
+    expect(named).toHaveLength(2);
+    expect(named[1]).toMatch(/^[^>]*>(<[^>]*>)*Ayşe/);
+  });
+
+  it("never calls the rows on the screen all of them, where the list goes on", () => {
+    const all = (props: Parameters<typeof html>[0]) => boxes(html({ checkable: true, ...props }))[0]?.label;
+    const page = { page: 1, pageSize: 2, onPageChange: () => {} };
+    expect(all({ manual: true })).toBe("Tümünü seç");
+    expect(all({ manual: true, onLoadMore: () => {} })).toBe("Görünenleri seç");
+    expect(all({ manual: true, pagination: { ...page, total: 9 } })).toBe("Bu sayfadakileri seç");
+    expect(all({ manual: true, pagination: { ...page, total: 2 } })).toBe("Tümünü seç");
+    // A phone has no pages of its own: a button adds rows.
+    expect(all({ pageSize: 1, mobile: true })).toBe("Görünenleri seç");
+    // The rows below a closed one are not there.
+    const getSubRows = (row: Row) => (row.id === "1" ? [{ ...row, id: "1a" }] : undefined);
+    expect(all({ getSubRows })).toBe("Görünenleri seç");
+    expect(all({ getSubRows, defaultExpanded: ["1"] })).toBe("Tümünü seç");
+    expect(all({ getSubRows, defaultExpanded: ["1"], manual: true })).toBe("Görünenleri seç");
+  });
+
+  it("has the place where the count is read out before anything is checked", () => {
+    const status = (props: Parameters<typeof html>[0]) =>
+      html(props).match(/<p role="status"[^>]*>([^<]*)</)?.[1];
+    expect(status({})).toBeUndefined();
+    expect(status({ checkable: true })).toBe("");
+    expect(status({ checkable: true, checked: ["1", "2"] })).toBe("2 kişi seçildi");
+  });
+
+  it("does the same in the list of a phone", () => {
+    const phone = html({ checkable: true, checked: ["2"], mobile: true });
+    expect(boxes(phone).map((box) => box.state)).toEqual(["mixed", "false", "true"]);
+    expect(phone).toContain("1 kişi seçildi");
+    expect(phone).toContain('aria-label="Seçimi temizle"');
+    // The box above the rows stands beside their count, or says what it does.
+    const words = / seç<\/label>/;
+    expect(words.test(phone)).toBe(true);
+    expect(words.test(html({ checkable: true, pageSize: 1, mobile: true }))).toBe(false);
+  });
+});
+
+describe("the totals of a DataTable", () => {
+  const count = { ...(columns[2] as DataColumn<Row>), total: (all: readonly Row[]) => `${all.length} hat` };
+  const summed = [...columns.slice(0, 2), count];
+
+  it("sums every row of the list, not only those of the page", () => {
+    expect(html()).not.toContain("<tfoot");
+    const table = html({ columns: summed, pageSize: 1 });
+    expect(table).toMatch(/<tfoot.*Toplam.*2 hat.*<\/tfoot>/);
+    expect(html({ columns: summed, totalLabel: "Yekûn" })).toContain("Yekûn");
+    expect(html({ columns: summed, loading: true })).not.toContain("<tfoot");
+    expect(html({ columns: summed, rows: [] })).not.toContain("<tfoot");
+  });
+
+  it("says when it knows only a page of a server's list, and shows the server's own sum as it is", () => {
+    const paged = { manual: true, pagination: { page: 1, pageSize: 2, total: 9, onPageChange: () => {} } };
+    expect(html({ ...paged, columns: summed })).toContain("Sayfa toplamı");
+    const counted = html({ ...paged, columns: [...columns.slice(0, 2), { ...count, total: "9 hat" }] });
+    expect(counted).toMatch(/Toplam.*9 hat/);
+    expect(counted).not.toContain("Sayfa toplamı");
+    // Beside the server's own sum only the other one is that of the page.
+    const both = html({
+      ...paged,
+      columns: [columns[0] as DataColumn<Row>, { ...(columns[1] as DataColumn<Row>), total: "7 il" }, count],
+    });
+    expect(both).not.toContain("Sayfa toplamı");
+    expect(both).toMatch(/Toplam.*7 il.*2 hat<span[^>]*>bu sayfa/);
+    expect(both.match(/bu sayfa</g)).toHaveLength(1);
+  });
+
+  it("stands under the list of a phone with the name of each column", () => {
+    const phone = html({ columns: summed, mobile: true });
+    expect(phone).toMatch(/data-slot="data-table-total".*Toplam.*Telefon.*2 hat/);
+  });
+});
+
 describe("treeRows", () => {
   type Node = { id: string; children?: Node[] };
   const tree: Node[] = [

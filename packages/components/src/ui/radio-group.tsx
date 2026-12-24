@@ -24,7 +24,7 @@ function RadioGroupItem({
     <RadioGroupPrimitive.Item
       data-slot="radio-group-item"
       className={cn(
-        "peer group/radio relative size-5.5 shrink-0 cursor-pointer rounded-full border-[1.5px] border-(--choice-off) bg-(--input-bg) transition-colors duration-(--duration-fast) outline-none after:absolute after:-inset-2.5 after:rounded-full after:content-[''] hover:border-(--choice-off-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:pointer-fine:size-4.5 md:pointer-fine:after:-inset-1.5 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:hover:border-(--brand-bg-hover) data-[state=checked]:hover:bg-(--brand-bg-hover)",
+        "peer group/radio relative size-5.5 shrink-0 cursor-pointer rounded-full border-[1.5px] border-(--choice-off) bg-(--input-bg) transition-colors duration-(--duration-fast) outline-none after:absolute after:-inset-2.5 after:rounded-full after:content-[''] hover:border-(--choice-off-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow-bordered) disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:pointer-fine:size-4.5 md:pointer-fine:after:-inset-1.5 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:hover:border-(--brand-bg-hover) data-[state=checked]:hover:bg-(--brand-bg-hover)",
         className
       )}
       {...props}

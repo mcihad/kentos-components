@@ -1,5 +1,6 @@
 import { ActionContextMenu, ActionMenu, type MenuEntry } from "@kentos/components/common/action-menu";
 import { UserAvatar } from "@kentos/components/common/user-avatar";
+import { formatShortcut } from "@kentos/components/lib/shortcut";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import {
@@ -38,7 +39,12 @@ function useEntries(subject: string): MenuEntry[] {
     { type: "label", label: subject },
     { label: "Aç", icon: ExternalLinkIcon, shortcut: "↵", onSelect: say("açıldı") },
     { label: "Yeniden adlandır", icon: PencilIcon, shortcut: "E", onSelect: say("yeniden adlandır") },
-    { label: "Bağlantıyı kopyala", icon: LinkIcon, shortcut: "⌘C", onSelect: say("bağlantı kopyalandı") },
+    {
+      label: "Bağlantıyı kopyala",
+      icon: LinkIcon,
+      shortcut: formatShortcut("mod+c"),
+      onSelect: say("bağlantı kopyalandı"),
+    },
     {
       type: "submenu",
       label: "Taşı",
@@ -104,7 +110,12 @@ export function MenusPage() {
   const [assignee, setAssignee] = useState("Zeynep Kaya");
   const rowEntries = [
     { label: "Aç", icon: ExternalLinkIcon, onSelect: () => toast("Açıldı") },
-    { label: "Kopyala", icon: CopyIcon, shortcut: "⌘C", onSelect: () => toast("Kopyalandı") },
+    {
+      label: "Kopyala",
+      icon: CopyIcon,
+      shortcut: formatShortcut("mod+c"),
+      onSelect: () => toast("Kopyalandı"),
+    },
     { label: "Paylaş", icon: Share2Icon, onSelect: () => toast("Paylaşıldı") },
     { type: "separator" },
     { label: "Çözüldü işaretle", icon: CheckIcon, onSelect: () => toast("Çözüldü") },

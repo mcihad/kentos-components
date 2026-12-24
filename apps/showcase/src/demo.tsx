@@ -152,7 +152,8 @@ export function Demo({
         ) : null}
       </div>
       {/* A site menu opens its panel in place, below the card's edge. */}
-      <div className="card overflow-hidden has-[[data-slot=navigation-menu]]:overflow-visible">
+      {/* A box that hides its overflow keeps what sticks to the screen (the bar of a table's checked rows) inside. */}
+      <div className="card overflow-hidden has-[[data-slot=data-table-checked]]:overflow-clip has-[[data-slot=navigation-menu]]:overflow-visible">
         <div
           className={cn(
             "flex flex-wrap items-center gap-3 p-4 md:p-6",
@@ -162,12 +163,12 @@ export function Demo({
         >
           {children}
         </div>
-        <div className="border-t">
+        <div className={cn("border-t", !open && "rounded-b-[inherit]")}>
           <button
             type="button"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
-            className="flex w-full items-center gap-1.5 px-4 py-2 text-left text-muted-foreground text-sm hover:text-foreground"
+            className="flex w-full items-center gap-1.5 rounded-[inherit] px-4 py-2 text-left text-muted-foreground text-sm outline-none hover:text-foreground focus-visible:shadow-(--focus-shadow-inset)"
           >
             <ChevronDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
             {open ? "Kodu gizle" : "Kodu göster"}

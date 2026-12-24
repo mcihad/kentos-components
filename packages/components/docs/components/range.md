@@ -88,8 +88,8 @@ the page.
   onValueChange={setHours}
   format={clock}
   ticks={[
-    { value: 0, label: "00.00" },
-    { value: 12, label: "12.00" },
+    { value: 0, label: "00:00" },
+    { value: 12, label: "12:00" },
     { value: 24, label: "24.00" },
   ]}
 >

@@ -63,6 +63,7 @@ export function ColorPicker({
   className?: string;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 }) {
@@ -81,7 +82,7 @@ export function ColorPicker({
         <span
           aria-hidden
           className={cn(
-            "size-4.5 shrink-0 rounded-sm border border-foreground/20",
+            "size-4.5 shrink-0 rounded-sm border border-foreground/20 forced-color-adjust-none",
             !color && "border-(--border-strong) border-dashed",
           )}
           style={color ? { background: color } : undefined}
@@ -99,6 +100,7 @@ export function ColorPicker({
       className={className}
       ariaLabel={aria["aria-label"]}
       ariaInvalid={aria["aria-invalid"]}
+      ariaDescribedby={aria["aria-describedby"]}
       sheet={sheet}
       sheetProps={{ cancelLabel: doneLabel }}
       popoverProps={{ "aria-label": placeholder }}
@@ -172,7 +174,7 @@ export function ColorPalette({
               <button type="button" onClick={turn} className={turnClass}>
                 <span
                   aria-hidden
-                  className="size-4 shrink-0 rounded-sm border border-foreground/15"
+                  className="size-4 shrink-0 rounded-sm border border-foreground/15 forced-color-adjust-none"
                   style={{ background: isOwn ? value : anyColor }}
                 />
                 <span className="min-w-0 flex-1 truncate">{say("Başka renk…")}</span>
@@ -211,7 +213,8 @@ function Swatches({
         <label
           key={s.value}
           title={s.name}
-          className="relative grid h-11 cursor-pointer place-items-center rounded-md border border-foreground/15 outline-2 outline-transparent outline-offset-2 transition-[outline-color] duration-(--duration-fast) has-[:focus-visible]:outline-(--input-border-focus) md:h-8"
+          // kit-lint-ignore focus-ring: a gap keeps the line off a square of the same colour
+          className="relative grid h-11 cursor-pointer place-items-center rounded-md border border-foreground/15 forced-color-adjust-none outline-2 outline-transparent outline-offset-2 transition-[outline-color] duration-(--duration-fast) has-[:focus-visible]:outline-(--input-border-focus) md:h-8"
           style={{ background: s.value, color: textOn(s.value) }}
         >
           <input
@@ -302,7 +305,7 @@ function CustomColor({
         onPointerMove={(event) => {
           if (event.currentTarget.hasPointerCapture(event.pointerId)) move(event);
         }}
-        className="relative h-32 cursor-crosshair touch-none md:h-24 rounded-md outline-none focus-visible:shadow-(--focus-shadow)"
+        className="relative h-32 cursor-crosshair touch-none md:h-24 rounded-md outline-none forced-color-adjust-none focus-visible:shadow-(--focus-shadow)"
         style={{
           background: `linear-gradient(to top, black, transparent), linear-gradient(to right, white, hsl(${hsv.h} 100% 50%))`,
         }}
@@ -318,7 +321,7 @@ function CustomColor({
         max={359}
         onValueChange={([h]) => change({ ...hsv, h: h ?? 0 })}
         data-swipe-ignore
-        className="relative flex h-6 touch-none select-none items-center md:h-5"
+        className="relative flex h-6 touch-none select-none items-center forced-color-adjust-none md:h-5"
       >
         <SliderPrimitive.Track
           className="h-3 grow rounded-full"

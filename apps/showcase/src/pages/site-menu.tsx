@@ -191,7 +191,7 @@ export function SiteMenuPage() {
                 <NavigationMenuLink href={`${here}kesinti`}>
                   <span className="font-medium">Su kesintisi</span>
                   <span className="text-muted-foreground text-xs">
-                    Çamlık Mahallesi, 12 Aralık 09.00 ile 13.00 arası
+                    Çamlık Mahallesi, 12 Aralık 09:00 ile 13:00 arası
                   </span>
                 </NavigationMenuLink>
                 <NavigationMenuLink href={`${here}ihale`}>

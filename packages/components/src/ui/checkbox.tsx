@@ -25,7 +25,7 @@ function Checkbox({
       data-slot="checkbox"
       data-size={size}
       className={cn(
-        "peer group/check relative size-(--check) shrink-0 cursor-pointer rounded-sm border-[1.5px] border-(--choice-off) bg-(--input-bg) text-primary-foreground transition-colors duration-(--duration-fast) outline-none after:absolute after:-inset-2.5 after:content-[''] hover:border-(--choice-off-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:pointer-fine:after:-inset-1.5 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:hover:border-(--brand-bg-hover) data-[state=checked]:hover:bg-(--brand-bg-hover) data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary",
+        "peer group/check relative size-(--check) shrink-0 cursor-pointer rounded-sm border-[1.5px] border-(--choice-off) bg-(--input-bg) text-primary-foreground transition-colors duration-(--duration-fast) outline-none after:absolute after:-inset-2.5 after:content-[''] hover:border-(--choice-off-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow-bordered) disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:pointer-fine:after:-inset-1.5 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:hover:border-(--brand-bg-hover) data-[state=checked]:hover:bg-(--brand-bg-hover) data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary",
         sizes[size],
         className
       )}

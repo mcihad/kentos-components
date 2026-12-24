@@ -218,7 +218,7 @@ export function RouteList<T extends RouteListStop>({
             aria-expanded={unfolded}
             aria-controls={listId}
             onClick={() => setUnfolded(!unfolded)}
-            className="flex min-h-11 w-full items-center gap-3 rounded-t-lg border-b px-4 py-2 text-start text-muted-foreground text-sm outline-none last:border-b-0 hover:bg-(--surface-hover) focus-visible:shadow-[inset_0_0_0_2px_var(--focus-ring)]"
+            className="flex min-h-11 w-full items-center gap-3 rounded-t-lg border-b px-4 py-2 text-start text-muted-foreground text-sm outline-none last:border-b-0 hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow-inset)"
           >
             <span
               aria-hidden

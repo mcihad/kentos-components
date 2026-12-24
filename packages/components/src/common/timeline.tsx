@@ -68,7 +68,7 @@ export function TimelineItem({
   icon?: ComponentType<{ className?: string }>;
   tone?: TimelineTone;
   title: ReactNode;
-  /** Shown after the title ("2 saat önce", "26 Kas 14.05", or a `RelativeTime`). */
+  /** Shown after the title ("2 saat önce", "26 Kas 14:05", or a `RelativeTime`). */
   time?: ReactNode;
   /** Machine-readable time: wraps `time` in a <time> element (leave out for a `RelativeTime`). */
   dateTime?: string;
@@ -104,7 +104,7 @@ export function TimelineItem({
         ) : null}
         <span
           className={cn(
-            "mt-2.5 size-2.5 rounded-full ring-4 ring-(--surface-card) group-data-[compact]/timeline:mt-0",
+            "mt-2.5 size-2.5 rounded-full ring-4 ring-(--surface-card) forced-colors:bg-[CanvasText] group-data-[compact]/timeline:mt-0",
             Icon && "hidden group-data-[compact]/timeline:block",
             dotTone[tone],
             pending && "border-2 border-(--border-strong) bg-transparent",

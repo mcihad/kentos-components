@@ -9,6 +9,8 @@ import {
 } from "@kentos/components/common/combobox";
 import { Field } from "@kentos/components/common/field";
 import { SwitchList, SwitchRow } from "@kentos/components/common/switch-list";
+import { TreeSelect } from "@kentos/components/common/tree-select";
+import type { TreeNode } from "@kentos/components/common/tree-view";
 import { type AssigneeRef, findOrgEntry, type OrgUnit } from "@kentos/components/lib/org";
 import { Badge } from "@kentos/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
@@ -29,6 +31,70 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Demo, Page } from "../demo";
+
+const account = (code: string, label: string, children?: TreeNode[]): TreeNode => ({
+  id: code,
+  code,
+  label,
+  children,
+});
+
+// A part of the chart of accounts of local administrations.
+const accounts: TreeNode[] = [
+  account("1", "Dönen varlıklar", [
+    account("10", "Hazır değerler", [
+      account("100", "Kasa hesabı"),
+      account("102", "Banka hesabı", [
+        account("102.01", "Vadesiz mevduat"),
+        account("102.02", "Vadeli mevduat"),
+      ]),
+      account("109", "Banka kredi kartlarından alacaklar"),
+    ]),
+    account("12", "Faaliyet alacakları", [
+      account("120", "Gelirlerden alacaklar"),
+      account("121", "Gelirlerden takipli alacaklar"),
+      account("126", "Verilen depozito ve teminatlar"),
+    ]),
+    account("15", "Stoklar", [account("150", "İlk madde ve malzeme")]),
+  ]),
+  account("2", "Duran varlıklar", [
+    account("25", "Maddi duran varlıklar", [
+      account("250", "Arazi ve arsalar"),
+      account("252", "Binalar"),
+      account("254", "Taşıtlar"),
+      account("255", "Demirbaşlar"),
+    ]),
+  ]),
+  account("3", "Kısa vadeli yabancı kaynaklar", [
+    account("32", "Faaliyet borçları", [account("320", "Bütçe emanetleri")]),
+    account("33", "Emanet yabancı kaynaklar", [
+      account("330", "Alınan depozito ve teminatlar"),
+      account("333", "Emanetler"),
+    ]),
+  ]),
+];
+
+const departments: TreeNode[] = [
+  {
+    id: "fen",
+    label: "Fen İşleri Müdürlüğü",
+    children: [
+      { id: "yol", label: "Yol Bakım Şefliği" },
+      { id: "altyapi", label: "Altyapı Şefliği" },
+      { id: "fen-idari", label: "İdari İşler" },
+    ],
+  },
+  {
+    id: "park",
+    label: "Park ve Bahçeler Müdürlüğü",
+    children: [
+      { id: "bakim", label: "Bakım Şefliği" },
+      { id: "park-idari", label: "İdari İşler" },
+    ],
+  },
+  { id: "zabita", label: "Zabıta Müdürlüğü" },
+  { id: "eski", label: "Karla Mücadele Şefliği", disabled: true, aside: "2025'te kapandı" },
+];
 
 const districts: ComboboxOption[] = [
   { value: "seyhan", label: "Seyhan", group: "Adana", keywords: ["01"] },
@@ -247,7 +313,7 @@ export function ChoicesPage() {
         />
         <SwitchCard
           title="Günlük özet"
-          description="Her sabah 09.00'da e-posta."
+          description="Her sabah 09:00'da e-posta."
           checked={digest}
           onCheckedChange={setDigest}
         />
@@ -320,6 +386,8 @@ export function ChoicesPage() {
         />
       </Demo>
 
+      <TreeSelectDemo />
+
       <Demo
         title="Çoklu seçim"
         description="Seçimler rozet olarak görünür; her rozetin kendi kaldır düğmesi vardır. maxBadges'ten fazlası +n olarak toplanır. Liste seçerken açık kalır."
@@ -355,7 +423,7 @@ export function ChoicesPage() {
 
       <Demo
         title="Araç çubuğunda çoklu seçim"
-        description="MultiSelectButton, sayfa süzgeçlerinde ve araç çubuklarında Select ile aynı boyda durur; seçim rozet yerine sözle yazılır. Hiçbiri seçili değilken hepsi geçerlidir. Telefonda alttan açılır."
+        description="MultiSelectButton, sayfa filtrelerinde ve araç çubuklarında Select ile aynı boyda durur; seçim rozet yerine sözle yazılır. Hiçbiri seçili değilken hepsi geçerlidir. Telefonda alttan açılır."
         className="flex w-full flex-wrap items-center gap-2"
         code={`<MultiSelectButton
   label="Proje"
@@ -638,6 +706,57 @@ function SwitchListDemo() {
           disabled
         />
       </SwitchList>
+    </Demo>
+  );
+}
+
+function TreeSelectDemo() {
+  const [chosen, setChosen] = useState<string | null>("102.01");
+  const [unit, setUnit] = useState<string | null>("park-idari");
+  return (
+    <Demo
+      title="Ağaçtan seçim"
+      description="Seçenekleri bir ağaçta duran alan: hesap planı, birim ağacı, dosya planı. Alan, seçili satır görünecek biçimde açılır. Arama ada ve koda bakar, bulunanları üst satırlarıyla gösterir; tek sonuç kaldıysa Enter onu seçer. leavesOnly ile yalnızca altında başka satır olmayanlar seçilir, ötekiler tıklanınca açılır. Aynı adlı iki satırın yeri, alanın üzerinde bekleyince görünür. Telefonda alttan açılan sayfadır."
+      className="grid w-full max-w-xl gap-4"
+      code={`const accounts: TreeNode[] = [
+  { id: "10", code: "10", label: "Hazır değerler", children: [
+    { id: "100", code: "100", label: "Kasa hesabı" }, …
+  ] },
+];
+
+<TreeSelect
+  nodes={accounts}
+  value={account}
+  onValueChange={setAccount}
+  leavesOnly                             // yalnızca kayıt girilebilen hesaplar
+  placeholder="Hesap seçin"
+  searchPlaceholder="Hesap adı ya da kodu"
+  clearable
+/>
+
+// Dalları istendikçe yükleyen ağaç: hasChildren ve onExpandedChange; seçili satır henüz yoksa valueText.
+<TreeSelect nodes={units} value={unit} onValueChange={setUnit} onExpandedChange={loadBelow} valueText={record.unitName} />`}
+    >
+      <Field label="Hesap" hint={chosen ? `Değer: ${chosen}` : "Seçim yok"}>
+        <TreeSelect
+          nodes={accounts}
+          value={chosen}
+          onValueChange={setChosen}
+          leavesOnly
+          placeholder="Hesap seçin"
+          searchPlaceholder="Hesap adı ya da kodu"
+          clearable
+        />
+      </Field>
+      <Field label="Birim">
+        <TreeSelect
+          nodes={departments}
+          value={unit}
+          onValueChange={setUnit}
+          placeholder="Birim seçin"
+          searchPlaceholder="Birim ara"
+        />
+      </Field>
     </Demo>
   );
 }

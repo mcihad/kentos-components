@@ -1,4 +1,5 @@
 import { Kbd } from "@kentos/components/common/kbd";
+import { formatShortcut } from "@kentos/components/lib/shortcut";
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -150,9 +151,15 @@ export function NavigationPage() {
           </div>
         </div>
       </Demo>
-      <Demo title="Kısayol tuşları" code={`<Kbd>⌘K</Kbd> <Kbd>G</Kbd> <Kbd>H</Kbd>`}>
+      <Demo
+        title="Kısayol tuşları"
+        // kit-lint-ignore apple-keys: names both keyboards
+        description="formatShortcut tuşları bu bilgisayardaki adlarıyla yazar: Ctrl+K, Apple klavyesinde ⌘K."
+        code={`<Kbd>{formatShortcut("mod+k")}</Kbd> <Kbd>G</Kbd> <Kbd>K</Kbd>`}
+      >
         <span className="text-sm">
-          Komut paleti <Kbd>⌘K</Kbd>, hatalara git <Kbd>G</Kbd> <Kbd>H</Kbd>, çöz <Kbd>R</Kbd>
+          Komut paleti <Kbd>{formatShortcut("mod+k")}</Kbd>, kayıtlara git <Kbd>G</Kbd> <Kbd>K</Kbd>, onayla{" "}
+          <Kbd>O</Kbd>
         </span>
       </Demo>
     </Page>

@@ -19,7 +19,7 @@ import { cn } from "../lib/utils";
  * shows only its icon and count, so a chip pinned beside scrolling facets,
  * such as the advanced filter, leaves them the row.
  *
- *   <FilterChipGroup type="multiple" value={filters} onValueChange={setFilters} aria-label="Süzgeçler">
+ *   <FilterChipGroup type="multiple" value={filters} onValueChange={setFilters} aria-label="Filtreler">
  *     <FilterChipItem value="open" count={42}>Açık</FilterChipItem>
  *     <FilterChipItem value="mine">Bana atanan</FilterChipItem>
  *   </FilterChipGroup>
@@ -47,7 +47,7 @@ const chipClass = cn(
 const segmentClass = cn(
   "group/chip inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap px-3 font-medium text-sm outline-none",
   "text-foreground transition-[color,background-color] duration-(--duration-fast)",
-  "hover:bg-(--input-hover) focus-visible:shadow-[inset_var(--focus-shadow)] active:bg-(--surface-active)",
+  "hover:bg-(--input-hover) focus-visible:shadow-(--focus-shadow-inset) active:bg-(--surface-active)",
   "disabled:pointer-events-none disabled:opacity-50",
   "data-[state=on]:bg-(--surface-brand-subtle) data-[state=on]:text-(--text-brand)",
   "aria-pressed:bg-(--surface-brand-subtle) aria-pressed:text-(--text-brand)",

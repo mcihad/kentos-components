@@ -84,7 +84,7 @@ export type MenuEntry =
       media?: ReactNode;
       /** Second line in the phone sheet, and in the dropdown with `showDescriptions`. */
       description?: string;
-      /** Shown on desktop only, e.g. "⌘E". */
+      /** Shown on desktop only: "E", or `formatShortcut("mod+e")` (lib/shortcut). */
       shortcut?: string;
       variant?: "default" | "destructive";
       disabled?: boolean;

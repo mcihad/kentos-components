@@ -298,7 +298,7 @@ export function MarkdownViewer({
                               e.preventDefault();
                               go(h.id);
                             }}
-                            className="-ml-px block border-transparent border-l-2 py-1.5 pr-2 text-muted-foreground text-sm leading-snug outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow) aria-[current=location]:border-(--text-brand) aria-[current=location]:font-medium aria-[current=location]:text-brand-ink"
+                            className="-ml-px block border-transparent border-l-2 py-1.5 pr-2 text-muted-foreground text-sm leading-snug outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow-inset) aria-[current=location]:border-(--text-brand) aria-[current=location]:font-medium aria-[current=location]:text-brand-ink"
                             style={{ paddingLeft: `${0.75 + (h.level - base) * 0.75}rem` }}
                           >
                             {h.text}

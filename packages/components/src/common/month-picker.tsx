@@ -24,6 +24,7 @@ type FieldBase = {
   className?: string;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 };
@@ -85,6 +86,7 @@ export function MonthPicker({
       className={className}
       ariaLabel={aria["aria-label"]}
       ariaInvalid={aria["aria-invalid"]}
+      ariaDescribedby={aria["aria-describedby"]}
       sheet={sheet}
       popoverProps={{ "aria-label": placeholder }}
     >
@@ -237,6 +239,7 @@ export function YearPicker({
       className={className}
       ariaLabel={aria["aria-label"]}
       ariaInvalid={aria["aria-invalid"]}
+      ariaDescribedby={aria["aria-describedby"]}
       sheet={sheet}
       popoverProps={{ "aria-label": placeholder }}
     >

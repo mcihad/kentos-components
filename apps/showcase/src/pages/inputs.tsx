@@ -12,6 +12,7 @@ import {
   SearchInput,
 } from "@kentos/components/common/input-group";
 import { OtpInput } from "@kentos/components/common/otp-input";
+import { formatShortcut } from "@kentos/components/lib/shortcut";
 import { Textarea } from "@kentos/components/ui/textarea";
 import {
   AtSignIcon,
@@ -195,7 +196,11 @@ export function InputsPage() {
             ]}
           />
         </Field>
-        <Field label="Başvuru bağlantısı" htmlFor="bi-link" hint="⇧⌘L sayfanın her yerinde kopyalar.">
+        <Field
+          label="Başvuru bağlantısı"
+          htmlFor="bi-link"
+          hint={`${formatShortcut("mod+shift+l")} sayfanın her yerinde kopyalar.`}
+        >
           <ButtonInput
             id="bi-link"
             readOnly
@@ -219,7 +224,11 @@ export function InputsPage() {
             ]}
           />
         </Field>
-        <Field label="Adres" htmlFor="bi-address" hint="Escape temizler, ⌘↵ gönderir.">
+        <Field
+          label="Adres"
+          htmlFor="bi-address"
+          hint={`Esc temizler, ${formatShortcut("mod+enter")} gönderir.`}
+        >
           <ButtonInput
             id="bi-address"
             placeholder="Mahalle, sokak, numara"

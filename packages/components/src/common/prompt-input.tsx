@@ -79,7 +79,7 @@ export function PromptInput({
       data-slot="prompt-input"
       data-disabled={disabled || undefined}
       className={cn(
-        "grid gap-2 rounded-xl border border-(--input-border) bg-(--input-bg) p-2 shadow-(--shadow-sm) transition-[border-color,box-shadow] duration-(--duration-fast) focus-within:border-(--input-border-focus) focus-within:shadow-(--focus-shadow) data-disabled:bg-(--surface-muted) data-disabled:opacity-70",
+        "grid gap-2 rounded-xl border border-(--input-border) bg-(--input-bg) p-2 shadow-(--shadow-sm) transition-[border-color,box-shadow] duration-(--duration-fast) focus-within:border-(--input-border-focus) focus-within:shadow-(--focus-shadow-bordered) data-disabled:bg-(--surface-muted) data-disabled:opacity-70",
         className,
       )}
       onSubmit={(event) => {

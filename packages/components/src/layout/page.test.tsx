@@ -105,6 +105,17 @@ describe("PageWrapper header", () => {
     expect(strip).toContain("Kullanıcı ekle");
   });
 
+  it("ends the screen where a fixed footer begins, for what sticks to its lower edge", () => {
+    const footer = { footer: "9 kayıt", showFooter: true };
+    const body = (html: string) => html.match(/data-slot="page-body"[^>]*/)?.[0];
+    expect(body(render(usersPage({ ...footer, footerFixed: true })))).toContain(
+      "[--shell-bottom:var(--page-bottom)]",
+    );
+    // A footer that scrolls away with the page, or none, leaves the edge to the shell.
+    expect(body(render(usersPage(footer)))).not.toContain("--shell-bottom");
+    expect(body(render(usersPage({ footerFixed: true })))).not.toContain("--shell-bottom");
+  });
+
   it("on phones the app bar names the page; the title stays for screen readers", () => {
     const html = render(usersPage(), { pageHeader: "bar", mobile: true });
     expect(html).not.toContain('data-slot="page-title"');

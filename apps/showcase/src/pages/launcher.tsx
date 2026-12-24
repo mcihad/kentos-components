@@ -254,8 +254,8 @@ const modules: LauncherModule[] = [
     disabled: true,
     note: (
       <span className="inline-flex items-center gap-1 text-(--status-warning-fg)">
-        <WrenchIcon aria-hidden className="size-3.5" />
-        Bakımda, 14.00'te açılacak
+        <WrenchIcon aria-hidden className="size-3.5 shrink-0" />
+        Bakımda, 14:00'te açılacak
       </span>
     ),
   },

@@ -414,7 +414,7 @@ export function ObjectInspector({
                       aria-expanded={!folded}
                       disabled={searching}
                       onClick={() => fold(section.id, !folded)}
-                      className="sticky top-0 z-10 flex h-7 w-full items-center gap-1 border-b bg-(--surface-muted) px-1.5 text-left font-medium text-foreground text-xs outline-none focus-visible:shadow-(--focus-shadow) pointer-coarse:h-10"
+                      className="sticky top-0 z-10 flex h-7 w-full items-center gap-1 border-b bg-(--surface-muted) px-1.5 text-left font-medium text-foreground text-xs outline-none focus-visible:shadow-(--focus-shadow-inset) pointer-coarse:h-10"
                     >
                       <ChevronDownIcon
                         aria-hidden

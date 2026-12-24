@@ -282,8 +282,9 @@ optional × that empties it, and what opens: a dropdown on desktop, a bottom
 sheet on phones. Build a picker of your own (a period, a colour, a list of
 units) on it so it looks and behaves like them. It keeps no value: the picker
 owns `open` and the value and passes the `text`. The field button is
-described by its value (`aria-describedby`), so a `<label>` naming it does
-not hide the value from screen readers. `KeyValueSelect`,
+described by its value, so a `<label>` naming it does not hide the value from
+screen readers; hand the `aria-describedby` and `aria-invalid` that a `Field`
+gives on as `ariaDescribedby` and `ariaInvalid`. `KeyValueSelect`,
 `ForeignSelect` and `EntitySelect` (choices.md) are built on it too.
 
 ```tsx

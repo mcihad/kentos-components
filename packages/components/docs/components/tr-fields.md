@@ -210,13 +210,13 @@ back; a pasted "1234/5" or "1234 ada 5 parsel" fills both. When focus leaves,
 leading zeros go and the number at fault gets `aria-invalid`
 (`onValidityChange` with `ParcelProblem`); an empty control is not flagged.
 
-| Prop                       | Notes                                                                    |
-| -------------------------- | ------------------------------------------------------------------------ |
-| `value` / `defaultValue`   | `ParcelValue` (`{ ada, parsel }` digit strings)                          |
-| `id`                       | goes to the ada input (a `Field`'s `htmlFor`); parsel gets `<id>-parsel` |
-| `name`                     | posts `<name>.ada` and `<name>.parsel`                                   |
-| `adaLabel` / `parselLabel` | "Ada" / "Parsel"                                                         |
-| `invalid`                  | marks both inputs invalid (a server error)                               |
+| Prop                       | Notes                                                                      |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `value` / `defaultValue`   | `ParcelValue` (`{ ada, parsel }` digit strings)                            |
+| `id`                       | goes to the ada input (a `Field`'s `htmlFor`); parsel gets `<id>-parsel`   |
+| `name`                     | posts `<name>.ada` and `<name>.parsel`                                     |
+| `adaLabel` / `parselLabel` | "Ada" / "Parsel"                                                           |
+| `invalid`                  | marks both inputs invalid (a server error); a `Field` with `error` does so |
 
 ```tsx
 <Field label="Ada / parsel" htmlFor="parsel" error={problem ? parcelMessages[problem] : undefined}>

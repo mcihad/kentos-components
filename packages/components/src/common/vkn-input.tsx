@@ -1,6 +1,6 @@
 import { type ComponentProps, useId, useMemo } from "react";
 import { useMaskedInput } from "../lib/input-mask";
-import { cn } from "../lib/utils";
+import { cn, idRefs } from "../lib/utils";
 import { taxIdKind, type VknProblem, vknMask, vknProblem } from "../lib/vkn";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group";
 
@@ -95,7 +95,7 @@ export function VknInput({
           readOnly={readOnly}
           {...field.inputProps}
           aria-invalid={invalid ?? field.inputProps["aria-invalid"]}
-          aria-describedby={cn(describedBy, kind && kindId) || undefined}
+          aria-describedby={idRefs(describedBy, kind && kindId)}
           className={cn("tabular", inputClassName)}
           {...props}
         />

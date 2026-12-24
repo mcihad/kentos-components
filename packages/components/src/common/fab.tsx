@@ -82,7 +82,8 @@ export function hiddenAfterScroll(last: number, y: number, max: number, showAtEn
  * they scroll up: hides a FAB that would cover content being read. Watches
  * the nearest scrolling ancestor of ref, or the window. `showAtEnd` brings
  * it back at the end of the scroll, for a page that keeps room for it there:
- * hidden, that room reads as an empty band under the content.
+ * hidden, that room reads as an empty band under the content. A button that
+ * the keyboard is on does not hide.
  */
 export function useHideOnScroll(
   ref: RefObject<HTMLElement | null>,
@@ -104,7 +105,8 @@ export function useHideOnScroll(
         const y = position();
         const next = hiddenAfterScroll(last, y, furthest(), showAtEnd);
         if (next === null) return;
-        setHidden(next);
+        // The button that the keyboard is on stays, or nothing would show where the keyboard is.
+        setHidden(next && !document.activeElement?.matches(".kentos-fab:focus-visible"));
         last = y;
       });
     };

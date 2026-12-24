@@ -60,7 +60,7 @@ function IssueRow({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className="flex w-full items-start gap-3 px-3 py-2.5 text-left outline-none hover:bg-(--surface-hover) focus-visible:shadow-[inset_var(--focus-shadow)] aria-pressed:bg-(--surface-brand-subtle)"
+      className="flex w-full items-start gap-3 px-3 py-2.5 text-left outline-none hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow-inset) aria-pressed:bg-(--surface-brand-subtle)"
     >
       <BugIcon
         aria-hidden

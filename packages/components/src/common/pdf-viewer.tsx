@@ -682,7 +682,8 @@ export function PdfViewer({
         tabIndex={0}
         onScroll={onScroll}
         onKeyDown={onKeyDown}
-        className="relative min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-contain bg-(--surface-muted) p-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:p-4"
+        // kit-lint-ignore focus-ring: an outline stands above the pages that scroll through; a shadow lies under them
+        className="relative min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-contain bg-(--surface-muted) p-2 outline-none focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid md:p-4"
       >
         <div ref={ruler} aria-hidden className="h-0 w-full" />
         <div

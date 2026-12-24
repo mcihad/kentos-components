@@ -11,7 +11,7 @@
     "lint": "biome check . && node scripts/kit-lint.mjs",
     "docs:check": "node scripts/docs-check.mjs",
     "format": "biome check --write .",
-    "check": "pnpm lint && pnpm docs:check && pnpm typecheck && pnpm test && pnpm build && node scripts/bundle-check.mjs",
+    "check": "pnpm lint && pnpm docs:check && pnpm typecheck && pnpm test && pnpm build && node scripts/bundle-check.mjs && node scripts/class-check.mjs",
     "test:e2e": "playwright test -c apps/showcase/e2e/playwright.config.ts",
     "test:visual": "playwright test -c apps/showcase/e2e/playwright.config.ts visual.spec.ts",
     "test:visual:update": "playwright test -c apps/showcase/e2e/playwright.config.ts visual.spec.ts --update-snapshots",

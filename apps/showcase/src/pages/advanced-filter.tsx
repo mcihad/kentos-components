@@ -4,6 +4,7 @@ import { type DataColumn, DataTable } from "@kentos/components/common/data-table
 import { EntityMultiSelect } from "@kentos/components/common/entity-select";
 import { FilterBar, type FilterFacet, type FilterValues } from "@kentos/components/common/filter-bar";
 import { FilterBuilder, type FilterValueEditorProps } from "@kentos/components/common/filter-builder";
+import { formatDayNumeric } from "@kentos/components/lib/date";
 import {
   countConditions,
   emptyFilter,
@@ -243,7 +244,13 @@ const columns: DataColumn<Licence>[] = [
   },
   { id: "area", header: "Alan (m²)", value: (row) => row.area, align: "end" },
   { id: "fee", header: "Harç", value: (row) => row.fee, cell: (row) => formatMoney(row.fee), align: "end" },
-  { id: "appliedOn", header: "Başvuru tarihi", value: (row) => row.appliedOn, className: "tabular" },
+  {
+    id: "appliedOn",
+    header: "Başvuru tarihi",
+    value: (row) => row.appliedOn,
+    cell: (row) => formatDayNumeric(new Date(`${row.appliedOn}T00:00`)),
+    className: "tabular",
+  },
   {
     id: "inspector",
     header: "Denetçi",
@@ -366,7 +373,7 @@ function FilterFormDemo() {
   return (
     <Demo
       title="Filtre formu"
-      description="Bir kez hazırlanan ve her gün doldurulan filtre: panel view=“form” ile yalnız alanların adını ve değerini gösterir, alan ve karşılaştırma seçtirmez. Beklenenden başka bir karşılaştırma, adın yanında sönük yazar. Boş bırakılan alan süzmez, Enter uygular, “Temizle” değerleri boşaltır ve form kalır. Görünümü uygulamanın formlarıyla aynıdır (FormViewProvider). Panelin dışında, bir sayfada FilterForm tek başına kullanılır."
+      description="Bir kez hazırlanan ve her gün doldurulan filtre: panel view=“form” ile yalnız alanların adını ve değerini gösterir, alan ve karşılaştırma seçtirmez. Beklenenden başka bir karşılaştırma, adın yanında sönük yazar. Boş bırakılan alan filtrelemez, Enter uygular, “Temizle” değerleri boşaltır ve form kalır. Görünümü uygulamanın formlarıyla aynıdır (FormViewProvider). Panelin dışında, bir sayfada FilterForm tek başına kullanılır."
       className="grid w-full gap-3"
       code={`const structure = filterStructure(draft); // alanlar ve karşılaştırmalar, değersiz: şablona kaydedilir
 const form = fromWire(structure);         // doldurulacak form

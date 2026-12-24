@@ -227,6 +227,7 @@ export function PageWrapper({
   const stripActions = loose && !isMobile && hasActions && !slot ? actions : null;
   const strip = stripTitle !== null || stripMeta !== null || stripFilters !== null || stripActions !== null;
   const hasFooter = showFooter && present(footer);
+  const fixedFooter = hasFooter && footerFixed;
   const fab = isMobile && hasActions;
   return (
     <MobileContext.Provider value={isMobile}>
@@ -242,6 +243,8 @@ export function PageWrapper({
           // page that much longer, an empty band to scroll into. clip, not
           // hidden: no scroll container, so the strip still sticks.
           fab && "overflow-y-clip",
+          fixedFooter &&
+            "[--page-bottom:calc(var(--footer-h)+var(--page-safe-bottom,env(safe-area-inset-bottom))+var(--shell-bottom,0px))]",
           className,
         )}
         {...props}
@@ -291,18 +294,16 @@ export function PageWrapper({
             // rises above: without it an iPhone's button covered 10px of the
             // last row. It comes back at the end of the page to stand here.
             fab && "pb-[calc(6rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]",
+            // For what sticks to the lower edge in here (the buttons of a form, the bar of the
+            // checked rows of a table), the screen ends where the fixed footer begins.
+            fixedFooter && "[--page-safe-bottom:0px] [--shell-bottom:var(--page-bottom)]",
             bodyClassName,
           )}
         >
           {children}
         </PageBody>
         {fab ? (
-          <PageFab
-            label={actionsLabel}
-            icon={fabIcon}
-            description={title}
-            footerFixed={footerFixed && hasFooter}
-          >
+          <PageFab label={actionsLabel} icon={fabIcon} description={title} footerFixed={fixedFooter}>
             {actions}
           </PageFab>
         ) : null}
@@ -386,7 +387,7 @@ export function PageHeader({
       {isMobile && filters ? (
         <div
           data-slot="page-filters"
-          className="scrollbar-none -mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full print:hidden"
+          className="scrollbar-none -mx-4 mt-[calc(0.75rem-var(--ring-w))] -mb-(--ring-w) flex items-center gap-2 overflow-x-auto px-4 py-(--ring-w) [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full print:hidden"
         >
           {filters}
         </div>
@@ -466,7 +467,7 @@ function PageStrip({
         {filters !== null ? (
           <div
             data-slot="page-filters"
-            className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 md:-mx-(--gutter) md:px-(--gutter) [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full"
+            className="scrollbar-none -mx-4 -my-(--ring-w) flex items-center gap-2 overflow-x-auto px-4 py-(--ring-w) md:-mx-(--gutter) md:px-(--gutter) [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full"
           >
             {filters}
           </div>

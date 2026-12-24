@@ -1,7 +1,10 @@
 import { StatStrip } from "@kentos/components/common/stat-strip";
+import { formatNumber } from "@kentos/components/lib/format";
+import { defaultAppearance, useAppearance } from "@kentos/components/lib/theme";
 import { Badge } from "@kentos/components/ui/badge";
 import { Page } from "../demo";
 import { pages, type ShowcasePage } from "../pages";
+import { kitRange, kitVersion } from "../version";
 
 /** The menu's branches with their pages. */
 function menuBranches() {
@@ -28,6 +31,7 @@ function Snippet({ children }: { children: string }) {
 /** What the kit is and how it is used. */
 export function OverviewPage() {
   const branches = menuBranches();
+  const { choices } = useAppearance();
   return (
     <Page
       title="KentOS Bileşenleri"
@@ -41,10 +45,22 @@ export function OverviewPage() {
     >
       <StatStrip
         stats={[
-          { label: "Temel bileşen", value: "25", note: "shadcn/Radix tabanlı" },
-          { label: "Ortak bileşen", value: "9", note: "alan, sayı kartı, boş durum…" },
-          { label: "Tema seçeneği", value: "6", note: "mod, yazı, yoğunluk, köşe, renk, kart" },
-          { label: "Renk paleti", value: "8", note: "OKLCH ile eşit adımlı" },
+          { label: "Sürüm", value: kitVersion, note: "React 19 ve Tailwind CSS 4 ile" },
+          {
+            label: "Bileşen sayfası",
+            value: formatNumber(branches.reduce((sum, [, list]) => sum + list.length, 0)),
+            note: `${branches.length} bölümde, canlı örnek ve kodla`,
+          },
+          {
+            label: "Görünüm seçimi",
+            value: formatNumber(Object.keys(defaultAppearance).length),
+            note: "tema, yazı tipi ve boyutu, yoğunluk, köşe, renk…",
+          },
+          {
+            label: "Ana renk",
+            value: formatNumber(choices.accent.filter((accent) => accent !== "brand").length),
+            note: "ve kurumun kendi rengi",
+          },
         ]}
       />
       <section className="grid gap-3">
@@ -71,14 +87,14 @@ export function OverviewPage() {
           <Snippet>{`pnpm add @kentos/components@npm:@mcihad/kentos-components
 
 // package.json'a yazılan satır:
-"@kentos/components": "npm:@mcihad/kentos-components@^0.2.0"`}</Snippet>
+"@kentos/components": "npm:@mcihad/kentos-components@${kitRange}"`}</Snippet>
           <h3 className="font-semibold">3. Doğrudan GitHub'dan (npm kayıt defteri olmadan)</h3>
           <p>
             Depoyu yanına indirmeye gerek yoktur; pnpm paketi GitHub'daki depodan,{" "}
             <code className="font-mono">packages/components</code> klasöründen kurar. Docker ve CI için de
             yalnızca GitHub'a erişim yeter. Bağımlılıkları uygulama kendisi kurar:
           </p>
-          <Snippet>{`pnpm add "github:mcihad/kentos-components#<etiket-veya-commit>&path:/packages/components"
+          <Snippet>{`pnpm add "github:mcihad/kentos-components#<commit>&path:/packages/components"
 pnpm add react react-dom radix-ui lucide-react sonner cmdk tailwindcss
 pnpm add -D @tailwindcss/vite        # grafik için: echarts, PDF için: pdfjs-dist
 
@@ -86,8 +102,7 @@ pnpm add -D @tailwindcss/vite        # grafik için: echarts, PDF için: pdfjs-d
 "@kentos/components": "github:mcihad/kentos-components#80cb876&path:/packages/components"`}</Snippet>
           <ul className="grid list-disc gap-1 ps-5">
             <li>
-              <code className="font-mono">#</code> sonrasına bir etiket (
-              <code className="font-mono">v0.2.0</code>) ya da commit yazın; böylece her kurulum aynı sürümü
+              <code className="font-mono">#</code> sonrasına bir commit yazın; böylece her kurulum aynı sürümü
               alır. Güncellemek için bu değeri değiştirip <code className="font-mono">pnpm install</code>{" "}
               çalıştırın. <code className="font-mono">#master</code> da olur, ama sürüm kilit dosyasında
               sabitlenir ve <code className="font-mono">pnpm update @kentos/components</code> ile ilerler.

@@ -525,7 +525,7 @@ export function ExplorerPath({
   root,
   path,
   onGo,
-  upLabel = "Üst dizin",
+  upLabel = "Üst klasör",
   label = "Bulunduğunuz yer",
   end,
   className,

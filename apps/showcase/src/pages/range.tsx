@@ -255,7 +255,7 @@ function BuildingFilter() {
           <b className="font-semibold text-strong tabular">{formatNumber(found.length)}</b> bina bulundu
         </p>
         <Button variant="outline" size="sm" disabled={!any} onClick={clear}>
-          Süzmeyi kaldır
+          Filtreyi kaldır
         </Button>
       </div>
     </div>
@@ -389,7 +389,7 @@ export function RangePage() {
   value={hours}             // [9.5, 16] | null (tümü)
   onValueChange={setHours}
   format={clock}
-  ticks={[{ value: 0, label: "00.00" }, { value: 12, label: "12.00" }, { value: 24, label: "24.00" }]}
+  ticks={[{ value: 0, label: "00:00" }, { value: 12, label: "12:00" }, { value: 24, label: "24:00" }]}
 >
   <EChart label="Geçen araç" option={traffic} height="100%" className="h-full" />
 </RangeBrush>`}

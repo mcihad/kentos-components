@@ -1,5 +1,5 @@
 import { type ComponentProps, type ComponentType, type ReactNode, useId, useRef, useState } from "react";
-import { cn } from "../lib/utils";
+import { cn, idRefs } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Switch } from "../ui/switch";
 
@@ -126,10 +126,7 @@ export function SwitchRow({
           disabled={disabled}
           onCheckedChange={change}
           aria-labelledby={`${id}-title`}
-          aria-describedby={
-            [failed && `${id}-error`, description && `${id}-description`].filter(Boolean).join(" ") ||
-            undefined
-          }
+          aria-describedby={idRefs(failed && `${id}-error`, description && `${id}-description`)}
         />
       </label>
       {failed ? (
