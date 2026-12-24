@@ -70,10 +70,10 @@ const editor = useRef<CodeEditorHandle>(null);
 Keys: Tab and Shift+Tab indent the line or every line of the selection, which
 stays; Enter begins the next line as far in as this one; Ctrl+Z takes each of
 them back in one step. So that nobody is caught in it, Escape gives Tab its
-usual meaning for the next press, and closes no dialog around the field that
-time; screen readers hear this as the description of the field, and whoever
-comes with the keyboard sees it in the corner. A field that is `readOnly` or
-`disabled` leaves Tab alone.
+usual meaning for the next press, and closes no dialog, drawer or side panel
+around the field that time; screen readers hear this as the description of the
+field, and whoever comes with the keyboard sees it in the corner. A field that
+is `readOnly` or `disabled` leaves Tab alone.
 
 Lines do not wrap: a long one scrolls sideways under the numbers. Only the
 lines in sight are drawn, so a text of 100,000 letters is written without a
@@ -93,16 +93,18 @@ the messages show on hover, with the focus and after a tap. All marks of a box
 are one stop of the Tab key, and the arrow keys, Home and End go through them;
 a screen reader hears "Satır 3. Uyarı: Değişken tırnak içinde değil." In a
 `CodeEditor` a click or Enter goes to the line. A mark of a line that is not
-there is left out. The findings themselves belong in a list as well, where
-all of them can be read: a mark is their place.
+there is left out, and what is selected and copied has none of them. The
+findings themselves belong in a list as well, where all of them can be read: a
+mark is their place, and as high as its line. A finger reaches it from the
+lines beside it too, but not where these have marks of their own.
 
 Types: `CodeMark` (`{ line, tone, message }`), `CodeMarkTone`.
 
 For another view of code: `marksByLine(marks)` sorts them by line, the gravest
-first; `CodeLineMark` (`line`, `marks`, `lineNumber`, `onPick`) is the button
-at the number; `useMarkStop(lines)` returns the line whose button has
-`tabIndex={0}` and the handlers of the box around them; `codeMarkLine` has the
-classes of the tint.
+first; `CodeLineMark` (`line`, `marks` as `marksByLine` returned them,
+`lineNumber`, `onPick`) is the button at the number; `useMarkStop(lines)`
+returns the line whose button has `tabIndex={0}` and the handlers of the box
+around them; `codeMarkLine` has the classes of the tint.
 
 ## `lib/text-edit` — `indentText`, `outdentText`, `breakLine`, `applyTextEdit`, `keepUndoSteps`, `widestColumns`
 
@@ -145,9 +147,11 @@ A changed line has a tint, a sign (+ or −) and a word for screen readers
 silindi". Long equal parts fold under "42 satır daha": a press shows them where
 they belong, and the focus goes to the first of them. Of thousands of changes
 the first are drawn, and a button at the end brings the others. Long lines
-wrap. A selection copies the text of one version, without numbers and signs,
-also in two columns. Two equal texts say so, and so do line ends that differ
-(CRLF of Windows, LF): they show in no line, and a script can fail over them.
+wrap. A selection copies the lines without their numbers and signs: in two
+columns those of one version, in one column whatever it runs over, so across a
+change the removed and the added ones. For a whole version put a `CopyButton`
+beside it. Two equal texts say so, and so do line ends that differ (CRLF of
+Windows, LF): they show in no line, and a script can fail over them.
 
 For the changed fields of a record use `AuditViewer`, for two photos
 `BeforeAfter`.

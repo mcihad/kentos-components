@@ -159,6 +159,15 @@ function Counter({
 /** The laid out width of a box: whole, and the same while a dialog around it grows into place. */
 const widthOf = (el: Element) => Number.parseFloat(getComputedStyle(el).width);
 
+/** What the padding and the border of a box leave of its width. */
+const roomIn = (el: Element) => {
+  const { paddingLeft, paddingRight, borderLeftWidth, borderRightWidth } = getComputedStyle(el);
+  return [paddingLeft, paddingRight, borderLeftWidth, borderRightWidth].reduce(
+    (room, side) => room - (Number.parseFloat(side) || 0),
+    widthOf(el),
+  );
+};
+
 /**
  * The tags of a record in one line. As many as have room are shown, then "+3" with the names of the others in a tooltip;
  * for a table cell, a card, a header.
@@ -191,7 +200,7 @@ export function TagList({
     if (!box) return;
     const measure = () => {
       const counter = box.querySelector(':scope > [data-slot="tag-list-rest"] > *');
-      const room = widthOf(box);
+      const room = roomIn(box);
       // Not on the screen, such as in a closed tab.
       if (!counter || !(room > 0)) return;
       const widths = [...box.querySelectorAll(':scope > [data-slot="tag-list-item"]')].map((item) => {

@@ -99,3 +99,14 @@ test("TextDiff: a long comparison is drawn in steps", async ({ page }) => {
   // What takes the focus is the first of the new rows, be it a line or a fold.
   expect(await all.nth(1000).evaluate((el) => el === document.activeElement)).toBe(true);
 });
+
+test.describe("TextDiff on a tablet", () => {
+  test.use({ viewport: { width: 1100, height: 800 }, hasTouch: true });
+
+  test("a fold is as high as a finger needs", async ({ page, isMobile }) => {
+    test.skip(isMobile, "for a phone see above");
+    await openPage(page, "text-diff");
+    const fold = foldsOf(demo(page, "Bir betiğin iki sürümü"));
+    expect((await fold.boundingBox())?.height).toBeGreaterThanOrEqual(40);
+  });
+});

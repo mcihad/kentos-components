@@ -181,15 +181,16 @@ export function CodeBlock({
                 >
                   {own ? (
                     <span
-                      className="sticky left-0 mr-2 flex shrink-0 bg-(--code-bg)"
-                      style={{ width: lineNumbers ? `calc(${String(last).length}ch + 2rem)` : "1.25rem" }}
+                      // Over the number of the next line, from which a finger reaches the mark too.
+                      className="sticky left-0 z-1 flex shrink-0 bg-(--code-bg)"
+                      style={{ width: lineNumbers ? `calc(${String(last).length}ch + 2.5rem)` : "1.75rem" }}
                     >
                       <CodeLineMark
                         line={n}
-                        marks={own}
+                        marks={said}
                         lineNumber={lineNumbers}
                         tabIndex={n === stop ? 0 : -1}
-                        className="w-full border-l-0 pr-2 pl-1"
+                        className={cn("w-full border-l-0 pl-1", lineNumbers ? "pr-4" : "pr-2")}
                       />
                     </span>
                   ) : lineNumbers ? (
@@ -206,7 +207,7 @@ export function CodeBlock({
                       {n}
                     </span>
                   ) : (
-                    <span className={cn("shrink-0", hasMarks ? "w-7" : "w-3")} />
+                    <span className={cn("shrink-0 select-none", hasMarks ? "w-7" : "w-3")} />
                   )}
                   <span className="min-w-0">
                     {tokens.length === 0 ? "\n" : null}

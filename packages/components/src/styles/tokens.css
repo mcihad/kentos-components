@@ -1306,8 +1306,9 @@
     outline-offset: var(--ring-offset);
   }
   /* The high contrast themes of Windows draw no shadows and give every element their own few colours. So the ring is an
-     outline there, also on a control that turns its outline off; what is chosen gets one inside; and what is told by a
-     fill alone (a switch that is on, how full a bar is) keeps its fill, in the colours of the system. */
+     outline there, also on a control that turns its outline off, and on the frame around a field that scrolls in it, which
+     would cut the outline of the field off; what is chosen gets one inside; and what is told by a fill alone (a switch that
+     is on, how full a bar is) keeps its fill, in the colours of the system. */
   @media (forced-colors: active) {
     :is(
       [aria-selected="true"],
@@ -1324,7 +1325,11 @@
       /* biome-ignore lint/complexity/noImportantStyles: over the utilities that turn the outline off */
       outline-offset: calc(var(--border-w-focus) * -1) !important;
     }
-    :is(:focus-visible, label:has(> input:focus-visible)) {
+    :is(
+      :focus-visible,
+      label:has(> input:focus-visible),
+      :is([data-slot="code-editor"], [data-slot="code-field"]):has(textarea:focus-visible)
+    ) {
       /* biome-ignore lint/complexity/noImportantStyles: over the utilities that turn the outline off */
       outline: var(--border-w-focus) solid Highlight !important;
       /* biome-ignore lint/complexity/noImportantStyles: over the utilities that turn the outline off */

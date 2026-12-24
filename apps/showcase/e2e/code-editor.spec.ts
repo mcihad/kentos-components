@@ -346,34 +346,60 @@ test.describe("CodeEditor: the keys", () => {
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
   });
+
+  test("so does a side panel, whichever of the two hears of the key first", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone has the drawer instead");
+    await openPage(page, "code-editor");
+    const card = demo(page, "Dar bir panelde");
+    await card.getByRole("button", { name: "Listenin yanında düzenle" }).click();
+    const panel = card.getByRole("region", { name: "Günlük yedek" });
+    const field = panel.getByRole("textbox", { name: "Betik" });
+    const note = panel.getByRole("status");
+    await field.press("ControlOrMeta+End");
+    await page.keyboard.type("echo bir");
+    // Both listen on the window. The field began before the panel, and begins anew each time it takes Tab back.
+    await page.keyboard.press("Escape");
+    await expect(note).toHaveText("Tab şimdi alandan çıkar.");
+    await page.keyboard.type(" iki");
+    await expect(note).toBeEmpty();
+    await page.keyboard.press("Escape");
+    await expect(note).toHaveText("Tab şimdi alandan çıkar.");
+    await expect(field).toHaveValue(/echo bir iki$/);
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+  });
 });
 
-test("a side panel leaves Escape to a field that has a use for it", async ({ page, isMobile }) => {
-  test.skip(isMobile, "a phone shows the panel as a sheet, which hears of the key like a drawer");
-  await openPage(page, "entity-select");
-  await demo(page, "Kayıt seçici: filtreler ve tam ekran")
-    .getByRole("button", { name: "Mükellef", exact: true })
-    .click();
-  const picker = page.getByRole("dialog", { name: "Mükellef seçin" });
-  await picker.getByRole("button", { name: /^Gelişmiş filtre/ }).click();
-  const panel = picker.getByRole("region", { name: "Gelişmiş filtre" });
-  const field = panel.locator(":focus");
-  await expect(field).toHaveCount(1);
-  // What the editor does with its first Escape.
-  await field.evaluate((element) => {
-    element.setAttribute("data-own-escape", "");
-    const take = (event: Event) => {
-      event.preventDefault();
-      element.removeAttribute("data-own-escape");
-    };
-    window.addEventListener("keydown", take, { capture: true, once: true });
+test("CodeEditor: looks disabled in a fieldset that is, as other fields do", async ({ page }) => {
+  await openPage(page, "code-editor");
+  const editor = editorIn(demo(page, "Sabit yükseklik, sekmeyle girinti"));
+  await expect(editor).toHaveCSS("opacity", "1");
+  await editor.evaluate((frame) => {
+    const set = document.createElement("fieldset");
+    set.disabled = true;
+    frame.replaceWith(set);
+    set.append(frame);
   });
-  await page.keyboard.press("Escape");
-  await expect(panel).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(panel).toBeHidden();
-  await expect(picker).toBeVisible();
+  await expect(editor).toHaveCSS("opacity", "0.7");
+  await expect(editor).toHaveCSS("cursor", "not-allowed");
 });
+
+for (const slot of ["code-editor", "code-field"])
+  test(`${slot}: its frame has the ring in the high contrast themes of Windows`, async ({ page }) => {
+    // That of the field in it is cut off: the field is as large as its text and scrolls in the frame.
+    await page.emulateMedia({ forcedColors: "active" });
+    await openPage(page, slot);
+    const frame = page.locator(`main [data-slot="${slot}"]`).first();
+    const ringOf = (target: Locator) =>
+      target.evaluate((element) => {
+        const { outlineStyle, outlineWidth, outlineColor, outlineOffset } = getComputedStyle(element);
+        return outlineStyle === "none" ? "none" : `${outlineWidth} ${outlineColor}, ${outlineOffset} away`;
+      });
+    expect(await ringOf(frame)).toBe("none");
+    await frame.locator("textarea").focus();
+    expect(await ringOf(frame)).not.toBe("none");
+    expect(await ringOf(frame)).toBe(await ringOf(frame.locator("textarea")));
+  });
 
 test.describe("CodeEditor: marks", () => {
   test("say what they mean under the mouse and with the keyboard, and lead to their line", async ({
@@ -421,6 +447,40 @@ test.describe("CodeEditor: marks", () => {
     await expect(editor.locator("textarea")).not.toBeFocused();
   });
 
+  test("a finger reaches a mark from the lines beside it, unless these have their own", async ({
+    page,
+    isMobile,
+  }) => {
+    // Not by a tap: Chrome moves one to the nearest button by itself, other browsers less or not at all.
+    const markAt = (card: Locator, line: number, edge: "top" | "bottom", by: number) =>
+      card.getByRole("button", { name: new RegExp(`^Satır ${line}\\. `) }).evaluate(
+        (mark, { edge, by }) => {
+          mark.scrollIntoView({ block: "center" });
+          const box = mark.getBoundingClientRect();
+          const found = document.elementFromPoint(box.left + box.width / 2, box[edge] + by);
+          return Number(found?.closest<HTMLElement>('[data-slot="code-mark"]')?.dataset.line ?? 0);
+        },
+        { edge, by },
+      );
+    await openPage(page, "code-editor");
+    const card = demo(page, "Betik ve bulgular");
+    // A mouse has to be on the mark itself.
+    expect(await markAt(card, 13, "top", -6)).toBe(isMobile ? 13 : 0);
+    expect(await markAt(card, 13, "bottom", 6)).toBe(isMobile ? 13 : 0);
+    await editorIn(card).locator("textarea").fill("rm $a;\nchmod 777 x\n");
+    expect(await markAt(card, 1, "bottom", -2)).toBe(1);
+    expect(await markAt(card, 2, "top", 2)).toBe(2);
+    // Three lines after each other: 5, 6 and 7.
+    await openPage(page, "code-block");
+    const block = demo(page, "İşaretli satırlar");
+    expect(await markAt(block, 5, "top", -6)).toBe(isMobile ? 5 : 0);
+    for (const line of [5, 6, 7]) {
+      expect(await markAt(block, line, "top", 2)).toBe(line);
+      expect(await markAt(block, line, "bottom", -2)).toBe(line);
+    }
+    expect(await markAt(block, 7, "bottom", 6)).toBe(isMobile ? 7 : 0);
+  });
+
   test("a finding beside the field leads to its line", async ({ page }) => {
     await openPage(page, "code-editor");
     const card = demo(page, "Betik ve bulgular");
@@ -439,6 +499,24 @@ test.describe("CodeEditor: marks", () => {
 });
 
 test.describe("CodeBlock: marks", () => {
+  test("are no part of what a selection copies", async ({ page }) => {
+    await openPage(page, "code-block");
+    const code = demo(page, "İşaretli satırlar").locator('[data-slot="code-block"] code').first();
+    const { copied, lines } = await code.evaluate((element) => {
+      getSelection()?.selectAllChildren(element);
+      return {
+        copied: String(getSelection()),
+        // The last part of a line is its code, "\n" where it is empty.
+        lines: [...element.children].map((line) =>
+          (line.lastElementChild?.textContent ?? "").replace("\n", ""),
+        ),
+      };
+    });
+    expect(lines).toContain('chmod 777 "$hedef"');
+    // Pasted into a shell, the number of a line would run as a command.
+    expect(copied.trimEnd()).toBe(lines.join("\n").trimEnd());
+  });
+
   test("are one stop of the Tab key and say what they mean", async ({ page, isMobile }) => {
     await openPage(page, "code-block");
     const block = demo(page, "İşaretli satırlar").locator('[data-slot="code-block"]').first();

@@ -159,11 +159,11 @@ const Marks = memo(function Marks({
   if (!lines.size) return null;
   return (
     <div role="toolbar" aria-orientation="vertical" aria-label={say("İşaretli satırlar")} {...box}>
-      {[...lines].map(([line, marks]) => (
+      {[...lines.keys()].map((line) => (
         <CodeLineMark
           key={line}
           line={line}
-          marks={marks}
+          marks={lines}
           lineNumber={lineNumbers}
           onPick={() => onPick(line)}
           tabIndex={line === stop ? 0 : -1}
@@ -350,7 +350,7 @@ export function CodeEditor({
         "group/editor relative isolate flex max-h-(--editor-max) min-h-(--editor-min) w-full min-w-0 flex-col overflow-clip rounded-md border border-(--input-border) bg-(--input-bg) font-mono text-base leading-6 transition-[box-shadow,border-color] duration-(--duration-fast) hover:border-(--input-border-hover) md:text-sm md:leading-5.5",
         "has-[textarea:focus-visible]:border-(--input-border-focus) has-[textarea:focus-visible]:shadow-(--focus-shadow-bordered)",
         "has-[textarea[aria-invalid=true]]:border-(--input-border-invalid) has-[textarea[aria-invalid=true]]:bg-(--input-bg-invalid) has-[textarea[aria-invalid=true]:focus-visible]:border-destructive has-[textarea[aria-invalid=true]:focus-visible]:shadow-(--shadow-focus-danger-bordered)",
-        props.disabled && "bg-(--surface-muted) opacity-70",
+        "has-[textarea:disabled]:cursor-not-allowed has-[textarea:disabled]:bg-(--surface-muted) has-[textarea:disabled]:opacity-70",
         className,
       )}
       style={
@@ -440,7 +440,7 @@ export function CodeEditor({
               value={text}
               wrap="off"
               aria-describedby={idRefs(describedBy, captures && hint)}
-              // For a panel around it that closes on Escape too (common/side-panel).
+              // For a panel around it that closes on Escape too and may hear of it first (common/side-panel).
               data-own-escape={leaves ? undefined : ""}
               onChange={(e) => {
                 pasted.current = e.target.value.length > text.length + 1;

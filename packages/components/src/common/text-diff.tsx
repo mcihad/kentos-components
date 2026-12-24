@@ -159,7 +159,7 @@ function FoldButton({ lines, ...props }: Omit<ComponentProps<"button">, "childre
       type="button"
       data-slot="text-diff-fold"
       className={cn(
-        "flex min-h-10 w-full cursor-pointer select-none items-center gap-2 border-y bg-(--surface-muted) px-3 text-left font-sans text-muted-foreground first:border-t-0 last:border-b-0 hover:bg-(--surface-hover) hover:text-foreground md:min-h-8",
+        "flex min-h-10 w-full cursor-pointer select-none items-center gap-2 border-y bg-(--surface-muted) px-3 text-left font-sans text-muted-foreground first:border-t-0 last:border-b-0 hover:bg-(--surface-hover) hover:text-foreground md:pointer-fine:min-h-8",
         focusInside,
       )}
       {...props}

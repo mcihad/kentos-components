@@ -85,14 +85,15 @@ export function CodeLineMark({
   ...props
 }: Omit<ComponentProps<"button">, "children" | "onClick"> & {
   line: number;
-  /** The marks of this line, the gravest first (`marksByLine`). */
-  marks: readonly CodeMark[];
+  /** Those of every line (`marksByLine`): a finger reaches this one from the lines beside it that have none. */
+  marks: ReadonlyMap<number, readonly CodeMark[]>;
   lineNumber?: boolean;
   /** A click or Enter: the place to go to the line. */
   onPick?: () => void;
 }) {
   const say = useKitWords();
-  const tone = marks[0]?.tone ?? "info";
+  const own = marks.get(line) ?? [];
+  const tone = own[0]?.tone ?? "info";
   const { icon: Icon, ink } = tones[tone];
   return (
     <Tooltip openOnTap>
@@ -101,14 +102,18 @@ export function CodeLineMark({
           data-line={line}
           aria-label={[
             sentence(say("Satır {0}", line)),
-            ...marks.map((mark) => `${say(tones[mark.tone].label)}: ${sentence(mark.message)}`),
+            ...own.map((mark) => `${say(tones[mark.tone].label)}: ${sentence(mark.message)}`),
           ].join(" ")}
           onClick={(e) => {
             // A finger opens the message: there the text would cover it with the keyboard.
             if ((e.nativeEvent as PointerEvent).pointerType !== "touch") onPick?.();
           }}
           className={cn(
-            "flex items-start border-l-2 pl-0.5 outline-none focus-visible:shadow-(--focus-shadow-inset)",
+            // Not a part of the code: a selection leaves the number out.
+            "relative flex select-none items-start border-l-2 pl-0.5 outline-none after:absolute after:inset-0 after:content-[''] focus-visible:shadow-(--focus-shadow-inset)",
+            // 40px for a finger, where the lines beside it have no mark of their own.
+            !marks.has(line - 1) && "after:top-[min(0px,calc((100%_-_var(--touch-min))/2))]",
+            !marks.has(line + 1) && "after:bottom-[min(0px,calc((100%_-_var(--touch-min))/2))]",
             onPick ? "cursor-pointer" : "cursor-default",
             codeMarkLine[tone],
             ink,
@@ -125,7 +130,7 @@ export function CodeLineMark({
       </TooltipTrigger>
       <TooltipContent align="start" className="max-w-80 text-wrap text-left font-normal leading-relaxed">
         <ul className="grid gap-1">
-          {marks.map((mark, index) => {
+          {own.map((mark, index) => {
             const { icon: Sign } = tones[mark.tone];
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: two marks may say the same.

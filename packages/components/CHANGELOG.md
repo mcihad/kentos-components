@@ -138,6 +138,9 @@ No export was renamed or removed. Every new prop is optional.
   open; it stayed on the page behind them. Where the button has gone with what
   was confirmed, the focus stays at that place.
 - A drawer that can be resized opens in its first field, not on its grip.
+- A `SidePanel` stays open when a field in it has a use for Escape itself, such
+  as a `ButtonInput` with an action on that key; it closed, and what was typed
+  in it was lost. A field of your own says so with `data-own-escape`.
 - `Spinner` with `label={null}` is silent; it said "Yükleniyor". The button of a
   `ConfirmDialog` or an `InputDialog` says once that it waits; a screen reader
   heard it twice.
@@ -165,7 +168,8 @@ No export was renamed or removed. Every new prop is optional.
   of whatever stood around the chart.
 - In the high contrast themes of Windows the series of a chart have their own
   colours (all of them were white or black there), a colour that was picked
-  shows, and so do small marks, such as the dot of an unread notification.
+  shows, and so do small marks, such as the dot of an unread notification, and
+  the ring of a `CodeField`.
 - A long word in the note of a `StatStrip` breaks; it ran out of its card. The
   search box of `ModuleLauncher` keeps to a narrow phone with large text, and
   the `note` of a module takes two lines there; its end was cut off.

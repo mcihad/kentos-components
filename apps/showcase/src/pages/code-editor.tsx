@@ -13,6 +13,7 @@ import {
 } from "@kentos/components/common/drawer";
 import { Field } from "@kentos/components/common/field";
 import { Segmented } from "@kentos/components/common/segmented";
+import { SidePanel, SidePanelArea } from "@kentos/components/common/side-panel";
 import { formatNumber } from "@kentos/components/lib/format";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
@@ -149,6 +150,28 @@ function InDrawer() {
   );
 }
 
+/** In a panel that opens beside a list. A phone has no room for both: there the drawer above does it. */
+function BesideList() {
+  const [open, setOpen] = useState(false);
+  const [script, setScript] = useState(backup);
+  const marks = useMemo(() => check(script), [script]);
+  return (
+    <SidePanelArea defaultSize={60} className="h-96 w-full overflow-hidden rounded-lg border max-md:hidden">
+      <div className="grid content-start justify-items-start gap-3 p-4 text-sm">
+        <p>Günlük yedek, her gece 03.00</p>
+        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          Listenin yanında düzenle
+        </Button>
+      </div>
+      <SidePanel open={open} onOpenChange={setOpen} title="Günlük yedek">
+        <Field label="Betik">
+          <CodeEditor language="bash" value={script} onValueChange={setScript} marks={marks} maxRows={11} />
+        </Field>
+      </SidePanel>
+    </SidePanelArea>
+  );
+}
+
 const server = `package main
 
 import "net/http"
@@ -223,12 +246,13 @@ export function CodeEditorPage() {
       </Demo>
       <Demo
         title="Dar bir panelde"
-        description="400 piksel genişlikteki bir çekmecede ve telefonda da uzun satırlar bölünmez, yana kayar. İlk Esc çekmeceyi kapatmaz, Tab’ı serbest bırakır."
+        description="400 piksel genişlikteki bir çekmecede, bir listenin yanındaki panelde ve telefonda da uzun satırlar bölünmez, yana kayar. İlk Esc çekmeceyi ya da paneli kapatmaz, Tab’ı serbest bırakır."
         code={`<Field label="Betik" required error={errors.script}>
   <CodeEditor language="bash" value={script} onValueChange={setScript} marks={marks} />
 </Field>`}
       >
         <InDrawer />
+        <BesideList />
       </Demo>
       <Demo
         title="Sabit yükseklik, sekmeyle girinti"

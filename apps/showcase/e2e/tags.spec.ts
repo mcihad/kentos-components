@@ -73,12 +73,13 @@ const look = (list: Locator) =>
     ].filter((part) => getComputedStyle(part).visibility === "visible");
     const boxes = seen.map((part) => part.getBoundingClientRect());
     const place = ul.getBoundingClientRect();
+    const { paddingRight } = getComputedStyle(ul);
     return {
       tags: seen.filter((part) => part.matches('[data-slot="tag-badge"]')).length,
       cut: seen.filter((part) => part.querySelector("[data-own-tip]")).length,
       rest: Number(ul.querySelector('[data-slot="tag-list-rest"]')?.textContent?.slice(1) ?? 0),
       lines: new Set(boxes.map((box) => Math.round(box.top + box.height / 2))).size,
-      over: Math.max(...boxes.map((box) => box.right)) - place.right,
+      over: Math.max(...boxes.map((box) => box.right)) - (place.right - Number.parseFloat(paddingRight)),
       overlaps: boxes.some((box, at) => at > 0 && box.left < (boxes[at - 1]?.right ?? 0)),
     };
   });
@@ -109,6 +110,23 @@ test.describe("TagList", () => {
     expect(counts[0]).toBe(1);
     expect(counts.at(-1)).toBeGreaterThan(5);
     expect(counts, "more room never shows fewer").toEqual([...counts].sort((a, b) => a - b));
+  });
+
+  test("keeps to the room inside of its padding", async ({ page }) => {
+    await openPage(page, "tag-badge");
+    const list = demo(page, "Tek satırda etiketler").locator('[data-slot="tag-list"]').first();
+    await list.evaluate((ul) => {
+      ul.style.padding = "0 24px";
+    });
+    const frame = list.locator("xpath=..");
+    for (let width = 150; width <= 500; width += 25) {
+      await frame.evaluate((box, width) => {
+        box.style.width = `${width}px`;
+        box.style.maxWidth = "none";
+      }, width);
+      await expect.poll(() => look(list), { message: `${width}px` }).toMatchObject({ lines: 1 });
+      expect((await look(list)).over, `${width}px`).toBeLessThanOrEqual(0.5);
+    }
   });
 
   test("names the others in the tooltip of the counter, and to a screen reader", async ({

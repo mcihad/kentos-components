@@ -40,7 +40,7 @@ describe("CodeLineMark", () => {
     renderToStaticMarkup(
       <KitWords value={words}>
         <TooltipProvider>
-          <CodeLineMark line={line} marks={marksByLine(marks).get(line) ?? []} />
+          <CodeLineMark line={line} marks={marksByLine(marks)} />
         </TooltipProvider>
       </KitWords>,
     );
