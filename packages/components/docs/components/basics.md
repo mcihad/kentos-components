@@ -318,7 +318,7 @@ count)` (back only); `clampStep`; `settleCheck(result)` turns a
 `WizardCheck` into a `WizardOutcome`; `runCheck(check, failedMessage)` runs a
 `WizardCheckFn` (sync results stay sync).
 
-## `common/tree-view` — `TreeView`, `TreeNode`, `TreeCheckState`, `TreeSelectKeys`, `filterTree`
+## `common/tree-view` — `TreeView`, `TreeNode`, `TreeCheckState`, `TreeSelectKeys`, `filterTree`, `findInTree`, `treePath`
 
 WAI-ARIA tree from `nodes` (`id`, `label`, `text` for type-ahead and search
 when `label` is not a string, `code` an identifier shown in mono beside the
@@ -353,7 +353,9 @@ Enter/Space choose.
 (Turkish-insensitive, `lib/search`) must occur in the item's text, `code` or
 `keywords` or in an ancestor's; ancestors of matches stay, a matching branch
 keeps its whole subtree. `[]` means no match (count or draw your own empty
-state); an empty query returns `nodes`.
+state); an empty query returns `nodes`. `findInTree(nodes, query)` lists only
+the matches, without the way to them; `treePath(nodes, id)` the items from the
+top down to one, for a breadcrumb or a summary. In a form field: `TreeSelect`.
 
 ```tsx
 <SearchInput value={query} onValueChange={setQuery} aria-label="İzin ara" />

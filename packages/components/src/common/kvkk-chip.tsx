@@ -68,7 +68,7 @@ export function kvkkArticleTitle(ref: string): string | undefined {
   return key.includes("-") ? undefined : titles[key.split("/")[0] ?? ""];
 }
 
-const sectionLabel = "mb-2 font-semibold text-2xs text-muted-foreground uppercase tracking-caps";
+const sectionLabel = "mb-2 font-semibold text-2xs text-muted-foreground uppercase tracking-(--tracking-caps)";
 
 /**
  * A KVKK notice as a chip: the situation to watch out for with its legal

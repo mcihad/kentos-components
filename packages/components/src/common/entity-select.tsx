@@ -527,6 +527,7 @@ export type EntitySelectProps<T> = Omit<
   className?: string;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
 };
 
 /** A field that picks a record from a searchable table in a dialog (bottom sheet on phones). */
@@ -578,6 +579,7 @@ export function EntitySelect<T>({
         className={className}
         ariaLabel={picker["aria-label"]}
         ariaInvalid={picker["aria-invalid"]}
+        ariaDescribedby={picker["aria-describedby"]}
         sheet={sheet}
       />
       <EntityPicker
@@ -630,6 +632,7 @@ export type EntityMultiSelectProps<T> = Omit<
   className?: string;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
 };
 
 /** "Ayşe Yılmaz, Mehmet Kaya +3": the first names of a selection and how many more. */
@@ -682,6 +685,7 @@ export function EntityMultiSelect<T>({
         className={className}
         ariaLabel={picker["aria-label"]}
         ariaInvalid={picker["aria-invalid"]}
+        ariaDescribedby={picker["aria-describedby"]}
         sheet={sheet}
       />
       <EntityPicker

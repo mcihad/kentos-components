@@ -391,7 +391,7 @@ export function RichTextEditor({
     <div
       data-slot="rich-text-editor"
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-md border border-(--input-border) focus-within:border-(--input-border-focus) focus-within:shadow-(--focus-shadow)",
+        "flex min-h-0 flex-col overflow-hidden rounded-md border border-(--input-border) focus-within:border-(--input-border-focus) focus-within:shadow-(--focus-shadow-bordered)",
         className,
       )}
     >

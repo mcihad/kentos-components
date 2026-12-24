@@ -158,7 +158,7 @@ function SidebarExample({ parts }: { parts: Record<"sidebar" | "header" | "foote
         </SidebarFooter>
       </AppShellSidebar>
       <AppShellBanner hidden={!parts.banner} tone="warning">
-        Pazar 02.00–02.30 arasında bakım var; olaylar kuyrukta bekler.
+        Pazar 02:00–02:30 arasında bakım var; olaylar kuyrukta bekler.
       </AppShellBanner>
       <AppShellHeader hidden={!parts.header}>
         <AppShellMenuButton />
@@ -723,8 +723,8 @@ export function ShellPage() {
       </Demo>
 
       <Demo
-        title="Sayfa üst çubukta: süzgeçler başlık satırında"
-        description="Listenin araması ve süzgeçleri filters ile başlık satırının sağına, işlemlerin yanına gelir; tablo yalnızca satırları gösterir. Yer azalınca önce arama daralır; yine sığmazsa süzgeçler üste geçer, başlık ve işlemler çizginin üstünde kalır. Üstte de yer yetmezse süzgeçler kendi içinde kayar. Telefonda arama ve süzgeçler sayfanın başında, bütün genişliktedir."
+        title="Sayfa üst çubukta: filtreler başlık satırında"
+        description="Listenin araması ve filtreleri filters ile başlık satırının sağına, işlemlerin yanına gelir; tablo yalnızca satırları gösterir. Yer azalınca önce arama daralır; yine sığmazsa filtreler üste geçer, başlık ve işlemler çizginin üstünde kalır. Üstte de yer yetmezse filtreler kendi içinde kayar. Telefonda arama ve filtreler sayfanın başında, bütün genişliktedir."
         className="block p-0 md:p-0"
         code={`<AppShell pageHeader="bar">
   …
@@ -762,7 +762,7 @@ export function ShellPage() {
 
       <Demo
         title="Sekmeli sayfalar"
-        description={`pageHeader="tabs" ile app bar açık sayfaları sekme olarak tutar; sayfa başlığı yoktur, sekme sayfanın adıdır. Menüden açılan sayfa yeni sekmede açılır, açıksa sekmesi seçilir. Masaüstünde sekmeler menünün renginde, sayfayı çerçeveleyen şeritte durur; seçili sekme sayfanın rengini alır ve kavislerle sayfaya akar, böylece sekme ile sayfası tek parça görünür. Sayfanın meta bilgisi, süzgeçleri ve işlemleri sayfanın üstünde tek bir araç satırıdır: arama ve süzgeçler solda, işlemler sağda; tablo yalnızca satırları gösterir. İsteyen uygulama işlemleri AppShellPageActions ile sekmelerin sağ ucuna, sayfanın renginde bir köşeye alabilir. Sekmeler sığmazsa şerit kayar, taşan uç solar ve seçili sekme görünür kalır. Ok tuşları sekmeler arasında gezer, Delete ve orta tık sekmeyi kapatır. Sağ tık, menü tuşu ya da uzun basış sekmenin menüsünü açar: sekmeyi, diğerlerini, sağdakileri ya da tümünü kapatır. Menü düğmesi sekmelerin bandında durur, simgesi sekmelerin simgeleriyle aynı hizadadır.`}
+        description={`pageHeader="tabs" ile app bar açık sayfaları sekme olarak tutar; sayfa başlığı yoktur, sekme sayfanın adıdır. Menüden açılan sayfa yeni sekmede açılır, açıksa sekmesi seçilir. Masaüstünde sekmeler menünün renginde, sayfayı çerçeveleyen şeritte durur; seçili sekme sayfanın rengini alır ve kavislerle sayfaya akar, böylece sekme ile sayfası tek parça görünür. Sayfanın meta bilgisi, filtreleri ve işlemleri sayfanın üstünde tek bir araç satırıdır: arama ve filtreler solda, işlemler sağda; tablo yalnızca satırları gösterir. İsteyen uygulama işlemleri AppShellPageActions ile sekmelerin sağ ucuna, sayfanın renginde bir köşeye alabilir. Sekmeler sığmazsa şerit kayar, taşan uç solar ve seçili sekme görünür kalır. Ok tuşları sekmeler arasında gezer, Delete ve orta tık sekmeyi kapatır. Sağ tık, menü tuşu ya da uzun basış sekmenin menüsünü açar: sekmeyi, diğerlerini, sağdakileri ya da tümünü kapatır. Menü düğmesi sekmelerin bandında durur, simgesi sekmelerin simgeleriyle aynı hizadadır.`}
         className="block p-0 md:p-0"
         code={`<AppShell pageHeader="tabs">
   <AppShellSidebar>…</AppShellSidebar>

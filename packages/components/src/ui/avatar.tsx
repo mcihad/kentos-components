@@ -84,7 +84,7 @@ function AvatarStatusDot({ status, className }: { status: AvatarStatus; classNam
       role="img"
       aria-label={avatarStatusLabels[status]}
       className={cn(
-        "absolute right-0 bottom-0 z-10 size-2.5 rounded-full shadow-[0_0_0_2px_var(--surface-card)]",
+        "absolute right-0 bottom-0 z-10 size-2.5 rounded-full shadow-[0_0_0_2px_var(--surface-card)] forced-color-adjust-none",
         "group-data-[size=xs]/avatar:size-1.5 group-data-[size=sm]/avatar:size-2 group-data-[size=lg]/avatar:size-3 group-data-[size=xl]/avatar:size-3.5 group-data-[size=2xl]/avatar:size-4",
         "group-data-[shape=square]/avatar:-right-0.5 group-data-[shape=square]/avatar:-bottom-0.5",
         statusClass[status],

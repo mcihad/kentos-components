@@ -23,19 +23,50 @@ export function focusOrigin(active: Element | null): HTMLElement | null {
   return from instanceof HTMLElement && from !== document.body ? from : null;
 }
 
+/**
+ * Puts the focus on a part of the page that takes none by itself, such as a table whose button is gone, until it moves
+ * on: Tab goes on from there, and not from the top of the page.
+ */
+export function focusPlace(place: HTMLElement): void {
+  if (place.tabIndex < 0 && !place.hasAttribute("tabindex")) {
+    const { outline } = place.style;
+    place.tabIndex = -1;
+    // Nothing can be done with the place itself, so no ring says that it has the focus.
+    place.style.outline = "none";
+    const leave = () => {
+      place.removeAttribute("tabindex");
+      place.style.outline = outline;
+    };
+    place.addEventListener("blur", leave, { once: true });
+  }
+  place.focus({ preventScroll: true });
+}
+
 export function useFocusReturn(): { remember: () => void; giveBack: (event: Event) => void } {
-  const origin = useRef<HTMLElement | null>(null);
+  // Where the focus was, and what stands around it, from the nearest.
+  const origin = useRef<HTMLElement[]>([]);
   return useMemo(
     () => ({
       remember: () => {
-        origin.current = focusOrigin(document.activeElement);
+        origin.current = [];
+        for (let at = focusOrigin(document.activeElement); at && at !== document.body; at = at.parentElement)
+          origin.current.push(at);
       },
       giveBack: (event) => {
-        const to = origin.current;
-        origin.current = null;
-        if (event.defaultPrevented || !to?.isConnected) return;
+        const [from, ...around] = origin.current;
+        origin.current = [];
+        if (event.defaultPrevented || !from) return;
+        if (from.isConnected) {
+          event.preventDefault();
+          from.focus({ preventScroll: true });
+          return;
+        }
+        // What was confirmed in the window took its button away, with the row that it stood in: the focus stays at that
+        // place, unless the page has put it somewhere itself.
+        const place = around.find((element) => element.isConnected);
+        if (!place || (document.activeElement && document.activeElement !== document.body)) return;
         event.preventDefault();
-        to.focus({ preventScroll: true });
+        focusPlace(place);
       },
     }),
     [],

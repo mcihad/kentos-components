@@ -123,7 +123,7 @@ function FrameRow({ frame, open, onToggle }: { frame: StackFrame; open: boolean;
         aria-expanded={hasDetail ? open : undefined}
         disabled={!hasDetail}
         onClick={onToggle}
-        className="group/frame flex w-full min-w-0 items-start gap-2 px-3 py-2 text-left outline-none hover:bg-(--surface-hover) focus-visible:shadow-[inset_var(--focus-shadow)] disabled:cursor-default disabled:hover:bg-transparent"
+        className="group/frame flex w-full min-w-0 items-start gap-2 px-3 py-2 text-left outline-none hover:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow-inset) disabled:cursor-default disabled:hover:bg-transparent"
       >
         <ChevronRightIcon
           aria-hidden
@@ -251,7 +251,7 @@ function ExceptionBlock({
                 <button
                   type="button"
                   onClick={() => setUnfolded((prev) => new Set(prev).add(row.key))}
-                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-muted-foreground text-xs outline-none max-md:py-2.5 hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-[inset_var(--focus-shadow)]"
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-muted-foreground text-xs outline-none max-md:py-2.5 hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow-inset)"
                 >
                   <Rows3Icon aria-hidden className="size-3.5" />
                   {row.frames.length} kütüphane karesi gizlendi — göster

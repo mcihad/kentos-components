@@ -550,7 +550,9 @@ export function ScheduleView({
                       }}
                       style={style}
                       className={cn(
-                        "block h-(--slot-h) w-full border-t outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
+                        "block h-(--slot-h) w-full border-t outline-none",
+                        // The ring lies over the closed hours and the events of the slot, and takes no press from them.
+                        "focus-visible:relative focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-15 focus-visible:after:shadow-(--focus-shadow-inset)",
                         line,
                         blocked ? "cursor-not-allowed" : "hover:bg-(--surface-hover)",
                       )}
@@ -586,7 +588,7 @@ export function ScheduleView({
                     aria-hidden
                     data-slot="schedule-now"
                     style={{ top: slots(current / step) }}
-                    className="pointer-events-none absolute inset-x-0 z-20 h-0.5 bg-(--status-danger-solid)"
+                    className="pointer-events-none absolute inset-x-0 z-20 h-0.5 bg-(--status-danger-solid) forced-color-adjust-none"
                   >
                     <span className="-top-[3px] absolute left-0 size-2 rounded-full bg-(--status-danger-solid)" />
                   </div>

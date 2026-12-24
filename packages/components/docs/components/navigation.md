@@ -143,5 +143,5 @@ height it may have. Panels in a portal get this from Radix.
 ## `common/kbd` — `Kbd`
 
 ```tsx
-<Kbd>⌘K</Kbd>;
+<Kbd>{formatShortcut("mod+k")}</Kbd>; // "Ctrl+K", and "⌘K" on an Apple keyboard
 ```

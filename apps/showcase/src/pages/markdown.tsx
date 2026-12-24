@@ -1,6 +1,7 @@
 import { Markdown } from "@kentos/components/common/markdown";
 import { MarkdownEditor } from "@kentos/components/common/markdown-editor";
 import { MarkdownViewer } from "@kentos/components/common/markdown-viewer";
+import { formatShortcut } from "@kentos/components/lib/shortcut";
 import { useState } from "react";
 import { Demo, Page, PartList } from "../demo";
 import sample from "./markdown-sample.md?raw";
@@ -97,7 +98,7 @@ export function MarkdownPage() {
       </Demo>
       <Demo
         title="Düzenleyici"
-        description="Başlık, kalın, liste, uyarı kutusu, bağlantı, tablo ve kod araçları; ⌘B, ⌘I, ⌘E, ⌘K kısayolları. Enter listeyi sürdürür, Tab maddeyi içeri alır, geri alma çalışır. Geniş alanda önizleme yanda durur; telefonda araç çubuğu yana kayar."
+        description={`Başlık, kalın, liste, uyarı kutusu, bağlantı, tablo ve kod araçları; ${["mod+b", "mod+i", "mod+e", "mod+k"].map((keys) => formatShortcut(keys)).join(", ")} kısayolları. Enter listeyi sürdürür, Tab maddeyi içeri alır, geri alma çalışır. Geniş alanda önizleme yanda durur; telefonda araç çubuğu yana kayar.`}
         code={`<MarkdownEditor value={text} onValueChange={setText} onSave={kaydet} defaultView="split" />`}
       >
         <LiveEditor />

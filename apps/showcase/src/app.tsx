@@ -31,6 +31,7 @@ import { MoonIcon, PaletteIcon, SunIcon } from "lucide-react";
 import { Suspense, startTransition, useEffect, useRef, useState } from "react";
 import { type PageMeta, PageMetaContext, ToastToneContext } from "./demo";
 import { branchIcons, movedPages, pages, type ShowcasePage } from "./pages";
+import { kitVersion } from "./version";
 
 /** What the main area shows while a page's code loads. */
 function PageFallback() {
@@ -105,7 +106,7 @@ export function App() {
             <SidebarBrand
               logo={<span className="font-bold text-sm">K</span>}
               title="KentOS Bileşenleri"
-              subtitle="Vitrin · v0.1"
+              subtitle={`Vitrin · ${kitVersion}`}
               chevron={false}
               onClick={() => {
                 window.location.hash = "#/";

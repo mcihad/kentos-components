@@ -78,7 +78,7 @@ export type LauncherModule = {
   badge?: ReactNode;
   /** Shown but cannot be opened (maintenance, no permission); say why in `note`. */
   disabled?: boolean;
-  /** One line under the description. */
+  /** A short line under the description; a narrow tile gives it two. */
   note?: ReactNode;
 };
 
@@ -313,7 +313,7 @@ export function ModuleTile({
       : "border-transparent bg-transparent",
     enabled
       ? [
-          "cursor-pointer focus-visible:border-(--focus-ring) focus-visible:shadow-(--focus-shadow)",
+          "cursor-pointer focus-visible:border-(--focus-ring) focus-visible:shadow-(--focus-shadow-bordered)",
           variant === "card"
             ? "hover:border-[color-mix(in_oklab,var(--tone)_50%,var(--border-default))] hover:shadow-(--shadow-sm) active:bg-(--surface-sunken)"
             : "hover:bg-(--surface-hover) active:bg-(--surface-active)",
@@ -409,7 +409,7 @@ export function ModuleTile({
             Eşleşen terim: <Highlighted text={matchedKeyword} tokens={tokens} />
           </span>
         ) : null}
-        {m.note ? <span className="truncate pt-0.5 text-muted-foreground text-xs">{m.note}</span> : null}
+        {m.note ? <span className="line-clamp-2 pt-0.5 text-muted-foreground text-xs">{m.note}</span> : null}
       </span>
       {hasCount ? (
         <span
@@ -419,7 +419,7 @@ export function ModuleTile({
             layouts.footer[layout],
           )}
         >
-          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-(--tone)" />
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-(--tone) forced-color-adjust-none" />
           <span>
             <span className="tabular font-semibold">{m.count?.toLocaleString("tr")}</span>{" "}
             {m.countLabel ?? "bekleyen iş"}
@@ -839,7 +839,7 @@ export function ModuleLauncher({
                 g.tone !== undefined ? (
                   <span
                     aria-hidden
-                    className="size-2.5 shrink-0 rounded-[3px] bg-(--tone)"
+                    className="size-2.5 shrink-0 rounded-[3px] bg-(--tone) forced-color-adjust-none"
                     style={{ "--tone": toneOf(g.tone, g.label) } as CSSProperties}
                   />
                 ) : undefined
@@ -865,7 +865,7 @@ export function ModuleLauncher({
         className={cn("grid min-w-0 content-start gap-7", className)}
       >
         <div className="grid min-w-0 gap-3">
-          <div ref={searchBox} className="max-w-2xl">
+          <div ref={searchBox} className="min-w-0 max-w-2xl">
             <SearchInput
               value={query}
               onValueChange={setQuery}

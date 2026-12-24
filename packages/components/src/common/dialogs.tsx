@@ -193,6 +193,7 @@ export function MessageDialog({
           </Heading>
           <div className={footerClass}>
             <Button
+              autoFocus
               variant={tone === "danger" ? "destructive" : "default"}
               onClick={() => {
                 onOk?.();
@@ -664,7 +665,10 @@ export function ProgressDialog({
           ) : null}
           <div className={footerClass}>
             {done ? (
-              <Button onClick={() => onOpenChange(false)}>{doneLabel}</Button>
+              // The focus waits on the panel, not on the button that would stop the work, and comes here at its end.
+              <Button key="done" autoFocus onClick={() => onOpenChange(false)}>
+                {doneLabel}
+              </Button>
             ) : onCancel ? (
               <Button variant="outline" onClick={onCancel}>
                 {cancelLabel}
@@ -847,6 +851,8 @@ export function CountdownDialog({
               </Button>
             ) : null}
             <Button
+              // It opens by itself, perhaps while somebody types: a key pressed then goes on, and does not leave.
+              autoFocus
               variant={tone === "danger" ? "destructive" : "default"}
               onClick={() => {
                 onConfirm?.();

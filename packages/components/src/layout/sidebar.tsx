@@ -846,7 +846,7 @@ export function SidebarItem({
             <span
               data-tone={badgeTone}
               className={cn(
-                "absolute -top-1 -right-1 size-2 rounded-full ring-2 ring-(--sidebar-bg)",
+                "absolute -top-1 -right-1 size-2 rounded-full ring-2 ring-(--sidebar-bg) forced-colors:bg-[CanvasText]",
                 railDotTone[badgeTone],
               )}
             />
@@ -1199,7 +1199,7 @@ export function SidebarTreeBranch({
                         <span
                           data-tone={badgeTone}
                           className={cn(
-                            "absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2 ring-(--sidebar-bg)",
+                            "absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2 ring-(--sidebar-bg) forced-colors:bg-[CanvasText]",
                             railDotTone[badgeTone],
                           )}
                         />

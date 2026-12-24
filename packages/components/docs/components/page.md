@@ -96,7 +96,9 @@ button: none left, no button; one left, the button is that action.
 
 Rules: one `variant="default"` action per page; give actions that end up in
 the sheet a `description` when the label alone is ambiguous; keep the
-footer to one row (pagination, totals, save/cancel).
+footer to one row (pagination, totals, save/cancel). What sticks to the lower
+edge in the body (`FormActions`, the bar of the checked rows of a `DataTable`)
+stands above a fixed footer: `--shell-bottom` ends there.
 
 Type: `PageActionProps` (the props of `PageAction`).
 
@@ -130,9 +132,10 @@ the default focus on the first focusable element.
 position; place it with `className`. `useHideOnScroll(ref, { showAtEnd })`
 returns true while the nearest scrolling ancestor (or the window) scrolls
 down; with `showAtEnd` it turns false again at the end of the scroll, for a
-page that keeps room for the button below its content. Hidden, the button
-slides below where it stands: inside a sticky strip at the end of a page,
-clip the page (`overflow-y-clip`) or every hide lengthens it.
+page that keeps room for the button below its content. A button that the
+keyboard is on stays. Hidden, the button slides below where it stands: inside a
+sticky strip at the end of a page, clip the page (`overflow-y-clip`) or every
+hide lengthens it.
 `hiddenAfterScroll(last, y, max, showAtEnd)` is the hook's decision as a
 plain function.
 

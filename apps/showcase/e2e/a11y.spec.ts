@@ -1,19 +1,21 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { type KnownIssue, knownIssues } from "./a11y-known";
+import { unseenFocus } from "./focus";
 import { pageIds } from "./pages";
 import { freezeTime, openPage, pageName, settle } from "./support";
 
 // Accessibility: axe-core over every showcase page in phone-light, phone-dark
-// and desktop-light. Known findings are listed in a11y-known.ts; anything
-// else fails the test with the rule, the selectors and axe's advice.
+// and desktop-light, and whether every control shows that it has the focus.
+// Known findings of axe are listed in a11y-known.ts; anything else fails the
+// test with the rule, the selectors and axe's advice.
 
-const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const isKnown = (issue: KnownIssue, rule: string, page: string, project: string, selector: string) =>
   issue.rule === rule &&
   issue.page === page &&
-  (issue.project === undefined || issue.project === project) &&
+  (issue.project === undefined || [issue.project].flat().includes(project)) &&
   (typeof issue.selector === "string" ? selector.includes(issue.selector) : issue.selector.test(selector));
 
 for (const id of pageIds) {
@@ -60,6 +62,10 @@ for (const id of pageIds) {
         return `${violation.id} (${violation.impact}): ${violation.help}\n  ${violation.helpUrl}\n${nodes}${more}`;
       })
       .join("\n\n");
-    expect(failures, `${name}: accessibility violations\n\n${report}\n`).toEqual([]);
+    expect.soft(failures, `${name}: accessibility violations\n\n${report}\n`).toEqual([]);
+
+    // The first: a page about the application shell has shells in its examples.
+    const unseen = await unseenFocus(page.locator("main").first());
+    expect(unseen, `${name}: controls that do not show the focus, or not all around`).toEqual([]);
   });
 }

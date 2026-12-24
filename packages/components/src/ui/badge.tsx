@@ -94,7 +94,7 @@ function Badge({
           {pulse ? (
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-60 motion-reduce:animate-none" />
           ) : null}
-          <span className="relative inline-flex size-1.5 rounded-full bg-current" />
+          <span className="relative inline-flex size-1.5 rounded-full bg-current forced-colors:bg-[CanvasText]" />
         </span>
       ) : null}
       {Icon ? <Icon /> : null}

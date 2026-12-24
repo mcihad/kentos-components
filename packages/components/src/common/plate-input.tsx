@@ -1,7 +1,7 @@
 import { type ComponentProps, useId } from "react";
 import { useMaskedInput } from "../lib/input-mask";
 import { type PlateProblem, plateMask, plateProblem, plateProvince } from "../lib/plate";
-import { cn } from "../lib/utils";
+import { cn, idRefs } from "../lib/utils";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group";
 
 /*
@@ -81,7 +81,7 @@ export function PlateInput({
       <InputGroup data-slot="plate-input" className={className}>
         <InputGroupAddon
           aria-hidden
-          className="my-1 ms-1 rounded-sm bg-primary px-1.5 font-semibold text-2xs text-primary-foreground tracking-caps group-has-[input:disabled]/input-group:bg-transparent group-has-[input:disabled]/input-group:text-foreground"
+          className="my-1 ms-1 rounded-sm bg-primary px-1.5 font-semibold text-2xs text-primary-foreground tracking-(--tracking-caps) group-has-[input:disabled]/input-group:bg-transparent group-has-[input:disabled]/input-group:text-foreground"
         >
           TR
         </InputGroupAddon>
@@ -97,7 +97,7 @@ export function PlateInput({
           placeholder={placeholder}
           {...field.inputProps}
           aria-invalid={invalid ?? field.inputProps["aria-invalid"]}
-          aria-describedby={cn(describedBy, province && provinceId) || undefined}
+          aria-describedby={idRefs(describedBy, province && provinceId)}
           className={cn(
             "font-medium tabular uppercase tracking-wide placeholder:normal-case",
             inputClassName,

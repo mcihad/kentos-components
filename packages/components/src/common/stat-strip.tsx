@@ -84,11 +84,11 @@ export function StatStrip({ stats, className }: { stats: Stat[]; className?: str
         {stats.map((s) => (
           <div
             key={s.label}
-            className="card @container/stat flex min-w-0 flex-col px-4 py-3.5 sm:p-(--card-p)"
+            className="card @container/stat flex min-w-0 flex-col break-words px-4 py-3.5 sm:p-(--card-p)"
           >
             <dt className="font-medium text-muted-foreground text-sm">{s.label}</dt>
             {/* The figure is larger where its card has the room for one of nine digits. */}
-            <dd className="mt-2 break-words font-semibold text-2xl text-strong leading-none tracking-(--tracking-tight) tabular @[11rem]/stat:text-3xl">
+            <dd className="mt-2 font-semibold text-2xl text-strong leading-none tracking-(--tracking-tight) tabular @[11rem]/stat:text-3xl">
               {s.value}
             </dd>
             {s.trend ? <Trend trend={s.trend} /> : null}

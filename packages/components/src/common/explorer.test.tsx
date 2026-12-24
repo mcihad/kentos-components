@@ -73,7 +73,7 @@ describe("ExplorerPath", () => {
 
   it("has nowhere to go up from the root", () => {
     expect(render(<ExplorerPath root="Raporlar" path={[]} onGo={() => {}} />)).toMatch(
-      /<button[^>]*disabled[^>]*aria-label="Üst dizin"/,
+      /<button[^>]*disabled[^>]*aria-label="Üst klasör"/,
     );
   });
 });

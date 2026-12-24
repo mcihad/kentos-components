@@ -1,7 +1,7 @@
 import { type ComponentProps, useId } from "react";
 import { type IbanProblem, ibanDigits, ibanMask, ibanProblem } from "../lib/iban";
 import { useMaskedInput } from "../lib/input-mask";
-import { cn } from "../lib/utils";
+import { cn, idRefs } from "../lib/utils";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group";
 
 /*
@@ -90,7 +90,7 @@ export function IbanInput({
           spellCheck={false}
           disabled={disabled}
           readOnly={readOnly}
-          aria-describedby={[describedBy, prefixId].filter(Boolean).join(" ")}
+          aria-describedby={idRefs(describedBy, prefixId)}
           {...field.inputProps}
           aria-invalid={invalid ?? field.inputProps["aria-invalid"]}
           className={cn("tabular pr-2 [[data-align=start]+&]:pl-0.5", inputClassName)}

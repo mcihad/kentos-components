@@ -148,7 +148,7 @@ export function ToolCall({
     >
       <CollapsibleTrigger
         disabled={!hasDetail}
-        className="group flex min-h-[max(var(--control-h-md),2.5rem)] w-full items-center gap-2.5 px-3 py-2 text-start outline-none transition-colors duration-(--duration-fast) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset enabled:hover:bg-(--surface-hover) md:min-h-(--control-h-md)"
+        className="group flex min-h-[max(var(--control-h-md),2.5rem)] w-full items-center gap-2.5 px-3 py-2 text-start outline-none transition-colors duration-(--duration-fast) focus-visible:shadow-(--focus-shadow-inset) enabled:hover:bg-(--surface-hover) md:min-h-(--control-h-md)"
       >
         <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         {/* Phones: the status sits under the name, so the name keeps the width. */}

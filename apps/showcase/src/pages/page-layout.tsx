@@ -90,7 +90,7 @@ function ProjectActions() {
         <PageAction
           icon={FilterIcon}
           label="Filtrele"
-          description="Platforma göre süz"
+          description="Platforma göre filtrele"
           onClick={say("Filtreler")}
         />
         <PageActionSeparator />

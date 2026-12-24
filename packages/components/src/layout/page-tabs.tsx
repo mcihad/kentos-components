@@ -296,7 +296,9 @@ function PageTabsStrip({
               }}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                "relative flex h-full min-w-0 flex-1 items-center gap-2 rounded-[inherit] outline-none focus-visible:shadow-(--focus-shadow)",
+                "relative flex h-full min-w-0 flex-1 items-center gap-2 rounded-[inherit] outline-none focus-visible:shadow-(--focus-shadow-inset)",
+                // The current tab has the page's colour, and so its ring: the bar's is too light on it.
+                "group-data-active/tab:focus-visible:shadow-[inset_0_0_0_var(--border-w-focus)_var(--ring)]",
                 pinned ? "justify-center" : closable ? "pr-1 pl-3" : "px-3",
               )}
             >

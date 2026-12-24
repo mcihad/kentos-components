@@ -1,17 +1,20 @@
 import { type DataColumn, DataTable, type SortState } from "@kentos/components/common/data-table";
+import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { SearchInput } from "@kentos/components/common/input-group";
 import { MarkedText } from "@kentos/components/common/marked-text";
 import { Pagination } from "@kentos/components/common/pagination";
 import { PermissionMatrix } from "@kentos/components/common/permission-matrix";
 import { EmptyState } from "@kentos/components/common/states";
 import type { TableExportLoad } from "@kentos/components/common/table-export";
-import { formatNumber, formatRelative } from "@kentos/components/lib/format";
+import { formatNumber, formatPercent, formatRelative } from "@kentos/components/lib/format";
+import { formatMoney } from "@kentos/components/lib/money";
 import type { Permission, PermissionRole } from "@kentos/components/lib/permissions";
 import { foldText } from "@kentos/components/lib/search";
+import { hasAppleKeys } from "@kentos/components/lib/shortcut";
 import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@kentos/components/ui/card";
-import { SearchXIcon } from "lucide-react";
+import { CheckCheckIcon, SearchXIcon, Undo2Icon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
@@ -169,6 +172,178 @@ async function fetchAll(sort: SortState, { signal, onProgress }: TableExportLoad
 }
 
 // Citizens' requests, whose texts are longer than any column.
+type Payment = {
+  id: string;
+  firm: string;
+  work: string;
+  period: string;
+  amount: number;
+  state: "waiting" | "approved" | "returned";
+};
+
+const paymentStates = {
+  waiting: { label: "Onay bekliyor", variant: "warning" },
+  approved: { label: "Onaylandı", variant: "success" },
+  returned: { label: "İade edildi", variant: "neutral" },
+} as const;
+
+const works = [
+  ["Yıldız Altyapı", "Yağmur suyu hattı"],
+  ["Ege Peyzaj", "Park bakımı"],
+  ["Kuzey Asfalt", "Yol kaplama"],
+  ["Demir Yapı", "Hizmet binası onarımı"],
+  ["Mavi Temizlik", "Cadde ve sokak temizliği"],
+  ["Anka Elektrik", "Aydınlatma direkleri"],
+] as const;
+const periods = ["Kasım 2026", "Ekim 2026", "Eylül 2026"];
+
+// 18 progress payments of contractors: 6 firms, 3 months.
+const payments: Payment[] = periods.flatMap((period, month) =>
+  works.map(([firm, work], i) => ({
+    id: `HK-${118 - month * works.length - i}`,
+    firm,
+    work,
+    period,
+    amount: ((i + 3) * 41_270 + month * 18_415) * 2.5,
+    state: month === 2 || (i + month) % 3 === 2 ? "approved" : "waiting",
+  })),
+);
+
+const paymentColumns: DataColumn<Payment>[] = [
+  { id: "id", header: "Hakediş", value: (p) => p.id, sortable: true, mobile: "subtitle" },
+  { id: "firm", header: "Firma", value: (p) => p.firm, sortable: true, mobile: "title" },
+  { id: "work", header: "İş", value: (p) => p.work, mobile: "subtitle" },
+  { id: "period", header: "Dönem", value: (p) => p.period },
+  {
+    id: "amount",
+    header: "Tutar",
+    value: (p) => p.amount,
+    sortable: true,
+    align: "end",
+    cell: (p) => formatMoney(p.amount),
+  },
+  {
+    id: "state",
+    header: "Durum",
+    value: (p) => paymentStates[p.state].label,
+    mobile: "trailing",
+    cell: (p) => (
+      <Badge variant={paymentStates[p.state].variant} size="sm">
+        {paymentStates[p.state].label}
+      </Badge>
+    ),
+  },
+];
+
+function PaymentApproval() {
+  const [rows, setRows] = useState(payments);
+  const [checked, setChecked] = useState<string[]>([]);
+  const [returning, setReturning] = useState(false);
+  const chosen = rows.filter((p) => checked.includes(p.id));
+  const close = (state: Payment["state"], message: string) => {
+    setRows((all) => all.map((p) => (checked.includes(p.id) ? { ...p, state } : p)));
+    setChecked([]);
+    toast.success(message);
+  };
+  return (
+    <>
+      <DataTable
+        caption="Hakedişler"
+        columns={paymentColumns}
+        rows={rows}
+        getRowId={(p) => p.id}
+        itemLabel="hakediş"
+        pageSize={8}
+        flush
+        checkable={(p) => p.state === "waiting"}
+        checked={checked}
+        onCheckedChange={setChecked}
+        onRowClick={(p) => toast(`${p.id} açıldı`)}
+        bulkActions={
+          <>
+            <span className="mr-auto text-muted-foreground md:mr-1">
+              <span className="max-md:sr-only">Tutar </span>
+              <b className="font-semibold text-strong tabular">
+                {formatMoney(chosen.reduce((sum, p) => sum + p.amount, 0))}
+              </b>
+            </span>
+            <Button variant="outline" size="sm" onClick={() => setReturning(true)}>
+              <Undo2Icon />
+              İade et
+            </Button>
+            <Button size="sm" onClick={() => close("approved", `${chosen.length} hakediş onaylandı`)}>
+              <CheckCheckIcon />
+              Onayla
+            </Button>
+          </>
+        }
+      />
+      {/* Outside the bar, which goes as soon as nothing is checked: the dialog closes softly. */}
+      <ConfirmDialog
+        open={returning}
+        onOpenChange={setReturning}
+        tone="warning"
+        title={`${chosen.length} hakediş iade edilsin mi?`}
+        description="Hakedişler yüklenicilerine geri gider ve onay bekleyenlerin arasından çıkar."
+        confirmLabel="İade et"
+        onConfirm={() => close("returned", `${chosen.length} hakediş iade edildi`)}
+      />
+    </>
+  );
+}
+
+type BudgetLine = { code: string; name: string; granted: number; spent: number };
+
+// A municipality's spending by its economic classification.
+const budget: BudgetLine[] = [
+  { code: "01", name: "Personel giderleri", granted: 184_500_000, spent: 162_340_118.4 },
+  { code: "02", name: "Sosyal güvenlik devlet primi", granted: 31_200_000, spent: 27_118_902.15 },
+  { code: "03", name: "Mal ve hizmet alımları", granted: 412_750_000, spent: 389_902_447.9 },
+  { code: "04", name: "Faiz giderleri", granted: 18_000_000, spent: 11_406_300 },
+  { code: "05", name: "Cari transferler", granted: 42_600_000, spent: 35_880_215.5 },
+  { code: "06", name: "Sermaye giderleri", granted: 236_900_000, spent: 141_275_660.25 },
+  { code: "09", name: "Yedek ödenekler", granted: 46_250_000, spent: 0 },
+];
+const sumOf = (lines: readonly BudgetLine[], amount: (line: BudgetLine) => number) =>
+  lines.reduce((sum, line) => sum + amount(line), 0);
+
+const budgetColumns: DataColumn<BudgetLine>[] = [
+  { id: "name", header: "Gider türü", value: (b) => b.name, mobile: "title" },
+  { id: "code", header: "Kod", value: (b) => b.code, mobile: "subtitle" },
+  {
+    id: "granted",
+    header: "Ödenek",
+    value: (b) => b.granted,
+    align: "end",
+    cell: (b) => formatMoney(b.granted),
+    total: (lines) => formatMoney(sumOf(lines, (b) => b.granted)),
+  },
+  {
+    id: "spent",
+    header: "Harcanan",
+    value: (b) => b.spent,
+    align: "end",
+    cell: (b) => formatMoney(b.spent),
+    total: (lines) => formatMoney(sumOf(lines, (b) => b.spent)),
+  },
+  {
+    id: "left",
+    header: "Kalan",
+    value: (b) => b.granted - b.spent,
+    align: "end",
+    cell: (b) => formatMoney(b.granted - b.spent),
+    total: (lines) => formatMoney(sumOf(lines, (b) => b.granted - b.spent)),
+  },
+  {
+    id: "share",
+    header: "Gerçekleşme",
+    value: (b) => b.spent / b.granted,
+    align: "end",
+    cell: (b) => formatPercent(b.spent / b.granted),
+    total: (lines) => formatPercent(sumOf(lines, (b) => b.spent) / sumOf(lines, (b) => b.granted)),
+  },
+];
+
 type Ask = { id: string; subject: string; text: string; unit: string; at: Date };
 const asks: Ask[] = [
   {
@@ -442,7 +617,7 @@ export function DataTablePage() {
     >
       <Demo
         title="Tarayıcıda sıralama ve sayfalama"
-        description="Başlığa tıklamak artan, azalan ve varsayılan sıra arasında geçer. Sütunlar menüsünden sütun gizlenir (Sorumlu varsayılan olarak gizli); seçim tarayıcıda hatırlanır. Arama, satırı süzer; sayfa kendiliğinden ilk sayfaya döner."
+        description="Başlığa tıklamak artan, azalan ve varsayılan sıra arasında geçer. Sütunlar menüsünden sütun gizlenir (Sorumlu varsayılan olarak gizli); seçim tarayıcıda hatırlanır. Arama, satırları filtreler; sayfa kendiliğinden ilk sayfaya döner."
         className="block p-0 md:p-0"
         code={`const columns: DataColumn<Project>[] = [
   { id: "name", header: "Proje", value: (p) => p.name, sortable: true, hideable: false, mobile: "title" },
@@ -521,6 +696,60 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
       </Demo>
 
       <Demo
+        title="Çoklu seçim ve toplu işlem"
+        description="checkable her satırın başına bir onay kutusu, başlığa da ekrandaki satırların hepsini seçen bir kutu koyar; işlev verilirse yalnızca uygun satırlar seçilebilir (burada onay bekleyenler). Satıra tıklamak yine kaydı açar. Shift ile tıklamak son seçilenden buraya kadar bütün satırları, boşluk tuşu odaktaki satırı seçer. Seçim varken tablonun sonunda, sayfa kaysa da görünen bir çubuk açılır: kaç kayıt seçildiği, listenin tamamını seçme, seçimi temizleme ve sizin düğmeleriniz (bulkActions). Seçim sayfalar arasında korunur. Telefonda kutular satırların başında, çubuk alt menünün üstündedir."
+        className="block p-0 md:p-0"
+        code={`const [checked, setChecked] = useState<string[]>([]);
+
+<DataTable
+  columns={columns}
+  rows={payments}
+  getRowId={(p) => p.id}
+  itemLabel="hakediş"
+  pageSize={8}
+  checkable={(p) => p.state === "waiting"}   // ya da yalnızca checkable
+  checked={checked}
+  onCheckedChange={setChecked}
+  onRowClick={(p) => open(p)}
+  bulkActions={
+    <>
+      <Button variant="outline" size="sm" onClick={() => setReturning(true)}><Undo2Icon />İade et</Button>
+      <Button size="sm" onClick={() => approve(checked).then(() => setChecked([]))}><CheckCheckIcon />Onayla</Button>
+    </>
+  }
+/>
+<ConfirmDialog open={returning} onOpenChange={setReturning} title="3 hakediş iade edilsin mi?"
+  onConfirm={() => giveBack(checked).then(() => setChecked([]))} … />`}
+      >
+        <PaymentApproval />
+      </Demo>
+
+      <Demo
+        title="Toplam satırı"
+        description="Bir sütunun total değeri, satırların altında kendi sütununun hizasında durur. İşlev verilirse listenin bütün satırlarını alır, öteki sayfalardakileri de. Sunucuda sayfalanan listede (manual) tablo yalnızca sayfanın satırlarını bilir ve satır “Sayfa toplamı” olur; listenin tamamı için sunucunun hesapladığı değeri verin. maxHeight ile satırlar kayarken toplam altta kalır. Telefonda toplamlar listenin altında adlarıyla yazılır."
+        className="block p-0 md:p-0"
+        code={`const columns: DataColumn<BudgetLine>[] = [
+  { id: "name", header: "Gider türü", value: (b) => b.name, mobile: "title" },
+  { id: "granted", header: "Ödenek", value: (b) => b.granted, align: "end",
+    cell: (b) => formatMoney(b.granted),
+    total: (lines) => formatMoney(sum(lines, (b) => b.granted)) },
+  { id: "spent", header: "Harcanan", value: (b) => b.spent, align: "end",
+    cell: (b) => formatMoney(b.spent),
+    total: formatMoney(q.data.spentTotal) },   // manual: sunucunun toplamı
+];`}
+      >
+        <DataTable
+          caption="Bütçe gerçekleşmesi"
+          columns={budgetColumns}
+          rows={budget}
+          getRowId={(b) => b.code}
+          itemLabel="gider türü"
+          flush
+          indicator
+        />
+      </Demo>
+
+      <Demo
         title="Tek satır hücreler"
         description="Bir hücre her zaman tek satırdır: sütununa sığmayan metin “…” ile biter. Tamamı, fare üzerinde durunca, bağlantısına klavyeyle gelince ya da satırı bir şey açmayan tabloda dokununca ipucunda çıkar; ipucundaki metin seçilip kopyalanabilir. Sütunlar ekrandaki boş yere göre genişler, sığmazlarsa tablo yana kayar. Metni alt satıra inmesi gereken bir sütun wrap alır. Telefonda metin satırın içinde bütünüyle durur."
         className="block p-0 md:p-0"
@@ -583,7 +812,7 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
 
       <Demo
         title="Kart içinde, imleçli liste"
-        description="flush tablonun kendi çerçevesini kaldırır; başlıklı bir kartı kenardan kenara doldurur. Sunucu toplamı bilmeden sıradaki kayıtları veriyorsa onLoadMore satırların altına “Daha fazla proje göster” düğmesini koyar; son sayfada verilmez. renderLink satırı gerçek bir bağlantıya çevirir: satırın her yeri bağlantıyı izler, ⌘ ile yeni sekmede açar; hücredeki düğmeler ise satırı açmadan kendi işini yapar."
+        description={`flush tablonun kendi çerçevesini kaldırır; başlıklı bir kartı kenardan kenara doldurur. Sunucu toplamı bilmeden sıradaki kayıtları veriyorsa onLoadMore satırların altına “Daha fazla proje göster” düğmesini koyar; son sayfada verilmez. renderLink satırı gerçek bir bağlantıya çevirir: satırın her yeri bağlantıyı izler, ${hasAppleKeys() ? "⌘" : "Ctrl"} tuşuyla yeni sekmede açar; hücredeki düğmeler ise satırı açmadan kendi işini yapar.`}
         code={`<DataTable
   flush
   columns={columns}

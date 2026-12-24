@@ -12,7 +12,7 @@ import {
 } from "react";
 import { formatTime, maskTimeInput, nearestTime, parseTime, timeOfDay, timeOptions } from "../lib/time";
 import { useIsMobile } from "../lib/use-mobile";
-import { cn } from "../lib/utils";
+import { ariaOn, cn, idRefs } from "../lib/utils";
 import { Button } from "../ui/button";
 import { PickerField, pickerInputClass } from "./picker-field";
 
@@ -308,6 +308,7 @@ export function TimePicker({
   mobile,
   "aria-label": ariaLabel,
   "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedby,
   ...rootProps
 }: Omit<
   ComponentProps<"div">,
@@ -442,7 +443,7 @@ export function TimePicker({
     setOpen(false);
   };
 
-  const externalInvalid = ariaInvalid === true || ariaInvalid === "true";
+  const externalInvalid = ariaOn(ariaInvalid);
   const input = editable ? (
     <input
       ref={inputRef}
@@ -457,7 +458,7 @@ export function TimePicker({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-invalid={!!problem || externalInvalid || undefined}
-      aria-describedby={problem ? messageId : undefined}
+      aria-describedby={idRefs(problem && messageId, ariaDescribedby)}
       onFocus={() => {
         typing.current = true;
       }}
@@ -502,6 +503,7 @@ export function TimePicker({
       rootProps={editable ? undefined : rootProps}
       ariaLabel={ariaLabel}
       ariaInvalid={ariaInvalid}
+      ariaDescribedby={ariaDescribedby}
       sheet={sheet}
       input={input}
       inputRef={inputRef}

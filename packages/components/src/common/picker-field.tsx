@@ -2,7 +2,7 @@ import { type LucideIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive, Slot } from "radix-ui";
 import { type ComponentProps, type ReactElement, type ReactNode, type RefObject, useId, useRef } from "react";
 import { usePortalContainer } from "../lib/fullscreen";
-import { cn } from "../lib/utils";
+import { cn, idRefs } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { ActionSheet, ActionSheetContent } from "./action-sheet";
 
@@ -25,14 +25,14 @@ import { ActionSheet, ActionSheetContent } from "./action-sheet";
 const triggerClass = cn(
   "flex h-[max(var(--control-h-md),2.5rem)] w-full min-w-0 items-center gap-2 rounded-md border border-(--input-border) bg-(--input-bg) px-2.5 text-left text-base text-foreground outline-none md:text-sm transition-[color,box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md)",
   // The × and the joined buttons stand on the field: hovering them is hovering the field.
-  "hover:border-(--input-border-hover) group-hover/picker-field:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) data-[state=open]:border-(--input-border-focus)",
+  "hover:border-(--input-border-hover) group-hover/picker-field:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow-bordered) data-[state=open]:border-(--input-border-focus)",
   "disabled:cursor-not-allowed disabled:bg-(--surface-muted) disabled:opacity-70",
-  "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
+  "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger-bordered)",
 );
 
 const inputWrapClass = cn(
   "flex h-[max(var(--control-h-md),2.5rem)] w-full min-w-0 items-center rounded-md border border-(--input-border) bg-(--input-bg) text-foreground transition-[color,box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md)",
-  "hover:border-(--input-border-hover) focus-within:border-(--input-border-focus) focus-within:shadow-(--focus-shadow)",
+  "hover:border-(--input-border-hover) focus-within:border-(--input-border-focus) focus-within:shadow-(--focus-shadow-bordered)",
 );
 
 const popoverClass =
@@ -90,6 +90,8 @@ export type PickerFieldProps = {
   rootProps?: ComponentProps<"div">;
   ariaLabel?: string;
   ariaInvalid?: boolean | "true" | "false";
+  /** What else describes the button, such as the message of a `Field` (`aria-describedby`). */
+  ariaDescribedby?: string;
   /** The phone presentation: a bottom sheet instead of a dropdown. */
   sheet: boolean;
   /** A text input instead of the field button; style it with `pickerInputClass`. */
@@ -133,6 +135,7 @@ export function PickerField({
   rootProps,
   ariaLabel,
   ariaInvalid,
+  ariaDescribedby,
   sheet,
   input,
   inputRef,
@@ -171,7 +174,7 @@ export function PickerField({
       aria-label={ariaLabel ? `${ariaLabel}: ${text ?? placeholder}` : undefined}
       // Named by a <label> (its htmlFor is the id), the button's own text is hidden: the value
       // describes it. Without a label the text is the name already.
-      aria-describedby={ariaLabel || !id ? undefined : valueId}
+      aria-describedby={idRefs(!ariaLabel && id && valueId, ariaDescribedby)}
       aria-invalid={ariaInvalid}
       disabled={disabled}
       className={cn(triggerClass, onClear ? clearPad[joined] : actionPad[joined])}
@@ -189,7 +192,7 @@ export function PickerField({
     input && open && "border-(--input-border-focus)",
     input &&
       invalid &&
-      "border-(--input-border-invalid) bg-(--input-bg-invalid) focus-within:border-destructive focus-within:shadow-(--shadow-focus-danger)",
+      "border-(--input-border-invalid) bg-(--input-bg-invalid) focus-within:border-destructive focus-within:shadow-(--shadow-focus-danger-bordered)",
     input && disabled && "cursor-not-allowed bg-(--surface-muted) opacity-70",
     className,
   );

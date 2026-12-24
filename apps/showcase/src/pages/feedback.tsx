@@ -102,7 +102,7 @@ export function FeedbackPage() {
       </Demo>
       <Demo
         title="Rozetler"
-        description="Durum, sayı ve etiketler. Yumuşak tonlar durum tokenlarını kullanır (her temada okunur); dolu varyantlar dikkat çekmesi gereken sayılar içindir. Nokta canlı durumlarda yanıp söner; onRemove süzgeç ve etiketleri kaldırılabilir yapar; BadgeAnchor bir simgenin köşesine sayı koyar. Rozet kapsayıcısından geniş olmaz: sığmayan etiket üç noktayla biter."
+        description="Durum, sayı ve etiketler. Yumuşak tonlar durum tokenlarını kullanır (her temada okunur); dolu varyantlar dikkat çekmesi gereken sayılar içindir. Nokta canlı durumlarda yanıp söner; onRemove filtre ve etiketleri kaldırılabilir yapar; BadgeAnchor bir simgenin köşesine sayı koyar. Rozet kapsayıcısından geniş olmaz: sığmayan etiket üç noktayla biter."
         className="grid w-full gap-5"
         code={`<Badge variant="success" dot>Çözüldü</Badge>
 <Badge variant="danger" dot pulse>Canlı</Badge>
@@ -175,7 +175,7 @@ export function FeedbackPage() {
           ))}
           {chips.length === 0 ? (
             <Button variant="link" size="sm" onClick={() => setChips(defaultChips)}>
-              Süzgeçleri geri getir
+              Filtreleri geri getir
             </Button>
           ) : null}
         </div>
@@ -321,7 +321,7 @@ toast.promise(save(), {
         code={`<EmptyState icon={SearchXIcon} title="Eşleşen hata yok" action={<Button size="sm">Filtreleri temizle</Button>}>
   Aramayı genişletin ya da başka bir dönem seçin.
 </EmptyState>
-<ErrorState message="Sunucuya ulaşılamadı." onRetry={refetch} />`}
+<ErrorState title="Hatalar yüklenemedi" message="Sunucuya ulaşılamadı." onRetry={refetch} />`}
       >
         <EmptyState
           icon={SearchXIcon}
@@ -336,6 +336,7 @@ toast.promise(save(), {
           Aramayı genişletin ya da başka bir dönem seçin.
         </EmptyState>
         <ErrorState
+          title="Hatalar yüklenemedi"
           message="Sunucuya ulaşılamadı."
           onRetry={() => toast("Yeniden deneniyor…")}
           className="card"

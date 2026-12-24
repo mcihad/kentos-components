@@ -116,7 +116,7 @@ const toneTiles: Record<NotificationTone, string> = {
 const rowClass =
   "flex min-h-14 w-full min-w-0 items-start gap-3 px-4 py-3 text-left outline-none [overflow-wrap:anywhere]";
 const rowActionClass =
-  "cursor-pointer transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover) focus-visible:shadow-[inset_0_0_0_2px_var(--focus-ring)] active:bg-(--surface-active)";
+  "cursor-pointer transition-colors duration-(--duration-fast) hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow-inset) active:bg-(--surface-active)";
 
 function NotificationRow({
   item,
@@ -166,7 +166,11 @@ function NotificationRow({
       <span className="mt-1.5 size-2 shrink-0">
         {unread ? (
           <>
-            <span aria-hidden data-slot="notification-dot" className="block size-2 rounded-full bg-primary" />
+            <span
+              aria-hidden
+              data-slot="notification-dot"
+              className="block size-2 rounded-full bg-primary forced-colors:bg-[CanvasText]"
+            />
             <span className="sr-only">{unreadLabel}</span>
           </>
         ) : null}
