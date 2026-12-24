@@ -90,7 +90,7 @@ function ProjectActions() {
         <PageAction
           icon={FilterIcon}
           label="Filtrele"
-          description="Platforma göre süz"
+          description="Platforma göre filtrele"
           onClick={say("Filtreler")}
         />
         <PageActionSeparator />
@@ -471,13 +471,13 @@ export function PageLayoutPage() {
       </Demo>
       <Demo
         title="Katlanan araç çubuğu"
-        description="Bir düzenleyicinin çubuğu: eldekine göre değişir ve hep tek satırdır. Sığmayan bölümler, en az gerekenden başlayarak sondaki düğmenin altına katlanır; yer açılınca geri gelir."
+        description="Bir düzenleyicinin çubuğu: eldekine göre değişir ve hep tek satırdır. Sığmayan bölümler, en az gerekenden başlayarak sondaki düğmenin altına katlanır; yer açılınca geri gelir. named olan bir bölümün düğmeleri orada adlarıyla durur."
         className="block"
         code={`<FoldingToolbar aria-label="Düzenleme araçları" keepFocus parts={[
   { id: "history", label: "Geri al ve yinele", content: <History /> },
   { id: "marks", label: "Yazı", folds: 1, content: <Marks /> },
   { id: "place", label: "Metin hizası", folds: 2, content: <Place /> },
-  { id: "lines", label: "Kenarlıklar", folds: 3, content: <Lines /> },
+  { id: "lines", label: "Kenarlıklar", folds: 3, named: true, content: <Lines /> },
 ]} />`}
       >
         <EditorBar />
@@ -597,6 +597,7 @@ function EditorBar() {
                 id: "lines",
                 label: "Kenarlıklar",
                 folds: 3,
+                named: true,
                 content: buttons([
                   ["Üst çizgi", PanelTopIcon],
                   ["Alt çizgi", PanelBottomIcon],

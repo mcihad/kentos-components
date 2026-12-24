@@ -28,7 +28,7 @@ import { FormGroup } from "./form-layout";
 const places: Record<FormView["labels"], string> = {
   top: "etiketler üstte",
   start: "etiketler solda",
-  end: "etiketler solda, girdiye yaslı",
+  end: "etiketler sağa yaslı",
 };
 
 const describeView = (view: FormView) => `Örnek form: ${view.columns} kolon, ${places[view.labels]}`;
@@ -103,6 +103,70 @@ export function FormViewPreview({
         </div>
       </div>
     </figure>
+  );
+}
+
+/** The room between the rows of a sketch, and inside the cells of a ruled one. */
+const sketchRoom: Record<FormView["density"], { gap: string; cell: string }> = {
+  compact: { gap: "gap-y-[2px]", cell: "p-[1px]" },
+  standard: { gap: "gap-y-[5px]", cell: "p-[2px]" },
+  roomy: { gap: "gap-y-[9px]", cell: "p-[3px]" },
+};
+
+/** How long the names of the fields are, so an edge that they share shows. */
+const sketchNames = ["w-3/4", "w-1/2", "w-5/8"];
+
+/**
+ * A sketch of a form in a `FormView`, for the card of the choice that gives it:
+ * `<RadioCard picture={<FormViewPicture value={{ ...view, columns: 3 }} />} …>`.
+ * It is drawn in the colour of the text.
+ */
+export function FormViewPicture({ value, className }: { value: FormView; className?: string }) {
+  const beside = value.labels !== "top";
+  const ruled = value.variant === "ruled";
+  return (
+    <span
+      aria-hidden
+      data-slot="form-view-picture"
+      className={cn("grid h-12 w-full content-center", className)}
+    >
+      <span
+        className={cn(
+          "grid",
+          ruled
+            ? "gap-px overflow-hidden rounded-[3px] border border-current/45 bg-current/45"
+            : cn("gap-x-1.5", sketchRoom[value.density].gap),
+          value.variant === "card" && "rounded-[4px] border border-current/45 bg-(--surface-card) p-1.5",
+        )}
+        style={{ gridTemplateColumns: `repeat(${value.columns}, minmax(0, 1fr))` }}
+      >
+        {Array.from({ length: value.columns * 3 }, (_, index) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: the fields of the sketch are all alike.
+            key={index}
+            className={cn(
+              "grid min-w-0",
+              beside ? "grid-cols-[2fr_3fr] items-center gap-x-1" : "gap-y-[2px]",
+              ruled && cn("bg-(--surface-card)", sketchRoom[value.density].cell),
+            )}
+          >
+            <span
+              className={cn(
+                "h-[2px] rounded-full bg-current/70",
+                sketchNames[Math.floor(index / value.columns) % sketchNames.length],
+                value.labels === "end" && "justify-self-end",
+              )}
+            />
+            <span
+              className={cn(
+                "rounded-[2px]",
+                ruled ? "h-[5px] bg-current/15" : "h-[6px] border border-current/45 bg-(--surface-card)",
+              )}
+            />
+          </span>
+        ))}
+      </span>
+    </span>
   );
 }
 

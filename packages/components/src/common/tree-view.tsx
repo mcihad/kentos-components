@@ -35,6 +35,9 @@ import { MarkedText } from "./marked-text";
  * into sight), `onSelect` hears which keys were held, `toggleOnSelect={false}`
  * keeps a branch as it is when it is chosen, and `dense` sets the rows closer.
  *
+ * For a tree beside which the chosen item is described, `selectOnFocus`
+ * chooses the item that the arrow keys come to.
+ *
  *   <TreeView
  *     label="Kaynak dosyalar"
  *     nodes={[{ id: "src", label: "src", children: [{ id: "app", label: "app.tsx", icon: FileIcon }] }]}
@@ -102,9 +105,16 @@ function textOf(node: TreeNode): string {
 
 const wordsOf = (query: string) => foldText(query.trim()).split(/\s+/).filter(Boolean);
 
-/** Filters `nodes` by folded words; `open` lists the branches to expand to show the matches. */
-function searchTree(nodes: TreeNode[], words: string[]): { nodes: TreeNode[]; open: string[] } {
+/**
+ * Filters `nodes` by folded words; `open` lists the branches to expand to show the matches, `found` the
+ * matches themselves, without what leads to them and what is below them.
+ */
+function searchTree(
+  nodes: TreeNode[],
+  words: string[],
+): { nodes: TreeNode[]; open: string[]; found: TreeNode[] } {
   const open: string[] = [];
+  const found: TreeNode[] = [];
   const walk = (list: TreeNode[], missing: string[]): TreeNode[] => {
     const out: TreeNode[] = [];
     for (const node of list) {
@@ -113,6 +123,7 @@ function searchTree(nodes: TreeNode[], words: string[]): { nodes: TreeNode[]; op
       if (left.length === 0) {
         // Every word is on this item or above it: keep its whole subtree, one level open.
         out.push(node);
+        found.push(node);
         if (node.children?.length) open.push(node.id);
       } else if (node.children?.length) {
         const kept = walk(node.children, left);
@@ -124,7 +135,7 @@ function searchTree(nodes: TreeNode[], words: string[]): { nodes: TreeNode[]; op
     }
     return out;
   };
-  return { nodes: walk(nodes, words), open };
+  return { nodes: walk(nodes, words), open, found };
 }
 
 /**
@@ -137,6 +148,22 @@ function searchTree(nodes: TreeNode[], words: string[]): { nodes: TreeNode[]; op
 export function filterTree(nodes: TreeNode[], query: string): TreeNode[] {
   const words = wordsOf(query);
   return words.length ? searchTree(nodes, words).nodes : nodes;
+}
+
+/** The items that a search is for: `filterTree` without what leads to them and what is below them. */
+export function findInTree(nodes: TreeNode[], query: string): TreeNode[] {
+  const words = wordsOf(query);
+  return words.length ? searchTree(nodes, words).found : [];
+}
+
+/** The items from the top of the tree down to `id`, the item itself last; empty when it is not there. */
+export function treePath(nodes: readonly TreeNode[], id: string): TreeNode[] {
+  for (const node of nodes) {
+    if (node.id === id) return [node];
+    const below = node.children ? treePath(node.children, id) : [];
+    if (below.length) return [node, ...below];
+  }
+  return [];
 }
 
 /** `locked`: the box cannot change; `disabled`: the item or an ancestor is `disabled`. */
@@ -258,6 +285,7 @@ export function TreeView({
   onActivate,
   onItemContextMenu,
   toggleOnSelect = true,
+  selectOnFocus = false,
   dense = false,
   checkable = false,
   checked: checkedProp,
@@ -283,6 +311,8 @@ export function TreeView({
   onItemContextMenu?: (node: TreeNode, event: MouseEvent) => void;
   /** Choosing a branch opens or closes it too (default true). */
   toggleOnSelect?: boolean;
+  /** The item that the keys come to is chosen at once, for a tree beside which that item is described (default false). */
+  selectOnFocus?: boolean;
   /** Rows as low as a small control, for a panel beside a drawing. */
   dense?: boolean;
   /** A check box on every item; checking replaces selecting. */
@@ -387,6 +417,13 @@ export function TreeView({
     rows.current.get(id)?.focus();
   };
 
+  /** Where a key goes: the item has the focus, and is chosen too where the tree says so. */
+  const walkTo = (id: string | null | undefined) => {
+    focusItem(id ?? undefined);
+    const to = selectOnFocus && !checkable ? visible.find((v) => v.node.id === id)?.node : undefined;
+    if (to) select(to);
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const at = visible.findIndex((v) => v.node.id === (focused ?? tabStop));
     const item = visible[at];
@@ -396,27 +433,27 @@ export function TreeView({
     let handled = true;
     switch (e.key) {
       case "ArrowDown":
-        focusItem(visible[at + 1]?.node.id);
+        walkTo(visible[at + 1]?.node.id);
         break;
       case "ArrowUp":
-        focusItem(visible[at - 1]?.node.id);
+        walkTo(visible[at - 1]?.node.id);
         break;
       case "ArrowRight":
         if (branch && !open) toggle(node.id, true);
         else if (branch && open) {
           const next = visible[at + 1];
-          focusItem(next && next.level > item.level ? next.node.id : undefined);
+          walkTo(next && next.level > item.level ? next.node.id : undefined);
         }
         break;
       case "ArrowLeft":
         if (branch && open) toggle(node.id, false);
-        else focusItem(parent ?? undefined);
+        else walkTo(parent);
         break;
       case "Home":
-        focusItem(visible[0]?.node.id);
+        walkTo(visible[0]?.node.id);
         break;
       case "End":
-        focusItem(visible.at(-1)?.node.id);
+        walkTo(visible.at(-1)?.node.id);
         break;
       case "Enter":
         // With check boxes Enter opens a branch and checks a leaf.
@@ -445,7 +482,7 @@ export function TreeView({
           const order = [...visible.slice(at + (prefix.length === 1 ? 1 : 0)), ...visible.slice(0, at + 1)];
           const match = order.find((v) => textOf(v.node).startsWith(prefix));
           if (match) {
-            focusItem(match.node.id);
+            walkTo(match.node.id);
             handled = true;
           }
         }
@@ -476,6 +513,7 @@ export function TreeView({
             else rows.current.delete(node.id);
           }}
           role="treeitem"
+          data-node={node.id}
           aria-level={level}
           aria-setsize={list.length}
           aria-posinset={i + 1}
@@ -529,7 +567,7 @@ export function TreeView({
                   toggle(node.id);
                 }}
                 className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-(--surface-active) hover:text-foreground",
+                  "relative grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:bg-(--surface-active) hover:text-foreground md:pointer-fine:after:hidden",
                   dim,
                 )}
               >

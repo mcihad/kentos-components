@@ -1,0 +1,126 @@
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { memoryKeyValueSource } from "../lib/key-value";
+import { Input } from "../ui/input";
+import { Textarea } from "../ui/textarea";
+import { TooltipProvider } from "../ui/tooltip";
+import { AssigneePicker } from "./assignee-picker";
+import { CodeField } from "./code-field";
+import { ColorPicker } from "./color-picker";
+import { Combobox, MultiSelect } from "./combobox";
+import { CurrencyInput } from "./currency-input";
+import { DatePicker, DateRangePicker } from "./date-picker";
+import { EntityMultiSelect, EntitySelect } from "./entity-select";
+import { Field } from "./field";
+import { FileUpload } from "./file-upload";
+import { ForeignSelect } from "./foreign-select";
+import { IbanInput } from "./iban-input";
+import { ButtonInput, NumberInput, PasswordInput, SearchInput } from "./input-group";
+import { KeyValueSelect } from "./key-value-select";
+import { MarkdownEditor } from "./markdown-editor";
+import { MonthPicker, YearPicker } from "./month-picker";
+import { OtpInput } from "./otp-input";
+import { ParcelInput } from "./parcel-input";
+import { PhoneInput } from "./phone-input";
+import { PlateInput } from "./plate-input";
+import { SignaturePad } from "./signature-pad";
+import { TagInput } from "./tag-input";
+import { TcknInput } from "./tckn-input";
+import { TimePicker } from "./time-picker";
+import { TreeSelect } from "./tree-select";
+import { VknInput } from "./vkn-input";
+
+const none = () => {};
+type Unit = { id: string; name: string };
+const units: Unit[] = [{ id: "12", name: "Fen İşleri" }];
+const records = {
+  rows: units,
+  columns: [{ id: "name", header: "Birim", value: (unit: Unit) => unit.name }],
+  getRowId: (unit: Unit) => unit.id,
+  getLabel: (unit: Unit) => unit.name,
+};
+const options = [{ value: "gorukle", label: "Görükle" }];
+const lists = memoryKeyValueSource([{ category: "tip", key: "KG", label: "Kilogram" }]);
+
+// Every control of the kit that can be the only child of a Field.
+const controls: Record<string, ReactElement> = {
+  Input: <Input />,
+  Textarea: <Textarea />,
+  SearchInput: <SearchInput value="" onValueChange={none} />,
+  PasswordInput: <PasswordInput />,
+  NumberInput: <NumberInput value={null} onValueChange={none} />,
+  ButtonInput: <ButtonInput actions={[]} />,
+  TagInput: <TagInput value={[]} onValueChange={none} />,
+  OtpInput: <OtpInput value="" onValueChange={none} />,
+  CodeField: <CodeField value="" onValueChange={none} />,
+  MarkdownEditor: <MarkdownEditor value="" onValueChange={none} />,
+  CurrencyInput: <CurrencyInput value={null} onValueChange={none} />,
+  Combobox: <Combobox options={options} value={null} onValueChange={none} />,
+  MultiSelect: <MultiSelect options={options} value={["gorukle"]} onValueChange={none} />,
+  TreeSelect: <TreeSelect nodes={[]} value={null} onValueChange={none} />,
+  KeyValueSelect: <KeyValueSelect source={lists} category="tip" value={null} onValueChange={none} />,
+  EntitySelect: <EntitySelect {...records} value={null} onValueChange={none} />,
+  EntityMultiSelect: <EntityMultiSelect {...records} value={[]} onValueChange={none} />,
+  ForeignSelect: <ForeignSelect {...records} getKey={(unit) => unit.id} value={null} onValueChange={none} />,
+  AssigneePicker: <AssigneePicker units={[]} value={[]} onValueChange={none} />,
+  "AssigneePicker of one": <AssigneePicker units={[]} value={[]} onValueChange={none} multiple={false} />,
+  ColorPicker: <ColorPicker value={null} onValueChange={none} />,
+  DatePicker: <DatePicker value={null} onValueChange={none} />,
+  "DatePicker that is typed": <DatePicker editable value={null} onValueChange={none} />,
+  DateRangePicker: <DateRangePicker value={{ from: null, to: null }} onValueChange={none} />,
+  MonthPicker: <MonthPicker value={null} onValueChange={none} />,
+  YearPicker: <YearPicker value={null} onValueChange={none} />,
+  TimePicker: <TimePicker value={null} onValueChange={none} />,
+  "TimePicker that is typed": <TimePicker editable value={null} onValueChange={none} />,
+  TcknInput: <TcknInput value="" onValueChange={none} />,
+  VknInput: <VknInput value="" onValueChange={none} />,
+  PhoneInput: <PhoneInput value="" onValueChange={none} />,
+  PlateInput: <PlateInput value="" onValueChange={none} />,
+  IbanInput: <IbanInput value="" onValueChange={none} />,
+  FileUpload: <FileUpload />,
+};
+// Those of several parts, or with a name of their own: the message is that of the whole.
+const wholes: Record<string, ReactElement> = {
+  ParcelInput: <ParcelInput value={{ ada: "", parsel: "" }} onValueChange={none} />,
+  SignaturePad: <SignaturePad aria-label="İmza" />,
+};
+const draw = (control: ReactElement) => {
+  const html = renderToStaticMarkup(
+    <TooltipProvider>
+      <Field label="Alan" error="Bu alan zorunlu.">
+        {control}
+      </Field>
+    </TooltipProvider>,
+  );
+  return { html, message: html.match(/<p id="([^"]+)" role="alert"[^>]*>Bu alan zorunlu/)?.[1] ?? "none" };
+};
+
+const attribute = (tag: string, name: string) => tag.match(new RegExp(` ${name}="([^"]*)"`))?.[1];
+
+describe("a control in a Field", () => {
+  for (const [name, control] of Object.entries(controls)) {
+    it(`${name} is called by the label, and says what is wrong with it`, () => {
+      const { html, message } = draw(control);
+      const id = html.match(/<label[^>]* for="([^"]+)"/)?.[1];
+      const tag = html.match(new RegExp(`<[a-z]+[^>]* id="${id}"[^>]*>`))?.[0] ?? "";
+      expect(tag, "an element has the id that the label names").not.toBe("");
+      expect(attribute(tag, "aria-describedby")?.split(" ") ?? [], "aria-describedby").toContain(message);
+      expect(attribute(tag, "aria-invalid"), "aria-invalid").toBe("true");
+      // A name of its own would stand in the way of the label.
+      expect(attribute(tag, "aria-label"), "aria-label").toBeUndefined();
+    });
+  }
+  for (const [name, control] of Object.entries(wholes)) {
+    it(`${name} says what is wrong with it`, () => {
+      const { html, message } = draw(control);
+      expect(html).toMatch(new RegExp(` aria-describedby="[^"]*${message}`));
+      expect(html).toContain(' aria-invalid="true"');
+    });
+  }
+
+  it("marks both parts of a ParcelInput, whose frame turns red by them", () => {
+    const { html } = draw(<ParcelInput value={{ ada: "", parsel: "" }} onValueChange={none} />);
+    expect(html.match(/<input[^>]* aria-invalid="true"/g)).toHaveLength(2);
+  });
+});

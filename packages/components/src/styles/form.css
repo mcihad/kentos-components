@@ -336,6 +336,8 @@
     --form-box-border-invalid: var(--input-border-invalid);
     --form-box-bg-invalid: var(--input-bg-invalid);
     --form-box-focus: var(--focus-shadow);
+    --form-box-focus-bordered: var(--focus-shadow-bordered);
+    --form-box-focus-inset: var(--focus-shadow-inset);
     --form-box-radius: var(--radius-md);
     gap: 1px;
     align-items: stretch;
@@ -369,7 +371,10 @@
     --input-bg: transparent;
     --input-bg-invalid: transparent;
     --focus-shadow: 0 0 transparent;
+    --focus-shadow-bordered: 0 0 transparent;
+    --focus-shadow-inset: 0 0 transparent;
     --shadow-focus-danger: 0 0 transparent;
+    --shadow-focus-danger-bordered: 0 0 transparent;
     --radius-md: 0px;
   }
   .form-grid[data-variant="ruled"] > [data-slot="field"][data-invalid] > [data-slot="field-control"] {
@@ -400,7 +405,13 @@
   }
   .form-grid[data-variant="ruled"] > [data-slot="field"][role="group"] > [data-slot="field-control"] {
     --focus-shadow: var(--form-box-focus);
+    --focus-shadow-bordered: var(--form-box-focus-bordered);
+    --focus-shadow-inset: var(--form-box-focus-inset);
     --radius-md: var(--form-box-radius);
+  }
+  /* The first star reaches to the edge of the cell, which would cut off its ring. */
+  .form-grid[data-variant="ruled"] [data-slot="rating"] {
+    --focus-shadow: var(--form-box-focus-inset);
   }
   /* The boxes of a code, of a range, or beside a slider keep their frame: nothing else shows where to type. */
   .form-grid[data-variant="ruled"]
@@ -417,6 +428,8 @@
     --input-bg: var(--form-box-bg);
     --input-bg-invalid: var(--form-box-bg-invalid);
     --focus-shadow: var(--form-box-focus);
+    --focus-shadow-bordered: var(--form-box-focus-bordered);
+    --focus-shadow-inset: var(--form-box-focus-inset);
     --radius-md: var(--form-box-radius);
   }
   /* A control of several parts fills the cell: each part is a cell of its own, with a line between them. */
@@ -432,7 +445,9 @@
           [data-slot="checkbox-group"][data-variant="list"]
         )
     ) {
-    --focus-shadow: inset 0 0 0 2px var(--focus-ring);
+    --focus-shadow: var(--form-box-focus-inset);
+    --focus-shadow-bordered: var(--focus-shadow);
+    --focus-shadow-inset: var(--focus-shadow);
     padding: 0;
   }
   .form-grid[data-variant="ruled"] :is([data-slot="date-time-picker"], [data-slot="address-picker"]) {
@@ -459,6 +474,8 @@
   }
   .form-grid[data-variant="ruled"] [data-slot="address-picker"] {
     --focus-shadow: 0 0 transparent;
+    --focus-shadow-bordered: 0 0 transparent;
+    --focus-shadow-inset: 0 0 transparent;
   }
   .form-grid[data-variant="ruled"]
     :is([data-slot="field"], [data-slot="address-picker"] [data-slot="field"])[data-invalid] {
@@ -558,7 +575,10 @@
       --input-bg: transparent;
       --input-bg-invalid: transparent;
       --focus-shadow: 0 0 transparent;
+      --focus-shadow-bordered: 0 0 transparent;
+      --focus-shadow-inset: 0 0 transparent;
       --shadow-focus-danger: 0 0 transparent;
+      --shadow-focus-danger-bordered: 0 0 transparent;
       padding-block: 1px;
     }
     .form-rows-row > [data-slot="field"][data-check] > [data-slot="field-control"] {
@@ -647,6 +667,8 @@
   .form-grid[data-variant="ruled"]
     :is([data-slot="radio-card"], [data-slot="checkbox-card"], [data-slot="switch-card"]) {
     --focus-shadow: inset 0 0 0 2px var(--focus-ring);
+    --focus-shadow-bordered: var(--focus-shadow);
+    --focus-shadow-inset: var(--focus-shadow);
     border-radius: 0;
     box-shadow:
       0 0 0 1px var(--border-subtle),

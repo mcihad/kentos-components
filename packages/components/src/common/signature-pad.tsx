@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { cn } from "../lib/utils";
+import { cn, idRefs } from "../lib/utils";
 import { Button } from "../ui/button";
 
 /*
@@ -425,7 +425,7 @@ export function SignaturePad({
         role="img"
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledby}
-        aria-describedby={ariaDescribedby ? `${ariaDescribedby} ${descriptionId}` : descriptionId}
+        aria-describedby={idRefs(ariaDescribedby, descriptionId)}
         aria-invalid={ariaInvalid}
         data-signed={signed || undefined}
         style={{ height: `${height}rem` }}

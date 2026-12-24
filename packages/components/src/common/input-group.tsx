@@ -45,8 +45,8 @@ export function InputGroup({ className, ...props }: ComponentProps<"div">) {
       data-slot="input-group"
       className={cn(
         "group/input-group relative flex h-[max(var(--control-h-md),2.5rem)] w-full min-w-0 items-stretch rounded-md border border-(--input-border) bg-(--input-bg) text-foreground transition-[box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md)",
-        "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
-        "has-[[aria-invalid=true]]:border-(--input-border-invalid) has-[[aria-invalid=true]]:bg-(--input-bg-invalid) has-[[aria-invalid=true]]:has-[input:focus-visible]:border-destructive has-[[aria-invalid=true]]:has-[input:focus-visible]:shadow-(--shadow-focus-danger)",
+        "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow-bordered)",
+        "has-[[aria-invalid=true]]:border-(--input-border-invalid) has-[[aria-invalid=true]]:bg-(--input-bg-invalid) has-[[aria-invalid=true]]:has-[input:focus-visible]:border-destructive has-[[aria-invalid=true]]:has-[input:focus-visible]:shadow-(--shadow-focus-danger-bordered)",
         "has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-(--surface-muted) has-[input:disabled]:opacity-70",
         className,
       )}

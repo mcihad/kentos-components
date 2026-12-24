@@ -150,7 +150,7 @@ export function CodeBlock({
         ref={scroller.ref}
         {...box}
         tabIndex={scroller.scrolls ? 0 : undefined}
-        className="overflow-auto overscroll-x-contain outline-none focus-visible:shadow-[inset_var(--focus-shadow)]"
+        className="overflow-auto overscroll-x-contain outline-none focus-visible:shadow-(--focus-shadow-inset)"
         style={maxHeight ? { maxHeight } : undefined}
       >
         <pre

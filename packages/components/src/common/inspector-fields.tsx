@@ -64,7 +64,7 @@ type FieldBase = {
 // In a grid of properties the row is low and has no frame. In a window (`WindowDialogBody`) the same field stands among the
 // inputs of a form: it takes their height and corners, and with `border` their frame.
 const cellBase =
-  "h-(--inspector-h,var(--control-h-sm)) w-full min-w-0 rounded-(--inspector-r,var(--radius-sm)) border-(--input-border) bg-transparent px-2 text-base text-foreground outline-none transition-[box-shadow,background-color] duration-(--duration-fast) placeholder:text-subtle max-md:h-10 md:text-sm hover:bg-(--surface-hover) focus-visible:bg-(--input-bg) focus-visible:shadow-[inset_var(--focus-shadow)] disabled:cursor-not-allowed disabled:opacity-60";
+  "h-(--inspector-h,var(--control-h-sm)) w-full min-w-0 rounded-(--inspector-r,var(--radius-sm)) border-(--input-border) bg-transparent px-2 text-base text-foreground outline-none transition-[box-shadow,background-color] duration-(--duration-fast) placeholder:text-subtle max-md:h-10 md:text-sm hover:bg-(--surface-hover) focus-visible:bg-(--input-bg) focus-visible:shadow-(--focus-shadow-inset) disabled:cursor-not-allowed disabled:opacity-60";
 
 /** Around a cell with something of its own beside it - a unit, a caret - which takes the frame then. */
 const wrapClass =
@@ -75,7 +75,7 @@ const cellClass = cn(cellBase, "read-only:text-muted-foreground");
 // A button matches `:read-only` always, so what somebody chose would look switched off.
 const cellButtonClass = cn(
   cellBase,
-  "flex cursor-pointer items-center gap-2 text-left data-[state=open]:bg-(--input-bg) data-[state=open]:shadow-[inset_var(--focus-shadow)]",
+  "flex cursor-pointer items-center gap-2 text-left data-[state=open]:bg-(--input-bg) data-[state=open]:shadow-(--focus-shadow-inset)",
 );
 
 /** The name of a cell: its own, or the row's. */
@@ -720,7 +720,7 @@ export function InspectorColor({
         <span
           aria-hidden
           className={cn(
-            "relative size-4.5 shrink-0 overflow-hidden rounded-sm border border-foreground/20",
+            "relative size-4.5 shrink-0 overflow-hidden rounded-sm border border-foreground/20 forced-color-adjust-none",
             (!shown || clear) && "border-(--border-strong) border-dashed",
           )}
         >
@@ -1197,8 +1197,11 @@ export function AlignmentPad({
   );
 }
 
+/** "Alt sol"; the very middle is one word and not twice the same. */
 const alignmentWords = (one: InspectorAlignment, labels: InspectorCellLabels) =>
-  `${labels[one.vertical]} ${labels[one.horizontal].toLocaleLowerCase(labels.locale)}`;
+  labels[one.vertical] === labels[one.horizontal]
+    ? labels[one.vertical]
+    : `${labels[one.vertical]} ${labels[one.horizontal].toLocaleLowerCase(labels.locale)}`;
 
 /** Where a text stands in its box, picked from a picture of the box. */
 export function InspectorAlign({

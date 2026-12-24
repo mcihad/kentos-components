@@ -353,7 +353,7 @@ async function revert(entry, { reason, plan }) {
 const parts: [string, string][] = [
   [
     "AuditList",
-    "Değişiklikleri güne göre listeler: kim, ne işlem, hangi kayıt, durum geçişi ve değişen alanlar. Arama, işlem süzgeçleri ve geri alma.",
+    "Değişiklikleri güne göre listeler: kim, ne işlem, hangi kayıt, durum geçişi ve değişen alanlar. Arama, işlem filtreleri ve geri alma.",
   ],
   [
     "AuditViewer",
@@ -374,7 +374,7 @@ export function AuditPage() {
     >
       <Demo
         title="Liste ve ayrıntı"
-        description="AUD-10480'i geri almayı deneyin: aynı tarife sonradan yine değiştiği için uyarı çıkar. Geri alınan kayıt işaretlenir, geri alma yeni bir kayıt olur ve o da geri alınabilir. AUD-10488 240 kolonlu bir kayıttır: değişiklikler gruplara ayrılır, aranır ve süzülür. Telefonda ayrıntı alttan açılan çekmecededir."
+        description="AUD-10480'i geri almayı deneyin: aynı tarife sonradan yine değiştiği için uyarı çıkar. Geri alınan kayıt işaretlenir, geri alma yeni bir kayıt olur ve o da geri alınabilir. AUD-10488 240 kolonlu bir kayıttır: değişiklikler gruplara ayrılır, aranır ve filtrelenir. Telefonda ayrıntı alttan açılan çekmecededir."
         className="block p-0 md:p-0"
         code={explorerCode}
       >

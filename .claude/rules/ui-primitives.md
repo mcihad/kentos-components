@@ -12,7 +12,9 @@ paths:
 - Adding one: `cd packages/components && pnpm dlx shadcn@latest add <name>`,
   then: relative imports (`../lib/utils`, `./button`); tokens instead of
   values (heights `--control-h-*` with the phone minimum, `rounded-md`,
-  focus `focus-visible:shadow-(--focus-shadow)`); Turkish default texts
+  focus `focus-visible:shadow-(--focus-shadow)`, or `--focus-shadow-bordered`
+  where the border takes the ring's colour too, `--focus-shadow-inset` where the
+  ring is drawn inside); Turkish default texts
   ("Close" → "Kapat"); new peer dependencies in `package.json` (and the
   showcase).
 - Overlay primitives must work on phones: `Dialog` and `Sheet` already

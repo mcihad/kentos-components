@@ -13,6 +13,8 @@ application: `node_modules/@kentos/components/`).
 3. Designing a screen: [DESIGN.md](DESIGN.md) (mobile-first rules M1–M10,
    page patterns, copy). Tokens: [docs/tokens.md](docs/tokens.md).
    Wiring a new app: [docs/integration.md](docs/integration.md).
+4. Moving to a newer version: [CHANGELOG.md](CHANGELOG.md), "Look at this when
+   you update".
 
 ## Rules when using the kit
 
@@ -40,7 +42,9 @@ application: `node_modules/@kentos/components/`).
 - Ask with `ConfirmDialog` / `dialogs.confirm`, report with `toast()`;
   never `window.alert/confirm/prompt`.
 - Mount once at the root: `TooltipProvider`, `Toaster`, and
-  `configureAppearance({ storageKey })` with `public/theme-init.js`.
+  `configureAppearance({ storageKey })` with `public/theme-init.js`; the
+  institution's colour is its `brandColor` ([theming.md](docs/theming.md)),
+  never a stylesheet of the application.
 
 ## When the kit lacks something
 

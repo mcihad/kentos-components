@@ -64,21 +64,35 @@ motion).
 
 Label–value pairs in a `<dl>`. Empty values render a dash (read as "Yok").
 
-| Prop (`DescriptionList`) | Notes                                                                                                                                                                        |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layout`                 | `rows` (label column + value; the value under its label where it has less than 14rem, as on phones), `inline` (value right-aligned: side panels), `grid` (label above value) |
-| `divided`                | rules between rows (`rows`, `inline`)                                                                                                                                        |
-| `columns`                | `grid`: at most 2, 3 or 4, as many as fit in the list (8rem each; 12rem each with 2)                                                                                         |
-| `labelWidth`             | `rows`: label column width, default `10rem`                                                                                                                                  |
+| Prop (`DescriptionList`) | Notes                                                                                                                                                                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `layout`                 | `rows` (label column + value; the value under its label where it has less than 14rem, as on phones), `inline` (value right-aligned: side panels), `grid` (label above value), `record` (the dozens of facts of one record: rows of label and value between hairlines, several beside each other) |
+| `divided`                | rules between rows (`rows`, `inline`; a `record` always has them)                                                                                                                                                                                                                                |
+| `columns`                | `grid`, `record`: at most 2, 3 or 4, as many as fit in the list (`grid`: 8rem each, 12rem each with 2; `record`: 19rem each, and in a list under 28rem two with the label above the value)                                                                                                       |
+| `labelWidth`             | `rows`, `record`: label column width, default `10rem`                                                                                                                                                                                                                                            |
 
 `DescriptionItem`: `label` (required), children (the value), `hint` (muted
-line under the value), `mono` (keys, hashes, URLs).
+line under the value), `mono` (keys, hashes, URLs), `action` (a small button
+that belongs to the label, such as its chart; in a `record` these stand in one
+line at the end of the label column). A text of several lines takes a whole row
+of a `record` or a `grid` with `className="col-span-full"`. The `className` of a
+`record` goes to the box around its `dl`, by whose width the columns go.
 
 ```tsx
 <DescriptionList layout="rows" divided>
   <DescriptionItem label="Proje">e-Belediye</DescriptionItem>
   <DescriptionItem label="DSN" mono>
     {dsn}
+  </DescriptionItem>
+</DescriptionList>;
+
+// The page of a record: 3 columns on a laptop, 4 on a wide screen, 2 on a phone
+<DescriptionList layout="record" columns={4}>
+  <DescriptionItem label="Yapı tipi" action={<ChartButton field="structureKind" />}>
+    Betonarme
+  </DescriptionItem>
+  <DescriptionItem label="Açıklama" className="col-span-full">
+    {note}
   </DescriptionItem>
 </DescriptionList>;
 ```

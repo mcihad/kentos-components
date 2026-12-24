@@ -58,7 +58,7 @@ const streamed = `Kasım ayında **47 başvuru** yasal süreyi aştı [3](#kayna
 2. Özlüce — 9 başvuru
 3. Beşevler — 7 başvuru
 
-Gecikmelerin çoğu statik proje onayında bekliyor. Bu başvuruların listesini \`Ruhsat > Geciken\` ekranında süzebilirsiniz.`;
+Gecikmelerin çoğu statik proje onayında bekliyor. Bu başvuruların listesini \`Ruhsat > Geciken\` ekranında filtreleyebilirsiniz.`;
 
 type Message = {
   id: string;

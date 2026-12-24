@@ -4,6 +4,7 @@ import { type DataColumn, DataTable } from "@kentos/components/common/data-table
 import { EntityMultiSelect } from "@kentos/components/common/entity-select";
 import { FilterBar, type FilterFacet, type FilterValues } from "@kentos/components/common/filter-bar";
 import { FilterBuilder, type FilterValueEditorProps } from "@kentos/components/common/filter-builder";
+import { formatDayNumeric } from "@kentos/components/lib/date";
 import {
   countConditions,
   emptyFilter,
@@ -243,7 +244,13 @@ const columns: DataColumn<Licence>[] = [
   },
   { id: "area", header: "Alan (m²)", value: (row) => row.area, align: "end" },
   { id: "fee", header: "Harç", value: (row) => row.fee, cell: (row) => formatMoney(row.fee), align: "end" },
-  { id: "appliedOn", header: "Başvuru tarihi", value: (row) => row.appliedOn, className: "tabular" },
+  {
+    id: "appliedOn",
+    header: "Başvuru tarihi",
+    value: (row) => row.appliedOn,
+    cell: (row) => formatDayNumeric(new Date(`${row.appliedOn}T00:00`)),
+    className: "tabular",
+  },
   {
     id: "inspector",
     header: "Denetçi",
@@ -273,6 +280,10 @@ function LicenceList({ caption, structure }: { caption: string; structure?: Wire
   const facetList: FilterFacet[] = [
     { id: "kind", label: "Tür", options: Object.entries(kinds).map(([value, label]) => ({ value, label })) },
   ];
+  const clearConditions = () => {
+    setDraft(structure ? withoutValues(draft) : { ...emptyFilter(), conditions: [newCondition()] });
+    setApplied(undefined);
+  };
 
   return (
     <>
@@ -284,6 +295,12 @@ function LicenceList({ caption, structure }: { caption: string; structure?: Wire
         facets={facetList}
         values={facets}
         onValuesChange={setFacets}
+        filtered={applied !== undefined}
+        onClear={() => {
+          setSearch("");
+          setFacets({});
+          clearConditions();
+        }}
         summary={`${rows.length} başvuru`}
         trailing={
           <AdvancedFilterButton
@@ -313,10 +330,7 @@ function LicenceList({ caption, structure }: { caption: string; structure?: Wire
         applied={serializeFilter(draft) === applied}
         found={`${rows.length} başvuru`}
         onApply={() => setApplied(serializeFilter(draft))}
-        onClear={() => {
-          setDraft(structure ? withoutValues(draft) : { ...emptyFilter(), conditions: [newCondition()] });
-          setApplied(undefined);
-        }}
+        onClear={clearConditions}
       />
     </>
   );
@@ -326,9 +340,11 @@ function AdvancedFilterDemo() {
   return (
     <Demo
       title="Gelişmiş filtre"
-      description="Temel filtrelerin yanında her listede “Gelişmiş filtre” çipi durur ve uygulanan koşulların sayısını gösterir. Masaüstünde panel sağdan karartmasız açılır: sayfa kullanılabilir kalır, sayfaya tıklamak paneli kapatmaz, “Uygula” listeyi değiştirir, panel açık kalır ve altında kaç kayıt bulunduğunu söyler; çip, × ya da Esc kapatır. Panel her koşulu tek satırda gösterecek genişlikte açılır ve başlığı üst çubukla aynı yüksekliktedir; kenarından daraltılınca değer alt satıra iner ve panel genişliğini hatırlar. Telefonda alttan açılan sayfadır ve “Uygula” ile kapanır. Eksik koşullar gönderilmez."
+      description="Temel filtrelerin yanında her listede “Gelişmiş filtre” çipi durur ve uygulanan koşulların sayısını gösterir. Herhangi biri uygulanınca “Filtreleri temizle” görünür ve hepsini birden kaldırır. Masaüstünde panel sağdan karartmasız açılır: sayfa kullanılabilir kalır, sayfaya tıklamak paneli kapatmaz, “Uygula” listeyi değiştirir, panel açık kalır ve altında kaç kayıt bulunduğunu söyler; çip, × ya da Esc kapatır. Panel her koşulu tek satırda gösterecek genişlikte açılır ve başlığı üst çubukla aynı yüksekliktedir; kenarından daraltılınca değer alt satıra iner ve panel genişliğini hatırlar. Telefonda alttan açılan sayfadır ve “Uygula” ile kapanır. Eksik koşullar gönderilmez."
       className="grid w-full gap-3"
       code={`<FilterBar joined search={search} onSearchChange={setSearch} facets={facets} values={values} onValuesChange={setValues}
+  filtered={applied !== undefined}
+  onClear={clearEverything}
   trailing={<AdvancedFilterButton joined count={countConditions(applied)} aria-expanded={open} onClick={() => setOpen(!open)} />}
 />
 <AdvancedFilterPanel
@@ -366,7 +382,7 @@ function FilterFormDemo() {
   return (
     <Demo
       title="Filtre formu"
-      description="Bir kez hazırlanan ve her gün doldurulan filtre: panel view=“form” ile yalnız alanların adını ve değerini gösterir, alan ve karşılaştırma seçtirmez. Beklenenden başka bir karşılaştırma, adın yanında sönük yazar. Boş bırakılan alan süzmez, Enter uygular, “Temizle” değerleri boşaltır ve form kalır. Görünümü uygulamanın formlarıyla aynıdır (FormViewProvider). Panelin dışında, bir sayfada FilterForm tek başına kullanılır."
+      description="Bir kez hazırlanan ve her gün doldurulan filtre: panel view=“form” ile yalnız alanların adını ve değerini gösterir, alan ve karşılaştırma seçtirmez. Beklenenden başka bir karşılaştırma, adın yanında sönük yazar. Boş bırakılan alan filtrelemez, Enter uygular, “Temizle” değerleri boşaltır ve form kalır. Görünümü uygulamanın formlarıyla aynıdır (FormViewProvider). Panelin dışında, bir sayfada FilterForm tek başına kullanılır."
       className="grid w-full gap-3"
       code={`const structure = filterStructure(draft); // alanlar ve karşılaştırmalar, değersiz: şablona kaydedilir
 const form = fromWire(structure);         // doldurulacak form

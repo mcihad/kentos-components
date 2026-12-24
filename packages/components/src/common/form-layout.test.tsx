@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { FormView } from "../lib/form-layout";
+import { defaultFormView, type FormView } from "../lib/form-layout";
 import { Input } from "../ui/input";
 import { CheckField, Field } from "./field";
 import {
@@ -13,7 +13,7 @@ import {
   FormViewProvider,
 } from "./form-layout";
 import { FormRows } from "./form-rows";
-import { FormViewPreview } from "./form-view-preview";
+import { FormViewPicture, FormViewPreview } from "./form-view-preview";
 
 const html = renderToStaticMarkup;
 const attr = (markup: string, tag: string, name: string) =>
@@ -273,5 +273,29 @@ describe("FormViewPreview", () => {
     expect(attr(markup, "div", "data-labels")).toBe("start");
     // As wide as the window that opens for this view, and in less room as narrow as its two columns allow.
     expect(markup).toContain("width:clamp(49rem, 100%, 56rem)");
+  });
+});
+
+describe("FormViewPicture", () => {
+  const picture = (view: Partial<FormView>) =>
+    html(<FormViewPicture value={{ ...defaultFormView, ...view }} />);
+
+  it("sketches the columns in the colour of the text, without a word for a screen reader", () => {
+    const markup = picture({ columns: 3 });
+    expect(markup).toContain('<span aria-hidden="true" data-slot="form-view-picture"');
+    expect(markup).toContain("grid-template-columns:repeat(3, minmax(0, 1fr))");
+    // Three rows of three fields, each a name and a box.
+    expect(markup.match(/bg-current\/70/g)).toHaveLength(9);
+    expect(markup.replace(/<[^>]*>/g, "")).toBe("");
+  });
+
+  it("sketches every choice differently, so that no two cards look alike", () => {
+    const looks = [
+      ...([1, 2, 3, 4] as const).map((columns) => picture({ columns })),
+      ...(["start", "end"] as const).map((labels) => picture({ columns: 1, labels })),
+      ...(["compact", "roomy"] as const).map((density) => picture({ density })),
+      ...(["card", "ruled"] as const).map((variant) => picture({ variant })),
+    ];
+    expect(new Set(looks).size).toBe(looks.length);
   });
 });

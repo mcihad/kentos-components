@@ -81,7 +81,12 @@ export function StackedBars({
   };
 
   return (
-    <div ref={ref} className={cn("relative select-none", className)} style={{ height }}>
+    <div
+      ref={ref}
+      data-slot="stacked-bars"
+      className={cn("relative select-none forced-color-adjust-none forced-colors:bg-card", className)}
+      style={{ height }}
+    >
       {width > 0 && buckets > 0 ? (
         <svg
           width={width}

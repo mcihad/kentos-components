@@ -56,6 +56,8 @@ const SizeContext = createContext<Size>("sm");
 // Inside a bordered frame (inner corners) or standing alone (full corners).
 const FramedContext = createContext(true);
 const KeepFocusContext = createContext(false);
+/** Where the controls say their names beside their icons, as `showLabel` does for one: `FoldingToolbar` for what has folded. */
+export const ToolbarNames = createContext(false);
 
 /**
  * What a control of a toolbar with `keepFocus` does about the focus: a press
@@ -171,11 +173,12 @@ export function Toolbar({
             data-size={size}
             className={cn(
               "inline-flex max-w-full shrink-0 items-center",
-              // Too many controls scroll inside the toolbar (DESIGN.md M7). On a wider screen only when they have to:
-              // a box that scrolls cuts the focus rings at its edge. Never up and down: the target of a finger reaches a
-              // little out of the frame.
-              "max-md:scrollbar-none max-md:shrink max-md:overflow-x-auto max-md:overflow-y-hidden",
-              scrolls && "scrollbar-none overflow-x-auto overflow-y-hidden",
+              // Too many controls scroll inside the toolbar (DESIGN.md M7), on a wider screen only when they have to. A box
+              // that scrolls cuts off what reaches out of it, so there the focus rings are inside. Never up and down: the
+              // target of a finger reaches a little out of the frame.
+              "max-md:scrollbar-none max-md:shrink max-md:overflow-x-auto max-md:overflow-y-hidden max-md:[--focus-shadow-bordered:var(--focus-shadow-inset)] max-md:[--focus-shadow:var(--focus-shadow-inset)]",
+              scrolls &&
+                "scrollbar-none overflow-x-auto overflow-y-hidden [--focus-shadow-bordered:var(--focus-shadow-inset)] [--focus-shadow:var(--focus-shadow-inset)]",
               heights[size],
               framed ? cn(frame, "gap-0.5") : "gap-2",
               collapseEmpty,
@@ -243,9 +246,10 @@ export function ToolbarButton({
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
+  const named = useContext(ToolbarNames);
   const { trigger } = useKeptFocus();
   if (hidden) return null;
-  const iconOnly = !!ButtonIcon && !showLabel;
+  const iconOnly = !!ButtonIcon && !showLabel && !named;
   const Inner = asChild ? Slot.Root : "span";
   const element = (
     <ToolbarPrimitive.Button
@@ -312,9 +316,10 @@ export function ToolbarMenu({
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
+  const named = useContext(ToolbarNames);
   const focus = useKeptFocus();
   if (hidden) return null;
-  const iconOnly = !!MenuIcon && !showLabel;
+  const iconOnly = !!MenuIcon && !showLabel && !named;
   const button = (
     <ToolbarPrimitive.Button
       {...focus.trigger}
@@ -403,11 +408,12 @@ export function ToolbarPanel({
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
+  const named = useContext(ToolbarNames);
   const [open, setOpen] = useState(false);
   const sheet = useIsMobile();
   const focus = useKeptFocus();
   if (hidden) return null;
-  const iconOnly = !!PanelIcon && !showLabel;
+  const iconOnly = !!PanelIcon && !showLabel && !named;
   const content = typeof children === "function" ? children(() => setOpen(false)) : children;
   const button = (
     <ToolbarPrimitive.Button
@@ -429,7 +435,7 @@ export function ToolbarPanel({
               data-slot="toolbar-mark"
               style={mark === null ? undefined : { background: mark }}
               className={cn(
-                "h-0.75 w-4 rounded-full",
+                "h-0.75 w-4 rounded-full forced-color-adjust-none",
                 mark === null ? "border border-(--border-strong) border-dashed" : "ring-1 ring-foreground/15",
               )}
             />

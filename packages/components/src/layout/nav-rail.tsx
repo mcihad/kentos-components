@@ -513,7 +513,7 @@ function LinkBody({ link }: { link: NavRailLink }) {
 /* ------------------------------------------------------------ phone tab bar */
 
 const tabClass = cn(
-  "group/tab relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 font-medium text-muted-foreground text-tab outline-none transition-colors duration-(--duration-fast) focus-visible:bg-(--surface-hover)",
+  "group/tab relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 font-medium text-muted-foreground text-tab outline-none transition-colors duration-(--duration-fast) focus-visible:bg-(--surface-hover) focus-visible:shadow-(--focus-shadow-inset)",
   "data-current:text-(--tabs-fg-active)",
 );
 

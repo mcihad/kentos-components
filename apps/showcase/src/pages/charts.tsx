@@ -1,4 +1,5 @@
 import {
+  ChartNumbers,
   type ChartTable,
   type ChartTheme,
   EChart,
@@ -7,6 +8,8 @@ import {
 import { escapeHtml, verticalFade, withAlpha } from "@kentos/components/lib/chart-theme";
 import { formatDay } from "@kentos/components/lib/date";
 import { formatNumber } from "@kentos/components/lib/format";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kentos/components/ui/tabs";
+import { ChartAreaIcon, ChartNoAxesCombinedIcon, TableIcon } from "lucide-react";
 import { Demo, Page } from "../demo";
 
 // A line of text on the drawing itself, for units and provenance.
@@ -340,6 +343,53 @@ export function ChartsPage() {
           <EChart label={demo.label} option={demo.option} table={demo.table} height={demo.height} />
         </Demo>
       ))}
+      <Demo
+        title="Sekmelerde grafikler"
+        description="Aynı verinin grafikleri hap sekmelerde, tek bir yükseklikte; sayılar tablo olarak kendi sekmesinde (ChartNumbers) ve kutusunda kayar. Grafik, bir pencerede olduğu gibi kalan yüksekliği doldurur."
+        className="block"
+        code={`<Tabs defaultValue="monthly" className="h-80">
+  <TabsList variant="pill">…</TabsList>
+  <TabsContent value="monthly" className="relative">
+    <EChart label="…" option={usage} height="100%" className="absolute inset-0 grid-rows-[minmax(0,1fr)]" />
+  </TabsContent>
+  <TabsContent value="table" className="relative">
+    <ChartNumbers label="…" table={table} className="absolute inset-0" />
+  </TabsContent>
+</Tabs>`}
+      >
+        <Tabs defaultValue="monthly" className="h-80">
+          <TabsList variant="pill" aria-label="Su tüketiminin grafikleri">
+            <TabsTrigger value="monthly" icon={ChartAreaIcon}>
+              Aylar
+            </TabsTrigger>
+            <TabsTrigger value="clock" icon={ChartNoAxesCombinedIcon}>
+              Saatler
+            </TabsTrigger>
+            <TabsTrigger value="table" icon={TableIcon}>
+              Tablo
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="monthly" className="relative">
+            <EChart
+              label="Aylık su tüketimi"
+              option={water}
+              height="100%"
+              className="absolute inset-0 grid-rows-[minmax(0,1fr)]"
+            />
+          </TabsContent>
+          <TabsContent value="clock" className="relative">
+            <EChart
+              label="Saatlere göre çağrı sayısı"
+              option={clock}
+              height="100%"
+              className="absolute inset-0 grid-rows-[minmax(0,1fr)]"
+            />
+          </TabsContent>
+          <TabsContent value="table" className="relative">
+            <ChartNumbers label="Aylık su tüketimi" table={waterTable} className="absolute inset-0" />
+          </TabsContent>
+        </Tabs>
+      </Demo>
     </Page>
   );
 }

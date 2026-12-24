@@ -132,7 +132,7 @@ function SheetContent({
           <SheetPrimitive.Close ref={closer} tabIndex={-1} aria-hidden className="hidden" />
         ) : null}
         {showCloseButton && (
-          <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 after:absolute after:-inset-3 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
+          <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 after:absolute after:-inset-3 transition-opacity outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:shadow-(--focus-shadow) disabled:pointer-events-none data-[state=open]:bg-secondary">
             <XIcon className="size-4" />
             <span className="sr-only">{say("Kapat")}</span>
           </SheetPrimitive.Close>

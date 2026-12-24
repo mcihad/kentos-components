@@ -214,7 +214,7 @@ function ToolbarPanelDemo() {
         </ToolbarPanel>
       </Toolbar>
       <div
-        className="flex h-20 w-60 rounded-md border p-2 text-sm"
+        className="flex h-20 w-60 rounded-md border p-2 text-sm has-focus-visible:shadow-(--focus-shadow)"
         style={{
           color: color ?? undefined,
           fontWeight: bold ? 700 : undefined,
@@ -349,7 +349,7 @@ function useSampleProperties(): InspectorProperty[] {
     },
     {
       id: "items",
-      label: "Süzgeçler",
+      label: "Filtreler",
       group: "data",
       editor: () => <InspectorWindow text="3 öge" onOpen={() => toast("Pencere açılır")} />,
     },

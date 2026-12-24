@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 import { FIXED_TIME } from "./env";
 
 /** Where the application's pages open: `#/<id>`; the home page has the empty id. */
@@ -81,23 +81,48 @@ export async function settle(page: Page, runMs = 3100): Promise<void> {
   await drawn(page);
 }
 
+/** Chrome drops what is on its way when the network of the computer changes, as with each container that Docker starts. */
+const networkChanged = /ERR_NETWORK_CHANGED/;
+
 /**
  * Opens a showcase page and waits for its first Demo heading, so a lazily
- * loaded page counts as ready (not only the `load` event).
+ * loaded page counts as ready (not only the `load` event). A page that lost a
+ * file because the network changed under it would never come, or come without
+ * its font: it is loaded again. Nothing else that fails is tried twice.
  */
 export async function openPage(page: Page, id: string): Promise<void> {
-  await page.goto(pageUrl(id));
   const heading = page.locator("main section h2").first();
-  // Pages load lazily, and React commits a resolved Suspense boundary on a
-  // timer: with a frozen clock, nudge it in 16ms steps until the page is up.
-  // Small steps keep the time that passes after mount (timer demos) the same
-  // from run to run. A page with the real clock just waits: runFor would
-  // install a fake one at 1970 and stop time for the rest of the test.
-  for (let i = 0; frozen.has(page) && i < 1000; i++) {
-    if (await heading.isVisible()) return;
-    await page.clock.runFor(16);
-    await page.waitForTimeout(10);
+  let lost = false;
+  const watch = (request: Request) => {
+    if (networkChanged.test(request.failure()?.errorText ?? "")) lost = true;
+  };
+  page.on("requestfailed", watch);
+  for (let tries = 1; tries <= 5; tries++) {
+    lost = false;
+    try {
+      if (tries > 1) {
+        // Chrome first puts up its own page about a document that was lost, in place of whatever is opened meanwhile.
+        await page.waitForTimeout(300);
+        // An address that differs behind its "#" alone loads nothing.
+        await page.goto("about:blank");
+      }
+      await page.goto(pageUrl(id));
+    } catch (error) {
+      if (tries === 1 && !networkChanged.test(String(error))) throw error;
+      lost = true;
+    }
+    // Pages load lazily, and React commits a resolved Suspense boundary on a
+    // timer: with a frozen clock, nudge it in 16ms steps until the page is up.
+    // Small steps keep the time that passes after mount (timer demos) the same
+    // from run to run. A page with the real clock just waits: runFor would
+    // install a fake one at 1970 and stop time for the rest of the test.
+    for (let i = 0; !lost && i < 1000 && !(await heading.isVisible()); i++) {
+      if (frozen.has(page)) await page.clock.runFor(16);
+      await page.waitForTimeout(10);
+    }
+    if (!lost) break;
   }
+  page.off("requestfailed", watch);
   await heading.waitFor({ state: "visible" });
 }
 

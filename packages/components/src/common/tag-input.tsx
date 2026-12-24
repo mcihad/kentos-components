@@ -1,6 +1,6 @@
 import { XIcon } from "lucide-react";
 import { type ClipboardEvent, type ComponentProps, type KeyboardEvent, useId, useRef, useState } from "react";
-import { cn } from "../lib/utils";
+import { ariaOn, cn, idRefs } from "../lib/utils";
 import { Badge } from "../ui/badge";
 
 /*
@@ -29,6 +29,8 @@ export function TagInput({
   removeLabel = (t) => `${t} kaldır`,
   className,
   id,
+  "aria-describedby": describedBy,
+  "aria-invalid": ariaInvalid,
   ...props
 }: Omit<ComponentProps<"input">, "value" | "onChange" | "defaultValue" | "max"> & {
   value: string[];
@@ -39,6 +41,7 @@ export function TagInput({
   validate?: (tag: string) => string | undefined;
   /** Cleans a tag before it is added (default: trim). */
   normalize?: (tag: string) => string;
+  /** Marks the field as wrong; `aria-invalid`, as a `Field` gives it, does the same. */
   invalid?: boolean;
   removeLabel?: (tag: string) => string;
 }) {
@@ -49,6 +52,7 @@ export function TagInput({
   const autoId = useId();
   const inputId = id ?? autoId;
   const full = max !== undefined && value.length >= max;
+  const wrong = invalid || ariaOn(ariaInvalid) || !!error;
 
   const add = (raw: string[]) => {
     const next = [...value];
@@ -120,13 +124,13 @@ export function TagInput({
       <div
         data-slot="tag-input"
         data-disabled={disabled || undefined}
-        aria-invalid={invalid || !!error || undefined}
+        aria-invalid={wrong || undefined}
         onClick={() => input.current?.focus()}
         className={cn(
           "flex min-h-[max(var(--control-h-md),2.5rem)] w-full cursor-text flex-wrap items-center gap-1.5 rounded-md border border-(--input-border) bg-(--input-bg) px-1.5 py-[3px] md:min-h-(--control-h-md)",
           "transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-(--input-border-hover)",
-          "has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
-          "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:has-[input:focus-visible]:border-destructive aria-invalid:has-[input:focus-visible]:shadow-(--shadow-focus-danger)",
+          "has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow-bordered)",
+          "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:has-[input:focus-visible]:border-destructive aria-invalid:has-[input:focus-visible]:shadow-(--shadow-focus-danger-bordered)",
           "data-[disabled]:cursor-not-allowed data-[disabled]:bg-(--surface-muted) data-[disabled]:opacity-70",
           className,
         )}
@@ -169,8 +173,8 @@ export function TagInput({
             value={draft}
             disabled={disabled}
             placeholder={value.length === 0 ? placeholder : undefined}
-            aria-invalid={invalid || !!error || undefined}
-            aria-describedby={error ? `${inputId}-error` : undefined}
+            aria-invalid={wrong || undefined}
+            aria-describedby={idRefs(error && `${inputId}-error`, describedBy)}
             onChange={(e) => {
               setError(undefined);
               setArmed(false);

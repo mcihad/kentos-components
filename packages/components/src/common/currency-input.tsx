@@ -17,7 +17,7 @@ import { usePortalContainer } from "../lib/fullscreen";
 import { amountFormat, currencyInfo, formatAmount, maskAmount, parseAmount } from "../lib/money";
 import { matchesShortcut } from "../lib/shortcut";
 import { useIsMobile } from "../lib/use-mobile";
-import { cn } from "../lib/utils";
+import { cn, idRefs } from "../lib/utils";
 import { ActionSheet, ActionSheetContent } from "./action-sheet";
 import { Calculator, type CalculatorLabels } from "./calculator";
 import { InputGroup, InputGroupAction, InputGroupAddon, InputGroupInput } from "./input-group";
@@ -42,9 +42,10 @@ export type CurrencyInputLabels = Partial<CalculatorLabels> & {
 
 // The calculator in a dropdown or sheet. The padding is its own, so a press
 // beside the keys keeps the focus on it; in a window too short for all of it,
-// it scrolls with confirm and cancel pinned.
+// it scrolls with confirm and cancel pinned. The dropdown cuts off a ring
+// around it, so the display shows that what is typed goes there.
 const overlayPanel =
-  "rounded-none p-3 focus-visible:shadow-none **:data-[slot=calculator-footer]:sticky **:data-[slot=calculator-footer]:bottom-0 **:data-[slot=calculator-footer]:-mb-3 **:data-[slot=calculator-footer]:bg-card **:data-[slot=calculator-footer]:pt-1 **:data-[slot=calculator-footer]:pb-3";
+  "rounded-none p-3 focus-visible:shadow-none focus-visible:**:data-[slot=calculator-display]:shadow-(--focus-shadow) **:data-[slot=calculator-footer]:sticky **:data-[slot=calculator-footer]:bottom-0 **:data-[slot=calculator-footer]:-mb-3 **:data-[slot=calculator-footer]:bg-card **:data-[slot=calculator-footer]:pt-1 **:data-[slot=calculator-footer]:pb-3";
 
 const defaultLabels = {
   title: "Hesap makinesi",
@@ -340,7 +341,7 @@ export function CurrencyInput({
         value={text}
         disabled={disabled}
         readOnly={readOnly}
-        aria-describedby={[describedBy, mark ? markId : ""].filter(Boolean).join(" ") || undefined}
+        aria-describedby={idRefs(describedBy, mark && markId)}
         onChange={handleChange}
         onPaste={handlePaste}
         onFocus={handleFocus}

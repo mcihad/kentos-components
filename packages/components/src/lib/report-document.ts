@@ -20,6 +20,28 @@ export function pointsToPixels(points: number): number {
   return (points * 96) / 72;
 }
 
+/**
+ * A document of more pages than this is read in parts. A browser makes some two thousand elements of a page: given all of a
+ * thousand pages, it holds gigabytes and answers nobody.
+ */
+export const LONG_DOCUMENT_PAGES = 60;
+/** How many pages are read at once then. */
+export const DOCUMENT_PART_PAGES = 30;
+
+/** Where a page is read from: the document itself, or the part of a long one that has it. */
+export function documentUrlOfPage(
+  url: string,
+  pattern: string | null | undefined,
+  page: number,
+  pageCount: number,
+): string {
+  if (!pattern || pageCount <= LONG_DOCUMENT_PAGES) {
+    return url;
+  }
+  const from = Math.floor((Math.max(1, page) - 1) / DOCUMENT_PART_PAGES) * DOCUMENT_PART_PAGES + 1;
+  return pattern.replace("{from}", String(from)).replace("{to}", String(from + DOCUMENT_PART_PAGES - 1));
+}
+
 /** The page number an anchor names, or 0. */
 export function pageOfAnchor(anchor: string): number {
   if (!anchor.startsWith(PAGE_ANCHOR_PREFIX)) {

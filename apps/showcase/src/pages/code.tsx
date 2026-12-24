@@ -269,7 +269,7 @@ export function CodePage() {
 
       <Demo
         title="Günlük görüntüleyici"
-        description="Binlerce satır; yalnızca görünenler çizilir. Seviye çipleri süzer, arama eşleşmeleri vurgular ve aralarında gezer (Enter, Shift+Enter). Alttayken yeni satırlar görünümü altta tutar; yukarı kaydırınca yeni satırları sayan bir düğme belirir."
+        description="Binlerce satır; yalnızca görünenler çizilir. Seviye çipleri filtreler, arama eşleşmeleri vurgular ve aralarında gezer (Enter, Shift+Enter). Alttayken yeni satırlar görünümü altta tutar; yukarı kaydırınca yeni satırları sayan bir düğme belirir."
         className="grid w-full gap-3"
         code={`<LogViewer lines={lines} height="28rem" />`}
       >

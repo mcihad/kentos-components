@@ -19,7 +19,7 @@ import {
   parseParcel,
   parseParcelNumber,
 } from "../lib/parcel";
-import { cn } from "../lib/utils";
+import { ariaOn, cn } from "../lib/utils";
 
 /*
  * Ada and parsel in one control: "Ada [1234] / Parsel [5]". Digits only;
@@ -63,6 +63,7 @@ export function ParcelInput({
   readOnly,
   required,
   invalid,
+  "aria-invalid": ariaInvalid,
   className,
   ...props
 }: Omit<ComponentProps<"fieldset">, "defaultValue" | "onChange"> & {
@@ -82,7 +83,7 @@ export function ParcelInput({
   disabled?: boolean;
   readOnly?: boolean;
   required?: boolean;
-  /** Marks the whole control invalid, whatever its own check says. */
+  /** Marks the whole control invalid, whatever its own check says; `aria-invalid`, as a `Field` gives it, does the same. */
   invalid?: boolean;
 }) {
   const [own, setOwn] = useState<ParcelValue>(defaultValue);
@@ -142,8 +143,9 @@ export function ParcelInput({
     setFlagged(true);
   };
 
-  const adaBad = invalid || problem === "ada";
-  const parselBad = invalid || problem === "parsel" || problem === "parselZero";
+  const wrong = invalid || ariaOn(ariaInvalid);
+  const adaBad = wrong || problem === "ada";
+  const parselBad = wrong || problem === "parsel" || problem === "parselZero";
   const field = (part: keyof ParcelValue, bad: boolean) => ({
     type: "text",
     inputMode: "numeric" as const,
@@ -167,8 +169,8 @@ export function ParcelInput({
       onBlur={onBlur}
       className={cn(
         "flex h-[max(var(--control-h-md),2.5rem)] w-full min-w-0 items-center rounded-md border border-(--input-border) bg-(--input-bg) ps-2.5 text-foreground transition-[box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md)",
-        "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
-        "has-[[aria-invalid=true]]:border-(--input-border-invalid) has-[[aria-invalid=true]]:bg-(--input-bg-invalid) has-[[aria-invalid=true]]:has-[input:focus-visible]:border-destructive has-[[aria-invalid=true]]:has-[input:focus-visible]:shadow-(--shadow-focus-danger)",
+        "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow-bordered)",
+        "has-[[aria-invalid=true]]:border-(--input-border-invalid) has-[[aria-invalid=true]]:bg-(--input-bg-invalid) has-[[aria-invalid=true]]:has-[input:focus-visible]:border-destructive has-[[aria-invalid=true]]:has-[input:focus-visible]:shadow-(--shadow-focus-danger-bordered)",
         "has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-(--surface-muted) has-[input:disabled]:opacity-70",
         className,
       )}

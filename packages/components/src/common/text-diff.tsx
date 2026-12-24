@@ -92,7 +92,7 @@ const Line = memo(function Line({
 });
 
 /** The focus goes to a row or a button inside of the frame, which cuts what is drawn around it. */
-const focusInside = "outline-none focus-visible:shadow-[inset_var(--focus-shadow)]";
+const focusInside = "outline-none focus-visible:shadow-(--focus-shadow-inset)";
 
 /** One line with the numbers of both texts, or what stands in each text side by side. */
 function Row({

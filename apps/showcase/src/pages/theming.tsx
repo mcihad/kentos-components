@@ -1,8 +1,13 @@
+// kit-lint-ignore-file hex-colour: the colour of an institution is a value
 import { AppearancePanel } from "@kentos/components/common/appearance-panel";
+import { ColorPicker } from "@kentos/components/common/color-picker";
+import { Field } from "@kentos/components/common/field";
 import {
   type Appearance,
   onAppearanceChange,
   restoreAppearance,
+  setAppearance,
+  setBrandColor,
   useAppearance,
 } from "@kentos/components/lib/theme";
 import { Button } from "@kentos/components/ui/button";
@@ -17,7 +22,7 @@ export function ThemingPage() {
       title="Görünüm ve temalar"
       description={
         <>
-          Kullanıcı altı seçimle arayüzü kendine göre ayarlar. Her seçim{" "}
+          Kullanıcı sekiz seçimle arayüzü kendine göre ayarlar. Her seçim{" "}
           <code className="font-mono">&lt;html&gt;</code> üzerinde bir sınıftır (
           <code className="font-mono">dark</code>, <code className="font-mono">font-inter</code>,{" "}
           <code className="font-mono">density-compact</code>, <code className="font-mono">radius-soft</code>,{" "}
@@ -71,20 +76,93 @@ setAppearance({ mode: "dark", accent: "teal" });`}
           <code className="font-mono">public/</code> klasörüne kopyalanır.
         </p>
       </Demo>
+      <BrandColor />
+      <Demo
+        title="Uygulamanın kararları"
+        description="Bazı seçimler kullanıcıya kalmaz. defaults, uygulamanın hangi görünümle açılacağını söyler; choices, kullanıcıya hangi değerlerin sunulacağını. Tek değer kalan seçim panelde hiç görünmez ve daha önce saklanan değer de geçmez. Aynı değerleri theme-init.js etiketine de yazın ki ilk boyama doğru olsun."
+        code={`configureAppearance({
+  storageKey: "benim-uygulamam-gorunum",
+  brandColor: "#7a1f3d",
+  defaults: { density: "compact", elevation: "flat" },
+  choices: { accent: ["brand"], font: ["jakarta", "plex"] },
+});
+
+<!-- index.html -->
+<script
+  src="/theme-init.js"
+  data-storage-key="benim-uygulamam-gorunum"
+  data-brand-color="#7a1f3d"
+  data-defaults='{"density":"compact","elevation":"flat"}'
+  data-choices='{"accent":["brand"],"font":["jakarta","plex"]}'
+></script>`}
+      >
+        <p className="text-muted-foreground text-sm">
+          Bu örnekte herkes kurumun rengini görür, iki yazı tipinden birini seçer ve sıkı yoğunlukla başlar;
+          kalan seçimler kullanıcınındır.
+        </p>
+      </Demo>
       <KeptElsewhere />
     </Page>
+  );
+}
+
+const brandSwatches = [
+  { value: "#7a1f3d", name: "Bordo" },
+  { value: "#c8102e", name: "Kırmızı" },
+  { value: "#f07d00", name: "Turuncu" },
+  { value: "#ffd500", name: "Sarı" },
+  { value: "#00573f", name: "Koyu yeşil" },
+  { value: "#00a3ad", name: "Turkuaz" },
+  { value: "#0033a0", name: "Mavi" },
+  { value: "#6a1b9a", name: "Mor" },
+];
+
+/** One colour for the whole interface, as a municipality would give it. */
+function BrandColor() {
+  const [color, setColor] = useState<string | null>(
+    () => document.documentElement.style.getPropertyValue("--brand-seed") || null,
+  );
+  const choose = (next: string | null) => {
+    setColor(next);
+    setBrandColor(next);
+    setAppearance({ accent: next ? "brand" : "navy" });
+  };
+  return (
+    <Demo
+      title="Kurum rengi"
+      description="Kurumun tek rengi verilir; düğme, bağlantı, menü, seçili satır ve koyu temanın zeminleri ondan türetilir. Yazılar her renkte okunur: açık bir renk (sarı gibi) düğmede koyulaşır, sıcak renkler koyu temada sakinleşir ki uyarılar öne çıksın. Durum renkleri (başarı, uyarı, hata) hiç değişmez. Renk derlemede bilinmiyorsa sunucudan gelince setBrandColor ile verilir; tarayıcı sonraki açılış için saklar."
+      className="grid content-start gap-(--form-gap)"
+      code={`import { configureAppearance, setBrandColor } from "@kentos/components/lib/theme";
+
+// Derlemede bilinen renk
+configureAppearance({ storageKey: "benim-uygulamam-gorunum", brandColor: "#7a1f3d" });
+
+// Kurum bilgisi sunucudan gelince
+setBrandColor(institution.color);`}
+    >
+      <Field label="Kurumun rengi" className="max-w-xs">
+        <ColorPicker
+          value={color}
+          onValueChange={choose}
+          swatches={brandSwatches}
+          placeholder="Renk seçin"
+          clearable
+        />
+      </Field>
+      <p className="text-muted-foreground text-sm">Seçtiğiniz renk bütün vitrine uygulanır.</p>
+    </Demo>
   );
 }
 
 /** The two calls of an application that keeps the appearance in its own user settings. */
 function KeptElsewhere() {
   const { appearance } = useAppearance();
-  const [saved, setSaved] = useState<Appearance[]>([]);
-  useEffect(() => onAppearanceChange((next) => setSaved((list) => [next, ...list].slice(0, 3))), []);
+  const [saved, setSaved] = useState<Partial<Appearance>[]>([]);
+  useEffect(() => onAppearanceChange((_, chosen) => setSaved((list) => [chosen, ...list].slice(0, 3))), []);
   return (
     <Demo
       title="Sunucuda saklama"
-      description="Seçim kullanıcıyla her bilgisayara gelsin diye uygulama onu kendi kullanıcı ayarlarında tutabilir: onAppearanceChange her değişikliği bildirir, restoreAppearance oturum açılınca kayıtlı değeri uygular. Geri yükleme dinleyicileri çağırmaz, tarayıcıdaki kopyayı da günceller."
+      description="Seçim kullanıcıyla her bilgisayara gelsin diye uygulama onu kendi kullanıcı ayarlarında tutabilir: onAppearanceChange her değişikliği bildirir, restoreAppearance oturum açılınca kayıtlı değeri uygular. Yalnızca kullanıcının seçtikleri saklanır; gerisi uygulamayı izler, örneğin kurum rengi sonradan verildiğinde. Geri yükleme dinleyicileri çağırmaz, tarayıcıdaki kopyayı da günceller."
       className="grid content-start gap-3 text-sm"
       code={`import { onAppearanceChange, restoreAppearance } from "@kentos/components/lib/theme";
 
@@ -93,7 +171,7 @@ const saved = await loadSetting("appearance"); // uygulamanın kendi çağrısı
 if (saved !== undefined) restoreAppearance(saved);
 
 // Her değişiklikte, son tıklamadan kısa süre sonra
-const stop = onAppearanceChange((appearance) => saveSoon("appearance", appearance));`}
+const stop = onAppearanceChange((_, chosen) => saveSoon("appearance", chosen));`}
     >
       <p className="font-semibold">Kaydedilecek değerler</p>
       {saved.length ? (
@@ -109,7 +187,7 @@ const stop = onAppearanceChange((appearance) => saveSoon("appearance", appearanc
         <Button
           variant="outline"
           size="sm"
-          onClick={() => restoreAppearance({ ...appearance, density: "compact", accent: "teal" })}
+          onClick={() => restoreAppearance({ mode: appearance.mode, density: "compact", accent: "teal" })}
         >
           Kayıtlı değeri uygula (sıkı, petrol)
         </Button>

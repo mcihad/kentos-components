@@ -25,6 +25,7 @@ import { Textarea } from "@kentos/components/ui/textarea";
 import {
   BellIcon,
   BugIcon,
+  ChartPieIcon,
   CheckCircle2Icon,
   ExternalLinkIcon,
   GitCommitHorizontalIcon,
@@ -37,6 +38,21 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
+
+/** The facts of one building; the ones that many buildings share have the small button of their spread. */
+const buildingFacts: { label: string; value?: string; counted?: true }[] = [
+  { label: "Bina adı", value: "Gül Apartmanı" },
+  { label: "Mahalle", value: "Yenişehir", counted: true },
+  { label: "Ada ve parsel", value: "2183/14" },
+  { label: "Yapı tipi", value: "Betonarme", counted: true },
+  { label: "Kullanım şekli", value: "Mesken", counted: true },
+  { label: "Kat sayısı", value: "5", counted: true },
+  { label: "Site", counted: true },
+  { label: "İnşaat bitim tarihi", value: "14.08.1998", counted: true },
+  { label: "Yapı kullanma izin belgesinin tarihi", value: "02.11.1998", counted: true },
+  { label: "Cephe kaplaması", counted: true },
+  { label: "Açıklama", value: "Zemin kat iş yeri; girişi arka sokaktan." },
+];
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -510,6 +526,38 @@ export function ContentPage() {
       </Demo>
 
       <Demo
+        title="Bir kaydın bilgileri"
+        description="record düzeni bir kaydın onlarca bilgisini satır satır gösterir: etiket ve değer yan yana, aralarında ince çizgi, genişliğe göre iki, üç ya da dört sütun. Telefonda etiket değerin üstüne geçer ve iki bilgi yan yana durur. action etikete ait küçük düğmedir ve etiket sütununun sonunda hizalanır. Boş bir bilgi yerinde kalır."
+        className="grid w-full"
+        code={`<DescriptionList layout="record" columns={4}>
+  <DescriptionItem label="Yapı tipi" action={<Button size="icon-xs" variant="ghost" …><ChartPieIcon /></Button>}>
+    Betonarme
+  </DescriptionItem>
+  <DescriptionItem label="Site" />
+  <DescriptionItem label="Açıklama" className="col-span-full">…</DescriptionItem>
+</DescriptionList>`}
+      >
+        <DescriptionList layout="record" columns={4}>
+          {buildingFacts.map(({ label, value, counted }) => (
+            <DescriptionItem
+              key={label}
+              label={label}
+              className={label === "Açıklama" ? "col-span-full" : undefined}
+              action={
+                counted ? (
+                  <Button size="icon-xs" variant="ghost" aria-label={`${label}: dağılım`} className="-my-1.5">
+                    <ChartPieIcon className="size-3.5" />
+                  </Button>
+                ) : undefined
+              }
+            >
+              {value}
+            </DescriptionItem>
+          ))}
+        </DescriptionList>
+      </Demo>
+
+      <Demo
         title="Yerinde düzenleme"
         description="Detay sayfalarında bir değeri sayfadan çıkmadan değiştirir; DescriptionItem içinde kullanılır. Kalem telefonda her zaman görünür, fareyle yalnızca üzerine gelince ya da odaklanınca belirir; ✓ ve × düğmeleri telefonda 40 piksel. Enter kaydeder (çok satırlı alanda Ctrl/⌘+Enter), Esc vazgeçer. “Ad” düzenleme modunda açılır ve 2 karakterden kısa adı reddeder; “Telefon” hep kaydedilemez (ağ hatası taklidi): kalemle açıp ✓’e basınca alan hata mesajıyla açık kalır; “E-posta” boş olduğu için “Boş” yazar."
         className="grid w-full"
@@ -575,13 +623,13 @@ const [address, setAddress] = useState("Atatürk Mah. 12. Sok. No: 4\\nNilüfer 
           </TimelineItem>
         </Timeline>
         <Timeline compact>
-          <TimelineItem tone="success" title="Yedekleme tamamlandı" time="03.00" />
-          <TimelineItem tone="warning" title="Disk kullanımı %85" time="02.41" />
-          <TimelineItem title="Bakım penceresi başladı" time="02.00" />
-          <TimelineItem tone="danger" title="Veritabanı bağlantısı koptu" time="01.12">
+          <TimelineItem tone="success" title="Yedekleme tamamlandı" time="03:00" />
+          <TimelineItem tone="warning" title="Disk kullanımı %85" time="02:41" />
+          <TimelineItem title="Bakım penceresi başladı" time="02:00" />
+          <TimelineItem tone="danger" title="Veritabanı bağlantısı koptu" time="01:12">
             12 saniye sonra yeniden bağlandı.
           </TimelineItem>
-          <TimelineItem tone="muted" title="Gece işleri başladı" time="00.00" />
+          <TimelineItem tone="muted" title="Gece işleri başladı" time="00:00" />
         </Timeline>
       </Demo>
 

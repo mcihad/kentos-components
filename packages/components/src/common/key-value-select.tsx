@@ -175,6 +175,7 @@ export type KeyValueSelectProps = {
   className?: string;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
 };
@@ -406,6 +407,7 @@ export function KeyValueSelect({
       id={id}
       ariaLabel={aria["aria-label"]}
       ariaInvalid={aria["aria-invalid"] ?? (status.state === "failed" ? true : undefined)}
+      ariaDescribedby={aria["aria-describedby"]}
       sheet={sheet}
       className={categories && onCategoryChange ? undefined : className}
       sheetProps={{

@@ -230,6 +230,10 @@ export interface RunResultDto {
   /** Page size in points. */
   pageWidth?: number | null;
   pageHeight?: number | null;
+  /** Some pages of the document, with `{from}` and `{to}` in it: how a long one is read (`LONG_DOCUMENT_PAGES`). */
+  pagesUrlPattern?: string | null;
+  /** Where a word stands in all pages of the document, with `{text}` in it; answers with a `ReportSearchResult`. */
+  searchUrlPattern?: string | null;
   /** An address with `{page}` in it, for thumbnails. */
   thumbnailUrlPattern?: string | null;
   outlineUrl?: string | null;
@@ -258,6 +262,8 @@ export interface RunStatusDto {
   outputUrl?: string | null;
   pageWidth?: number | null;
   pageHeight?: number | null;
+  pagesUrlPattern?: string | null;
+  searchUrlPattern?: string | null;
   thumbnailUrlPattern?: string | null;
   outlineUrl?: string | null;
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Kit rules that Biome cannot express (tokens only, relative imports,
-// mobile-safe viewport units, Turkish formatting). Fast and dependency-free:
+// Kit rules that Biome cannot express (tokens only and only tokens that exist,
+// relative imports, mobile-safe viewport units, Turkish words and formatting).
+// Fast and dependency-free:
 // `pnpm check` runs it over the repository, the Claude Code edit hook over one
 // file (`node scripts/kit-lint.mjs <file>`).
 //
@@ -103,6 +104,35 @@ const rules = [
     re: /\.toLocale(?:Date|Time)?String\(\s*(?:\)|(?!["'`]tr))/,
     msg: 'format through lib/format or lib/date (or pass "tr-TR")',
   },
+  {
+    id: "focus-ring",
+    scopes: [KIT, SHOWCASE],
+    // The dark photo viewers have a ring of their own (--media-ring).
+    re: /focus(?:-visible|-within)?\]?(?:\/[\w-]+)?:(?:ring|outline)(?!-(?:none|hidden|offset|0\b)|\w)(?!.*--media-ring)|(?<![\w/-])(?:data|aria)-(?!\S*not-focus-visible)\S*:shadow-none/,
+    msg: "the ring of the focus is focus-visible:shadow-(--focus-shadow) (-bordered, -inset: DESIGN.md §8); after outline-none an outline-2 draws nothing, and data-…:shadow-none takes the ring away (not-focus-visible:shadow-none)",
+  },
+  {
+    id: "focus-inset",
+    scopes: [KIT, SHOWCASE],
+    re: /inset_var\(--(?:focus-shadow|shadow-focus)/,
+    msg: "a ring drawn inside is shadow-(--focus-shadow-inset): inset before a list of shadows fits only its first",
+  },
+  {
+    id: "apple-keys",
+    scopes: [KIT, SHOWCASE],
+    // In a text ("⌘K"); lib/shortcut lists the signs one by one, and "Ctrl/⌘" names both keyboards.
+    re: /(?<!Ctrl\/)[⌘⌥⇧](?!")/,
+    msg: 'name keys with formatShortcut("mod+k") (lib/shortcut); "⌘" is on Apple keyboards only (DESIGN.md §7)',
+  },
+  {
+    id: "wording",
+    scopes: [KIT, SHOWCASE],
+    // One word for one thing, and the plain imperative ("Seçin", not "Seçiniz"). Read in lower-case letters, as Turkish
+    // has them: "SEÇİNİZ" is the same word. Endings in -iniz alone say nothing: "adresiniz" is a noun.
+    lower: true,
+    re: /süzge[cç]|(?<!\p{L})(?:süz(?:ün|ülen|ülür|mek|er|üp)?|\p{L}*ediniz|(?:seç|gir|dene|bekle|tıkla|öde|yükle|gönder|onayla|imzala|belirt|doldur|ol)y?[ıiuü]n[ıiuü]z)(?!\p{L})/u,
+    msg: 'the kit says "filtre" (not süzgeç) and "Seçin" (not Seçiniz): DESIGN.md §7',
+  },
 ];
 
 function listFiles(dir) {
@@ -129,7 +159,8 @@ function lintFile(absPath) {
     const trimmed = line.trim();
     if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) return;
     for (const rule of active) {
-      if (fileIgnores.includes(rule.id) || !rule.re.test(line)) continue;
+      if (fileIgnores.includes(rule.id)) continue;
+      if (!rule.re.test(rule.lower ? line.toLocaleLowerCase("tr") : line)) continue;
       const near = `${lines[i - 1] ?? ""}\n${line}`;
       if (new RegExp(`kit-lint-ignore\\s+${rule.id}\\b`).test(near)) continue;
       findings.push(`${rel}:${i + 1} [${rule.id}] ${rule.msg}\n    ${trimmed.slice(0, 160)}`);
@@ -193,7 +224,66 @@ function lintWords() {
   ];
 }
 
-const findings = [...files.flatMap(lintFile), ...(args.length ? [] : lintWords())];
+/** The style sheets of the kit and of the showcase. */
+const styleSheets = [join(root, KIT, "styles"), join(root, SHOWCASE)].flatMap((dir) =>
+  readdirSync(dir)
+    .filter((name) => name.endsWith(".css"))
+    .map((name) => join(dir, name)),
+);
+
+/** The text of a file without its comments, line by line as before. */
+function withoutComments(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "))
+    .replace(/^\s*\/\/.*$/gm, "");
+}
+
+/**
+ * Tokens that something reads and nothing defines: `text-(--text-boddy)` draws nothing, and no tool says so. A token
+ * comes from the styles or is set by a component (`[--row-h:2rem]`, `"--row-h": value`); one read with a fallback may
+ * be missing. `only` are the files to report on; the definitions are looked for in all of them.
+ */
+function lintTokens(only) {
+  const all = [...styleSheets, ...listFiles(join(root, KIT)), ...listFiles(join(root, SHOWCASE))].filter(
+    (file) => !file.includes(".test."),
+  );
+  const texts = new Map(all.map((file) => [file, withoutComments(readFileSync(file, "utf8"))]));
+  const defined = new Set();
+  for (const text of texts.values()) {
+    for (const [, token] of text.matchAll(/(--[a-zA-Z][\w-]*)["'`]?\s*(?:as [^\]\n]+)?\]?\s*:/g))
+      defined.add(token);
+    for (const [, token] of text.matchAll(/(?:@property\s+|setProperty\(\s*["'`])(--[\w-]+)/g))
+      defined.add(token);
+  }
+  // Set by Radix, by Tailwind, and by its default theme.
+  const foreign =
+    /^--(?:radix-|tw-|spacing$|color-(?:black|white|transparent)$|default-|leading-(?:tight|snug|normal|relaxed|loose)$|font-weight-|container-)/;
+  const reads =
+    /var\(\s*(--[\w-]+)\s*\)|[\w\])]-\((?:[a-z-]+:)?(--[\w-]+)\)|["'`](--[a-z][\w-]*)["'`](?!\s*[\]:])/g;
+  const findings = [];
+  for (const file of only) {
+    const text = texts.get(file);
+    if (!text) continue;
+    for (const m of text.matchAll(reads)) {
+      const token = m[1] ?? m[2] ?? m[3];
+      if (defined.has(token) || foreign.test(token)) continue;
+      const line = text.slice(0, m.index).split("\n").length;
+      const source = readFileSync(file, "utf8").split("\n");
+      if (`${source[line - 2] ?? ""}\n${source[line - 1]}`.includes("kit-lint-ignore undefined-token"))
+        continue;
+      findings.push(
+        `${relative(root, file).split("\\").join("/")}:${line} [undefined-token] ${token} is not defined anywhere; search tokens.css for the one you mean`,
+      );
+    }
+  }
+  return findings;
+}
+
+const findings = [
+  ...files.flatMap(lintFile),
+  ...lintTokens(args.length ? files : [...files, ...styleSheets]),
+  ...(args.length ? [] : lintWords()),
+];
 if (findings.length) {
   console.error(`kit-lint: ${findings.length} finding(s)\n${findings.join("\n")}`);
   process.exit(args.length ? 2 : 1);

@@ -42,7 +42,7 @@ const messages: Record<
     label: "Bilgi",
     title: "Bakım penceresi",
     description:
-      "Pazar 02.00–02.30 arasında olay alımı kısa süre duraklayacak. Gelen olaylar kuyrukta bekler.",
+      "Pazar 02:00–02:30 arasında olay alımı kısa süre duraklayacak. Gelen olaylar kuyrukta bekler.",
   },
   success: {
     label: "Başarı",

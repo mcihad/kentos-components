@@ -26,6 +26,8 @@ Shared conventions:
 | Menu deeper than one level         | `SidebarTree` + `SidebarTreeBranch` inside the `Sidebar`                                      |
 | A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)                                   |
 | Records list                       | `DataTable` (cards on phones) + `Pagination`                                                  |
+| Do something with several records  | `DataTable` `checkable` + `bulkActions` (a bar with the count; Shift for a range)             |
+| Sums under a table                 | `total` of a `DataTable` column                                                               |
 | Download a list (Excel, CSV)       | `DataTable` does it in its footer; another kind of list: `TableExport`                        |
 | Full text of what "…" cuts         | `DataTable` cells do it; any other box: `OverflowTip`                                         |
 | A few records with their actions   | `RecordList` + `RecordRow` (keys, members, sessions)                                          |
@@ -46,6 +48,7 @@ Shared conventions:
 | Folders to go through              | `Explorer` + `ExplorerPath` (tiles, dragging, keys); as one list: `DataTable` `getSubRows`    |
 | Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`                          |
 | Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`                                 |
+| Amount in words on a paper         | `amountInWords` (one word, as on a cheque; `joined: false` in running text)                   |
 | Phone, TC kimlik no, IBAN          | `PhoneInput` / `TcknInput` / `IbanInput`; KVKK display: `maskPhone`                           |
 | Plate, VKN, ada/parsel             | `PlateInput` / `VknInput` (`allowTckn`) / `ParcelInput`                                       |
 | Legal deadline, working days       | `legalDeadline` + `DeadlineChip`; holidays: `turkishHolidays`                                 |
@@ -58,6 +61,7 @@ Shared conventions:
 | Pick from many (searchable)        | `Combobox`, `MultiSelect`; in a toolbar or page filters: `MultiSelectButton`                  |
 | A colour, a score                  | `ColorPicker`; `Rating` (stars, faces)                                                        |
 | Tags people name and colour        | `TagBadge`, `TagList` (one line, "+3"); to choose the colour: `TagColorPicker`                |
+| An account, unit or code of a tree | `TreeSelect` (search by name and code; `leavesOnly`)                                          |
 | Lookup list users extend (birim)   | `KeyValueSelect` (by category, + to add in place); data: `lib/key-value`                      |
 | Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)                       |
 | Pick a record from a table         | `EntitySelect` (table dialog; phone list in a bottom sheet)                                   |
@@ -122,7 +126,7 @@ Shared conventions:
 - `common/form-rows` FormRows, FormRowsColumn — repeating records as a table of fields; cards on phones.
 - `common/form-tabs` FormTabs — the parts of a crowded form as tabs that count their errors, so its window stays low.
 - `common/form-view-menu` FormViewMenu, FormViewOptions — the person filling in the form chooses columns, labels, spacing, surface.
-- `common/form-view-preview` FormViewPreview — a picture of a form in that choice, for a settings page.
+- `common/form-view-preview` FormViewPreview, FormViewPicture — a picture of a form in that choice, for a settings page, and a small sketch of one for the card of each choice.
 - `common/form-nav` FormNav, FormSectionState — section menu with progress, errors and a field search (`FormLayout nav` shows it).
 - `lib/form-layout` useFormLayout, isFilled, parseFormView, formWindowSize… — the form's sections, fields and errors, live; saved views; the window a view needs.
 - `lib/form-state` useFormState, controlsOf, scrollerOf — what makes a `<form>` of your own a form of the kit.
@@ -154,18 +158,20 @@ Shared conventions:
 - `common/debt-list` DebtList — debts and instalments by kind with lateness and late fee; pick (optionally oldest first), sticky total and pay button on phones.
 - `common/calculator` Calculator — keypad with history and percentages; confirm shortcut.
 - `lib/money` formatMoney, formatAmount, parseAmount, maskAmount… — money text.
+- `lib/number-words` amountInWords, numberInWords — amounts and numbers in Turkish words, for receipts, cheques and contracts.
 - `lib/debt` DebtItem, debtTotals, toggleDebt, overdueDebts, lateFee… — debt sums in kuruş, oldest-first picking, 6183-style late fee.
 - `lib/calculator` evaluate, pressKey, formatExpression — exact decimal arithmetic.
 
 ## Choices — [components/choices.md](components/choices.md)
 
-- `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
+- `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards; `picture` for choices that are quicker seen than read.
 - `common/checkbox-group` CheckboxGroup — several choices in sight: plain rows, a bordered list or chips; groups, select all, a limit.
 - `common/rating` Rating — stars or faces to give a score, or to show one.
 - `common/color-picker` ColorPicker, ColorPalette — a map layer's or category's colour: swatches, area, code.
 - `common/tag-color-picker` TagColorPicker — one of the ten colours of a tag, as radio buttons with their names.
 - `common/switch-list` SwitchList, SwitchRow — a settings screen; saves with a promise, turns back when it fails, nested settings.
 - `common/combobox` Combobox, MultiSelect, MultiSelectButton, ComboboxList — searchable pickers (sheet on phones); one line for toolbars; the bare option list for custom triggers (with an optional "“x” ekle" row).
+- `common/tree-select` TreeSelect — one item of a tree in a field: an account, a unit, a filing code; search by name and code, optionally only leaves; sheet on phones.
 - `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place in a dialog; optional category picker.
 - `common/entity-select` EntitySelect, EntityMultiSelect, EntityPicker — one or several records from another table: field + searchable table in a dialog (bottom sheet and phone list on phones), keyboard picking, check boxes and "Seç (n)" for several, browser or server search and paging, the list's filters beside the search, full screen, its size remembered.
 - `common/foreign-select` ForeignSelect — a foreign key: stores the key, shows "{kod} – {ad}"; quick search, `resolve` for keys not loaded, "Tabloda ara" opens the table, `onCreate` for a missing record.
@@ -256,7 +262,7 @@ Shared conventions:
 
 ## Page frame and actions — [components/page.md](components/page.md)
 
-- `layout/page` PageWrapper, PageAction, PageActionMenu, PageActionToolbar… — page header, body, footer; actions become FAB + sheet on phones.
+- `layout/page` PageWrapper, PageAction, PageActionMenu, PageActionToolbar… — page header, body, footer; `subject` names the record of a page in two lines at most, beside its actions; actions become FAB + sheet on phones.
 - `common/action-sheet` ActionSheet… — bottom sheet of actions.
 - `common/fab` Fab, useHideOnScroll, hiddenAfterScroll — floating action button.
 - `common/toolbar` Toolbar, ToolbarButton, ToolbarMenu, ToolbarPanel… — one-tab-stop toolbar; scrolls inside on phones.
@@ -266,7 +272,7 @@ Shared conventions:
 
 - `ui/card` Card… — the basic surface.
 - `ui/accordion` Accordion… — collapsible sections.
-- `common/description-list` DescriptionList, DescriptionItem — label–value pairs.
+- `common/description-list` DescriptionList, DescriptionItem — label–value pairs; `layout="record"` for the dozens of facts on the page of a record.
 - `common/inline-edit` InlineEdit, checkInlineEdit… — a value edited in place (pencil, ✓ / ×, async save).
 - `common/timeline` Timeline, TimelineItem — events on a line.
 - `common/approval-flow` ApprovalFlow, currentApprovalStep — EBYS paraf/imza chain: approved, pending desk with its buttons, returned with reason; column or row by its own width.
@@ -283,7 +289,7 @@ Shared conventions:
 - `common/tag-input` TagInput — free-text tags.
 - `common/stepper` Stepper, Step — multi-step progress.
 - `common/wizard` Wizard, WizardStep, wizardNav… — multi-step form: stepper (compact header on phones), per-step validation, sticky Geri / İleri.
-- `common/tree-view` TreeView, filterTree — ARIA tree: selection (several, for what is selected elsewhere) or check boxes (tri-state branches), search filter with marked words.
+- `common/tree-view` TreeView, filterTree, findInTree, treePath — ARIA tree: selection (several, for what is selected elsewhere) or check boxes (tri-state branches), search filter with marked words.
 - `common/marked-text` MarkedText — a text with the words of a search marked, for cells and rows that a search narrowed.
 
 ## Files and images — [components/files.md](components/files.md)
@@ -373,7 +379,7 @@ Shared conventions:
 - `lib/ruler` rulerTicks — the marks of a ruler.
 - `lib/template` normalizeTemplate, sameTemplate, templateText — the value of a TemplateField, joined, compared and read out.
 - `lib/rich-text` cleanRichText, richTextParts, richTextLetters — the small HTML of a RichTextEditor, cleaned, taken apart and read out.
-- `lib/focus-return` useFocusReturn — the focus goes back to where it was when a layer closes.
+- `lib/focus-return` useFocusReturn, focusPlace — the focus goes back to where it was when a layer closes, or stays near it.
 - `lib/words` KitWords, useKitWords — the words components say by themselves, in another language; `lib/english` english — those of English.
 - `lib/pointer-drag` startPointerDrag — a drag with threshold, one call per frame, keys and Escape.
 
@@ -407,7 +413,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 
 - `common/stat-strip` StatStrip, Stat, StatTrend — KPI cards grid, with the change since the period before and a small chart.
 - `common/permission-matrix` PermissionMatrix — role × permission table for hundreds of both: windowed, sticky names, groups, search, unsaved changes; one role at a time on phones.
-- `common/data-table` DataTable, DataColumn, treeRows — sortable records table: frozen first column and fixed header for wide tables, tree rows (`getSubRows`), a current row; one-line cells, whole under the pointer; download in the footer; a native-style list with a sort sheet on phones.
+- `common/data-table` DataTable, DataColumn, treeRows — sortable records table: frozen first column and fixed header for wide tables, tree rows (`getSubRows`), a current row, checked rows with a bar for bulk actions (`checkable`, `bulkActions`), totals (`total` of a column); one-line cells, whole under the pointer; download in the footer; a native-style list with a sort sheet on phones.
 - `common/table-export` TableExport, TableExportProvider — "Dışa aktar": the records on the screen or all of them as an Excel, OpenOffice, CSV or text file.
 - `common/overflow-tip` OverflowTip — the whole of the texts that "…" cuts, in one tooltip for a table or list.
 - `common/record-list` RecordList, RecordRow — a few records as rows: leading picture, title, badge, a line, actions at the end; `renderLink` makes a row one link.
@@ -422,7 +428,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/report-viewer` ReportViewer — KentOS Rapor viewer: parameter panel, paged HTML document, thumbnails, outline, search, drill-down and sort regions, export, print; sheets and a bottom bar on phones.
 - `common/report-parameter-form` ReportParameterForm, useReportParameterForm — the report's parameter form alone; every edit goes through the service.
 - `lib/report` ReportViewerApi, ReportViewerError… — the report service contract (implement it in the app) and form, tree, interaction and export helpers.
-- `lib/report-document` searchReportHtml, parseHtmlOutline, resolveReportScale… — search, outline and zoom for the paged HTML document.
+- `lib/report-document` searchReportHtml, parseHtmlOutline, documentUrlOfPage, resolveReportScale… — search, outline, parts and zoom for the paged HTML document.
 
 ## Legal references — [components/legal.md](components/legal.md)
 
@@ -435,11 +441,11 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 
 ## Helpers — [components/helpers.md](components/helpers.md)
 
-- `lib/utils` cn — class merging.
+- `lib/utils` cn, idRefs, ariaOn — class merging, the ids of an `aria-describedby`, an `aria-*` state.
 - `lib/format` formatNumber, formatDate, formatRelative… — tr-TR formatting.
 - `lib/search` foldText, matchesQuery, matchRanges, compareText — Turkish-aware filtering, match marking and sorting.
 - `lib/filter` toWire, parseFilter, serializeFilter, filterStructure, fillFilter, withKnownFields, countConditions… — the advanced filter as data and its JSON: complete conditions only, a template's structure without values, and the values of a filter put back into it.
-- `lib/theme` useAppearance, configureAppearance, onAppearanceChange, restoreAppearance… — appearance store ([theming.md](theming.md)).
+- `lib/theme` useAppearance, configureAppearance, setBrandColor, onAppearanceChange, restoreAppearance… — appearance store, with the institution's colour ([theming.md](theming.md)).
 - `lib/use-mobile` useIsMobile, useIsNarrow — the phone/desktop switch (768px); a box too narrow for a wide layout.
 - `lib/size-memory` SizeMemoryProvider, useSavedSize — the sizes people give to windows, drawers and panels: in the browser, or in the user's settings on the server.
 - `lib/shortcut` useShortcuts, useShortcutFocus, formatShortcut… — keyboard shortcuts and their keycap texts.

@@ -349,7 +349,7 @@ export function MarkdownEditor({
             onSelect?.(e);
           }}
           onKeyDown={keys}
-          className="h-full min-w-0 flex-1 basis-0 resize-none bg-transparent px-4 py-3 font-mono text-base text-foreground leading-7 outline-none placeholder:text-muted-foreground focus-visible:shadow-[inset_var(--focus-shadow)] disabled:opacity-60 md:text-sm md:leading-6"
+          className="h-full min-w-0 flex-1 basis-0 resize-none bg-transparent px-4 py-3 font-mono text-base text-foreground leading-7 outline-none placeholder:text-muted-foreground focus-visible:shadow-(--focus-shadow-inset) disabled:opacity-60 md:text-sm md:leading-6"
         />
         {view === "write" ? null : (
           <div
@@ -359,7 +359,7 @@ export function MarkdownEditor({
             // Focusable while it scrolls, so a keyboard can scroll a long preview.
             tabIndex={previewScroll.scrolls ? 0 : undefined}
             className={cn(
-              "relative min-w-0 flex-1 basis-0 overflow-y-auto px-4 py-3 outline-none focus-visible:shadow-[inset_var(--focus-shadow)]",
+              "relative min-w-0 flex-1 basis-0 overflow-y-auto px-4 py-3 outline-none focus-visible:shadow-(--focus-shadow-inset)",
               view === "split" && "hidden border-l bg-(--surface-muted)/30 @3xl:block",
             )}
           >

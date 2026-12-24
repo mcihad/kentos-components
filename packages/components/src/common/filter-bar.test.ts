@@ -92,9 +92,44 @@ describe("FilterBar", () => {
     expect(inside).toContain("Durum");
     expect(inside).toContain("Kilitli");
     expect(inside).toContain('maxLength="100"');
-    // The clear button follows the frame instead of sitting in it.
-    expect(inside).not.toContain("Filtreleri temizle");
-    expect(html.indexOf("Filtreleri temizle")).toBeGreaterThan(html.indexOf(inside) + inside.length);
+    // The clear button follows the frame instead of sitting in it; only a phone has it at the end of the chips.
+    expect(inside).not.toContain(">Filtreleri temizle<");
+    expect(inside).toMatch(
+      /<button[^>]*aria-label="Filtreleri temizle"[^>]*md:hidden[^>]*>.*Temizle<\/button>/,
+    );
+    expect(html.lastIndexOf("Filtreleri temizle")).toBeGreaterThan(html.indexOf(inside) + inside.length);
+  });
+
+  it("has a clear button of its own below a joined field without chips, on a phone too", () => {
+    const html = renderToStaticMarkup(
+      createElement(FilterBar, {
+        joined: true,
+        search: "gül",
+        onSearchChange: () => {},
+        facets: [],
+        values: {},
+        onValuesChange: () => {},
+      }),
+    );
+    expect(html.match(/Filtreleri temizle/g)).toHaveLength(1);
+    expect(html).not.toContain("max-md:hidden");
+  });
+
+  it("offers to clear what it does not hold itself, such as an advanced filter, and nothing while nothing filters", () => {
+    const html = (filtered?: boolean) =>
+      renderToStaticMarkup(
+        createElement(FilterBar, {
+          joined: true,
+          facets: [status],
+          values: {},
+          onValuesChange: () => {},
+          trailing: createElement("button", { type: "button" }, "Gelişmiş filtre"),
+          filtered,
+          onClear: () => {},
+        }),
+      );
+    expect(html()).not.toContain("Filtreleri temizle");
+    expect(html(true)).toContain("Filtreleri temizle");
   });
 
   it("marks the trailing chips that stand without facets, whose row has room for their labels on a phone", () => {

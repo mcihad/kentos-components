@@ -36,7 +36,12 @@ Be precise and brief; report only real problems.
    - Accessibility: labels, dialog titles, focus visibility, keyboard,
      contrast tokens for coloured text, colour not the only signal.
    - Turkish interface text (sentence case, plain verbs, errors that say what
-     to do); English code and comments; Turkish casing with `"tr"` locale.
+     to do, the settled words of DESIGN.md §7); English code and comments;
+     Turkish casing with `"tr"` locale; a new part says its words through
+     `useKitWords`.
+   - Names of new props as the table in `.claude/rules/kit-source.md` says; no
+     helper that `lib/` already has.
+   - `packages/components/CHANGELOG.md` says what an application notices.
    - Logic bugs and missing tests for pure functions.
 
 Output (max 25 lines), most severe first:

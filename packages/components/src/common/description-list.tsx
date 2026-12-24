@@ -12,6 +12,10 @@ import { cn } from "../lib/utils";
  *           label column.
  *   inline  label on the left, value pushed right: narrow side panels.
  *   grid    label above value in up to 2–4 columns: headline figures, summaries.
+ *   record  the facts of one record, dozens of them: rows of a label and its
+ *           value between hairlines, as many beside each other as fit, up to
+ *           `columns`. In a narrow list (a phone, a drawer) the label stands
+ *           above its value, two facts beside each other.
  *
  *   <DescriptionList layout="rows" divided>
  *     <DescriptionItem label="Proje">e-Belediye</DescriptionItem>
@@ -27,6 +31,13 @@ const gridColumns = {
   4: "grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,calc(100%/5+1px))),1fr))]",
 } as const;
 
+// The same for the rows of a record, which need room for a label and its value beside each other.
+const recordColumns = {
+  2: "@md/facts:grid-cols-[repeat(auto-fill,minmax(min(100%,max(19rem,calc(100%/3+1px))),1fr))]",
+  3: "@md/facts:grid-cols-[repeat(auto-fill,minmax(min(100%,max(19rem,calc(100%/4+1px))),1fr))]",
+  4: "@md/facts:grid-cols-[repeat(auto-fill,minmax(min(100%,max(19rem,calc(100%/5+1px))),1fr))]",
+} as const;
+
 export function DescriptionList({
   layout = "rows",
   divided = false,
@@ -36,14 +47,16 @@ export function DescriptionList({
   style,
   ...props
 }: ComponentProps<"dl"> & {
-  layout?: "rows" | "inline" | "grid";
+  layout?: "rows" | "inline" | "grid" | "record";
+  /** A rule between the rows; a record always has one. */
   divided?: boolean;
-  /** The most columns of the grid layout; fewer where the list itself is narrow (a phone: two, or one when 2). */
+  /** The most columns of a grid and of a record; fewer where the list itself is narrow (a phone: two, or one in a grid of 2). */
   columns?: 2 | 3 | 4;
-  /** Width of the label column in the rows layout. */
+  /** Width of the label column of the rows and of a record. */
   labelWidth?: string;
 }) {
-  return (
+  const record = layout === "record";
+  const list = (
     <dl
       data-slot="description-list"
       data-layout={layout}
@@ -53,16 +66,27 @@ export function DescriptionList({
         layout === "rows" && (divided ? "divide-y" : "grid gap-3 sm:gap-2"),
         layout === "inline" && (divided ? "divide-y" : "grid gap-2.5"),
         layout === "grid" && ["grid gap-x-6 gap-y-4", gridColumns[columns]],
-        className,
+        record && [
+          // The room of a row above its text and below it is not that of the list: it starts and ends at its text.
+          "-my-2",
+          // Every fact has its hairline above it, and the edge of the list cuts off those of the first row, however many
+          // facts stand in it. The other edges let a focus ring out.
+          "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,calc(50%-0.5rem))),1fr))] gap-x-4 [clip-path:inset(1px_-0.5rem_-0.5rem)] @md/facts:gap-x-9",
+          recordColumns[columns],
+        ],
+        !record && className,
       )}
       {...props}
     />
   );
+  // The columns of a record go by the width of the list, which only a box around it can tell.
+  return record ? <div className={cn("@container/facts min-w-0", className)}>{list}</div> : list;
 }
 
 /** One label and value. */
 export function DescriptionItem({
   label,
+  action,
   hint,
   mono = false,
   className,
@@ -71,6 +95,8 @@ export function DescriptionItem({
 }: Omit<ComponentProps<"div">, "children"> & {
   label: ReactNode;
   children?: ReactNode;
+  /** A small button that belongs to the label, such as its chart; in a record it stands at the end of the label column. */
+  action?: ReactNode;
   /** A muted line under the value (an explanation, a secondary value). */
   hint?: ReactNode;
   /** Monospace value: keys, hashes, URLs. */
@@ -89,6 +115,9 @@ export function DescriptionItem({
         "group-data-[layout=inline]/dl:in-[.divide-y]:py-2",
         // grid
         "group-data-[layout=grid]/dl:flex group-data-[layout=grid]/dl:min-w-0 group-data-[layout=grid]/dl:flex-col group-data-[layout=grid]/dl:gap-1",
+        // record: a chip after the value becomes its icon where the column has no room for both (`tight` in tokens.css).
+        "group-data-[layout=record]/dl:@container/fact group-data-[layout=record]/dl:-mt-px group-data-[layout=record]/dl:flex group-data-[layout=record]/dl:min-w-0 group-data-[layout=record]/dl:flex-col group-data-[layout=record]/dl:gap-0.5 group-data-[layout=record]/dl:border-t group-data-[layout=record]/dl:py-2",
+        "@md/facts:group-data-[layout=record]/dl:flex-row @md/facts:group-data-[layout=record]/dl:items-baseline @md/facts:group-data-[layout=record]/dl:gap-3",
         className,
       )}
       {...props}
@@ -98,9 +127,13 @@ export function DescriptionItem({
           "text-muted-foreground group-data-[layout=grid]/dl:text-xs group-data-[layout=inline]/dl:shrink-0",
           // The label keeps its column; on a line of its own it has the whole line.
           "group-data-[layout=rows]/dl:min-w-0 group-data-[layout=rows]/dl:max-w-full group-data-[layout=rows]/dl:grow group-data-[layout=rows]/dl:shrink-0 group-data-[layout=rows]/dl:basis-(--dl-label)",
+          "group-data-[layout=record]/dl:shrink-0 group-data-[layout=record]/dl:text-xs @md/facts:group-data-[layout=record]/dl:w-(--dl-label) @md/facts:group-data-[layout=record]/dl:text-sm",
+          action &&
+            "flex min-w-0 items-center gap-1 @md/facts:group-data-[layout=record]/dl:justify-between @md/facts:group-data-[layout=record]/dl:gap-2",
         )}
       >
-        {label}
+        {action ? <span className="min-w-0">{label}</span> : label}
+        {action}
       </dt>
       <dd
         className={cn(
@@ -108,19 +141,20 @@ export function DescriptionItem({
           // With less than 14rem beside the label it goes under it. An address without a space does not make the list
           // wider (wrap-anywhere).
           "group-data-[layout=rows]/dl:wrap-anywhere group-data-[layout=rows]/dl:grow-999 group-data-[layout=rows]/dl:basis-56",
+          "group-data-[layout=record]/dl:wrap-anywhere group-data-[layout=record]/dl:font-medium group-data-[layout=record]/dl:text-strong @md/facts:group-data-[layout=record]/dl:flex-1",
           // A smaller size on the line of its label: with the lower line of that size it would stand above it.
           mono && "font-mono text-xs leading-[inherit]",
         )}
       >
         {empty ? (
-          <span className="text-subtle">
+          <span className="font-normal text-subtle">
             <span aria-hidden>—</span>
             <span className="sr-only">Yok</span>
           </span>
         ) : (
           children
         )}
-        {hint ? <span className="mt-0.5 block text-muted-foreground text-xs">{hint}</span> : null}
+        {hint ? <span className="mt-0.5 block font-normal text-muted-foreground text-xs">{hint}</span> : null}
       </dd>
     </div>
   );

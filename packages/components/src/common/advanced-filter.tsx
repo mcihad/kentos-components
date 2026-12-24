@@ -101,7 +101,7 @@ export function AdvancedFilterPanel({
   error,
   templates,
   title = "Gelişmiş filtre",
-  description = "Koşulları seçin ve listeyi “Uygula” ile süzün.",
+  description = "Koşulları seçin, sonra “Uygula” ile listeyi filtreleyin.",
   applyLabel = "Uygula",
   clearLabel = "Temizle",
   pendingLabel = "Uygulanmamış değişiklikler var.",

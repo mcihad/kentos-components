@@ -63,7 +63,7 @@ export function DrawerPage() {
   return (
     <Page
       title="Çekmece"
-      description="Kenardan kayarak açılan panel: listenin yanında ayrıntı, süzgeç paneli, form ya da günlük. Telefonda yan çekmeceler alttan açılan, aşağı çekilerek kapanan bir sayfaya dönüşür. İsteğe bağlı olarak kullanıcı boyutunu değiştirebilir; masaüstünde kenardaki tutamaçla (ok tuşları da çalışır), alt çekmecede tutamacı yukarı çekerek."
+      description="Kenardan kayarak açılan panel: listenin yanında ayrıntı, filtre paneli, form ya da günlük. Telefonda yan çekmeceler alttan açılan, aşağı çekilerek kapanan bir sayfaya dönüşür. İsteğe bağlı olarak kullanıcı boyutunu değiştirebilir; masaüstünde kenardaki tutamaçla (ok tuşları da çalışır), alt çekmecede tutamacı yukarı çekerek."
     >
       <Demo
         title="Sağdan, boyutu ayarlanabilir"
@@ -111,17 +111,17 @@ export function DrawerPage() {
 
       <Demo
         title="Soldan ve üstten"
-        description="Soldan açılan çekmece telefonda da soldan kalabilir (mobileSide=&quot;same&quot;): menüler için. Üstten açılan çekmece kısa süzgeç ya da arama alanları içindir."
+        description="Soldan açılan çekmece telefonda da soldan kalabilir (mobileSide=&quot;same&quot;): menüler için. Üstten açılan çekmece kısa filtre ya da arama alanları içindir."
         code={`<DrawerContent side="left" size="sm" mobileSide="same">…</DrawerContent>
 <DrawerContent side="top" size="auto">…</DrawerContent>`}
       >
         <Drawer>
           <DrawerTrigger asChild>
-            <Button variant="outline">Soldan süzgeçler</Button>
+            <Button variant="outline">Soldan filtreler</Button>
           </DrawerTrigger>
           <DrawerContent side="left" size="sm" mobileSide="same">
             <DrawerHeader>
-              <DrawerTitle>Süzgeçler</DrawerTitle>
+              <DrawerTitle>Filtreler</DrawerTitle>
               <DrawerDescription>Hata listesini daraltın.</DrawerDescription>
             </DrawerHeader>
             <DrawerBody className="grid content-start gap-[max(var(--form-gap),calc(var(--touch-min)-1.375rem))]">

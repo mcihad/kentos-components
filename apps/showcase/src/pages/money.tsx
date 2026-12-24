@@ -1,10 +1,13 @@
 import { Calculator } from "@kentos/components/common/calculator";
 import { CurrencyInput } from "@kentos/components/common/currency-input";
 import { DebtList } from "@kentos/components/common/debt-list";
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { Field } from "@kentos/components/common/field";
 import { Segmented } from "@kentos/components/common/segmented";
 import { type DebtItem, lateFee } from "@kentos/components/lib/debt";
 import { formatMoney } from "@kentos/components/lib/money";
+import { amountInWords } from "@kentos/components/lib/number-words";
+import { formatShortcut } from "@kentos/components/lib/shortcut";
 import { Button } from "@kentos/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -17,6 +20,32 @@ const currencies = {
 } as const;
 
 const raw = (value: number | null) => (value === null ? "Değer: boş" : `Değer: ${value}`);
+
+function AmountInWordsDemo() {
+  const [amount, setAmount] = useState<number | null>(12650.35);
+  return (
+    <Demo
+      title="Yazıyla tutar"
+      description="Makbuz, ödeme emri ve sözleşmede tutarın yanına yazısı da konur. amountInWords, Türk Dil Kurumunun senet ve çek kuralıyla sözcükleri bitişik yazar; akan metin için joined: false ayrı yazar. Sayıların yazısı için numberInWords vardır: “15 (on beş) gün”."
+      className="grid w-full max-w-xl gap-4"
+      code={`amountInWords(12650.35)                      // "onikibinaltıyüzelliTL,otuzbeşkr."
+amountInWords(12650.35, { joined: false })   // "on iki bin altı yüz elli lira otuz beş kuruş"
+numberInWords(15)                            // "on beş"`}
+    >
+      <Field label="Tutar">
+        <CurrencyInput value={amount} onValueChange={setAmount} min={0} max={999_999_999_999} />
+      </Field>
+      <DescriptionList>
+        <DescriptionItem label="Makbuzda">
+          {amount === null ? "–" : `Yalnız ${amountInWords(amount)}`}
+        </DescriptionItem>
+        <DescriptionItem label="Metin içinde">
+          {amount === null ? "–" : amountInWords(amount, { joined: false })}
+        </DescriptionItem>
+      </DescriptionList>
+    </Demo>
+  );
+}
 
 /** Amounts of money and the calculator that fills them. */
 export function MoneyPage() {
@@ -66,6 +95,8 @@ export function MoneyPage() {
           />
         </Field>
       </Demo>
+
+      <AmountInWordsDemo />
 
       <Demo
         title="Para birimi ve ayraçlar"
@@ -141,7 +172,7 @@ export function MoneyPage() {
 
       <Demo
         title="Hesap makineli"
-        description="Sağdaki düğme, alandayken Alt+↓ ya da = hesap makinesini alandaki tutarla açar. Enter işlemi hesaplar, sonuçta bir daha Enter uygular; ⌘↵ ikisini birden yapar. Masaüstünde açılır pencere, telefonda alt sayfadır; telefonda geçmiş, tuş takımının yerine açılır."
+        description={`Sağdaki düğme, alandayken Alt+↓ ya da = hesap makinesini alandaki tutarla açar. Enter işlemi hesaplar, sonuçta bir daha Enter uygular; ${formatShortcut("mod+enter")} ikisini birden yapar. Masaüstünde açılır pencere, telefonda alt sayfadır; telefonda geçmiş, tuş takımının yerine açılır.`}
         className="grid w-full max-w-xl gap-4"
         code={`<CurrencyInput value={total} onValueChange={setTotal} calculator min={0} />
 <CurrencyInput value={advance} onValueChange={setAdvance} calculator mobile />`}

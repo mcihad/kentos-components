@@ -16,6 +16,7 @@ sections, a section menu, repeating records. The fields themselves:
 | The same few fields again and again | `FormRows`                                                                     |
 | Typed in all day                    | `density="compact" enterKey="next"`, `FormViewMenu`                            |
 | One look for every form             | `FormViewProvider`, with `FormViewOptions` and `FormViewPreview` in settings   |
+| Choosing that look from pictures    | `RadioCard` with a `FormViewPicture` for each choice                           |
 
 ## `common/form-layout` — `FormLayout`, `FormSection`, `FormGroup`, `FormActions`, `FormErrorSummary`, `FormViewProvider`
 
@@ -166,7 +167,7 @@ const [view, setView] = useState(() => parseFormView(saved));
 
 `columns` limits the counts offered (default 1–4); `texts` replaces the texts.
 
-## `common/form-view-preview` — `FormViewPreview`
+## `common/form-view-preview` — `FormViewPreview`, `FormViewPicture`
 
 A picture of a form in the `value` just chosen, for the settings page that
 offers `FormViewOptions`: a sample form in the window that opens for it. Where
@@ -183,6 +184,12 @@ etiketler solda" (`describe`).
 
 `label` ("Ön izleme") stands above it, `title` ("Yeni kayıt") in its window;
 `children` are `Field`s to show instead of the sample.
+
+`FormViewPicture` is a small sketch of a form in a `value`, without a word in it:
+the `picture` of a `RadioCard` ([choices.md](choices.md)) for each choice, above
+the preview of all of them together. It is drawn in `currentColor` and hidden
+from screen readers, which hear the title of its card. For the places of the
+labels give it `columns: 1`, where a label beside its input has room.
 
 ## `common/form-nav` — `FormNav`, `FormSectionState`
 

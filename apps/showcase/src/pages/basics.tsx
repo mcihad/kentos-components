@@ -489,7 +489,7 @@ export function BasicsPage() {
   return (
     <Page
       title="Temel parçalar"
-      description="Listelerde, süzgeç çubuklarında ve sihirbazlarda tekrar tekrar kullanılan küçük bileşenler: kendini güncelleyen göreli zaman, süzgeç çubuğu ve çipleri, etiket alanı, adım göstergesi ve ağaç görünümü."
+      description="Listelerde, filtre çubuklarında ve sihirbazlarda tekrar tekrar kullanılan küçük bileşenler: kendini güncelleyen göreli zaman, filtre çubuğu ve çipleri, etiket alanı, adım göstergesi ve ağaç görünümü."
     >
       <Demo
         title="Göreli zaman"
@@ -514,8 +514,8 @@ export function BasicsPage() {
       </Demo>
 
       <Demo
-        title="Süzgeç çipleri"
-        description="Listenin üstündeki aç–kapa süzgeçler. type=&quot;multiple&quot; bağımsız süzgeçler, type=&quot;single&quot; seçeneklerden biri için. Grup tek sekme durağıdır, ok tuşlarıyla gezilir. Tek başına FilterChip bir aç–kapa düğmesidir; menu ile açılır menü tetikleyicisi olur."
+        title="Filtre çipleri"
+        description="Listenin üstündeki aç–kapa filtreler. type=&quot;multiple&quot; bağımsız filtreler, type=&quot;single&quot; seçeneklerden biri için. Grup tek sekme durağıdır, ok tuşlarıyla gezilir. Tek başına FilterChip bir aç–kapa düğmesidir; menu ile açılır menü tetikleyicisi olur."
         className="grid gap-4"
         code={`<FilterChipGroup type="multiple" value={filters} onValueChange={setFilters} aria-label="Durum">
   <FilterChipItem value="open" count={42}>Açık</FilterChipItem>
@@ -563,8 +563,8 @@ export function BasicsPage() {
       </Demo>
 
       <Demo
-        title="Süzgeç çubuğu"
-        description="Bir listenin üstündeki arama ve süzgeçler tek satırda: her boyut bir çiptir. Boştaki çip yalnızca adını, uygulanmış çip değerini de yazar (“Durum: Aktif”) ve kendi × düğmesiyle kaldırılır; satırın kendisi neyin uygulandığının özetidir. Uzun listeler arama kutusuyla açılır, type=&quot;multiple&quot; birden çok seçim, type=&quot;toggle&quot; aç–kapa. Masaüstünde açılır menü, telefonda alt sayfa; telefonda çipler arama alanının altında tek satırda yana kayar. searchDelay sunucu aramalarında yazmayı bekler; summary sonuç sayısını ekran okuyucuya da duyurur."
+        title="Filtre çubuğu"
+        description="Bir listenin üstündeki arama ve filtreler tek satırda: her boyut bir çiptir. Boştaki çip yalnızca adını, uygulanmış çip değerini de yazar (“Durum: Aktif”) ve kendi × düğmesiyle kaldırılır; satırın kendisi neyin uygulandığının özetidir. Uzun listeler arama kutusuyla açılır, type=&quot;multiple&quot; birden çok seçim, type=&quot;toggle&quot; aç–kapa. Masaüstünde açılır menü, telefonda alt sayfa; telefonda çipler arama alanının altında tek satırda yana kayar. searchDelay sunucu aramalarında yazmayı bekler; summary sonuç sayısını ekran okuyucuya da duyurur."
         className="grid gap-3"
         code={`<FilterBar
   search={query}
@@ -608,8 +608,8 @@ export function BasicsPage() {
       </Demo>
 
       <Demo
-        title="Süzgeç çubuğu: bitişik"
-        description="joined, arama alanını ve çipleri aradaki boşluk olmadan tek bir denetim olarak çizer: tek çerçeve, ince çizgilerle ayrılmış köşesiz çipler. Masaüstünde çipler alanın yanında, telefonda altında yana kayan bir satırdadır. Arama alanı olmayan çubukta çipler yine tek çerçevededir. “Filtreleri temizle” ve sonuç sayısı çerçevenin dışında kalır. searchMaxLength alanın alacağı en çok karakteri sınırlar. Uygulama aramayı kırpılmış saklasa da alan yazılan boşluğu korur."
+        title="Filtre çubuğu: bitişik"
+        description="joined, arama alanını ve çipleri aradaki boşluk olmadan tek bir denetim olarak çizer: tek çerçeve, ince çizgilerle ayrılmış köşesiz çipler. Masaüstünde çipler alanın yanında, telefonda altında yana kayan bir satırdadır. Arama alanı olmayan çubukta çipler yine tek çerçevededir. “Filtreleri temizle” masaüstünde çerçevenin yanında durur, telefonda “Temizle” adıyla çiplerin satırının sonundadır; sonuç sayısı çerçevenin dışında kalır. searchMaxLength alanın alacağı en çok karakteri sınırlar. Uygulama aramayı kırpılmış saklasa da alan yazılan boşluğu korur."
         className="grid gap-3"
         code={`<FilterBar
   joined
@@ -806,7 +806,7 @@ export function BasicsPage() {
 
       <Demo
         title="Ağaç görünümü"
-        description="Açılır dallar: kaynak dosyalar, ekipler, iç içe kategoriler. Tek sekme durağıdır: yukarı–aşağı oklar görünen öğelerde gezer, sağ ok dalı açar ya da içine girer, sol ok kapatır ya da üst öğeye çıkar, Home/End uçlara gider, * kardeş dalların hepsini açar, bir harf yazmak o harfle başlayan öğeye atlar, Enter seçer."
+        description="Açılır dallar: kaynak dosyalar, ekipler, iç içe kategoriler. Tek sekme durağıdır: yukarı–aşağı oklar görünen öğelerde gezer, sağ ok dalı açar ya da içine girer, sol ok kapatır ya da üst öğeye çıkar, Home/End uçlara gider, * kardeş dalların hepsini açar, bir harf yazmak o harfle başlayan öğeye atlar, Enter seçer. Seçilenin yanında anlatıldığı bir ağaçta selectOnFocus tuşların geldiği öğeyi hemen seçer."
         className="flex w-full flex-wrap items-start gap-3"
         code={`<TreeView
   label="Kaynak dosyalar"
@@ -816,6 +816,7 @@ export function BasicsPage() {
   defaultExpanded={["src"]}
   selected={selected}
   onSelect={(node) => setSelected(node.id)}
+  selectOnFocus
 />`}
       >
         <div className="card grow basis-72 p-1.5 sm:max-w-72">
@@ -825,6 +826,7 @@ export function BasicsPage() {
             defaultExpanded={["src", "src/api"]}
             selected={selected}
             onSelect={(node) => setSelected(node.id)}
+            selectOnFocus
           />
         </div>
         <div className="flex items-start gap-2 text-sm">
@@ -863,7 +865,7 @@ export function BasicsPage() {
 
       <Demo
         title="Ağaç görünümü: arama"
-        description="query ağacı süzer: her sözcük öğenin metninde, kodunda, keywords'ünde ya da bir üst öğesinde geçmelidir; Türkçe harf ve büyük-küçük farkı gözetilmez. Eşleşenlerin üst öğeleri kalır, eşleşen bir dalın bütün alt ağacı görünür, eşleşmeye giden dallar açılır ve sözcükler işaretlenir. Aramayı temizlemek ağacı önceki açık hâline döndürür. Hiçbir şey eşleşmezse empty gösterilir; ya da filterTree ile sonucu önceden bilip kendi boş durumunuzu çizersiniz (bu örnekte olduğu gibi)."
+        description="query ağacı filtreler: her sözcük öğenin metninde, kodunda, keywords'ünde ya da bir üst öğesinde geçmelidir; Türkçe harf ve büyük-küçük farkı gözetilmez. Eşleşenlerin üst öğeleri kalır, eşleşen bir dalın bütün alt ağacı görünür, eşleşmeye giden dallar açılır ve sözcükler işaretlenir. Aramayı temizlemek ağacı önceki açık hâline döndürür. Hiçbir şey eşleşmezse empty gösterilir; ya da filterTree ile sonucu önceden bilip kendi boş durumunuzu çizersiniz (bu örnekte olduğu gibi)."
         className="grid w-full max-w-2xl grid-cols-1"
         code={`const shown = filterTree(nodes, query);
 

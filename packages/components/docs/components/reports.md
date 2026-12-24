@@ -55,12 +55,18 @@ const api = useMemo(() => createPortalApi(), []); // your adapter, see ReportVie
 | `thumbnailDpi`, `dpiChoices`                         | `number`, `number[]` (default `REPORT_DPI_CHOICES`)        | thumbnail resolution; DPI choices for PNG export                                                                               |
 | `fitOnNarrow`                                        | default `true`                                             | on phones asks the service to lay HTML out for the screen (retried without it when the service refuses)                        |
 | `loadDocument`                                       | `(url) => Promise<string>`                                 | reads the HTML for search and outline; `fetch` with cookies by default                                                         |
+| `searchDocument`                                     | `(url) => Promise<ReportSearchResult>`                     | asks the service for the places of a word in a long document; `fetch` with cookies by default                                  |
 | `labels`, `formLabels`                               | `Partial<ReportViewerLabels>`, `Partial<ReportFormLabels>` | Turkish defaults in `reportViewerLabels` and `reportFormLabels`                                                                |
 | `mobile`                                             | `boolean`                                                  | forces the phone or desktop layout; a viewer under 44rem takes the phone's                                                     |
 | `onRun`, `onError`, `onPageChange`, `onValuesChange` | callbacks                                                  | `onError` gets a `ReportViewerError`                                                                                           |
 
 The document is the service's HTML artifact in a sandboxed `iframe`, paged by
-`#kos-page-N` anchors. Queued runs show their progress and can be cancelled;
+`#kos-page-N` anchors. A document of more than 60 pages is read 30 pages at a
+time when the run gives a `pagesUrlPattern` (`…?sayfalar={from}-{to}`): a
+browser that is given a thousand pages at once holds gigabytes. Such a one is
+searched by the service at the `searchUrlPattern` (`…?metin={text}`), which
+answers with a `ReportSearchResult`; without these two addresses the whole
+document is read. Queued runs show their progress and can be cancelled;
 exports follow the run status and download when ready. The export menu names
 the kinds of files by the labels that the API gives; with more than six of them,
 PDF, Excel, and Word stand by themselves and the rest behind "Başka biçimler". "Seçeneklerle dışa
@@ -145,6 +151,10 @@ without it (server or tests).
 
 - **Pages.** `PAGE_ANCHOR_PREFIX` (`kos-page-`), `pageOfAnchor`,
   `DEFAULT_PAGE_WIDTH_PT`, `DEFAULT_PAGE_HEIGHT_PT`, `pointsToPixels`.
+- **Long documents.** `documentUrlOfPage(url, pattern, page, pageCount)` is the
+  address that a page is read from: the document itself, or, above
+  `LONG_DOCUMENT_PAGES` (60), the part of `DOCUMENT_PART_PAGES` (30) pages
+  that has it.
 - **Outline.** `HTML_OUTLINE_SELECTOR`, `parseHtmlOutline`, `flattenOutline`,
   `OutlineEntry`.
 - **Search.** `searchReportHtml(html, term, { matchCase, limit, context })`

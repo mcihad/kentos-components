@@ -1,6 +1,15 @@
 import { XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
-import { type ComponentProps, type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { focusPlace } from "../lib/focus-return";
 import { usePortalContainer } from "../lib/fullscreen";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
@@ -19,7 +28,9 @@ import { SearchInput } from "./input-group";
  * one row under the search field instead of wrapping into a wall of controls.
  * `joined` draws the search field and the chips as one control: one frame,
  * square chips divided by hairlines, the chips beside the field on desktop
- * and under it on phones.
+ * and under it on phones. "Filtreleri temizle" shows while anything filters;
+ * the application says so (`filtered`, `onClear`) for what the bar does not
+ * hold itself, such as an advanced filter.
  *
  *   <FilterBar
  *     search={query} onSearchChange={setQuery} searchDelay={300} searchPlaceholder="Ad veya e-posta ara"
@@ -298,9 +309,12 @@ export function FilterBar({
   searchPlaceholder = "Ara",
   searchLabel,
   searchMaxLength,
+  filtered = false,
+  onClear,
   summary,
   label = "Filtreler",
   clearLabel = "Filtreleri temizle",
+  clearShortLabel = "Temizle",
   mobile,
   joined = false,
   trailing,
@@ -321,11 +335,17 @@ export function FilterBar({
   searchLabel?: string;
   /** The most characters the field takes, e.g. the server's limit. */
   searchMaxLength?: number;
+  /** Something else filters the list too, such as an advanced filter in `trailing` or a control in `children`. */
+  filtered?: boolean;
+  /** Clears every filter at once, in place of `onValuesChange` and `onSearchChange`: goes with `filtered`. */
+  onClear?: () => void;
   /** Result text read out as it changes, e.g. "248 kullanıcı". */
   summary?: ReactNode;
   /** Accessible name of the chip group. */
   label?: string;
   clearLabel?: string;
+  /** What the button shows at the end of a joined row of chips on a phone; it is still called `clearLabel`. */
+  clearShortLabel?: string;
   /** Forces the phone (true) or desktop (false) presentation. */
   mobile?: boolean;
   /** Draws the search field and the chips as one control instead of apart. */
@@ -366,17 +386,22 @@ export function FilterBar({
   }, [text, searchDelay, onSearchChange]);
 
   const visible = facets.filter((f) => !f.hidden);
-  const anyActive = activeFilterCount(visible, values) > 0 || text.trim() !== "";
+  const anyActive = filtered || activeFilterCount(visible, values) > 0 || text.trim() !== "";
 
-  const clearAll = () => {
-    const next: Record<string, FilterValue> = { ...values };
-    for (const f of visible) next[f.id] = null;
-    onValuesChange(next);
-    if (onSearchChange) {
-      setText("");
-      emitted.current = "";
-      onSearchChange("");
+  const clearAll = (event: MouseEvent<HTMLButtonElement>) => {
+    if (onClear) {
+      onClear();
+    } else {
+      const next: Record<string, FilterValue> = { ...values };
+      for (const f of visible) next[f.id] = null;
+      onValuesChange(next);
+      onSearchChange?.("");
     }
+    setText("");
+    emitted.current = "";
+    // The button goes with the last filter: the keyboard stays at its place.
+    const bar = event.currentTarget.closest<HTMLElement>('[data-slot="filter-bar"]');
+    if (bar) focusPlace(bar);
   };
 
   const field = onSearchChange ? (
@@ -410,11 +435,16 @@ export function FilterBar({
     />
   ));
 
+  // A phone has the button at the end of the joined row of chips, where it takes no row of its own.
+  const clearsInRow = joined && (visible.length > 0 || Boolean(trailing));
   const clear = anyActive ? (
     <button
       type="button"
       onClick={clearAll}
-      className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-muted-foreground text-sm outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:h-(--control-h-md) [&_svg]:size-3.5"
+      className={cn(
+        "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-muted-foreground text-sm outline-none hover:bg-(--surface-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:h-(--control-h-md) [&_svg]:size-3.5",
+        clearsInRow && "max-md:hidden",
+      )}
     >
       <XIcon aria-hidden />
       {clearLabel}
@@ -452,7 +482,7 @@ export function FilterBar({
           // "Filtreleri temizle" and the controls beside it leave the row; only below 20rem do they wrap.
           className={cn(
             "flex min-w-0 flex-col rounded-md border border-(--input-border) bg-(--input-bg) transition-[box-shadow,border-color] duration-(--duration-fast) md:h-(--control-h-md) md:max-w-max md:flex-[1_1_20rem] md:flex-row",
-            "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow)",
+            "hover:border-(--input-border-hover) has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow-bordered)",
           )}
         >
           {field ? (
@@ -522,12 +552,28 @@ export function FilterBar({
                   {trailing}
                 </div>
               ) : null}
+              {anyActive ? (
+                <button
+                  type="button"
+                  aria-label={clearLabel}
+                  onClick={clearAll}
+                  className="ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-(--input-border) border-l px-3 font-medium text-muted-foreground text-sm outline-none hover:bg-(--input-hover) hover:text-foreground focus-visible:shadow-(--focus-shadow-inset) active:bg-(--surface-active) md:hidden [&_svg]:size-3.5"
+                >
+                  <XIcon aria-hidden />
+                  {clearShortLabel}
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>
       ) : null}
       {joined && (children || clear) ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap">
+        <div
+          className={cn(
+            "flex min-w-0 flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap",
+            clearsInRow && !children && "max-md:hidden",
+          )}
+        >
           {children}
           {clear}
         </div>

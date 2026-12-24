@@ -116,14 +116,21 @@ function SeverityMeter({ severity, className }: { severity: LegalSeverity; class
       className={cn("inline-flex h-2.5 shrink-0 items-end gap-px", className)}
     >
       {bars.map((h, i) => (
-        <span key={h} className={cn("w-0.75 rounded-full bg-current", h, i > level && "opacity-30")} />
+        <span
+          key={h}
+          className={cn(
+            "w-0.75 rounded-full bg-current forced-colors:bg-[CanvasText]",
+            h,
+            i > level && "opacity-30",
+          )}
+        />
       ))}
     </span>
   );
 }
 
 // Small caps label above a panel section (kvkk-chip uses the same).
-const sectionLabel = "mb-2 font-semibold text-2xs text-muted-foreground uppercase tracking-caps";
+const sectionLabel = "mb-2 font-semibold text-2xs text-muted-foreground uppercase tracking-(--tracking-caps)";
 
 function articleHeading(article: string) {
   const ref = article.trim();
@@ -153,7 +160,7 @@ function ArticleItem({
       )}
     >
       <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 font-semibold text-(--tone-fg) text-2xs uppercase tabular tracking-caps">
+        <p className="min-w-0 flex-1 font-semibold text-(--tone-fg) text-2xs uppercase tabular tracking-(--tracking-caps)">
           {articleHeading(article.article)}
         </p>
         {article.severity ? (
@@ -226,7 +233,7 @@ function LegalPanel({
       {/* On phones the header also drags the sheet down (ActionSheet). */}
       <header data-sheet-drag="" className="shrink-0 px-4 pt-3 pb-3 md:pt-3.5">
         <div className="flex items-center gap-2">
-          <p className="min-w-0 flex-1 truncate font-semibold text-(--tone-fg) text-2xs uppercase tracking-caps">
+          <p className="min-w-0 flex-1 truncate font-semibold text-(--tone-fg) text-2xs uppercase tracking-(--tracking-caps)">
             {kind}
           </p>
           <span

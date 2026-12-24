@@ -374,7 +374,7 @@ export function Calendar(props: CalendarProps) {
                             <span
                               aria-hidden
                               className={cn(
-                                "absolute bottom-1 size-1 rounded-full",
+                                "absolute bottom-1 size-1 rounded-full forced-colors:bg-[CanvasText]",
                                 selected ? "bg-(--brand-fg)" : "bg-(--text-brand)",
                               )}
                             />

@@ -29,18 +29,18 @@ one file you need.
 
 ## Map
 
-| Path                              | Content                                                                                                   |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `packages/components/src/ui/`     | shadcn/Radix primitives (shadcn code style, not Biome-formatted)                                          |
-| `packages/components/src/common/` | Composites built from primitives                                                                          |
-| `packages/components/src/layout/` | `app-shell`, `sidebar`, `page` (the application frame)                                                    |
-| `packages/components/src/charts/` | `echart` (Apache ECharts); two small SVG charts                                                           |
-| `packages/components/src/lib/`    | Framework-free helpers and hooks (`cn`, theme, format, date, …)                                           |
-| `packages/components/src/styles/` | `index.css` (apps import this), `tokens.css`, `fonts.css`, `form.css`                                     |
-| `packages/components/docs/`       | Reference shipped with the package (English)                                                              |
-| `apps/showcase/`                  | Vite showcase: one page per component (`src/pages.ts`), live demos with their code                        |
-| `scripts/`                        | `kit-lint.mjs` (kit rules), `docs-check.mjs` (docs cover the API), `bundle-check.mjs` (built charts draw) |
-| `plugins/kentos-ui/`              | Claude Code plugin for application repos (skill + agent)                                                  |
+| Path                              | Content                                                                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/components/src/ui/`     | shadcn/Radix primitives (shadcn code style, not Biome-formatted)                                                                                |
+| `packages/components/src/common/` | Composites built from primitives                                                                                                                |
+| `packages/components/src/layout/` | `app-shell`, `sidebar`, `page` (the application frame)                                                                                          |
+| `packages/components/src/charts/` | `echart` (Apache ECharts); two small SVG charts                                                                                                 |
+| `packages/components/src/lib/`    | Framework-free helpers and hooks (`cn`, theme, format, date, …)                                                                                 |
+| `packages/components/src/styles/` | `index.css` (apps import this), `tokens.css`, `fonts.css`, `form.css`                                                                           |
+| `packages/components/docs/`       | Reference shipped with the package (English)                                                                                                    |
+| `apps/showcase/`                  | Vite showcase: one page per component (`src/pages.ts`), live demos with their code                                                              |
+| `scripts/`                        | `kit-lint.mjs` (kit rules), `docs-check.mjs` (docs cover the API), `bundle-check.mjs` (built charts draw), `class-check.mjs` (classes have CSS) |
+| `plugins/kentos-ui/`              | Claude Code plugin for application repos (skill + agent)                                                                                        |
 
 ## Absolute rules
 
@@ -77,7 +77,7 @@ one file you need.
 ```bash
 pnpm install       # once; also installs the pre-commit hook (scripts/install-hooks.mjs)
 pnpm dev           # showcase on http://localhost:5320
-pnpm check         # biome + kit-lint, docs-check, typecheck, tests, showcase build, bundle-check
+pnpm check         # biome + kit-lint, docs-check, typecheck, tests, showcase build, bundle-check, class-check
 pnpm format        # biome --write
 node scripts/kit-lint.mjs <file>   # kit rules for one file (also run by the Claude Code edit hook)
 
@@ -85,7 +85,7 @@ node scripts/kit-lint.mjs <file>   # kit rules for one file (also run by the Cla
 pnpm test:e2e              # everything below; starts the showcase on :5320 unless one already runs there
 pnpm test:visual           # screenshot of every Demo card, phone light/dark and desktop, against baselines; no doubled frame, covered corner or cut letter (e2e/frames.ts)
 pnpm test:visual:update    # record or accept baselines (e2e/snapshots/<project>/<page>-<section>.png, not committed: record them once per machine)
-pnpm test:a11y             # axe (WCAG 2 A/AA) on every page; known findings live in e2e/a11y-known.ts
+pnpm test:a11y             # on every page: axe (WCAG 2 A/AA; known findings live in e2e/a11y-known.ts), and that every kind of control on it shows its focus, all around (e2e/focus.ts)
 pnpm test:interactions     # touch, keyboard, drag and drop, sheets in a real browser
 ```
 
@@ -98,14 +98,18 @@ Each commit runs the fast part of `pnpm check` over what it carries
 (`scripts/pre-commit.mjs`): Biome and kit-lint on the staged files and
 docs-check, in about a second. Never skip it with `--no-verify`: fix what it
 reports, or run `pnpm format`, and commit again. `pnpm check` still runs
-before a push, for the typecheck, the tests, and the build.
+before a push, for the typecheck, the tests, and the build; GitHub runs it again
+for every pull request and every push to `master`
+([check workflow](.github/workflows/check.yml)).
 
 The browser tests use the system Google Chrome (`channel: "chrome"`). On a
 machine without it run `pnpm exec playwright install chromium` and remove the
 `channel` lines in `e2e/playwright.config.ts` and `e2e/support.ts`. A second
 checkout can run beside the first with `E2E_PORT=5340 pnpm test:e2e`. Pages are
 found from the menu in the DOM, so a new showcase page is covered without
-touching the tests. Add a real-browser test to `e2e/interactions.spec.ts` when
+touching the tests. Chrome drops what is on its way when the network of the
+computer changes, as with each container that Docker starts: `openPage` loads
+such a page again. Add a real-browser test to `e2e/interactions.spec.ts` when
 a component's behaviour depends on touch, focus or the browser (a unit test
 cannot see it). A test takes the same path on every computer: Chrome has some
 APIs on some systems only, such as `BarcodeDetector` on Android and macOS, so
@@ -126,7 +130,9 @@ loses its sharp edges on a screen at 100 %.
 `packages/components` is published to npm as `@mcihad/kentos-components`
 (applications alias it to `@kentos/components`; the showcase does the same
 with `workspace:@mcihad/kentos-components@*`). To release, raise `version` in
-`packages/components/package.json` and push the commit to `master`. The
+`packages/components/package.json` and in `docs/integration.md`, name
+"Unreleased" in [CHANGELOG.md](packages/components/CHANGELOG.md) after it with
+the date (`docs-check` compares the three), and push the commit to `master`. The
 [publish workflow](.github/workflows/publish.yml) skips versions already on
 npm. For a new version it runs `pnpm check` and publishes with provenance
 using the package's GitHub Actions trusted publisher for `publish.yml`.
@@ -142,6 +148,7 @@ user `mcihad`, who owns the scope). Only on an explicit request from the user.
   desktop width.
 - `pnpm test:e2e` passes for UI changes; when a visual change is intended,
   record the new baselines with `pnpm test:visual:update` and look at them.
-- Docs and catalog describe it; exports are stable or consumers updated
+- Docs and catalog describe it, and the changelog when an application notices
+  it; exports are stable or consumers updated
   (izci: `pnpm -C web components:sync && pnpm -C web typecheck && pnpm -C web build`,
   which enforces its 200 KB first-load budget).

@@ -19,8 +19,8 @@ export type KnownIssue = {
   selector: string | RegExp;
   /** Why it is allowed, and where it comes from. */
   reason: string;
-  /** Only in this Playwright project (for example "phone-dark"); omitted means every project. */
-  project?: string;
+  /** Only in these Playwright projects (for example "phone-dark"); omitted means every project. */
+  project?: string | readonly string[];
 };
 
 // Selectors are axe's own (class based); a string matches as a substring.
@@ -47,5 +47,36 @@ export const knownIssues: KnownIssue[] = [
     selector: `div[aria-label="Açık sayfalar`,
     reason:
       "accepted: the close buttons of the open pages (layout/page-tabs.tsx) sit in the tablist, as in ui/tabs; hiding them would leave touch screen readers, which have no Delete key, without a way to close a tab",
+  },
+  {
+    rule: "target-size",
+    page: "multi-select",
+    selector: `seçimini kaldır"]`,
+    project: "desktop-light",
+    reason:
+      "accepted: with a mouse the × of a chip (common/combobox.tsx) is 16px; the rows of the list do the same (WCAG 2.5.8, equivalent), and a finger gets 32px with room around it",
+  },
+  {
+    rule: "target-size",
+    page: "assignee-picker",
+    selector: /^\.size-8$/,
+    project: "desktop-light",
+    reason: "accepted: the × of a chip, as on the page multi-select",
+  },
+  {
+    rule: "target-size",
+    page: "form-fields",
+    selector: "--tone-bg",
+    project: ["phone-light", "phone-dark"],
+    reason:
+      "false positive: the target of a LegalChip on a phone is 28px, by a pseudo-element that axe does not see",
+  },
+  {
+    rule: "target-size",
+    page: "big-form",
+    selector: /^#_r_\w+_-control$|\[data-slot="date-picker"\].+\.size-9/,
+    project: ["phone-light", "phone-dark"],
+    reason:
+      "false positive: the bar at the lower edge of the screen (FormActions) lies over these two fields until the page scrolls",
   },
 ];

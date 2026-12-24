@@ -108,7 +108,7 @@ export function CodeLineMark({
             if ((e.nativeEvent as PointerEvent).pointerType !== "touch") onPick?.();
           }}
           className={cn(
-            "flex items-start border-l-2 pl-0.5 focus-visible:outline-2 focus-visible:outline-(--focus-ring) focus-visible:-outline-offset-2",
+            "flex items-start border-l-2 pl-0.5 outline-none focus-visible:shadow-(--focus-shadow-inset)",
             onPick ? "cursor-pointer" : "cursor-default",
             codeMarkLine[tone],
             ink,

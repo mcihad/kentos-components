@@ -17,6 +17,10 @@ import { Switch } from "../ui/switch";
  *     <RadioCard value="free" title="Ücretsiz" description="5 proje, 7 gün saklama" />
  *     <RadioCard value="team" title="Ekip" description="Sınırsız proje" aside="₺490/ay" />
  *   </RadioCardGroup>
+ *
+ * A choice that is quicker seen than read, such as a layout, gets a `picture`:
+ * the card is then the picture with its title under it, and small enough for
+ * four beside each other on a phone.
  */
 
 type Icon = ComponentType<{ className?: string }>;
@@ -60,8 +64,11 @@ function CardBody({
         </span>
       ) : null}
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="flex items-baseline justify-between gap-3">
-          <span id={titleId} className="font-medium text-sm text-strong">
+        <span data-slot="choice-title" className="flex items-baseline justify-between gap-3">
+          <span
+            id={titleId}
+            className="min-w-0 font-medium text-sm text-strong group-data-picture/choice:text-xs"
+          >
             {title}
           </span>
           {aside ? <span className="shrink-0 text-muted-foreground text-sm">{aside}</span> : null}
@@ -141,18 +148,20 @@ export function SwitchCard({
   );
 }
 
-// Three never stand two and one: the last card would look like one that is left over.
+// Three never stand two and one: the last card would look like one that is left over. Cards with a picture are small
+// and stand beside each other at every width.
 const columnClass = {
   1: "",
-  2: "@sm/cards:grid-cols-2",
-  3: "@xl/cards:grid-cols-3",
-  4: "@sm/cards:grid-cols-2 @3xl/cards:grid-cols-4",
+  2: "@sm/cards:grid-cols-2 has-data-picture:grid-cols-2",
+  3: "@xl/cards:grid-cols-3 has-data-picture:grid-cols-3",
+  4: "@sm/cards:grid-cols-2 @3xl/cards:grid-cols-4 has-data-picture:grid-cols-4",
 } as const;
 
 /**
  * A radio group laid out as cards, `columns` of them side by side where the
  * group itself has the room (a drawer is narrow on a wide screen), stacked
- * where it has not. Arrow keys move between the cards.
+ * where it has not; cards with a `picture` always stand side by side. Arrow
+ * keys move between the cards.
  */
 export function RadioCardGroup({
   columns = 1,
@@ -166,12 +175,24 @@ export function RadioCardGroup({
       className={cn("@container/cards block w-full min-w-0", className)}
       {...props}
     >
-      <div data-slot="radio-card-grid" className={cn("grid gap-2.5", columnClass[columns])}>
+      <div
+        data-slot="radio-card-grid"
+        className={cn("grid gap-2.5 has-data-picture:gap-1.5", columnClass[columns])}
+      >
         {children}
       </div>
     </RadioGroup>
   );
 }
+
+// The picture fills the card and its title stands centred under it. A dot would cover a picture this small, so the radio
+// button lies unseen over the card, and the chosen card has a line of twice the width: more than a colour tells it.
+const pictureCardClass = cn(
+  "flex-col items-stretch gap-1 p-1 pb-1.5 text-center",
+  "has-[[data-state=checked]]:outline-1 has-[[data-state=checked]]:outline-(--border-brand)",
+  "[&_[data-slot=choice-title]]:justify-center",
+);
+const pictureRadioClass = "pointer-events-none absolute inset-0 size-full rounded-[inherit] opacity-0";
 
 /** One card of a RadioCardGroup. */
 export function RadioCard({
@@ -179,19 +200,38 @@ export function RadioCard({
   description,
   icon,
   aside,
+  picture,
   className,
   id,
   ...props
-}: Omit<ComponentProps<typeof RadioGroupItem>, "title"> & CardText) {
+}: Omit<ComponentProps<typeof RadioGroupItem>, "title"> &
+  CardText & {
+    /** What the choice looks like, above a short title. It takes the colour of the text (`currentColor`). */
+    picture?: ReactNode;
+  }) {
   const auto = useId();
   const controlId = id ?? auto;
   return (
-    <label htmlFor={controlId} data-slot="radio-card" className={cn(cardClass, className)}>
+    <label
+      htmlFor={controlId}
+      data-slot="radio-card"
+      data-picture={picture ? "" : undefined}
+      className={cn(cardClass, picture && pictureCardClass, className)}
+    >
+      {picture ? (
+        <span
+          aria-hidden
+          data-slot="radio-card-picture"
+          className="grid w-full overflow-hidden rounded-md bg-(--surface-muted) p-1.5 text-muted-foreground transition-colors duration-(--duration-fast) group-has-[[data-state=checked]]/choice:text-(--text-brand)"
+        >
+          {picture}
+        </span>
+      ) : null}
       <RadioGroupItem
         id={controlId}
         aria-labelledby={`${controlId}-title`}
         aria-describedby={description ? `${controlId}-desc` : undefined}
-        className="mt-0.5"
+        className={picture ? pictureRadioClass : "mt-0.5"}
         {...props}
       />
       <CardBody

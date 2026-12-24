@@ -311,7 +311,7 @@ function SyncRow({
                 type="button"
                 onClick={onOpen}
                 // The whole row opens the record.
-                className="min-w-0 truncate text-start font-medium text-sm text-strong outline-none before:absolute before:inset-0 before:content-[''] focus-visible:before:shadow-[inset_0_0_0_2px_var(--focus-ring)]"
+                className="min-w-0 truncate text-start font-medium text-sm text-strong outline-none before:absolute before:inset-0 before:content-[''] focus-visible:before:shadow-(--focus-shadow-inset)"
               >
                 {item.title}
               </button>
