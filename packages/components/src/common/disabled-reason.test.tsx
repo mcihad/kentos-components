@@ -51,4 +51,19 @@ describe("DisabledReason", () => {
     expect(control(html)).toContain('aria-disabled="true"');
     expect(control(html)).toContain("pointer-events-none");
   });
+
+  it("switches off a link that is `disabled` without a reason too, and says nothing then", () => {
+    const link = (disabled: boolean) =>
+      render(
+        <DisabledReason>
+          <Button asChild disabled={disabled} variant="link">
+            <a href="/surum">Sürüm</a>
+          </Button>
+        </DisabledReason>,
+      );
+    expect(control(link(true))).toContain('aria-disabled="true"');
+    expect(control(link(true))).toContain("pointer-events-none");
+    expect(link(true)).not.toMatch(/aria-describedby|hidden=""/);
+    expect(control(link(false))).not.toContain('aria-disabled="');
+  });
 });

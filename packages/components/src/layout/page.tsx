@@ -795,14 +795,6 @@ export function soleAction(actions: ReactNode): ReactElement<PageActionProps> | 
     : null;
 }
 
-/**
- * Whether an action can be off and says why then. Its button has the box of the
- * reason at all times, so that it stays the same button when that changes.
- */
-function canBeOff({ disabled, description }: Pick<PageActionProps, "disabled" | "description">): boolean {
-  return disabled !== undefined && Boolean(description);
-}
-
 // The floating button runs a sole PageAction itself: its icon, label and
 // handler, or its link (asChild). While it is off, a tap says why.
 function SingleActionFab({ action, hidden }: { action: ReactElement<PageActionProps>; hidden: boolean }) {
@@ -819,7 +811,7 @@ function SingleActionFab({ action, hidden }: { action: ReactElement<PageActionPr
     ...props
   } = action.props;
   const place = "absolute right-4 bottom-4";
-  const boxed = canBeOff(action.props);
+  const boxed = props.disabled !== undefined;
   const button = (
     <Fab
       icon={icon}
@@ -851,7 +843,9 @@ type ButtonVariant = "default" | "secondary" | "outline" | "ghost" | "destructiv
  * One action. In the header it is a small button (variant default for the
  * page's primary action); in a menu an item; in a toolbar an icon button; in
  * the phone sheet a row with its description. While it is disabled, its
- * description says why everywhere: in a tooltip where it is a button.
+ * description says why everywhere: in a tooltip where it is a button. An action
+ * that can be off gets `disabled` at all times (`disabled={!ready}`), so its
+ * button keeps the focus as that changes.
  */
 export type PageActionProps = Omit<ComponentProps<"button">, "title"> & {
   icon?: Icon;
@@ -885,7 +879,8 @@ export function PageAction({
   const inheritedDisabled = useContext(DisabledContext);
   const disabled = ownDisabled || inheritedDisabled;
   const reason = ownDisabled ? description : undefined;
-  const boxed = canBeOff({ disabled: ownDisabled, description });
+  // Where it can be off, the box of the reason is there at all times: the button stays the same one as that changes.
+  const boxed = ownDisabled !== undefined;
   if (hidden) return null;
 
   if (surface === "sheet") {
@@ -915,7 +910,7 @@ export function PageAction({
         tone={toneOf(variant)}
         asChild={asChild}
         disabled={disabled}
-        disabledReason={boxed ? description : undefined}
+        disabledReason={boxed ? (description ?? null) : undefined}
         className={className}
         {...props}
       >
@@ -958,7 +953,7 @@ export function PageAction({
       asChild={asChild}
       disabled={disabled}
       aria-label={iconOnly ? label : undefined}
-      className={className}
+      className={boxed ? undefined : className}
       {...props}
     >
       {ActionIcon ? <ActionIcon /> : null}
@@ -968,7 +963,7 @@ export function PageAction({
   );
   if (boxed) {
     return (
-      <DisabledReason reason={reason} label={iconOnly ? label : undefined}>
+      <DisabledReason reason={reason} label={iconOnly ? label : undefined} className={className}>
         {button}
       </DisabledReason>
     );

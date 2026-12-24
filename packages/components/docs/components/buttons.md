@@ -20,19 +20,20 @@
 Rules: label says the action ("Kaydet", "Hatayı çöz"); icon-only buttons need
 `aria-label`; while pending use `loading` (not a hand-made spinner).
 `buttonVariants({ variant, size })` gives the classes for non-button elements.
-`loading` is ignored with `asChild`.
+`loading` and `disabled` are ignored with `asChild`: a link that can be off
+stands in a `DisabledReason`.
 
 ## `common/disabled-reason` — `DisabledReason`
 
 Says why a button cannot be used now. One that is only `disabled` gives no
 answer: the keyboard passes it by, and the pointer finds nothing there.
 
-| Prop        | Type                 | Notes                                                                                                            |
-| ----------- | -------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `reason`    | `ReactNode`          | why, best with what to do about it; it switches the button off, and without one the button works                 |
-| `label`     | `string`             | the name of a button that shows only its icon, for the tooltip: above the reason, or alone                       |
-| `children`  | one `Button` or link | without a tooltip of its own                                                                                     |
-| `className` | `string`             | for the box around the button: its place in a row (`ml-auto`), and its corners if the button is not `rounded-md` |
+| Prop        | Type                 | Notes                                                                                                                                                          |
+| ----------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reason`    | `ReactNode`          | why, best with what to do about it; it switches the button off, and without one the button works                                                               |
+| `label`     | `string`             | the name of a button that shows only its icon, for the tooltip: above the reason, or alone                                                                     |
+| `children`  | one `Button` or link | without a tooltip of its own; a link that is `disabled` is off without a reason too                                                                            |
+| `className` | `string`             | for the box around the button, which the button fills: its place in a row (`ml-auto`), its width (`w-full`), and its corners if the button is not `rounded-md` |
 
 ```tsx
 <DisabledReason reason={approved ? undefined : "Önce bir sürümü onaylayın."}>
@@ -45,8 +46,20 @@ The button is pale and does nothing, but Tab and the arrow keys still reach it
 Its reason stands in a tooltip under the pointer, with the focus, and after a
 press or a tap, and a screen reader says it after the name. A `ToolbarButton`
 (`disabledReason`) and a `PageAction` (`description`) do this by themselves.
-Not for the trigger of a menu, which opens before it is pressed, and not in a
-`ButtonGroup`, which joins its direct children.
+Not in a `ButtonGroup`, which joins its direct children.
+
+A button that opens a menu goes in with its trigger, and the menu stays closed:
+
+```tsx
+<DropdownMenu>
+  <DisabledReason reason={obstacle}>
+    <DropdownMenuTrigger asChild>
+      <Button variant="outline">İndir</Button>
+    </DropdownMenuTrigger>
+  </DisabledReason>
+  <DropdownMenuContent>…</DropdownMenuContent>
+</DropdownMenu>;
+```
 
 ## `common/button-group` — `ButtonGroup`, `SplitButton`
 

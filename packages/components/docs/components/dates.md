@@ -375,6 +375,10 @@ what its fields show.
   `Wizard` open the section or the tab it stands in. A submit button with
   `formNoValidate` ("Taslak kaydet") sends the form as it is, with the last
   values.
+- **A part of a plain `<form>` that is closed but still on the page** holds the form
+  back too, and nothing says why: a field that does not show cannot take the focus.
+  Keep the part open while `onValidityChange` tells of a problem, or take it off the
+  page while it is closed. A form of the kit opens its sections and tabs by itself.
 - **A screen that saves from an `onClick`** is not a form: it reads
   `onValidityChange(problem)` of the picker and does not save while there is one.
   `problem` is `"format"` (no day, no time), `"unavailable"` (one that cannot be

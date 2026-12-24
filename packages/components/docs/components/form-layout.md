@@ -243,5 +243,6 @@ error after a submit, or to the message about the whole form.
 `focusFormOnOpen(event, panel)` is for the `onOpenAutoFocus` of a panel that
 can hold a form, as a [`Drawer`](dialogs.md) has it: the focus goes to the
 first field or, where that one is filled in already, to the first required one
-that is still empty and shows without scrolling, also when the form comes a
-moment later. A panel without a form keeps its default.
+that is still empty and shows without scrolling. A form that comes a moment later
+gets it too, unless somebody has moved the focus, or pressed a key or the mouse in
+the panel. A panel without a form keeps its default.

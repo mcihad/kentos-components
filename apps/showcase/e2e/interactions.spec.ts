@@ -7,6 +7,7 @@ import {
   caretToStart,
   coloursIn,
   demo,
+  freezeTime,
   line,
   mousePath,
   openPage,
@@ -2055,6 +2056,17 @@ test.describe("Window dialog", () => {
     expect(status.y + status.height).toBeLessThanOrEqual(cancel.y);
     near(cancel.y, save.y);
     near(cancel.width, save.width);
+    // One in the box that says why it is off (`DisabledReason`) gets its part too, but for the padding of a button.
+    const boxed = await dialog.getByRole("button", { name: "Kaydet" }).evaluate((button) => {
+      const reason = document.createElement("span");
+      reason.dataset.slot = "disabled-reason";
+      button.before(reason);
+      reason.append(button);
+      const { width } = reason.getBoundingClientRect();
+      reason.replaceWith(button);
+      return width;
+    });
+    expect(boxed).toBeGreaterThan(cancel.width - 20);
     // A click beside it keeps what was typed; the close button closes it.
     await page.touchscreen.tap(view.width / 2, box.y / 2);
     await expect(dialog).toBeVisible();
@@ -3546,6 +3558,41 @@ test.describe("A drawer with a form", () => {
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
     await expect(grip).toBeFocused();
   });
+
+  test("leaves the focus with whoever is at work where it was at first", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a sheet keeps the focus");
+    // The form comes when the test lets it, not while the key is on its way.
+    await freezeTime(page);
+    const drawer = await open(page, "Yeni duyuru", isMobile);
+    const close = drawer.getByRole("button", { name: "Kapat" });
+    await expect(close).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await page.clock.runFor(1000);
+    await expect(drawer.getByLabel("Konu")).toBeVisible();
+    await page.clock.runFor(100);
+    await expect(close).toBeFocused();
+  });
+});
+
+test.describe("A drawer with a form on a wide touch screen", () => {
+  test.use({ viewport: { width: 1100, height: 800 }, hasTouch: true });
+
+  test("keeps the focus, so that no keyboard comes up over it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a sheet from below there");
+    await openPage(page, "drawer");
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+    const button = (name: string) => demo(page, "Form").getByRole("button", { name });
+    // The form of the first one comes later, and that of the second one with the drawer.
+    for (const name of ["Yeni duyuru", "Duyuruyu düzenle"]) {
+      await button(name).tap();
+      const drawer = page.getByRole("dialog", { name });
+      await expect(drawer).toHaveAttribute("data-side", "right");
+      await expect(drawer.getByLabel("Konu")).toBeVisible();
+      await expect(drawer).toBeFocused();
+      await drawer.getByRole("button", { name: "Vazgeç" }).tap();
+      await expect(drawer).toHaveCount(0);
+    }
+  });
 });
 
 test.describe("ConfirmDialog", () => {
@@ -4496,6 +4543,30 @@ test.describe("PageWrapper", () => {
     await expect(menu.getByText("Geri alınamaz")).toHaveCount(0);
   });
 
+  test("a link among its actions that is off leads nowhere, in the menu and in the sheet of a phone", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "page");
+    const address = page.url();
+    const example = demo(page, isMobile ? "Telefon" : "Tam sayfa");
+    await press(example.getByRole("button", { name: isMobile ? "İşlemler" : "Diğer işlemler" }), isMobile);
+    const panel = isMobile ? page.getByRole("dialog") : page.getByRole("menu");
+    const link = panel.locator("a", { hasText: "Arşivlenen projeler" });
+    await expect(link).toHaveAttribute("href", "#/data-table");
+    await expect(link).toBeDisabled();
+    await expect(link.getByText("Arşivlenmiş proje yok")).toBeVisible();
+
+    const { x, y } = within(await boxOf(link), 0.5, 0.5);
+    await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    // As a screen reader presses it.
+    await link.evaluate((element) => (element as HTMLElement).click());
+    expect(page.url()).toBe(address);
+    await expect(panel).toBeVisible();
+    // Tab passes it by.
+    await expect(link).toHaveAttribute("tabindex", "-1");
+  });
+
   test("an icon of its toolbar that is off says its name and why, under the mouse and with the keys", async ({
     page,
     isMobile,
@@ -4564,6 +4635,36 @@ test.describe("PageWrapper", () => {
     await pressIt();
     await expect(page.getByText("Birim ekleme açıldı")).toBeVisible();
   });
+
+  test("on a phone its only action leaves its place to the bar of the checked rows", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "page");
+    const card = demo(page, "Telefon: tek işlem");
+    const button = card.locator('[data-slot="fab"]');
+    // On it works, and off it says why: it takes the taps either way.
+    for (const enabled of [true, false]) {
+      if (!enabled) await press(card.getByRole("switch", { name: "Birim türleri tanımlı" }), isMobile);
+      await expect(button).toBeEnabled({ enabled });
+      const place = within(await boxOf(button), 0.5, 0.5);
+      const taken = () =>
+        page.evaluate(
+          ({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[data-slot="page-fab"]'),
+          place,
+        );
+      expect(await taken()).toBe(true);
+      // Stands for the bar, which is there as long as rows are checked.
+      await page.evaluate(() => {
+        const bar = document.createElement("i");
+        bar.dataset.slot = "data-table-checked";
+        document.body.append(bar);
+      });
+      await expect(button).toBeHidden();
+      expect(await taken()).toBe(false);
+      await page.evaluate(() => document.querySelector('[data-slot="data-table-checked"]')?.remove());
+    }
+  });
 });
 
 test.describe("A button that is off and says why", () => {
@@ -4608,6 +4709,57 @@ test.describe("A button that is off and says why", () => {
     await expect(button).toBeDisabled();
     await expect(button).toBeFocused();
     await expect(tip).toHaveCount(0);
+  });
+
+  test("a menu that is off stays closed, and opens once it is on", async ({ page, isMobile }) => {
+    await openPage(page, "disabled-reason");
+    const { card, tip, change } = parts(page);
+    const button = card.getByRole("button", { name: "İndir" });
+    const menu = page.getByRole("menu");
+    const pressIt = async () => {
+      const { x, y } = within(await boxOf(button), 0.5, 0.5);
+      await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    };
+    await expect(button).toBeDisabled();
+    await pressIt();
+    await expect(tip).toContainText(reason);
+    await expect(menu).toHaveCount(0);
+    if (!isMobile) {
+      await button.focus();
+      for (const key of ["Enter", "Space", "ArrowDown"]) {
+        await page.keyboard.press("Escape");
+        await expect(tip).toHaveCount(0);
+        await page.keyboard.press(key);
+        await expect(tip, key).toContainText(reason);
+        await expect(menu, key).toHaveCount(0);
+      }
+    }
+    await change();
+    await expect(button).toBeEnabled();
+    await pressIt();
+    await expect(menu.getByRole("menuitem", { name: "Betik" })).toBeVisible();
+  });
+
+  test("fills the place that its box is given", async ({ page }) => {
+    await openPage(page, "disabled-reason");
+    const { button, change } = parts(page);
+    const widths = () =>
+      button.evaluate((element) => {
+        const box = element.parentElement as HTMLElement;
+        const measured = ["", "20rem", "4rem"].map((width) => {
+          box.style.width = width;
+          return [box, element].map((part) => Math.round(part.getBoundingClientRect().width));
+        });
+        box.style.width = "";
+        return measured;
+      });
+    for (const _ of ["off", "on"]) {
+      const [own, wide, narrow] = await widths();
+      expect(own?.[1]).toBe(own?.[0]);
+      expect(wide).toEqual([320, 320]);
+      expect(narrow).toEqual([64, 64]);
+      await change();
+    }
   });
 
   test("answers a press with the reason and with nothing else", async ({ page, isMobile }) => {

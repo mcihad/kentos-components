@@ -229,7 +229,8 @@ export function ToolbarGroup({
 /**
  * A toolbar button. With an icon it shows only the icon (label in a tooltip)
  * unless showLabel; with asChild it renders the given link. `hidden` leaves
- * it out; `disabledReason` says why it is `disabled`.
+ * it out; `disabledReason` says why it is `disabled`. `className` is for its
+ * place and width: where it can be off, the box around the button gets it.
  */
 export function ToolbarButton({
   icon: ButtonIcon,
@@ -250,7 +251,10 @@ export function ToolbarButton({
   tone?: ToolbarTone;
   /** For a button that is on or off by itself, such as bold; several together are a ToolbarToggleGroup. */
   pressed?: boolean;
-  /** Why it is `disabled`, in its tooltip: the arrow keys reach it then, and a screen reader says it. Give it always. */
+  /**
+   * Why it is `disabled`, in its tooltip: the arrow keys reach it then, and a screen reader says it. Give it always,
+   * `null` while there is none.
+   */
   disabledReason?: ReactNode;
 }) {
   const size = useContext(SizeContext);
@@ -259,6 +263,8 @@ export function ToolbarButton({
   const { trigger } = useKeptFocus();
   if (hidden) return null;
   const iconOnly = !!ButtonIcon && !showLabel && !named;
+  // The box is there at all times then: the button stays the same one as its reason comes and goes. A link is off by it.
+  const boxed = disabledReason !== undefined || (asChild && props.disabled !== undefined);
   const Inner = asChild ? Slot.Root : "span";
   const element = (
     <ToolbarPrimitive.Button
@@ -268,7 +274,7 @@ export function ToolbarButton({
       data-state={pressed === undefined ? undefined : pressed ? "on" : "off"}
       aria-pressed={pressed}
       aria-label={iconOnly ? label : undefined}
-      className={cn(controlClass(size, framed, tone), className)}
+      className={cn(controlClass(size, framed, tone), !boxed && className)}
       asChild={asChild}
       {...props}
     >
@@ -286,12 +292,12 @@ export function ToolbarButton({
       )}
     </ToolbarPrimitive.Button>
   );
-  if (disabledReason) {
+  if (boxed) {
     return (
       <DisabledReason
         reason={props.disabled ? disabledReason : undefined}
         label={iconOnly ? label : undefined}
-        className={cn("h-full", framed && cornersInFrame)}
+        className={cn("h-full", framed && cornersInFrame, className)}
       >
         {element}
       </DisabledReason>

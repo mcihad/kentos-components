@@ -1,5 +1,6 @@
 import { ReportParameterForm, useReportParameterForm } from "@kentos/components/common/report-parameter-form";
 import { ReportViewer } from "@kentos/components/common/report-viewer";
+import { Button } from "@kentos/components/ui/button";
 import { useMemo, useState } from "react";
 import { Demo, Page } from "../demo";
 import { createSampleReportApi } from "./report-sample";
@@ -35,7 +36,7 @@ function ViewerDemo() {
 }
 
 function FormDemo() {
-  const api = useMemo(() => createSampleReportApi(), []);
+  const [api, setApi] = useState(() => createSampleReportApi());
   const form = useReportParameterForm({ api, code: "GELIR-01" });
   const [ran, setRan] = useState<string | null>(null);
   return (
@@ -51,9 +52,14 @@ function FormDemo() {
           className="flex-1"
         />
       </div>
-      <pre className="min-h-24 overflow-auto rounded-lg border bg-(--surface-muted) p-3 font-mono text-xs">
-        {ran ?? JSON.stringify(form.values, null, 2)}
-      </pre>
+      <div className="flex min-w-0 flex-col items-start gap-3">
+        <pre className="min-h-24 w-full flex-1 overflow-auto rounded-lg border bg-(--surface-muted) p-3 font-mono text-xs">
+          {ran ?? JSON.stringify(form.values, null, 2)}
+        </pre>
+        <Button variant="outline" size="sm" onClick={() => setApi(createSampleReportApi())}>
+          Oturumu yenile
+        </Button>
+      </div>
     </div>
   );
 }
@@ -92,7 +98,7 @@ export function ReportsPage() {
 
       <Demo
         title="Parametre formu tek başına"
-        description="Kuralları sunucu belirler: her değişiklik sunucuya gider ve form yeniden çizilir (ilçe değişince mahalle listesi yenilenir, hazır dönemleri sunucu hesaplar). Zorunlu alanın hatası çalıştırmayı deneyince görünür. Kayıtlı değerler şeridi son çalıştırmayı ve setleri uygular; “Bu değerleri kaydet” yeni set açar. Telefonda seçiciler alttan açılır."
+        description="Kuralları sunucu belirler: her değişiklik sunucuya gider ve form yeniden çizilir (ilçe değişince mahalle listesi yenilenir, hazır dönemleri sunucu hesaplar). Zorunlu alanın hatası çalıştırmayı deneyince görünür. Kayıtlı değerler şeridi son çalıştırmayı ve setleri uygular; “Bu değerleri kaydet” yeni set açar. “Oturumu yenile” uygulamanın api'yi yeniden kurmasını gösterir: değerler ve o sırada yazılan metin kalır. Telefonda seçiciler alttan açılır."
         code={`const form = useReportParameterForm({ api, code: "GELIR-01" });
 
 <ReportParameterForm

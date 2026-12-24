@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { demo, openPage } from "./support";
+import { demo, freezeTime, openPage } from "./support";
 
 // Days and times that are typed (lib/typed-value): a form is not sent with a text that says no value, so it cannot store
 // something else than what its fields show.
@@ -263,6 +263,90 @@ test.describe("The parameters of a report", () => {
     await press(run, isMobile);
     const document = viewer.locator('[data-slot="report-document"] iframe');
     await expect(document.contentFrame().getByText("Veri günü: 2026-03-05").first()).toBeAttached();
+  });
+
+  test("a run that failed is not tried again with a day that is none", async ({ page, isMobile }) => {
+    await openPage(page, "report-viewer");
+    // Its document cannot be made, once.
+    await page.evaluate(() => {
+      const make = URL.createObjectURL;
+      URL.createObjectURL = () => {
+        URL.createObjectURL = make;
+        throw new Error("Belge üretilemedi");
+      };
+    });
+    const viewer = demo(page, "Görüntüleyici").locator('[data-slot="report-viewer"]');
+    const document = viewer.locator('[data-slot="report-document"] iframe');
+    const again = viewer.getByRole("button", { name: "Yeniden dene" });
+    if (isMobile) {
+      // The form is in a sheet that is closed: the run takes the values that it left.
+      await press(viewer.getByRole("button", { name: "Parametreler" }).last(), true);
+      const sheet = page.getByRole("dialog");
+      await press(sheet.getByRole("button", { name: "Bu yıl", exact: true }), true);
+      await press(sheet.getByRole("button", { name: "Çalıştır" }).last(), true);
+      await press(again, true);
+      await expect(document).toHaveCount(1);
+      return;
+    }
+    const parameters = viewer.locator('[data-slot="report-parameters"]');
+    const day = parameters.getByRole("textbox", { name: "Veri günü" });
+    await parameters.getByRole("button", { name: "Bu yıl", exact: true }).click();
+    await parameters.getByRole("button", { name: "Çalıştır" }).click();
+    await expect(again).toBeVisible();
+    await typeOver(day, "31022026");
+    await again.click();
+    await expect(parameters.getByRole("alert")).toHaveText(noDay);
+    await expect(day).toBeFocused();
+    await expect(again).toBeVisible();
+
+    await typeOver(day, "05032026");
+    await again.click();
+    await expect(document.contentFrame().getByText("Veri günü: 2026-03-05").first()).toBeAttached();
+  });
+
+  test("the field shows the day that the report runs with, before the service has answered it", async ({
+    page,
+  }) => {
+    // The service answers when the test lets it.
+    await freezeTime(page);
+    await openPage(page, "report-parameter-form");
+    const card = demo(page, "Parametre formu tek başına");
+    const form = card.locator('[data-slot="report-parameter-form"]');
+    const day = form.getByRole("textbox", { name: "Veri günü" });
+    await expect(async () => {
+      await page.clock.runFor(100);
+      await expect(day).toBeVisible({ timeout: 100 });
+    }).toPass();
+    await typeOver(day, "05032026");
+    await day.press("Enter");
+    await expect(card.locator("pre")).toContainText('"gun": "2026-03-05"');
+    await expect(day).toHaveValue("05.03.2026");
+    await page.clock.runFor(1000);
+    await expect(day).toHaveValue("05.03.2026");
+
+    // Emptied, it is empty at once too.
+    await typeOver(day, "");
+    await day.press("Enter");
+    await expect(card.locator("pre")).not.toContainText('"gun"');
+    await expect(day).toHaveValue("");
+    await page.clock.runFor(1000);
+    await expect(day).toHaveValue("");
+  });
+
+  test("what is being typed stays when the application makes its service anew", async ({ page }) => {
+    await openPage(page, "report-parameter-form");
+    const card = demo(page, "Parametre formu tek başına");
+    const form = card.locator('[data-slot="report-parameter-form"]');
+    const day = form.getByRole("textbox", { name: "Veri günü" });
+    await typeOver(day, "12.0");
+    // As when a session is renewed: nobody moves the focus or the mouse.
+    await card
+      .getByRole("button", { name: "Oturumu yenile" })
+      .evaluate((button) => (button as HTMLElement).click());
+    await expect(form).toHaveAttribute("aria-busy", "true");
+    await expect(form).not.toHaveAttribute("aria-busy");
+    await expect(day).toBeFocused();
+    await expect(day).toHaveValue("12.0");
   });
 
   test("a value that is given anew takes a wrong text away", async ({ page, isMobile }) => {

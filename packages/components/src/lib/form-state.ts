@@ -115,7 +115,7 @@ const formWait = 10_000;
  * Open-focus handler for a panel that can hold a form: the focus goes to where work on it begins, and a panel without a
  * form keeps its default. That is its first field or, where that one is filled in already, the first required field that
  * is still empty. A form that comes a moment later, because something is loaded first, gets the focus then, unless the
- * person has moved it meanwhile; not on a touch screen, where it would open the keyboard.
+ * person has moved it or done something in the panel meanwhile; not on a touch screen, where it would open the keyboard.
  */
 export function focusFormOnOpen(e: Event, panel: HTMLElement | null) {
   if (e.defaultPrevented || !panel) return;
@@ -124,6 +124,8 @@ export function focusFormOnOpen(e: Event, panel: HTMLElement | null) {
     return;
   }
   if (matchMedia("(pointer: coarse)").matches) return;
+  const over = new AbortController();
+  const { signal } = over;
   let holder: Element | null = null;
   let begun = false;
   // The default comes right after this handler.
@@ -135,7 +137,7 @@ export function focusFormOnOpen(e: Event, panel: HTMLElement | null) {
     const there = holder?.isConnected;
     // What had the focus can go with the text "Yükleniyor", and leave it to the panel.
     if (there ? now !== holder : now !== panel && now !== document.body) {
-      watch.disconnect();
+      over.abort();
       return;
     }
     // Radix draws the button of a picker twice (`hasCustomAnchor`), and the first one takes the focus with it.
@@ -144,7 +146,11 @@ export function focusFormOnOpen(e: Event, panel: HTMLElement | null) {
     begun = true;
   });
   watch.observe(panel, { childList: true, subtree: true });
-  setTimeout(() => watch.disconnect(), formWait);
+  signal.addEventListener("abort", () => watch.disconnect());
+  // Somebody can be at work where the focus went by itself: in a text box at the foot of the panel, on its grip.
+  for (const sign of ["keydown", "pointerdown", "input"])
+    panel.addEventListener(sign, () => over.abort(), { capture: true, signal });
+  setTimeout(() => over.abort(), formWait);
 }
 
 /** Goes on once the element shows: a section or a tab that was just asked to open is drawn a moment later. */

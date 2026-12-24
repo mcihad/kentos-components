@@ -65,11 +65,12 @@ export function followVisualViewport(el: HTMLElement): () => void {
 }
 
 /**
- * Open-focus handler for touch screens: focuses the sheet itself instead of
- * its first field. Focusing a text field opens the keyboard (Android does it
- * even for programmatic focus), which then pushes the viewport around while
- * the sheet is still sliding in. The user taps the field to type. With a
- * mouse or keyboard the default (first focusable element) is kept.
+ * Open-focus handler for touch screens: focuses the sheet or the panel itself
+ * instead of its first field. Focusing a text field opens the keyboard (Android
+ * does it even for programmatic focus), which then pushes the viewport around
+ * while the panel is still sliding in, and covers half of it. The user taps the
+ * field to type. With a mouse or keyboard the default (first focusable element)
+ * is kept.
  */
 export function focusSheetOnTouch(e: Event, panel: HTMLElement | null) {
   if (e.defaultPrevented || !panel) return;

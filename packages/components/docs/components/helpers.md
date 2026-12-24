@@ -1,12 +1,14 @@
 # Helpers
 
-## `lib/utils` — `cn`, `idRefs`, `ariaOn`
+## `lib/utils` — `cn`, `idRefs`, `ariaOn`, `switchedOff`
 
 `cn(...classes)`: `clsx` + `tailwind-merge`, later classes win over earlier
 conflicting ones. `idRefs(...ids)` joins the ids of an `aria-describedby` or an
 `aria-labelledby` and leaves out the parts that are not there.
 `ariaOn(props["aria-invalid"])` is true for `true` and for `"true"`: a control
-takes the state so, as a `Field` hands it down.
+takes the state so, as a `Field` hands it down. `switchedOff` holds the props that
+switch off a link, which knows no `disabled`: `{...(disabled && switchedOff)}`,
+after its other props.
 
 ## `lib/format` (tr-TR)
 
@@ -125,9 +127,9 @@ Keeps bottom sheets usable with the on-screen keyboard.
 `data-keyboard`, `--kb-inset`, `--vv-h` and `--vv-top` on the element (no
 React re-render); returns the cleanup. `focusSheetOnTouch(event, panel)` is
 an `onOpenAutoFocus` handler that focuses the panel instead of its first
-field on touch screens, so the keyboard does not open mid-animation. Used by
-`Dialog`, `Drawer`, `WindowDialog` and `ActionSheet`; use it in custom bottom
-sheets.
+field on touch screens, so the keyboard does not open mid-animation and over the
+panel. Used by `Dialog`, `Drawer`, `WindowDialog` and `ActionSheet`; use it in
+panels of your own.
 
 ## `lib/sheet-drag` — `useSheetDrag`, type `SheetDragHandlers`
 

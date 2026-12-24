@@ -12,7 +12,7 @@ import { usePortalContainer } from "../lib/fullscreen";
 import { keepOpenOnToast, stopSubmitAtEdge } from "../lib/layers";
 import { useSheetDrag } from "../lib/sheet-drag";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
-import { cn } from "../lib/utils";
+import { cn, switchedOff } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 
 /*
@@ -210,7 +210,7 @@ const itemClass =
 /**
  * One action: an icon tile, a label and an optional second line. Choosing it
  * runs onClick and closes the sheet (unless keepOpen). With asChild it
- * renders the given link.
+ * renders the given link, which `disabled` switches off too.
  */
 export function ActionSheetItem({
   icon: ItemIcon,
@@ -221,6 +221,7 @@ export function ActionSheetItem({
   keepOpen = false,
   asChild = false,
   checked,
+  disabled,
   className,
   children,
   ...props
@@ -247,6 +248,7 @@ export function ActionSheetItem({
       aria-current={asChild && checked ? true : undefined}
       className={cn(itemClass, className)}
       {...props}
+      {...(asChild ? disabled && switchedOff : { disabled })}
     >
       {ItemIcon ? (
         <span

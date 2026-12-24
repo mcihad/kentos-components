@@ -179,22 +179,23 @@ describe("PageWrapper header", () => {
     expect(html).not.toContain('data-slot="toolbar-group"');
   });
 
-  it("says why an action is off wherever it is a button: in the header, in a toolbar, floating on a phone", () => {
-    const page = (action: Partial<ComponentProps<typeof PageAction>>, shell: Parameters<typeof render>[1]) =>
-      renderToStaticMarkup(
-        <TooltipProvider>
-          <AppShell mobile={false} {...shell}>
-            <AppShellMain>
-              {usersPage({
-                actions: (
-                  <PageAction label="Kullanıcı ekle" description="Önce bir birim ekleyin" {...action} />
-                ),
-              })}
-            </AppShellMain>
-          </AppShell>
-        </TooltipProvider>,
-      );
-    for (const shell of [{ pageHeader: "page" }, { pageHeader: "bar" }, { mobile: true }] as const) {
+  // Where an action is a button: in the header, in a toolbar, floating on a phone.
+  const buttonPlaces = [{ pageHeader: "page" }, { pageHeader: "bar" }, { mobile: true }] as const;
+  const page = (action: Partial<ComponentProps<typeof PageAction>>, shell: Parameters<typeof render>[1]) =>
+    renderToStaticMarkup(
+      <TooltipProvider>
+        <AppShell mobile={false} {...shell}>
+          <AppShellMain>
+            {usersPage({
+              actions: <PageAction label="Kullanıcı ekle" description="Önce bir birim ekleyin" {...action} />,
+            })}
+          </AppShellMain>
+        </AppShell>
+      </TooltipProvider>,
+    );
+
+  it("says why an action is off wherever it is a button", () => {
+    for (const shell of buttonPlaces) {
       const off = page({ disabled: true }, shell);
       const button = off.match(/<button[^>]*aria-disabled="true"[^>]*>/)?.[0] ?? "";
       const reason = button.match(/aria-describedby="([^"]*)"/)?.[1];
@@ -203,6 +204,39 @@ describe("PageWrapper header", () => {
       // What an action does is said in the phone sheet only.
       expect(page({ disabled: false }, shell)).not.toMatch(/disabled="|Önce bir birim ekleyin/);
       expect(page({}, shell)).not.toMatch(/disabled="|Önce bir birim ekleyin/);
+    }
+  });
+
+  it("keeps an action that can be off in its box, so that its button stays the same one", () => {
+    for (const shell of buttonPlaces) {
+      const box = (action: Partial<ComponentProps<typeof PageAction>>) =>
+        page(action, shell).match(/<[^>]*data-slot="disabled-reason"[^>]*>/)?.[0];
+      expect(box({ disabled: true })).toBeDefined();
+      // As with `disabled={!!obstacle} description={obstacle}`.
+      expect(box({ disabled: false, description: undefined })).toBeDefined();
+      expect(box({})).toBeUndefined();
+    }
+  });
+
+  it("gives the class of an action to its box, which stands in the row", () => {
+    for (const shell of buttonPlaces.slice(0, 2)) {
+      expect(page({ disabled: true, className: "ml-auto" }, shell)).toMatch(
+        /data-slot="disabled-reason" class="[^"]* ml-auto"/,
+      );
+      expect(page({ className: "ml-auto" }, shell)).toMatch(/<button[^>]* ml-auto"/);
+    }
+  });
+
+  it("switches off a link too, also if nothing says why", () => {
+    for (const shell of buttonPlaces) {
+      for (const description of ["Önce bir birim ekleyin", undefined]) {
+        const link = page(
+          { asChild: true, disabled: true, description, children: <a href="/ekle">+</a> },
+          shell,
+        );
+        expect(link).toMatch(/<a [^>]*aria-disabled="true"/);
+        expect(link).not.toContain('disabled=""');
+      }
     }
   });
 

@@ -445,7 +445,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 
 ## Helpers — [components/helpers.md](components/helpers.md)
 
-- `lib/utils` cn, idRefs, ariaOn — class merging, the ids of an `aria-describedby`, an `aria-*` state.
+- `lib/utils` cn, idRefs, ariaOn, switchedOff — class merging, the ids of an `aria-describedby`, an `aria-*` state, a link that is off.
 - `lib/format` formatNumber, formatDate, formatRelative… — tr-TR formatting.
 - `lib/search` foldText, matchesQuery, matchRanges, compareText — Turkish-aware filtering, match marking and sorting.
 - `lib/filter` toWire, parseFilter, serializeFilter, filterStructure, fillFilter, withKnownFields, countConditions… — the advanced filter as data and its JSON: complete conditions only, a template's structure without values, and the values of a filter put back into it.

@@ -73,6 +73,33 @@ describe("Toolbar", () => {
     expect(button(false)).not.toMatch(/disabled="|Önce bir kayıt seçin/);
   });
 
+  it("keeps the box of the reason while there is none, and the box has the place and the width", () => {
+    const parts = (reason?: null) => {
+      const html = render(
+        <Toolbar aria-label="İşlemler">
+          <ToolbarButton label="Sil" disabled={false} disabledReason={reason} className="ml-auto" />
+        </Toolbar>,
+      );
+      return ["disabled-reason", "toolbar-button"].map((slot) =>
+        html.match(new RegExp(`<[^>]*data-slot="${slot}"[^>]*>`))?.[0].includes("ml-auto"),
+      );
+    };
+    expect(parts(null)).toEqual([true, false]);
+    expect(parts()).toEqual([undefined, true]);
+  });
+
+  it("switches off a link too, which knows no `disabled`", () => {
+    const html = render(
+      <Toolbar aria-label="İşlemler">
+        <ToolbarButton label="Arşiv" asChild disabled>
+          <a href="/arsiv">3</a>
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    expect(html).toMatch(/<a [^>]*aria-disabled="true"/);
+    expect(html).not.toContain('disabled=""');
+  });
+
   it("cuts a label that is longer than the width it is given, instead of running over its neighbours", () => {
     const html = render(
       <Toolbar aria-label="Araçlar">

@@ -50,6 +50,9 @@ No export was renamed or removed. Every new prop is optional.
 - **A `PageAction` that is `disabled`** and has a `description` is
   `aria-disabled` now where it is a button, so that the keyboard reaches it and
   its reason: a test that looks for the attribute `disabled` there finds none.
+  An action that is given `disabled`, also `false`, has a box around its button.
+  Its `className` goes to the box: it is for the place and the width, and
+  `variant` for the colours.
 - **A form with an `editable` `DatePicker`, `TimePicker` or `DateTimePicker`** is
   not sent while the text in one of them says no value: `onSubmit` is not called,
   and the focus goes there. The form needs nothing for it. A screen that saves from
@@ -159,7 +162,7 @@ No export was renamed or removed. Every new prop is optional.
 - **`PageAction`**: an action that is off says why everywhere. Its `description`
   shows in a menu too, and as a button in a tooltip that comes with the keyboard
   and with a tap as well. `ToolbarButton` has `disabledReason` for that, and
-  `DisabledReason` does it for any other button.
+  `DisabledReason` does it for any other button, also for one that opens a menu.
 - **`useTypedValue`** (`lib/typed-value`): the text of a picker of your own that can
   be typed, and no form is sent while it says no value.
 - **`ErrorState`** takes a `title` and an `icon`; `ReportViewer` an `autoRun`
@@ -200,7 +203,9 @@ No export was renamed or removed. Every new prop is optional.
 - A drawer that can be resized opens in its first field, not on its grip. Where
   that one is filled in already, it opens in the first required field that is
   still empty, and a form that comes a moment later, because something is loaded
-  first, gets the focus then; it stayed on "Kapat".
+  first, gets the focus then, unless somebody is at work in the drawer already; it
+  stayed on "Kapat". On a touch screen a drawer from the side keeps the focus
+  too, as a sheet does, so that no keyboard comes up over it.
 - A window that begins with a filled `MultiSelect` opens on the field, not on the
   × of its first value, where Enter took that away. After a × the focus stays at
   the field.
@@ -212,6 +217,12 @@ No export was renamed or removed. Every new prop is optional.
   around the field with it, and a wrong day in a `DateTimePicker` stays there when
   its time changes. A `ReportViewer` does not run with such a text either, and
   "Sıfırla", saved values and a shortcut take it away.
+- The days and times among the parameters of a report show at once what somebody
+  typed or chose. They showed the value before it until the service had answered,
+  while a run took the new one.
+- A link that is off leads nowhere. As a row of an `ActionSheet` it looked ready,
+  and a tap opened its page: a `PageAction` or an `ActionSheetItem` with `asChild`,
+  or an entry of an `ActionMenu` with `renderLink`.
 - A `SidePanel` stays open when a field in it has a use for Escape itself, such
   as a `ButtonInput` with an action on that key; it closed, and what was typed
   in it was lost. A field of your own says so with `data-own-escape`.

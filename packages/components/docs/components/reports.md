@@ -101,11 +101,12 @@ const state = useReportParameterForm({ api, code: "GELIR-01", onValuesChange: se
 ```
 
 `ReportParameterFormState` carries `form`, `values`, `getValues()` (current
-values, also right after an edit inside an event handler), `loading`,
-`applying`, `error`, `showErrors`, and the actions `commit`, `applyPreset`,
-`apply`, `reset`, `reveal` (show every error), `reload` and `settle` (waits
-for the edit the service is still answering; check `valid` on the form it
-resolves with, not on `form`). Form props:
+values, also right after an edit inside an event handler), `pending` (the edits
+that the service has not answered yet: the fields for days and times show them at
+once), `loading`, `applying`, `error`, `showErrors`, and the actions `commit`,
+`applyPreset`, `apply`, `reset`, `reveal` (show every error), `reload` and
+`settle` (waits for the edit the service is still answering; check `valid` on the
+form it resolves with, not on `form`). Form props:
 `header` (title row), `leading` (before the title), `footer` (Run / Reset),
 `labels`, `mobile`, `className`, and `id` for a run button that stands outside of
 the form: `<Button type="submit" form={id}>`. One with an `onClick` would run past

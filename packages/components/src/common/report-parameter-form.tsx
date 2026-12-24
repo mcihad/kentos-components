@@ -197,6 +197,8 @@ export type ReportParameterFormState = {
   revealed?: number;
   /** How often the values were given anew (`apply`, `reset`): a typed text that says no value goes then. */
   renewed?: number;
+  /** Edits that the service has not answered yet, also after an error, by field; null for an emptied one. */
+  pending?: FormValues;
   commit: (name: string, value: WireValue) => void;
   applyPreset: (name: string, preset: string) => void;
   /** Replaces all values (a saved set, the last run). */
@@ -234,6 +236,7 @@ export function useReportParameterForm({
   const [showErrors, setShowErrors] = useState(false);
   const [revealed, setRevealed] = useState(0);
   const [renewed, setRenewed] = useState(0);
+  const [pending, setPending] = useState<FormValues>({});
   const sequence = useRef(0);
   const valuesRef = useRef<FormValues>(initial);
   const formRef = useRef<FormDto | null>(null);
@@ -259,6 +262,8 @@ export function useReportParameterForm({
           if (id !== sequence.current) return;
           formRef.current = answer;
           setForm(answer);
+          // Each request carries the edits before it, so the last answer is one to all of them.
+          setPending({});
           setError(null);
           if (adopt !== null) {
             // A preset is the server's to resolve: take the value it chose.
@@ -285,6 +290,7 @@ export function useReportParameterForm({
 
   const renew = useCallback(() => {
     setShowErrors(false);
+    setPending({});
     setRenewed((times) => times + 1);
   }, []);
 
@@ -296,7 +302,9 @@ export function useReportParameterForm({
     const from = fresh ? initial : valuesRef.current;
     valuesRef.current = from;
     setValues(from);
-    renew();
+    // The same values from another `api`, such as one with a new token: what somebody is typing stays.
+    if (fresh) renew();
+    else setShowErrors(false);
     void request(from, null, null);
   }, [initial, code, renew, request]);
 
@@ -305,6 +313,7 @@ export function useReportParameterForm({
       const change: FormChange = { kind: "value", field: name, value };
       const before = valuesRef.current;
       store(applyChange(before, change));
+      setPending((edits) => ({ ...edits, [name]: value }));
       void request(before, change, null);
     },
     [request, store],
@@ -334,8 +343,8 @@ export function useReportParameterForm({
   }, []);
   const settle = useCallback(async () => {
     // A newer edit may start while one is awaited: wait until none is left.
-    for (let pending = inflight.current; pending; pending = inflight.current) {
-      await pending;
+    for (let work = inflight.current; work; work = inflight.current) {
+      await work;
     }
     return formRef.current;
   }, []);
@@ -354,6 +363,7 @@ export function useReportParameterForm({
     showErrors,
     revealed,
     renewed,
+    pending,
     commit,
     applyPreset,
     apply,
@@ -621,6 +631,9 @@ function Editor({
 }) {
   const aria = { "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
   const disabled = !field.enabled;
+  // A run takes an edit at once, so the pickers of days and times show it at once too, and not first the value before it.
+  const { pending = {} } = state;
+  const current = field.name in pending ? (pending[field.name] ?? null) : field.value;
   switch (field.editor) {
     case "boolean":
       return (
@@ -652,7 +665,7 @@ function Editor({
           id={id}
           editable
           clearable={!field.isRequired}
-          value={wireDate(field.value)}
+          value={wireDate(current)}
           onValueChange={(day) => commit(day ? isoDay(day) : null)}
           disabled={disabled}
           mobile={sheet}
@@ -665,7 +678,7 @@ function Editor({
           key={given}
           id={id}
           editable
-          value={wireTime(field.value)}
+          value={wireTime(current)}
           onValueChange={(time) => commit(time)}
           disabled={disabled}
           mobile={sheet}
@@ -677,7 +690,7 @@ function Editor({
         <DateTimePicker
           id={id}
           clearable={!field.isRequired}
-          value={wireDate(field.value)}
+          value={wireDate(current)}
           onValueChange={(moment) => commit(moment ? isoDateTime(moment) : null)}
           disabled={disabled}
           mobile={sheet}
@@ -685,7 +698,7 @@ function Editor({
         />
       );
     case "dateRange": {
-      const range = rangeOf(field.value);
+      const range = rangeOf(current);
       return (
         <DateRangePicker
           id={id}
@@ -705,7 +718,7 @@ function Editor({
     case "numberRange":
       return <NumberRange id={id} field={field} labels={labels} disabled={disabled} commit={commit} />;
     case "timeRange": {
-      const range = rangeOf(field.value);
+      const range = rangeOf(current);
       return (
         <div key={given} className="grid grid-cols-2 gap-2">
           <TimePicker

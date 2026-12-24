@@ -236,7 +236,7 @@ export function DrawerContent({
         }}
         onOpenAutoFocus={(e) => {
           onOpenAutoFocus?.(e);
-          if (effective === "bottom") focusSheetOnTouch(e, panel.current);
+          focusSheetOnTouch(e, panel.current);
           focusFormOnOpen(e, panel.current);
         }}
         onSubmit={stopSubmitAtEdge(onSubmit)}

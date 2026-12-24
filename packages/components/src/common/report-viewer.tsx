@@ -1387,6 +1387,7 @@ export function ReportViewer({
                 labels={labels}
                 onRun={execute}
                 onCancel={run.cancel}
+                formId={!phone && panelOpen ? formId : undefined}
                 offersRun={!phone && !panelOpen}
               />
             )}
@@ -1557,6 +1558,7 @@ function StageMessage({
   labels,
   onRun,
   onCancel,
+  formId,
   offersRun,
 }: {
   state: ReportParameterFormState;
@@ -1568,6 +1570,8 @@ function StageMessage({
   labels: ReportViewerLabels;
   onRun: () => void;
   onCancel: () => void;
+  /** The form, while it stands beside the page. */
+  formId?: string;
   /** Neither the form beside the page nor the bar under it has the button. */
   offersRun: boolean;
 }) {
@@ -1602,7 +1606,13 @@ function StageMessage({
       <EmptyState
         title={labels.failedTitle}
         action={
-          <Button type="button" variant="outline" onClick={onRun}>
+          // Sends the form where there is one: a typed day that says none holds the run back there.
+          <Button
+            type={formId ? "submit" : "button"}
+            form={formId}
+            variant="outline"
+            onClick={formId ? undefined : onRun}
+          >
             {labels.retry}
           </Button>
         }

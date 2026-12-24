@@ -5,7 +5,7 @@
 import * as React from "react"
 import { usePortalContainer } from "../lib/fullscreen"
 import { endsOpeningPress, OpeningPress } from "../lib/opening-press"
-import { cn } from "../lib/utils"
+import { cn, switchedOff } from "../lib/utils"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import { ContextMenu as ContextMenuPrimitive } from "radix-ui"
 
@@ -99,6 +99,8 @@ function ContextMenuItem({
         className
       )}
       {...props}
+      // Radix leaves the click to the child: a link that is off would still lead away.
+      {...(props.asChild && props.disabled ? switchedOff : undefined)}
     />
   )
 }

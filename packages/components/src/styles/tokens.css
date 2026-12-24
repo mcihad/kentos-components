@@ -1685,8 +1685,10 @@
     transform: translate3d(0, calc(100% + 24px), 0);
     pointer-events: none;
   }
-  /* While rows of a table are checked, what can be done with them stands where the button floats. */
-  body:has([data-slot="data-table-checked"]) .kentos-fab {
+  /* While rows of a table are checked, what can be done with them stands where the button floats. The box that says why
+     the button is off takes the taps for it, so it goes too. */
+  body:has([data-slot="data-table-checked"])
+    :is(.kentos-fab, [data-slot="disabled-reason"]:has(> .kentos-fab)) {
     visibility: hidden;
   }
 }

@@ -1,8 +1,10 @@
 import {
   type ComponentProps,
   cloneElement,
+  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
+  type SyntheticEvent,
   useId,
   useRef,
   useState,
@@ -22,6 +24,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
  *   </DisabledReason>
  */
 
+/** Whether a key would open the menu of the button: that happens on the key, before a click comes of it. */
+const opensMenu = ({ key, target }: KeyboardEvent) =>
+  (key === "Enter" || key === " " || key === "ArrowDown") &&
+  (target as Element).hasAttribute("aria-haspopup");
+
 /** Switches a button or a link off as long as there is a reason, and says it. */
 export function DisabledReason({
   reason,
@@ -33,18 +40,32 @@ export function DisabledReason({
   reason?: ReactNode;
   /** The name of a button that shows only its icon, for the tooltip: above the reason, or alone. */
   label?: string;
-  /** For the box around the button: its place in a row, and its corners if the button has others than `rounded-md`. */
+  /**
+   * For the box around the button, which the button fills: its place in a row, its width, and its corners if the button
+   * has others than `rounded-md`.
+   */
   className?: string;
-  /** One button or link, without a tooltip of its own; not the trigger of a menu, which opens before it is pressed. */
-  children: ReactElement<ComponentProps<"button">>;
+  /**
+   * One button or link, without a tooltip of its own; for a menu its trigger with the button in it. A link (`asChild`)
+   * that is `disabled` is off without a reason too.
+   */
+  children: ReactElement<ComponentProps<"button"> & { asChild?: boolean }>;
 }) {
   const id = useId();
   const box = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
-  const off = Boolean(reason);
-  const speaks = off || label !== undefined;
+  const said = Boolean(reason);
+  // A link knows no `disabled`: it would look ready, and still lead away.
+  const off = said || Boolean(children.props.asChild && children.props.disabled);
+  const speaks = said || label !== undefined;
   // Or it would come back by itself with the next reason.
   if (open && !speaks) setOpen(false);
+  // All that a press does while it is off.
+  const answer = (e: SyntheticEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setOpen(speaks);
+  };
   return (
     <Tooltip open={open && speaks} onOpenChange={(next) => setOpen(next && speaks)}>
       <TooltipTrigger asChild>
@@ -54,7 +75,8 @@ export function DisabledReason({
           ref={box}
           data-slot="disabled-reason"
           className={cn(
-            "relative inline-flex shrink-0 rounded-md",
+            // The button fills the box, so a width that the box gets is that of the button.
+            "relative inline-flex shrink-0 rounded-md *:max-w-full *:grow",
             // The ring of the button would be as pale as the button.
             off && "cursor-not-allowed has-[:focus-visible]:shadow-(--focus-shadow)",
             className,
@@ -64,27 +86,20 @@ export function DisabledReason({
           }}
           // A tooltip goes with a press, but this press asks for the reason.
           onPointerDown={off ? (e) => e.preventDefault() : undefined}
-          onClickCapture={
-            off
-              ? (e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setOpen(true);
-                }
-              : undefined
-          }
+          onClickCapture={off ? answer : undefined}
+          onKeyDownCapture={off ? (e) => opensMenu(e) && answer(e) : undefined}
         >
           {off
             ? cloneElement(children, {
                 // Not `disabled`, which would take it out of the reach of the keyboard.
                 disabled: undefined,
                 "aria-disabled": true,
-                "aria-describedby": idRefs(id, children.props["aria-describedby"]),
+                "aria-describedby": idRefs(said ? id : undefined, children.props["aria-describedby"]),
                 // The box has the pointer, so nothing here answers it, not even a link.
                 className: cn(children.props.className, "pointer-events-none opacity-50"),
               })
             : children}
-          {off ? (
+          {said ? (
             <span id={id} hidden>
               {reason}
             </span>
@@ -94,13 +109,13 @@ export function DisabledReason({
       <TooltipContent
         side="bottom"
         collisionPadding={8}
-        className={off ? "max-w-64" : undefined}
+        className={said ? "max-w-64" : undefined}
         onPointerDownOutside={(e) => {
           if (off && box.current?.contains(e.target as Node)) e.preventDefault();
         }}
       >
         {label ? <span className="block">{label}</span> : null}
-        {off ? <span className={label ? "block font-normal" : undefined}>{reason}</span> : null}
+        {said ? <span className={label ? "block font-normal" : undefined}>{reason}</span> : null}
       </TooltipContent>
     </Tooltip>
   );

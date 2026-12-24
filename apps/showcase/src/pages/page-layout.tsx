@@ -60,7 +60,7 @@ import {
   UnderlineIcon,
   Undo2Icon,
 } from "lucide-react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { toast } from "sonner";
 import { Demo, OnPage, Page, PartList } from "../demo";
 
@@ -75,6 +75,11 @@ const projects = [
   { name: "Çağrı merkezi", platform: ".NET", events: "9.771", errors: 9 },
   { name: "Otopark", platform: "Python", events: "3.415", errors: 0 },
 ];
+
+/** Stands for the link of the application's router. */
+function Link({ to, ...props }: ComponentProps<"a"> & { to: string }) {
+  return <a href={`#${to}`} {...props} />;
+}
 
 function ProjectActions() {
   const say = (text: string) => () => toast(text);
@@ -115,8 +120,10 @@ function ProjectActions() {
           label="Arşivlenen projeler"
           description="Arşivlenmiş proje yok"
           disabled
-          onClick={say("Arşiv")}
-        />
+          asChild
+        >
+          <Link to="/data-table" />
+        </PageAction>
         <PageActionSeparator />
         <PageAction
           icon={Trash2Icon}
@@ -317,7 +324,9 @@ const pageCode = `<PageWrapper
       </PageActionToolbar>
       <PageActionMenu icon={EllipsisIcon} label="Diğer işlemler" hideLabel>
         <PageAction icon={CopyIcon} label="Bağlantıyı kopyala" onClick={copyLink} />
-        <PageAction icon={ArchiveIcon} label="Arşivlenen projeler" description="Arşivlenmiş proje yok" disabled />
+        <PageAction icon={ArchiveIcon} label="Arşivlenen projeler" description="Arşivlenmiş proje yok" disabled asChild>
+          <Link to="/arsiv" />
+        </PageAction>
         <PageActionSeparator />
         <PageAction icon={Trash2Icon} label="Seçilenleri sil" variant="destructive" onClick={remove} />
       </PageActionMenu>
