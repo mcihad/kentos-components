@@ -742,13 +742,14 @@ type ButtonVariant = "default" | "secondary" | "outline" | "ghost" | "destructiv
 
 /**
  * One action. In the header it is a small button (variant default for the
- * page's primary action); in a menu an item; in a toolbar an icon button; in
- * the phone sheet a row with its description.
+ * page's primary action); in a menu an item, which says in its description why
+ * it is disabled; in a toolbar an icon button; in the phone sheet a row with
+ * its description.
  */
 export type PageActionProps = Omit<ComponentProps<"button">, "title"> & {
   icon?: Icon;
   label: string;
-  /** Second line in the phone sheet. */
+  /** Second line in the phone sheet, and in a menu while the action is disabled: say why there. */
   description?: ReactNode;
   variant?: ButtonVariant;
   /** Icon-only button with a tooltip in the header and the page toolbar. */
@@ -814,16 +815,26 @@ export function PageAction({
 
   const Comp = asChild ? Slot.Root : "button";
   if (surface === "menu") {
+    const reason = ownDisabled ? description : undefined;
     return (
       <DropdownMenuItem
         asChild
         disabled={disabled}
         variant={variant === "destructive" ? "destructive" : "default"}
+        // The action is dimmed, not the reason: that is there to be read.
+        className={reason ? "data-[disabled]:opacity-100 [&>svg]:opacity-50" : undefined}
       >
         <Comp type={asChild ? undefined : "button"} className={cn("w-full", className)} {...props}>
           {ActionIcon ? <ActionIcon className="size-4" /> : null}
           <Slot.Slottable>{children}</Slot.Slottable>
-          {label}
+          {reason ? (
+            <span className="grid min-w-0 max-w-64 text-left">
+              <span className="opacity-50">{label}</span>
+              <span className="text-muted-foreground text-xs">{reason}</span>
+            </span>
+          ) : (
+            label
+          )}
         </Comp>
       </DropdownMenuItem>
     );

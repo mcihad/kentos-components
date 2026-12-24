@@ -3731,6 +3731,22 @@ test.describe("PageWrapper", () => {
     expect(Math.abs(middle(actions) - middle(name))).toBeLessThanOrEqual(1);
     expect(Math.abs(row.y + row.height - (title.y + title.height))).toBeLessThanOrEqual(1);
   });
+
+  test("the menu of the actions says why one of them is off", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the sheet shows every description");
+    await openPage(page, "page");
+    await demo(page, "Tam sayfa").getByRole("button", { name: "Diğer işlemler" }).click();
+    const menu = page.getByRole("menu");
+    const off = menu.getByRole("menuitem", { name: "Arşivlenen projeler" });
+
+    // The action is dimmed, its reason is not.
+    await expect(off).toBeDisabled();
+    await expect(off).toHaveCSS("opacity", "1");
+    await expect(off.getByText("Arşivlenen projeler")).toHaveCSS("opacity", "0.5");
+    await expect(off.getByText("Arşivlenmiş proje yok")).toBeVisible();
+    // An action that works has no second line here.
+    await expect(menu.getByText("Geri alınamaz")).toHaveCount(0);
+  });
 });
 
 test.describe("Toaster", () => {

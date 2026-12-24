@@ -103,7 +103,13 @@ function ProjectActions() {
       </PageActionToolbar>
       <PageActionMenu icon={EllipsisIcon} label="Diğer işlemler" hideLabel>
         <PageAction icon={CopyIcon} label="Bağlantıyı kopyala" onClick={say("Bağlantı kopyalandı")} />
-        <PageAction icon={ArchiveIcon} label="Arşivlenen projeler" onClick={say("Arşiv")} />
+        <PageAction
+          icon={ArchiveIcon}
+          label="Arşivlenen projeler"
+          description="Arşivlenmiş proje yok"
+          disabled
+          onClick={say("Arşiv")}
+        />
         <PageActionSeparator />
         <PageAction
           icon={Trash2Icon}
@@ -300,6 +306,7 @@ const pageCode = `<PageWrapper
       </PageActionToolbar>
       <PageActionMenu icon={EllipsisIcon} label="Diğer işlemler" hideLabel>
         <PageAction icon={CopyIcon} label="Bağlantıyı kopyala" onClick={copyLink} />
+        <PageAction icon={ArchiveIcon} label="Arşivlenen projeler" description="Arşivlenmiş proje yok" disabled />
         <PageActionSeparator />
         <PageAction icon={Trash2Icon} label="Seçilenleri sil" variant="destructive" onClick={remove} />
       </PageActionMenu>
@@ -324,7 +331,7 @@ const parts: [string, string][] = [
   ],
   [
     "PageAction",
-    'Tek işlem. Başlıkta küçük düğme (ana işlem için variant="default"), menüde öğe, araç çubuğunda simge düğmesi, telefonda açıklamalı satır olur.',
+    'Tek işlem. Başlıkta küçük düğme (ana işlem için variant="default"), menüde öğe, araç çubuğunda simge düğmesi, telefonda açıklamalı satır olur. Kapalı (disabled) bir işlemin açıklaması menüde de görünür: neden kapalı olduğunu orada söyleyin.',
   ],
   [
     "PageActionMenu",
