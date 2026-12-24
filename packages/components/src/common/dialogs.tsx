@@ -341,7 +341,7 @@ export function ConfirmDialog({
               disabled={blocked || pending}
               onClick={() => void run()}
             >
-              {pending ? <Spinner label={pendingLabel ?? confirmLabel} /> : null}
+              {pending ? <Spinner label={null} /> : null}
               {pending && pendingLabel ? pendingLabel : confirmLabel}
             </Button>
           </div>
@@ -499,7 +499,7 @@ export function InputDialog({
                 {cancelLabel}
               </Button>
               <Button type="submit" disabled={pending}>
-                {pending ? <Spinner label={pendingLabel ?? submitLabel} /> : null}
+                {pending ? <Spinner label={null} /> : null}
                 {pending && pendingLabel ? pendingLabel : submitLabel}
               </Button>
             </div>

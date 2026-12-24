@@ -3141,6 +3141,16 @@ test.describe("A resizable drawer", () => {
   });
 });
 
+test.describe("ConfirmDialog", () => {
+  test("a button that waits says so once, and not again with its spinner", async ({ page, isMobile }) => {
+    await openPage(page, "confirm-dialog");
+    await press(demo(page, "Onay").getByRole("button", { name: "Onay iste" }), isMobile);
+    const dialog = page.getByRole("alertdialog", { name: "Hata çözüldü olarak işaretlensin mi?" });
+    await press(dialog.getByRole("button", { name: "Çözüldü işaretle" }), isMobile);
+    await expect(dialog.getByRole("button", { name: "İşaretleniyor…", exact: true })).toBeVisible();
+  });
+});
+
 test.describe("A drawer form with unsaved changes", () => {
   test("a refused close leaves it open and in place; Çık closes it", async ({ page, isMobile }) => {
     await openPage(page, "unsaved-changes");
