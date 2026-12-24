@@ -98,6 +98,21 @@ export const english: KitDictionary = {
   "Renk seçin": "Choose a colour",
   "Renk tonu": "Hue",
 
+  // Tags
+  "Çivit mavisi": "Indigo",
+  Etiketler: "Tags",
+  Gri: "Grey",
+  Kehribar: "Amber",
+  Kırmızı: "Red",
+  Mavi: "Blue",
+  Mor: "Purple",
+  Pembe: "Pink",
+  Turkuaz: "Teal",
+  Turuncu: "Orange",
+  Yeşil: "Green",
+  "{0} etiket daha: {1}": "{0} more: {1}",
+  "{0} etiketini kaldır": "Remove the tag {0}",
+
   // The cells of an inspector
   Alt: "Bottom",
   Boyut: "Size",

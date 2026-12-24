@@ -25,13 +25,25 @@ const moveAfter = 120;
 
 const controls = "a, button, input, select, textarea, label, summary, [role='button']";
 
+/**
+ * Whether the target stands in a part of the item that has its own tooltip for its cut text, such as a tag in a cell
+ * (common/tag-badge): the item's would be a second one beside it.
+ */
+function hasOwnTip(target: Element, item: Element): boolean {
+  const own = target.closest("[data-own-tip]");
+  return own !== null && own !== item && item.contains(own);
+}
+
 // biome-ignore lint/performance/useDomNodeTextContent: a name and the badge beside it come apart only as they are drawn.
 const textOf = (item: HTMLElement) => item.innerText.replace(/\s+/g, " ").trim();
 
 /** Whether the item, or a part of it, ends in "…". */
 function isCut(item: HTMLElement): boolean {
   return [item, ...item.querySelectorAll<HTMLElement>("*")].some(
-    (part) => part.scrollWidth > part.clientWidth && getComputedStyle(part).textOverflow === "ellipsis",
+    (part) =>
+      part.scrollWidth > part.clientWidth &&
+      getComputedStyle(part).textOverflow === "ellipsis" &&
+      !hasOwnTip(part, item),
   );
 }
 
@@ -80,7 +92,7 @@ export function OverflowTip({
 
     const find = (target: EventTarget | null): HTMLElement | null => {
       const found = target instanceof Element ? target.closest<HTMLElement>(item) : null;
-      return found && node.contains(found) ? found : null;
+      return found && node.contains(found) && !hasOwnTip(target as Element, found) ? found : null;
     };
     const wait = (run: () => void, ms: number) => {
       window.clearTimeout(timer);

@@ -39,6 +39,7 @@ import { RangeInput, SliderInput } from "@kentos/components/common/range-input";
 import { Rating } from "@kentos/components/common/rating";
 import { Segmented } from "@kentos/components/common/segmented";
 import { type SignatureData, SignaturePad } from "@kentos/components/common/signature-pad";
+import { TagColorPicker } from "@kentos/components/common/tag-color-picker";
 import { TagInput } from "@kentos/components/common/tag-input";
 import { TcknInput } from "@kentos/components/common/tckn-input";
 import { TimePicker } from "@kentos/components/common/time-picker";
@@ -51,6 +52,7 @@ import { type KeyValueCategory, memoryKeyValueSource } from "@kentos/components/
 import type { AssigneeRef, OrgUnit } from "@kentos/components/lib/org";
 import type { CapturedPhoto } from "@kentos/components/lib/photo";
 import type { NumberRange } from "@kentos/components/lib/range";
+import type { TagColor } from "@kentos/components/lib/tag-color";
 import { Checkbox } from "@kentos/components/ui/checkbox";
 import { Input } from "@kentos/components/ui/input";
 import { Label } from "@kentos/components/ui/label";
@@ -821,6 +823,17 @@ const groups: { title: string; items: Item[] }[] = [
                 onValueChange={set}
                 disabled={disabled}
               />
+            )}
+          </Held>
+        ),
+      },
+      {
+        label: "Etiket rengi",
+        group: true,
+        draw: (look) => (
+          <Held look={look} empty={null as TagColor | null} sample={"teal" as TagColor}>
+            {(value, set, { disabled }) => (
+              <TagColorPicker value={value} onValueChange={set} disabled={disabled} />
             )}
           </Held>
         ),

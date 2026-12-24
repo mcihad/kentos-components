@@ -55,6 +55,7 @@ Shared conventions:
 | A period or band picked on a chart | `RangeChart`; over any picture or scale: `RangeBrush`                                         |
 | Pick from many (searchable)        | `Combobox`, `MultiSelect`; in a toolbar or page filters: `MultiSelectButton`                  |
 | A colour, a score                  | `ColorPicker`; `Rating` (stars, faces)                                                        |
+| Tags people name and colour        | `TagBadge`, `TagList` (one line, "+3"); to choose the colour: `TagColorPicker`                |
 | Lookup list users extend (birim)   | `KeyValueSelect` (by category, + to add in place); data: `lib/key-value`                      |
 | Foreign key (id shown as a name)   | `ForeignSelect` (`foreignAccessors` from metadata, `resolve` for edits)                       |
 | Pick a record from a table         | `EntitySelect` (table dialog; phone list in a bottom sheet)                                   |
@@ -159,7 +160,8 @@ Shared conventions:
 - `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
 - `common/checkbox-group` CheckboxGroup — several choices in sight: plain rows, a bordered list or chips; groups, select all, a limit.
 - `common/rating` Rating — stars or faces to give a score, or to show one.
-- `common/color-picker` ColorPicker, ColorPalette — a map layer's, tag's or category's colour: swatches, area, code.
+- `common/color-picker` ColorPicker, ColorPalette — a map layer's or category's colour: swatches, area, code.
+- `common/tag-color-picker` TagColorPicker — one of the ten colours of a tag, as radio buttons with their names.
 - `common/switch-list` SwitchList, SwitchRow — a settings screen; saves with a promise, turns back when it fails, nested settings.
 - `common/combobox` Combobox, MultiSelect, MultiSelectButton, ComboboxList — searchable pickers (sheet on phones); one line for toolbars; the bare option list for custom triggers (with an optional "“x” ekle" row).
 - `common/key-value-select` KeyValueSelect — a value from a key-value list by category ("birim-tipi"); + joined to the field and "“Koli” ekle" add values in place in a dialog; optional category picker.
@@ -178,7 +180,7 @@ Shared conventions:
 - `common/range-brush` RangeBrush — drag over a picture or a plain track to pick a stretch of it; keyboard too.
 - `charts/range-chart` RangeChart, barsBetween — small ECharts bars under a brush, to choose the period a list or larger chart shows.
 - `lib/range` NumberRange, inRange, readNumber, countBars, drawSpan… — number ranges, uneven scales, distributions.
-- `lib/fit-labels` fitLabels, useFitLabels — hides labels along a scale that do not fit.
+- `lib/fit-labels` fitLabels, useFitLabels, fitRow — hides labels along a scale that do not fit; how many items of a row do, beside a "+3".
 
 ## Dates — [components/dates.md](components/dates.md)
 
@@ -199,7 +201,9 @@ Shared conventions:
 ## Feedback — [components/feedback.md](components/feedback.md)
 
 - `ui/alert` Alert… — inline message that stays on the page.
-- `ui/badge` Badge, BadgeAnchor, formatCount — status, count, tag.
+- `ui/badge` Badge, BadgeAnchor, formatCount — status, count.
+- `common/tag-badge` TagBadge, TagList — tags that people name and colour: as a link, a button, removable; a list in one line with "+3".
+- `lib/tag-color` tagColors, tagColorNames, TagColor — the ten colours of tags by name.
 - `ui/skeleton` Skeleton — loading placeholder.
 - `ui/sonner` Toaster, ToastTone — toasts (mount once).
 - `common/spinner` Spinner — rotating indicator.

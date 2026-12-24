@@ -332,6 +332,25 @@
   --status-neutral-border: var(--neutral-300);
   --status-neutral-solid: var(--neutral-700);
 
+  /* Tags that people name and colour (lib/tag-color). One tone for each colour, the same in light and dark: a dot can
+     take it as it is. The utility `tag-tone` mixes the fill, the line and the text of a tag from its tone; what follows
+     the tones says how much of it, so that the text keeps 4.5:1 in every colour. */
+  --tag-gray: #78818c;
+  --tag-red: #d6464d;
+  --tag-orange: #c3610d;
+  --tag-amber: #a37901;
+  --tag-green: #38964d;
+  --tag-teal: #04938e;
+  --tag-blue: #1e85d4;
+  --tag-indigo: #686fe9;
+  --tag-purple: #9e5cd1;
+  --tag-pink: #cf428c;
+  --tag-fill: 15%;
+  --tag-fill-hover: 24%;
+  --tag-line: 38%;
+  --tag-ink: 0.44; /* the lightness of the text */
+  --tag-ink-chroma: 1; /* how colourful it is, beside its tone */
+
   /* Components. */
   --card-bg: var(--surface-card);
   --card-radius: var(--radius-lg);
@@ -473,6 +492,12 @@
   --status-neutral-fg: var(--neutral-300);
   --status-neutral-bg: rgb(255 255 255 / 0.07);
   --status-neutral-border: rgb(255 255 255 / 0.16);
+
+  --tag-fill: 26%;
+  --tag-fill-hover: 36%;
+  --tag-line: 50%;
+  --tag-ink: 0.83;
+  --tag-ink-chroma: 0.65;
 
   --card-shadow: none;
   --input-bg: var(--chrome-700);
@@ -1143,6 +1168,15 @@
   border: var(--border-w) solid var(--card-border-color);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
+}
+
+/* A tag in its colour: the fill, the line and the text, all from one tone (--tag-tone: var(--tag-red)). Mixed over the
+   card and not see-through, so the text keeps its contrast on a hovered and on a selected row too. */
+@utility tag-tone {
+  --tag-mix: var(--tag-fill);
+  border-color: color-mix(in oklab, var(--tag-tone) var(--tag-line), var(--surface-card));
+  background-color: color-mix(in oklab, var(--tag-tone) var(--tag-mix), var(--surface-card));
+  color: oklch(from var(--tag-tone) var(--tag-ink) calc(c * var(--tag-ink-chroma)) h);
 }
 
 @layer utilities {

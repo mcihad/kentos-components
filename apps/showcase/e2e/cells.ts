@@ -33,9 +33,10 @@ export function findCellProblems(form: Element): string[] {
     const name = (label.textContent ?? "").trim();
     const lines = cell.getBoundingClientRect();
 
+    // A label that draws the box it hides, such as a chip, is one too: the tick stands in the chosen one, not the first.
     const first = [
       ...cell.querySelectorAll<HTMLElement>(
-        'input:not([type="hidden"]), textarea, [role="slider"], [role="radio"], [role="checkbox"], [role="combobox"], button, img, svg',
+        'input:not([type="hidden"]), textarea, [role="slider"], [role="radio"], [role="checkbox"], [role="combobox"], button, img, svg, label:has(> .sr-only)',
       ),
     ].find((element) => shown(element) && element.getBoundingClientRect().width > 8);
 

@@ -91,6 +91,7 @@ const LauncherPage = area(() => import("./pages/launcher"), "LauncherPage");
 const LegalPage = area(() => import("./pages/legal"), "LegalPage");
 const MarkdownPage = area(() => import("./pages/markdown"), "MarkdownPage");
 const MenusPage = area(() => import("./pages/menus"), "MenusPage");
+const TagBadgePage = area(() => import("./pages/tag-badge"), "TagBadgePage");
 const MeterPage = area(() => import("./pages/meter"), "MeterPage");
 const MoneyPage = area(() => import("./pages/money"), "MoneyPage");
 const MonthPickerPage = area(() => import("./pages/month-picker"), "MonthPickerPage");
@@ -737,6 +738,12 @@ const sections: Section[] = [
           part("badge", "Rozet", "Durumu ya da türü bir iki sözcükle söyler.", "Badge, rozet", FeedbackPage, [
             "Rozetler",
           ]),
+          whole(
+            "tag-badge",
+            "Etiketler",
+            "TagBadge, TagList, TagColorPicker, etiket, tag, renk, +3",
+            TagBadgePage,
+          ),
           part(
             "copy-button",
             "Kopyalanabilir değer",

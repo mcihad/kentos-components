@@ -147,8 +147,11 @@ growing again at every step; `onValueCommit` is for queries.
 - `countBars(values, { min, max, bars })`: the distribution to draw above a
   `RangeInput`.
 
-## `lib/fit-labels` — `fitLabels`, `useFitLabels`
+## `lib/fit-labels` — `fitLabels`, `useFitLabels`, `fitRow`
 
 Labels along a scale that do not all fit: `useFitLabels(ref, key)` shows every
 second, third… child of `ref`, evenly spaced, and measures again when the box
 changes size. `keepLast` keeps the one at the scale's end.
+
+`fitRow(widths, { room, gap, counter })` says how many items of a row have room
+when a counter ("+3") stands for the rest: at least one. `TagList` goes by it.

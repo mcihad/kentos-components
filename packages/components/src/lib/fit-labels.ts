@@ -3,6 +3,7 @@ import { type RefObject, useLayoutEffect } from "react";
 /*
  * Labels along a scale (slider marks, brush ticks): when they do not all fit,
  * every second, third… one shows, so what is left is still evenly spaced.
+ * And items in a row, where a counter ("+3") stands for the ones without room.
  */
 
 /**
@@ -48,4 +49,27 @@ export function useFitLabels(ref: RefObject<HTMLElement | null>, key: string, ke
     observer.observe(box);
     return () => observer.disconnect();
   }, [ref, key, keepLast]);
+}
+
+/**
+ * How many items of a row have room beside each other, when a counter ("+3") takes the place of the rest: all of them,
+ * or as many as leave room for the counter, and at least one, however narrow the row is. With `more` there are items
+ * beyond these, so the counter is always there.
+ */
+export function fitRow(
+  widths: readonly number[],
+  { room, gap, counter, more = false }: { room: number; gap: number; counter: number; more?: boolean },
+): number {
+  // A row that is as wide as its items fits them exactly, but for the last digits of the numbers.
+  const limit = room + 0.1;
+  const all = widths.reduce((sum, width) => sum + width + gap, -gap);
+  if (!more && all <= limit) return widths.length;
+  let used = 0;
+  let count = 0;
+  for (const width of widths) {
+    if (used + width + gap + counter > limit) break;
+    used += width + gap;
+    count++;
+  }
+  return Math.min(widths.length, Math.max(1, count));
 }

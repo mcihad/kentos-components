@@ -2,6 +2,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { XIcon } from "lucide-react";
 import { Slot } from "radix-ui";
+import type { TagColor } from "../lib/tag-color";
 import { cn } from "../lib/utils";
 
 /*
@@ -9,7 +10,8 @@ import { cn } from "../lib/utils";
  * fill, *-fg text, 4.5:1 contrast) and follow the accent and dark mode;
  * solid variants (default, destructive) are for counts that must stand out.
  * A badge can lead with a dot (pulsing for live states) or an icon, and can
- * be removable (filter chips, tags).
+ * be removable (filter chips, tags). `tagColor` is for tags that people name
+ * and colour themselves; it says nothing about a state (common/tag-badge).
  */
 
 const badgeVariants = cva(
@@ -50,9 +52,24 @@ const badgeVariants = cva(
 
 export type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>;
 
+// The tone of the `tag-tone` utility (tokens.css), which mixes the fill, the line and the text from it.
+const tagTone: Record<TagColor, string> = {
+  gray: "[--tag-tone:var(--tag-gray)]",
+  red: "[--tag-tone:var(--tag-red)]",
+  orange: "[--tag-tone:var(--tag-orange)]",
+  amber: "[--tag-tone:var(--tag-amber)]",
+  green: "[--tag-tone:var(--tag-green)]",
+  teal: "[--tag-tone:var(--tag-teal)]",
+  blue: "[--tag-tone:var(--tag-blue)]",
+  indigo: "[--tag-tone:var(--tag-indigo)]",
+  purple: "[--tag-tone:var(--tag-purple)]",
+  pink: "[--tag-tone:var(--tag-pink)]",
+};
+
 function Badge({
   className,
   variant = "default",
+  tagColor,
   size = "md",
   shape = "pill",
   dot = false,
@@ -65,6 +82,8 @@ function Badge({
   ...props
 }: React.ComponentProps<"span"> &
   VariantProps<typeof badgeVariants> & {
+    /** The colour of a tag that people define, in place of `variant`: a colour they chose, not a state. */
+    tagColor?: TagColor;
     /** A leading dot in the current colour; pulse for live states ("Canlı"). */
     dot?: boolean;
     pulse?: boolean;
@@ -79,9 +98,14 @@ function Badge({
   return (
     <Comp
       data-slot="badge"
-      data-variant={variant}
+      data-variant={tagColor ? undefined : variant}
+      data-tag-color={tagColor}
       className={cn(
-        badgeVariants({ variant, size, shape }),
+        badgeVariants({ variant: tagColor ? null : variant, size, shape }),
+        tagColor && [
+          "tag-tone [a&]:hover:[--tag-mix:var(--tag-fill-hover)] [button&]:hover:[--tag-mix:var(--tag-fill-hover)]",
+          tagTone[tagColor],
+        ],
         // Removable chips grow on phones and touch screens (DESIGN.md M2); overflow shows
         // the remove button's hit area, which reaches past the chip's edge.
         onRemove && "overflow-visible pr-0.5 max-md:h-9 max-md:pl-3 pointer-coarse:h-9 pointer-coarse:pl-3",
