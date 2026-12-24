@@ -609,7 +609,7 @@ export function BasicsPage() {
 
       <Demo
         title="Filtre çubuğu: bitişik"
-        description="joined, arama alanını ve çipleri aradaki boşluk olmadan tek bir denetim olarak çizer: tek çerçeve, ince çizgilerle ayrılmış köşesiz çipler. Masaüstünde çipler alanın yanında, telefonda altında yana kayan bir satırdadır. Arama alanı olmayan çubukta çipler yine tek çerçevededir. “Filtreleri temizle” ve sonuç sayısı çerçevenin dışında kalır. searchMaxLength alanın alacağı en çok karakteri sınırlar. Uygulama aramayı kırpılmış saklasa da alan yazılan boşluğu korur."
+        description="joined, arama alanını ve çipleri aradaki boşluk olmadan tek bir denetim olarak çizer: tek çerçeve, ince çizgilerle ayrılmış köşesiz çipler. Masaüstünde çipler alanın yanında, telefonda altında yana kayan bir satırdadır. Arama alanı olmayan çubukta çipler yine tek çerçevededir. “Filtreleri temizle” masaüstünde çerçevenin yanında durur, telefonda “Temizle” adıyla çiplerin satırının sonundadır; sonuç sayısı çerçevenin dışında kalır. searchMaxLength alanın alacağı en çok karakteri sınırlar. Uygulama aramayı kırpılmış saklasa da alan yazılan boşluğu korur."
         className="grid gap-3"
         code={`<FilterBar
   joined

@@ -8,9 +8,11 @@ import {
   MultiSelectButton,
 } from "@kentos/components/common/combobox";
 import { Field } from "@kentos/components/common/field";
+import { FormViewPicture } from "@kentos/components/common/form-view-preview";
 import { SwitchList, SwitchRow } from "@kentos/components/common/switch-list";
 import { TreeSelect } from "@kentos/components/common/tree-select";
 import type { TreeNode } from "@kentos/components/common/tree-view";
+import { defaultFormView, type FormLabels } from "@kentos/components/lib/form-layout";
 import { type AssigneeRef, findOrgEntry, type OrgUnit } from "@kentos/components/lib/org";
 import { Badge } from "@kentos/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
@@ -31,6 +33,12 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Demo, Page } from "../demo";
+
+const labelPlaces: { value: FormLabels; title: string }[] = [
+  { value: "top", title: "Üstte" },
+  { value: "start", title: "Solda" },
+  { value: "end", title: "Sağa yaslı" },
+];
 
 const account = (code: string, label: string, children?: TreeNode[]): TreeNode => ({
   id: code,
@@ -177,6 +185,7 @@ function useServerSearch() {
 export function ChoicesPage() {
   const [plan, setPlan] = useState("team");
   const [retention, setRetention] = useState("30");
+  const [labels, setLabels] = useState<FormLabels>("top");
   const [channels, setChannels] = useState({ mail: true, sms: false, push: true });
   const [weekly, setWeekly] = useState(true);
   const [digest, setDigest] = useState(false);
@@ -246,6 +255,33 @@ export function ChoicesPage() {
             description="Yalnız kurum planında."
             disabled
           />
+        </RadioCardGroup>
+      </Demo>
+
+      <Demo
+        title="Resimli kartlar"
+        description="Okumaktan çok görerek seçilen seçenekler, örneğin bir yerleşim. picture kartı doldurur, kısa başlık altında ortalanır; telefonda da yan yana dururlar. Resim yazı rengiyle çizilir ve seçilen kartta kurumun rengini alır. Nokta resmi kapatacağı için seçilen kartın çizgisi kalınlaşır."
+        className="block max-w-lg"
+        code={`<RadioCardGroup value={labels} onValueChange={setLabels} columns={3} aria-label="Etiketlerin yeri">
+  <RadioCard value="top" title="Üstte" picture={<FormViewPicture value={{ ...view, labels: "top" }} />} />
+  <RadioCard value="start" title="Solda" picture={<FormViewPicture value={{ ...view, labels: "start" }} />} />
+  <RadioCard value="end" title="Sağa yaslı" picture={<FormViewPicture value={{ ...view, labels: "end" }} />} />
+</RadioCardGroup>`}
+      >
+        <RadioCardGroup
+          value={labels}
+          onValueChange={(value) => setLabels(value as FormLabels)}
+          columns={3}
+          aria-label="Etiketlerin yeri"
+        >
+          {labelPlaces.map(({ value, title }) => (
+            <RadioCard
+              key={value}
+              value={value}
+              title={title}
+              picture={<FormViewPicture value={{ ...defaultFormView, columns: 1, labels: value }} />}
+            />
+          ))}
         </RadioCardGroup>
       </Demo>
 

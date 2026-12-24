@@ -280,6 +280,10 @@ function LicenceList({ caption, structure }: { caption: string; structure?: Wire
   const facetList: FilterFacet[] = [
     { id: "kind", label: "Tür", options: Object.entries(kinds).map(([value, label]) => ({ value, label })) },
   ];
+  const clearConditions = () => {
+    setDraft(structure ? withoutValues(draft) : { ...emptyFilter(), conditions: [newCondition()] });
+    setApplied(undefined);
+  };
 
   return (
     <>
@@ -291,6 +295,12 @@ function LicenceList({ caption, structure }: { caption: string; structure?: Wire
         facets={facetList}
         values={facets}
         onValuesChange={setFacets}
+        filtered={applied !== undefined}
+        onClear={() => {
+          setSearch("");
+          setFacets({});
+          clearConditions();
+        }}
         summary={`${rows.length} başvuru`}
         trailing={
           <AdvancedFilterButton
@@ -320,10 +330,7 @@ function LicenceList({ caption, structure }: { caption: string; structure?: Wire
         applied={serializeFilter(draft) === applied}
         found={`${rows.length} başvuru`}
         onApply={() => setApplied(serializeFilter(draft))}
-        onClear={() => {
-          setDraft(structure ? withoutValues(draft) : { ...emptyFilter(), conditions: [newCondition()] });
-          setApplied(undefined);
-        }}
+        onClear={clearConditions}
       />
     </>
   );
@@ -333,9 +340,11 @@ function AdvancedFilterDemo() {
   return (
     <Demo
       title="Gelişmiş filtre"
-      description="Temel filtrelerin yanında her listede “Gelişmiş filtre” çipi durur ve uygulanan koşulların sayısını gösterir. Masaüstünde panel sağdan karartmasız açılır: sayfa kullanılabilir kalır, sayfaya tıklamak paneli kapatmaz, “Uygula” listeyi değiştirir, panel açık kalır ve altında kaç kayıt bulunduğunu söyler; çip, × ya da Esc kapatır. Panel her koşulu tek satırda gösterecek genişlikte açılır ve başlığı üst çubukla aynı yüksekliktedir; kenarından daraltılınca değer alt satıra iner ve panel genişliğini hatırlar. Telefonda alttan açılan sayfadır ve “Uygula” ile kapanır. Eksik koşullar gönderilmez."
+      description="Temel filtrelerin yanında her listede “Gelişmiş filtre” çipi durur ve uygulanan koşulların sayısını gösterir. Herhangi biri uygulanınca “Filtreleri temizle” görünür ve hepsini birden kaldırır. Masaüstünde panel sağdan karartmasız açılır: sayfa kullanılabilir kalır, sayfaya tıklamak paneli kapatmaz, “Uygula” listeyi değiştirir, panel açık kalır ve altında kaç kayıt bulunduğunu söyler; çip, × ya da Esc kapatır. Panel her koşulu tek satırda gösterecek genişlikte açılır ve başlığı üst çubukla aynı yüksekliktedir; kenarından daraltılınca değer alt satıra iner ve panel genişliğini hatırlar. Telefonda alttan açılan sayfadır ve “Uygula” ile kapanır. Eksik koşullar gönderilmez."
       className="grid w-full gap-3"
       code={`<FilterBar joined search={search} onSearchChange={setSearch} facets={facets} values={values} onValuesChange={setValues}
+  filtered={applied !== undefined}
+  onClear={clearEverything}
   trailing={<AdvancedFilterButton joined count={countConditions(applied)} aria-expanded={open} onClick={() => setOpen(!open)} />}
 />
 <AdvancedFilterPanel

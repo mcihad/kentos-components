@@ -25,6 +25,7 @@ import { Textarea } from "@kentos/components/ui/textarea";
 import {
   BellIcon,
   BugIcon,
+  ChartPieIcon,
   CheckCircle2Icon,
   ExternalLinkIcon,
   GitCommitHorizontalIcon,
@@ -37,6 +38,21 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
+
+/** The facts of one building; the ones that many buildings share have the small button of their spread. */
+const buildingFacts: { label: string; value?: string; counted?: true }[] = [
+  { label: "Bina adı", value: "Gül Apartmanı" },
+  { label: "Mahalle", value: "Yenişehir", counted: true },
+  { label: "Ada ve parsel", value: "2183/14" },
+  { label: "Yapı tipi", value: "Betonarme", counted: true },
+  { label: "Kullanım şekli", value: "Mesken", counted: true },
+  { label: "Kat sayısı", value: "5", counted: true },
+  { label: "Site", counted: true },
+  { label: "İnşaat bitim tarihi", value: "14.08.1998", counted: true },
+  { label: "Yapı kullanma izin belgesinin tarihi", value: "02.11.1998", counted: true },
+  { label: "Cephe kaplaması", counted: true },
+  { label: "Açıklama", value: "Zemin kat iş yeri; girişi arka sokaktan." },
+];
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -507,6 +523,38 @@ export function ContentPage() {
             </DescriptionList>
           </CardContent>
         </Card>
+      </Demo>
+
+      <Demo
+        title="Bir kaydın bilgileri"
+        description="record düzeni bir kaydın onlarca bilgisini satır satır gösterir: etiket ve değer yan yana, aralarında ince çizgi, genişliğe göre iki, üç ya da dört sütun. Telefonda etiket değerin üstüne geçer ve iki bilgi yan yana durur. action etikete ait küçük düğmedir ve etiket sütununun sonunda hizalanır. Boş bir bilgi yerinde kalır."
+        className="grid w-full"
+        code={`<DescriptionList layout="record" columns={4}>
+  <DescriptionItem label="Yapı tipi" action={<Button size="icon-xs" variant="ghost" …><ChartPieIcon /></Button>}>
+    Betonarme
+  </DescriptionItem>
+  <DescriptionItem label="Site" />
+  <DescriptionItem label="Açıklama" className="col-span-full">…</DescriptionItem>
+</DescriptionList>`}
+      >
+        <DescriptionList layout="record" columns={4}>
+          {buildingFacts.map(({ label, value, counted }) => (
+            <DescriptionItem
+              key={label}
+              label={label}
+              className={label === "Açıklama" ? "col-span-full" : undefined}
+              action={
+                counted ? (
+                  <Button size="icon-xs" variant="ghost" aria-label={`${label}: dağılım`} className="-my-1.5">
+                    <ChartPieIcon className="size-3.5" />
+                  </Button>
+                ) : undefined
+              }
+            >
+              {value}
+            </DescriptionItem>
+          ))}
+        </DescriptionList>
       </Demo>
 
       <Demo

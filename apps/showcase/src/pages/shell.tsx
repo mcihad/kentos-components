@@ -1,4 +1,5 @@
 import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { FilterBar, type FilterValues } from "@kentos/components/common/filter-bar";
 import {
   AppShell,
@@ -40,20 +41,25 @@ import {
   BreadcrumbSeparator,
 } from "@kentos/components/ui/breadcrumb";
 import { Button } from "@kentos/components/ui/button";
+import { Card, CardContent } from "@kentos/components/ui/card";
 import { Label } from "@kentos/components/ui/label";
 import { Switch } from "@kentos/components/ui/switch";
 import {
+  ArchiveIcon,
   BellIcon,
   BoxesIcon,
   BugIcon,
+  BuildingIcon,
   CompassIcon,
   DownloadIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
   LayoutDashboardIcon,
   type LucideIcon,
+  PencilIcon,
   PlusIcon,
   RefreshCwIcon,
+  ScrollTextIcon,
   SettingsIcon,
   Trash2Icon,
   UserIcon,
@@ -540,6 +546,71 @@ function TabsExample({ corner = false }: { corner?: boolean }) {
   );
 }
 
+const buildings = [
+  { id: "gul", name: "Gül Apartmanı", address: "Çınaraltı Caddesi No: 12", facts: ["Yenişehir", "2183/14"] },
+  {
+    id: "carsi",
+    name: "Selçuklu Kapalı Çarşısı ve Zanaatkârlar Hanı Yönetim Binası",
+    address: "Şehit Piyade Uzman Çavuş Mehmet Yılmazoğlu Bulvarı No: 128/A",
+    facts: ["Kaleardı", "417/3"],
+  },
+];
+
+/** The page of a record in tabs mode: its tab cuts the name off, the slim row says it whole beside the actions. */
+function SubjectExample() {
+  const [current, setCurrent] = useState("gul");
+  const building = buildings.find((x) => x.id === current) ?? buildings[0];
+  if (!building) return null;
+  const { name, address, facts } = building;
+  return (
+    <ExampleShell height="300px" pageHeader="tabs">
+      <AppShellHeader>
+        <PageTabs
+          label="Açık binalar"
+          tabs={buildings.map((x) => ({ id: x.id, label: `Bina: ${x.name}`, icon: BuildingIcon }))}
+          value={current}
+          onValueChange={setCurrent}
+        />
+      </AppShellHeader>
+      <AppShellMain>
+        <PageWrapper
+          icon={BuildingIcon}
+          title={`Bina: ${name}`}
+          description="Binanın bilgileri."
+          subject={{ name, detail: `Bina · ${address}` }}
+          actions={
+            <>
+              <PageAction
+                icon={ScrollTextIcon}
+                label="Denetim kayıtları"
+                onClick={() => toast("Denetim kayıtları")}
+              />
+              <PageAction icon={ArchiveIcon} label="Kaydı kapat" onClick={() => toast("Kapatma penceresi")} />
+              <PageAction
+                icon={PencilIcon}
+                label="Düzenle"
+                variant="default"
+                onClick={() => toast("Düzenleme penceresi")}
+              />
+            </>
+          }
+        >
+          <Card>
+            <CardContent>
+              <DescriptionList layout="record" columns={4}>
+                <DescriptionItem label="Mahalle">{facts[0]}</DescriptionItem>
+                <DescriptionItem label="Ada ve parsel">{facts[1]}</DescriptionItem>
+                <DescriptionItem label="Kat sayısı">5</DescriptionItem>
+                <DescriptionItem label="Yapı tipi">Betonarme</DescriptionItem>
+              </DescriptionList>
+            </CardContent>
+          </Card>
+        </PageWrapper>
+      </AppShellMain>
+    </ExampleShell>
+  );
+}
+
 /** pageHeader="tabs" on a phone: one button names the page and opens the sheet of open pages. */
 function TabsPhoneExample() {
   const { tabs, current, show, close, closeOthers, closeAll } = useOpenTabs();
@@ -808,6 +879,29 @@ export function ShellPage() {
       >
         <div className="isolate">
           <TabsExample corner />
+        </div>
+      </Demo>
+
+      <Demo
+        title="Sekmeli sayfalar: kaydın adı üst satırda"
+        description="Bir kaydın sayfasında sekme uzun adı keser. subject adı ve altında daha sönük bir açıklamayı işlemlerin satırının başında tam gösterir. Burası hiçbir zaman iki satırı geçmez: sığmayan ad ya da açıklama “…” ile biter ve fare üzerindeyken tam okunur, işlemler de alt satıra kaymaz. Yer azaldıkça önce ikincil işlemlerin adları gizlenir, simgeleri kalır. Telefonda app bar kaydın adını zaten söylediği için bu bölüm yoktur."
+        className="block p-0 md:p-0"
+        code={`<PageWrapper
+  icon={BuildingIcon}
+  title="Bina: Gül Apartmanı"
+  subject={{ name: "Gül Apartmanı", detail: "Bina · Çınaraltı Caddesi No: 12" }}
+  actions={
+    <>
+      <PageAction icon={ScrollTextIcon} label="Denetim kayıtları" onClick={openAudit} />
+      <PageAction icon={PencilIcon} label="Düzenle" variant="default" onClick={edit} />
+    </>
+  }
+>
+  …
+</PageWrapper>`}
+      >
+        <div className="isolate">
+          <SubjectExample />
         </div>
       </Demo>
 

@@ -24,7 +24,9 @@ No export was renamed or removed. Every new prop is optional.
   "Seçin" (`ReportParameterForm`), "Rapor süzgeci" → "Rapor filtresi"
   (`ReportViewer`), "İşleme göre süz" → "İşleme göre filtrele" (`AuditViewer`),
   and the description of `AdvancedFilterPanel`. The kit says "filtre"
-  everywhere.
+  everywhere. A screen reader hears "etiketler sağa yaslı" for that choice of a
+  `FormViewPreview`, as its menu calls it; it was "etiketler solda, girdiye
+  yaslı".
 - **A `MultiSelect` in a `Field`** (`AssigneePicker` too) is called by its
   label: a test that finds it by its placeholder ("Seçin") looks for the label
   instead.
@@ -82,6 +84,23 @@ No export was renamed or removed. Every new prop is optional.
 - **Texts and code**: `RichTextEditor`, `TemplateField` (a text with named
   places in it), `CodeField`.
 - **`Explorer`**: folders and what is in them, gone through as on a desktop.
+- **`DescriptionList`** with `layout="record"` shows the facts of one record:
+  rows of label and value between hairlines, several beside each other, and two
+  beside each other on a phone. `action` of a `DescriptionItem` is a small button
+  that belongs to its label.
+  An `inline` chip after a value, such as a `LegalChip`, becomes its icon where
+  the column has no room for both.
+- **`PageWrapper`** with `pageHeader="tabs"` takes a `subject`: the name of the
+  record that the page is about, which its tab cuts off, and a quieter line under
+  it, at the start of the slim row. They never take more than two lines, and the
+  actions beside them never leave the row.
+- **`RadioCard`** with a `picture` is a small card for a choice that is quicker
+  seen than read, and `FormViewPicture` draws one for each layout of a form.
+- **`FilterBar`** clears what it does not hold itself, such as an advanced
+  filter: `filtered` shows "Filtreleri temizle" for it and `onClear` clears
+  everything at once. On a phone the button stands at the end of the chips of a
+  `joined` bar, where it takes no row of its own.
+- **`ChartNumbers`**: the numbers of a chart as a table without a toggle.
 - **`Meter`** with `layout="inline"` is one line, for the cell of a table, and
   an entry of `ModuleLauncher` shows the logo of its application (`picture`).
 - **`WindowDialog`** keeps its place while somebody works in it; `Field grows`
@@ -93,6 +112,8 @@ No export was renamed or removed. Every new prop is optional.
 
 ### Fixed
 
+- After "Filtreleri temizle" of a `FilterBar` the focus stays at the bar; it was
+  lost with the button.
 - The hint and the error of a `Field` are read out for every picker as well
   (`Combobox`, `MultiSelect`, `DatePicker`, `EntitySelect`, …). `TagInput` and
   `ParcelInput` turn red with the error of their `Field`.

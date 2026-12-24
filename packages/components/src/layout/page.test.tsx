@@ -221,6 +221,44 @@ describe("PageWrapper header", () => {
     }
   });
 
+  it("in tabs mode a subject opens the slim row as the h1, in two lines that end in an ellipsis", () => {
+    const subject = { name: "Gül Apartmanı", detail: "Bina · Çınaraltı Caddesi No: 12" };
+    const html = render(usersPage({ subject, meta: undefined }), { pageHeader: "tabs" });
+    const strip = html.slice(html.indexOf('data-slot="page-strip"'), html.indexOf('data-slot="page-body"'));
+    // One h1 on the page: that of the subject, in place of the hidden title.
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    // As high as its letters, or the line would cut the dots of "Ö" and the tail of "ş".
+    expect(strip).toMatch(/<h1 class="truncate [^"]*leading-snug">Gül Apartmanı<\/h1>/);
+    expect(strip).toMatch(/<p class="truncate [^"]*">Bina · Çınaraltı Caddesi No: 12<\/p>/);
+    expect(strip).toContain('<p class="sr-only">Kurum hesapları</p>');
+    // Nothing in the row wraps: a long name ends in "…", and actions that leave it no 8rem scroll in their toolbar.
+    expect(strip).not.toContain("flex-wrap");
+    expect(strip).toContain('data-slot="page-subject" class="flex min-w-32 flex-1 ');
+    expect(strip).toMatch(/ml-auto flex min-w-0 items-start"><div[^>]*role="toolbar"/);
+    // The name of the record is printed with the page; the toolbar is not.
+    expect(strip.slice(0, strip.indexOf(">"))).not.toContain("print:hidden");
+  });
+
+  it("leaves the subject out where something else names the page: on a phone, beside a title, and in a header", () => {
+    const page = usersPage({ subject: { name: "Gül Apartmanı" } });
+    for (const shell of [
+      { pageHeader: "tabs", mobile: true },
+      { pageHeader: "bar" },
+      { pageHeader: "page" },
+    ] as const) {
+      const html = render(page, shell);
+      expect(html, shell.pageHeader).not.toContain("Gül Apartmanı");
+      expect(html, shell.pageHeader).toMatch(/<h1[^>]*>Kullanıcılar<\/h1>/);
+    }
+    const alone = render(
+      usersPage({ subject: { name: "Gül Apartmanı" }, meta: undefined, actions: undefined }),
+      {
+        pageHeader: "tabs",
+      },
+    );
+    expect(alone).toContain('data-slot="page-subject"');
+  });
+
   it("a page without a title outside bar mode moves nothing", () => {
     const html = render(usersPage({ title: undefined }));
     expect(html).not.toContain('data-slot="page-strip"');

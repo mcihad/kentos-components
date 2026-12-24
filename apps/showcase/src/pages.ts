@@ -337,7 +337,7 @@ const sections: Section[] = [
             "Açıklaması olan seçenekler için kart biçiminde radyo, onay kutusu ve anahtar.",
             "RadioCard, CheckboxCard, SwitchCard, kart",
             ChoicesPage,
-            ["Radyo kartları", "Onay kutusu kartları", "Anahtar kartları"],
+            ["Radyo kartları", "Resimli kartlar", "Onay kutusu kartları", "Anahtar kartları"],
           ),
           part(
             "combobox",
@@ -739,7 +739,7 @@ const sections: Section[] = [
             "Bir kaydın bilgilerini etiketleriyle gösterir.",
             "DescriptionList, dl",
             ContentPage,
-            ["Etiket–değer listesi"],
+            ["Etiket–değer listesi", "Bir kaydın bilgileri"],
           ),
           part("avatar", "Avatar", "Kişinin resmi ya da baş harfleri.", "Avatar", DataPage, ["Avatar"]),
           part("badge", "Rozet", "Durumu ya da türü bir iki sözcükle söyler.", "Badge, rozet", FeedbackPage, [

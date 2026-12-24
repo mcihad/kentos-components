@@ -31,6 +31,24 @@ own props (`checked`/`onCheckedChange`, `value`, `disabled`, `id`,
 two from 24rem, three from 36rem, four from 48rem; below that the cards stack.
 Use `SwitchCard` for settings that apply at once, `CheckboxCard` inside forms.
 
+A choice that is quicker seen than read, such as a layout, gets a `picture`: the
+`RadioCard` is then the picture with its short title centred under it, and small
+enough for four beside each other on a phone. The picture is drawn in
+`currentColor`, which is that of the brand on the chosen card. The chosen card has
+a line of twice the width instead of a dot, which would cover the picture.
+
+```tsx
+<RadioCardGroup value={view.labels} onValueChange={setLabels} columns={3} aria-label="Etiketlerin yeri">
+  <RadioCard value="top" title="Üstte" picture={<FormViewPicture value={{ ...view, labels: "top" }} />} />
+  <RadioCard value="start" title="Solda" picture={<FormViewPicture value={{ ...view, labels: "start" }} />} />
+  <RadioCard
+    value="end"
+    title="Sağa yaslı"
+    picture={<FormViewPicture value={{ ...view, labels: "end" }} />}
+  />
+</RadioCardGroup>;
+```
+
 ## `common/checkbox-group` — `CheckboxGroup`, type `CheckboxOption`
 
 Several choices that are all in sight; above about ten use `MultiSelect`. The

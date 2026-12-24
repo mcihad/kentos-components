@@ -24,6 +24,7 @@ import {
   ActionSheetTrigger,
 } from "../common/action-sheet";
 import { Fab, useHideOnScroll } from "../common/fab";
+import { OverflowTip } from "../common/overflow-tip";
 import {
   Toolbar,
   ToolbarButton,
@@ -32,7 +33,7 @@ import {
   ToolbarSeparator,
   type ToolbarTone,
 } from "../common/toolbar";
-import { useIsMobile } from "../lib/use-mobile";
+import { useIsMobile, useIsNarrow } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
 import {
@@ -65,7 +66,8 @@ import { useAppShell } from "./app-shell";
  * tabs (AppShellPageActions), and the slim row keeps the meta and the
  * filters; it is left out when both are empty, and without that slot it
  * keeps the actions too. On phones the actions are the floating button. Its title reaches AppShell's onPageTitle, so the
- * application can name the tab after a record.
+ * application can name the tab after a record. A tab cuts a long name off: `subject` says it whole at the start of the
+ * slim row, with a quieter line under it.
  *
  * Actions are described once with PageAction, PageActionMenu,
  * PageActionToolbar and PageActionSeparator; each renders itself for where it
@@ -101,6 +103,8 @@ type Surface = "bar" | "strip" | "menu" | "toolbar" | "sheet";
 const SurfaceContext = createContext<Surface>("bar");
 // A disabled PageActionMenu disables the actions in it.
 const DisabledContext = createContext(false);
+// Beside a subject with little room, only the primary action says its name; the others say it in a tooltip.
+const IconsContext = createContext(false);
 const MobileContext = createContext<boolean | undefined>(undefined);
 
 function usePageMobile() {
@@ -142,6 +146,9 @@ function toneOf(variant: ButtonVariant | undefined): ToolbarTone {
   return variant === "default" ? "primary" : variant === "destructive" ? "danger" : "neutral";
 }
 
+/** What a page is about, such as one record: its name, and in a quieter line under it what else people call it. */
+export type PageSubject = { name: string; detail?: string };
+
 /**
  * A content page. Without a title it renders only the body and footer, for
  * pages that draw their own header with PageHeader.
@@ -150,6 +157,7 @@ export function PageWrapper({
   icon,
   title,
   description,
+  subject,
   meta,
   breadcrumb,
   actions,
@@ -171,6 +179,13 @@ export function PageWrapper({
   title?: string;
   /** One line under the title: what the page is for. Without the header, read by screen readers only. */
   description?: ReactNode;
+  /**
+   * The name of what the page is about, at the start of the slim row in an AppShell with pageHeader="tabs", whose tab
+   * cuts it off. Never more than two lines beside the actions, whatever their length and the width of the page: each
+   * ends in "…", and a resting mouse or a tap shows it whole. Left out on phones, where the app bar names the page, and
+   * by a page with a header.
+   */
+  subject?: PageSubject;
   /** Small elements beside the title, e.g. a status badge; beside the app bar's breadcrumb in bar mode. */
   meta?: ReactNode;
   /** Where the page sits, above the title: a PageBreadcrumb. Shown with the header only. */
@@ -222,10 +237,16 @@ export function PageWrapper({
   // (AppShellPageActions): the slim row keeps only the meta and the filters.
   const slot = loose && mode === "tabs" && !isMobile ? (shell?.pageSlot ?? null) : null;
   const stripTitle = loose && !isMobile && title && mode !== "tabs" ? title : null;
+  const stripSubject = loose && !isMobile && mode === "tabs" && subject ? subject : null;
   const stripMeta = loose && present(meta) ? meta : null;
   const stripFilters = loose && present(filters) ? filters : null;
   const stripActions = loose && !isMobile && hasActions && !slot ? actions : null;
-  const strip = stripTitle !== null || stripMeta !== null || stripFilters !== null || stripActions !== null;
+  const strip =
+    stripTitle !== null ||
+    stripSubject !== null ||
+    stripMeta !== null ||
+    stripFilters !== null ||
+    stripActions !== null;
   const hasFooter = showFooter && present(footer);
   const fixedFooter = hasFooter && footerFixed;
   const fab = isMobile && hasActions;
@@ -259,7 +280,7 @@ export function PageWrapper({
             actions={actions}
             filters={filters}
           />
-        ) : title && stripTitle === null ? (
+        ) : title && stripTitle === null && stripSubject === null ? (
           <div className="sr-only">
             <h1>{title}</h1>
             {description ? <p>{description}</p> : null}
@@ -277,6 +298,7 @@ export function PageWrapper({
           <PageStrip
             icon={icon}
             title={stripTitle}
+            subject={stripSubject}
             description={description}
             meta={stripMeta}
             filters={stripFilters}
@@ -437,10 +459,13 @@ export function PageBreadcrumb({ className, children }: { className?: string; ch
 // FilterBar gives up its own first. The row wraps upwards (wrap-reverse), so
 // whatever then does not fit moves above, the filters before the actions, and
 // the title keeps its place on the rule. On phones the app bar names the page:
-// the meta, then the filters in a row that scrolls sideways.
+// the meta, then the filters in a row that scrolls sideways. A subject keeps
+// the row to one line of parts: its own two lines end in "…", and before they
+// get too short to say anything, the secondary actions give up their names.
 function PageStrip({
   icon: TitleIcon,
   title,
+  subject,
   description,
   meta,
   filters,
@@ -450,6 +475,7 @@ function PageStrip({
 }: {
   icon?: Icon;
   title: string | null;
+  subject: PageSubject | null;
   description?: ReactNode;
   meta: ReactNode;
   filters: ReactNode;
@@ -457,6 +483,8 @@ function PageStrip({
   actionsLabel: string;
   mobile: boolean;
 }) {
+  const row = useRef<HTMLDivElement>(null);
+  const iconsOnly = useIsNarrow(row, roomBesideSubject(actions), subject ? undefined : false);
   if (mobile) {
     return (
       <div
@@ -484,15 +512,27 @@ function PageStrip({
   const foot =
     "group-has-data-joined/strip:min-h-[calc(var(--control-h-md)+0.75rem)] group-has-data-joined/strip:self-start";
   return (
-    <div data-slot="page-strip" className="px-4 pt-(--section-gap) md:px-(--gutter) print:hidden">
+    // A subject is printed with the page, which says the name of the record nowhere else.
+    <div
+      data-slot="page-strip"
+      className={cn("px-4 pt-(--section-gap) md:px-(--gutter)", !subject && "print:hidden")}
+    >
       <div
+        ref={row}
         className={cn(
-          "group/strip flex min-w-0 items-stretch gap-x-4",
+          "group/strip flex min-w-0 gap-x-4",
           // A title keeps the actions on its line, wrapping the rest above it; a toolbar row keeps its order:
-          // the filters first, the actions after them.
-          ruled ? "flex-wrap-reverse border-(--border-default) border-b" : "flex-wrap gap-y-2",
+          // the filters first, the actions after them. Beside a subject nothing wraps.
+          subject
+            ? "items-center"
+            : ruled
+              ? "flex-wrap-reverse items-stretch border-(--border-default) border-b"
+              : "flex-wrap items-stretch gap-y-2",
         )}
       >
+        {subject !== null ? (
+          <Subject icon={TitleIcon} name={subject.name} detail={subject.detail} description={description} />
+        ) : null}
         {title !== null ? (
           <div
             data-slot="page-title"
@@ -522,14 +562,16 @@ function PageStrip({
             {filters !== null ? (
               <div
                 data-slot="page-filters"
-                className="flex min-w-0 flex-[1_1_20rem] flex-wrap items-center gap-2"
+                className="flex min-w-0 flex-[1_1_20rem] flex-wrap items-center gap-2 print:hidden"
               >
                 {filters}
               </div>
             ) : null}
             {actions !== null ? (
               <div className="ml-auto flex min-w-0 items-start">
-                <PageToolbar label={actionsLabel}>{actions}</PageToolbar>
+                <PageToolbar label={actionsLabel} iconsOnly={iconsOnly}>
+                  {actions}
+                </PageToolbar>
               </div>
             ) : null}
           </>
@@ -558,18 +600,57 @@ function PageStrip({
   );
 }
 
+// Below this width of the row, in rem, a subject has less than 16rem beside
+// the names of the actions, each about 8.5rem wide.
+function roomBesideSubject(actions: ReactNode) {
+  return 16 + 8.5 * flattenActions(actions).filter((item) => present(item) && isShown(item)).length;
+}
+
+// The name of what the page is about: the icon in a tile, and beside it two
+// lines at most, whatever their length. It keeps 8rem whatever the actions
+// need; those then scroll in their toolbar.
+function Subject({
+  icon: SubjectIcon,
+  name,
+  detail,
+  description,
+}: PageSubject & { icon?: Icon; description?: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={box} data-slot="page-subject" className="flex min-w-32 flex-1 items-center gap-2.5">
+      {SubjectIcon ? (
+        <span
+          aria-hidden
+          className="grid size-9 shrink-0 place-items-center rounded-md border border-(--border-default) bg-(--surface-card) text-brand-ink shadow-(--shadow-xs)"
+        >
+          <SubjectIcon className="size-4.5" />
+        </span>
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate font-semibold text-base text-strong leading-snug">{name}</h1>
+        {detail ? <p className="truncate text-muted-foreground text-xs">{detail}</p> : null}
+        {description ? <p className="sr-only">{description}</p> : null}
+      </div>
+      <OverflowTip box={box} item="h1, h1 + p" tap />
+    </div>
+  );
+}
+
 // The page's actions as one toolbar: the secondary ones in a frame, the
 // primary one (variant "default", passed directly) beside it as a filled
 // button. A single tab stop; arrow keys move between the actions.
 function PageToolbar({
   label,
   size = "md",
+  iconsOnly = false,
   className,
   children,
 }: {
   label: string;
   /** sm at the end of the tabs, whose height it shares. */
   size?: "sm" | "md";
+  /** The secondary actions say their names in a tooltip. */
+  iconsOnly?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -585,8 +666,10 @@ function PageToolbar({
       className={cn("print:hidden", className)}
     >
       <SurfaceContext.Provider value="strip">
-        {rest.length ? <ToolbarGroup framed>{rest}</ToolbarGroup> : null}
-        {primary}
+        <IconsContext.Provider value={iconsOnly}>
+          {rest.length ? <ToolbarGroup framed>{rest}</ToolbarGroup> : null}
+          {primary}
+        </IconsContext.Provider>
       </SurfaceContext.Provider>
     </Toolbar>
   );
@@ -775,6 +858,7 @@ export function PageAction({
   ...props
 }: PageActionProps) {
   const surface = useContext(SurfaceContext);
+  const iconsOnly = useContext(IconsContext);
   const inheritedDisabled = useContext(DisabledContext);
   const disabled = ownDisabled || inheritedDisabled;
   if (hidden) return null;
@@ -797,12 +881,12 @@ export function PageAction({
   }
 
   if (surface === "strip" || surface === "toolbar") {
-    // The page toolbar shows labels unless hideLabel; an icon group only icons.
+    // The page toolbar shows labels unless hideLabel, or without the room for them; an icon group only icons.
     return (
       <ToolbarButton
         icon={ActionIcon}
         label={label}
-        showLabel={surface === "strip" && !hideLabel}
+        showLabel={surface === "strip" && !hideLabel && (variant === "default" || !iconsOnly)}
         tone={toneOf(variant)}
         asChild={asChild}
         disabled={disabled}
@@ -894,6 +978,7 @@ export function PageActionMenu({
   children: ReactNode;
 }) {
   const surface = useContext(SurfaceContext);
+  const iconsOnly = useContext(IconsContext);
   if (hidden) return null;
   const items = (inner: Surface) => (
     <DisabledContext.Provider value={disabled}>
@@ -916,7 +1001,7 @@ export function PageActionMenu({
       <ToolbarMenu
         icon={MenuIcon}
         label={label}
-        showLabel={surface === "strip" && !hideLabel}
+        showLabel={surface === "strip" && !hideLabel && (variant === "default" || !iconsOnly)}
         tone={toneOf(variant)}
         align={align}
         disabled={disabled}

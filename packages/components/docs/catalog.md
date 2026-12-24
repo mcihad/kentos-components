@@ -123,7 +123,7 @@ Shared conventions:
 - `common/form-rows` FormRows, FormRowsColumn — repeating records as a table of fields; cards on phones.
 - `common/form-tabs` FormTabs — the parts of a crowded form as tabs that count their errors, so its window stays low.
 - `common/form-view-menu` FormViewMenu, FormViewOptions — the person filling in the form chooses columns, labels, spacing, surface.
-- `common/form-view-preview` FormViewPreview — a picture of a form in that choice, for a settings page.
+- `common/form-view-preview` FormViewPreview, FormViewPicture — a picture of a form in that choice, for a settings page, and a small sketch of one for the card of each choice.
 - `common/form-nav` FormNav, FormSectionState — section menu with progress, errors and a field search (`FormLayout nav` shows it).
 - `lib/form-layout` useFormLayout, isFilled, parseFormView, formWindowSize… — the form's sections, fields and errors, live; saved views; the window a view needs.
 - `lib/form-state` useFormState, controlsOf, scrollerOf — what makes a `<form>` of your own a form of the kit.
@@ -161,7 +161,7 @@ Shared conventions:
 
 ## Choices — [components/choices.md](components/choices.md)
 
-- `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards.
+- `common/choice-card` CheckboxCard, SwitchCard, RadioCardGroup, RadioCard — options with a sentence each, as cards; `picture` for choices that are quicker seen than read.
 - `common/checkbox-group` CheckboxGroup — several choices in sight: plain rows, a bordered list or chips; groups, select all, a limit.
 - `common/rating` Rating — stars or faces to give a score, or to show one.
 - `common/color-picker` ColorPicker, ColorPalette — a map layer's, tag's or category's colour: swatches, area, code.
@@ -256,7 +256,7 @@ Shared conventions:
 
 ## Page frame and actions — [components/page.md](components/page.md)
 
-- `layout/page` PageWrapper, PageAction, PageActionMenu, PageActionToolbar… — page header, body, footer; actions become FAB + sheet on phones.
+- `layout/page` PageWrapper, PageAction, PageActionMenu, PageActionToolbar… — page header, body, footer; `subject` names the record of a page in two lines at most, beside its actions; actions become FAB + sheet on phones.
 - `common/action-sheet` ActionSheet… — bottom sheet of actions.
 - `common/fab` Fab, useHideOnScroll, hiddenAfterScroll — floating action button.
 - `common/toolbar` Toolbar, ToolbarButton, ToolbarMenu, ToolbarPanel… — one-tab-stop toolbar; scrolls inside on phones.
@@ -266,7 +266,7 @@ Shared conventions:
 
 - `ui/card` Card… — the basic surface.
 - `ui/accordion` Accordion… — collapsible sections.
-- `common/description-list` DescriptionList, DescriptionItem — label–value pairs.
+- `common/description-list` DescriptionList, DescriptionItem — label–value pairs; `layout="record"` for the dozens of facts on the page of a record.
 - `common/inline-edit` InlineEdit, checkInlineEdit… — a value edited in place (pencil, ✓ / ×, async save).
 - `common/timeline` Timeline, TimelineItem — events on a line.
 - `common/approval-flow` ApprovalFlow, currentApprovalStep — EBYS paraf/imza chain: approved, pending desk with its buttons, returned with reason; column or row by its own width.

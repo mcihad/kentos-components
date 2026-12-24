@@ -5,7 +5,7 @@ has no chart engine of its own. `echarts` is an optional peer dependency: an
 application that draws charts runs `pnpm add echarts`. Design rules:
 [DESIGN.md](../../DESIGN.md) §9.
 
-## `charts/echart` — `EChart`, `EChartsOption`, `ChartTheme`, `ChartTable`, `EChartInstance`, `ChartData`
+## `charts/echart` — `EChart`, `EChartsOption`, `ChartTheme`, `ChartTable`, `EChartInstance`, `ChartData`, `ChartNumbers`
 
 Any ECharts option in the kit's theme. ECharts loads with the first chart, as a
 chunk of its own (about 280 kB gzipped). When mode, accent, typeface or text
@@ -50,7 +50,13 @@ const usage = (t: ChartTheme): EChartsOption => ({
 | `errorText` | shown in place of a chart that cannot be loaded or drawn (the error goes to the console)                              |
 
 `ChartData` is that table behind its toggle alone, for a chart inside a
-drawing of your own (`RangeChart`).
+drawing of your own (`RangeChart`). `ChartNumbers` is the table without the
+toggle, in a frame that scrolls by itself: for a tab beside several charts. Its
+height comes from `className`.
+
+A chart takes the height that is left in a flex column, such as a window, in a
+box that has one: `<div className="relative min-h-60 flex-1"><EChart
+height="100%" className="absolute inset-0 grid-rows-[minmax(0,1fr)]" /></div>`.
 
 Rules:
 

@@ -3991,6 +3991,73 @@ test.describe("PageWrapper", () => {
     expect(Math.abs(row.y + row.height - (title.y + title.height))).toBeLessThanOrEqual(1);
   });
 
+  test("the subject of a page never takes more than two lines, nor pushes the actions out of its row", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the app bar of a phone names the page");
+    await openPage(page, "shell");
+    const example = demo(page, "Sekmeli sayfalar: kaydın adı üst satırda");
+    const shell = example.locator('[data-slot="app-shell"]');
+    const toolbar = example.locator('[data-slot="page-toolbar"]');
+    const audit = toolbar.getByRole("button", { name: "Denetim kayıtları" });
+    // All at once: the names of the actions come and go a moment after the width changes.
+    const measure = () =>
+      example.locator('[data-slot="page-strip"]').evaluate((strip) => {
+        const part = (selector: string) => strip.querySelector(selector) as HTMLElement;
+        const box = (selector: string) => part(selector).getBoundingClientRect();
+        const lines = (selector: string) => {
+          const range = document.createRange();
+          range.selectNodeContents(part(selector));
+          return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+        };
+        const [row, subject, actions] = [
+          ":scope > div",
+          '[data-slot="page-subject"]',
+          '[data-slot="page-toolbar"]',
+        ].map(box) as [DOMRect, DOMRect, DOMRect];
+        return {
+          lines: [lines("h1"), lines("h1 + p")],
+          room: Math.round(subject.width),
+          beforeActions: subject.right <= actions.left,
+          inRow: actions.right <= row.right + 1,
+          besideActions: Math.abs(subject.top + subject.height / 2 - (actions.top + actions.height / 2)) <= 1,
+        };
+      });
+
+    // A name that fits, and one that is far too long for any row.
+    for (const name of [/Gül Apartmanı/, /Selçuklu Kapalı Çarşısı/]) {
+      await example.getByRole("tab", { name }).click();
+      await expect(example.getByRole("heading", { level: 1, name })).toBeVisible();
+      for (const width of [1100, 900, 720, 640, 560]) {
+        await shell.evaluate((element, width) => element.style.setProperty("width", `${width}px`), width);
+        await expect(async () => {
+          const { room, ...place } = await measure();
+          expect(place, `${name} in a shell of ${width}px`).toEqual({
+            lines: [1, 1],
+            beforeActions: true,
+            inRow: true,
+            besideActions: true,
+          });
+          expect(room, `room for ${name} in a shell of ${width}px`).toBeGreaterThanOrEqual(240);
+        }).toPass({ timeout: 3000 });
+      }
+      // Without room the secondary actions keep only their icons, which still have their names.
+      await shell.evaluate((element) => element.style.setProperty("width", "640px"));
+      await expect(audit).not.toHaveText("Denetim kayıtları");
+      await expect(toolbar.getByRole("button", { name: "Düzenle" })).toHaveText("Düzenle");
+      await shell.evaluate((element) => element.style.setProperty("width", "1100px"));
+      await expect(audit).toHaveText("Denetim kayıtları");
+    }
+
+    // A mouse that rests on the cut name reads it whole.
+    await shell.evaluate((element) => element.style.setProperty("width", "640px"));
+    await example.getByRole("heading", { level: 1 }).hover();
+    await expect(page.locator('[data-slot="overflow-tip"]')).toHaveText(
+      "Selçuklu Kapalı Çarşısı ve Zanaatkârlar Hanı Yönetim Binası",
+    );
+  });
+
   test("the menu of the actions says why one of them is off", async ({ page, isMobile }) => {
     test.skip(isMobile, "the sheet shows every description");
     await openPage(page, "page");

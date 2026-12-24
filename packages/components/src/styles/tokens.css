@@ -1,5 +1,6 @@
 @custom-variant dark (&:is(.dark *));
-/* No room for the text of a chip beside a label: on a phone, in a narrow column of labels, and after a check box. */
+/* No room for the text of a chip beside a label or a value: on a phone, in a narrow column of labels, after a check
+   box, and in a narrow column of the facts of a record. */
 @custom-variant tight {
   @media (width < 48rem) {
     @slot;
@@ -8,6 +9,9 @@
     @slot;
   }
   @container field-check (width < 20rem) {
+    @slot;
+  }
+  @container fact (width < 25rem) {
     @slot;
   }
 }
