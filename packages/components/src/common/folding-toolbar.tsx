@@ -2,7 +2,7 @@ import { EllipsisIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
-import { Toolbar, ToolbarPanel } from "./toolbar";
+import { Toolbar, ToolbarNames, ToolbarPanel } from "./toolbar";
 
 /** Controls of a toolbar that belong together. */
 export interface ToolbarPart {
@@ -12,6 +12,11 @@ export interface ToolbarPart {
   content: ReactNode;
   /** Which part goes first where there is no room: the highest number. One without a number stays. */
   folds?: number;
+  /**
+   * Once folded its buttons say their names beside their icons, for what nobody guesses from a picture. In the row an icon has its
+   * neighbours and its tooltip; behind the button it stands alone, and there is room.
+   */
+  named?: boolean;
 }
 
 /** Between two parts: the space before the line, the line, and the space after it. */
@@ -116,7 +121,7 @@ export function FoldingToolbar({
             align="end"
             contentClassName="grid max-w-[min(28rem,calc(100vw-2rem))] gap-3 p-3"
           >
-            {more.map(({ id, label, content }) => (
+            {more.map(({ id, label, content, named = false }) => (
               <div key={id} className="grid justify-items-start gap-1.5 empty:hidden">
                 <span className="text-muted-foreground text-xs">{label}</span>
                 {/* A row that wraps has no height of its own for its controls to fill: they have that of the bar. */}
@@ -125,7 +130,7 @@ export function FoldingToolbar({
                   framed={false}
                   className="h-auto flex-wrap gap-0.5 *:h-[max(var(--control-h-sm),2.25rem)] md:h-auto md:*:h-(--control-h-sm)"
                 >
-                  {content}
+                  <ToolbarNames.Provider value={named}>{content}</ToolbarNames.Provider>
                 </Toolbar>
               </div>
             ))}

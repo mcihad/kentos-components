@@ -1197,8 +1197,11 @@ export function AlignmentPad({
   );
 }
 
+/** "Alt sol"; the very middle is one word and not twice the same. */
 const alignmentWords = (one: InspectorAlignment, labels: InspectorCellLabels) =>
-  `${labels[one.vertical]} ${labels[one.horizontal].toLocaleLowerCase(labels.locale)}`;
+  labels[one.vertical] === labels[one.horizontal]
+    ? labels[one.vertical]
+    : `${labels[one.vertical]} ${labels[one.horizontal].toLocaleLowerCase(labels.locale)}`;
 
 /** Where a text stands in its box, picked from a picture of the box. */
 export function InspectorAlign({

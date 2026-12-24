@@ -136,7 +136,7 @@ clip the page (`overflow-y-clip`) or every hide lengthens it.
 `hiddenAfterScroll(last, y, max, showAtEnd)` is the hook's decision as a
 plain function.
 
-## `common/toolbar` — `Toolbar`, `ToolbarButton`, `ToolbarMenu`, `ToolbarPanel`, `ToolbarGroup`, `ToolbarToggleGroup`, `ToolbarToggleItem`, `ToolbarSeparator`, type `ToolbarTone`
+## `common/toolbar` — `Toolbar`, `ToolbarButton`, `ToolbarMenu`, `ToolbarPanel`, `ToolbarGroup`, `ToolbarToggleGroup`, `ToolbarToggleItem`, `ToolbarSeparator`, `ToolbarNames`, type `ToolbarTone`
 
 Radix Toolbar: one tab stop, arrow keys move between the controls. By
 default the controls share one bordered frame; with `framed={false}` framed
@@ -194,6 +194,11 @@ stays one line however much there is to offer. The parts that do not fit fold
 behind one button at its end ("Diğer araçlar"), each under its label, and come
 back when there is room. For a row of the same few buttons use `Toolbar`.
 
+An icon that is clear beside its neighbours is a riddle alone in that panel: a
+part with `named` shows the names of its buttons there. It does so through
+`ToolbarNames` of `common/toolbar`, a context in which every button, menu and
+panel of a toolbar has its label beside its icon.
+
 ```tsx
 <FoldingToolbar
   aria-label="Düzenleme araçları"
@@ -215,10 +220,10 @@ back when there is room. For a row of the same few buttons use `Toolbar`.
 />;
 ```
 
-| Prop        | Meaning                                                                                                                                                               |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `parts`     | `ToolbarPart[]`: `id`, `label` (its group's name, and the heading once it has folded), `content`, `folds` (the highest number goes first; without one the part stays) |
-| `moreLabel` | the button that holds what did not fit                                                                                                                                |
+| Prop        | Meaning                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parts`     | `ToolbarPart[]`: `id`, `label` (its group's name, and the heading once it has folded), `content`, `folds` (the highest number goes first; without one the part stays), `named` (its buttons say their names once it has folded) |
+| `moreLabel` | the button that holds what did not fit                                                                                                                                                                                          |
 
 It takes the width of its flex parent (`flex-1`), so give it a row of its own or
 one it shares with fixed controls. A part whose content draws nothing leaves no

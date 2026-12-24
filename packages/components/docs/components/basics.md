@@ -337,6 +337,11 @@ leaves a branch as it is when it is chosen, `onActivate` hears a double press,
 `onItemContextMenu` comes before the menu of an `ActionContextMenu` around the
 tree, and `dense` sets the rows as low as a small control.
 
+For a tree beside which the chosen item is described, `selectOnFocus` chooses
+the item that the arrow keys, Home/End and the letters come to, so the
+description follows them. Without it the keys only move the focus, and
+Enter/Space choose.
+
 | Prop                                             | Notes                                                                                                                                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `checkable`                                      | A check box on every item instead of selection (`aria-multiselectable`, `aria-checked`). Space toggles; Enter opens a branch or toggles a leaf; a leaf row click toggles.      |

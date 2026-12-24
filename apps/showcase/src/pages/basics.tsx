@@ -806,7 +806,7 @@ export function BasicsPage() {
 
       <Demo
         title="Ağaç görünümü"
-        description="Açılır dallar: kaynak dosyalar, ekipler, iç içe kategoriler. Tek sekme durağıdır: yukarı–aşağı oklar görünen öğelerde gezer, sağ ok dalı açar ya da içine girer, sol ok kapatır ya da üst öğeye çıkar, Home/End uçlara gider, * kardeş dalların hepsini açar, bir harf yazmak o harfle başlayan öğeye atlar, Enter seçer."
+        description="Açılır dallar: kaynak dosyalar, ekipler, iç içe kategoriler. Tek sekme durağıdır: yukarı–aşağı oklar görünen öğelerde gezer, sağ ok dalı açar ya da içine girer, sol ok kapatır ya da üst öğeye çıkar, Home/End uçlara gider, * kardeş dalların hepsini açar, bir harf yazmak o harfle başlayan öğeye atlar, Enter seçer. Seçilenin yanında anlatıldığı bir ağaçta selectOnFocus tuşların geldiği öğeyi hemen seçer."
         className="flex w-full flex-wrap items-start gap-3"
         code={`<TreeView
   label="Kaynak dosyalar"
@@ -816,6 +816,7 @@ export function BasicsPage() {
   defaultExpanded={["src"]}
   selected={selected}
   onSelect={(node) => setSelected(node.id)}
+  selectOnFocus
 />`}
       >
         <div className="card grow basis-72 p-1.5 sm:max-w-72">
@@ -825,6 +826,7 @@ export function BasicsPage() {
             defaultExpanded={["src", "src/api"]}
             selected={selected}
             onSelect={(node) => setSelected(node.id)}
+            selectOnFocus
           />
         </div>
         <div className="flex items-start gap-2 text-sm">

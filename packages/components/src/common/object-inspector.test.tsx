@@ -111,6 +111,17 @@ describe("the cells", () => {
     expect(cell(undefined)).toContain("Otomatik");
   });
 
+  it("say the very middle of a box in one word", () => {
+    const place = (vertical: "top" | "middle", horizontal: "left" | "center") =>
+      renderToStaticMarkup(
+        <InspectorAlign aria-label="Yeri" value={{ vertical, horizontal }} onValueChange={() => {}} />,
+      );
+    expect(place("middle", "center")).toContain(">Orta<");
+    expect(place("middle", "center")).not.toContain("Orta orta");
+    expect(place("middle", "left")).toContain("Orta sol");
+    expect(place("top", "center")).toContain("Üst orta");
+  });
+
   it("speak the language of the inspector they are in", () => {
     const arial = { family: "Arial", size: 9 };
     const cells = (

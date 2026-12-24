@@ -35,6 +35,9 @@ import { MarkedText } from "./marked-text";
  * into sight), `onSelect` hears which keys were held, `toggleOnSelect={false}`
  * keeps a branch as it is when it is chosen, and `dense` sets the rows closer.
  *
+ * For a tree beside which the chosen item is described, `selectOnFocus`
+ * chooses the item that the arrow keys come to.
+ *
  *   <TreeView
  *     label="Kaynak dosyalar"
  *     nodes={[{ id: "src", label: "src", children: [{ id: "app", label: "app.tsx", icon: FileIcon }] }]}
@@ -258,6 +261,7 @@ export function TreeView({
   onActivate,
   onItemContextMenu,
   toggleOnSelect = true,
+  selectOnFocus = false,
   dense = false,
   checkable = false,
   checked: checkedProp,
@@ -283,6 +287,8 @@ export function TreeView({
   onItemContextMenu?: (node: TreeNode, event: MouseEvent) => void;
   /** Choosing a branch opens or closes it too (default true). */
   toggleOnSelect?: boolean;
+  /** The item that the keys come to is chosen at once, for a tree beside which that item is described (default false). */
+  selectOnFocus?: boolean;
   /** Rows as low as a small control, for a panel beside a drawing. */
   dense?: boolean;
   /** A check box on every item; checking replaces selecting. */
@@ -387,6 +393,13 @@ export function TreeView({
     rows.current.get(id)?.focus();
   };
 
+  /** Where a key goes: the item has the focus, and is chosen too where the tree says so. */
+  const walkTo = (id: string | null | undefined) => {
+    focusItem(id ?? undefined);
+    const to = selectOnFocus && !checkable ? visible.find((v) => v.node.id === id)?.node : undefined;
+    if (to) select(to);
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const at = visible.findIndex((v) => v.node.id === (focused ?? tabStop));
     const item = visible[at];
@@ -396,27 +409,27 @@ export function TreeView({
     let handled = true;
     switch (e.key) {
       case "ArrowDown":
-        focusItem(visible[at + 1]?.node.id);
+        walkTo(visible[at + 1]?.node.id);
         break;
       case "ArrowUp":
-        focusItem(visible[at - 1]?.node.id);
+        walkTo(visible[at - 1]?.node.id);
         break;
       case "ArrowRight":
         if (branch && !open) toggle(node.id, true);
         else if (branch && open) {
           const next = visible[at + 1];
-          focusItem(next && next.level > item.level ? next.node.id : undefined);
+          walkTo(next && next.level > item.level ? next.node.id : undefined);
         }
         break;
       case "ArrowLeft":
         if (branch && open) toggle(node.id, false);
-        else focusItem(parent ?? undefined);
+        else walkTo(parent);
         break;
       case "Home":
-        focusItem(visible[0]?.node.id);
+        walkTo(visible[0]?.node.id);
         break;
       case "End":
-        focusItem(visible.at(-1)?.node.id);
+        walkTo(visible.at(-1)?.node.id);
         break;
       case "Enter":
         // With check boxes Enter opens a branch and checks a leaf.
@@ -445,7 +458,7 @@ export function TreeView({
           const order = [...visible.slice(at + (prefix.length === 1 ? 1 : 0)), ...visible.slice(0, at + 1)];
           const match = order.find((v) => textOf(v.node).startsWith(prefix));
           if (match) {
-            focusItem(match.node.id);
+            walkTo(match.node.id);
             handled = true;
           }
         }

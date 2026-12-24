@@ -2963,6 +2963,9 @@ test.describe("FoldingToolbar", () => {
     const more = page.getByRole("dialog");
     const line = more.getByRole("button", { name: "Alt çizgi" });
     await expect(line).toHaveAttribute("aria-pressed", "false");
+    // A part that is named says what its icons are; the others keep their icons alone.
+    await expect(line).toHaveText("Alt çizgi");
+    await expect(more.getByRole("button", { name: "Sola yasla" })).toHaveText("");
     // As high as in the bar, and not only as high as its icon.
     expect((await boxOf(line)).height).toBeGreaterThanOrEqual(Math.min(height, 36));
     await press(line, isMobile);
@@ -3178,6 +3181,27 @@ test.describe("A drawer form with unsaved changes", () => {
     await expect(question).toBeVisible();
     await press(question.getByRole("button", { name: "Çık", exact: true }), isMobile);
     await expect(drawer).toBeHidden();
+  });
+});
+
+test.describe("TreeView", () => {
+  test("the item that the keys come to is chosen, where the tree says so", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone has no arrow keys");
+    await openPage(page, "tree-view");
+    const tree = page.getByRole("tree", { name: "Kaynak dosyalar" });
+    const first = tree.getByRole("treeitem").first();
+    await first.focus();
+    await page.keyboard.press("ArrowDown");
+    const chosen = tree.locator('[role="treeitem"][aria-selected="true"]');
+    await expect(chosen).toHaveCount(1);
+    await expect(chosen).toBeFocused();
+    // One that cannot be chosen gets the focus alone, and the choice goes on with the next.
+    await page.keyboard.press("End");
+    const last = tree.getByRole("treeitem").last();
+    await expect(last).toBeFocused();
+    await expect(last).toHaveAttribute("aria-selected", "false");
+    await page.keyboard.press("ArrowUp");
+    await expect(chosen).toBeFocused();
   });
 });
 

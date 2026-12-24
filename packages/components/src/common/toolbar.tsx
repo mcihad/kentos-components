@@ -56,6 +56,8 @@ const SizeContext = createContext<Size>("sm");
 // Inside a bordered frame (inner corners) or standing alone (full corners).
 const FramedContext = createContext(true);
 const KeepFocusContext = createContext(false);
+/** Where the controls say their names beside their icons, as `showLabel` does for one: `FoldingToolbar` for what has folded. */
+export const ToolbarNames = createContext(false);
 
 /**
  * What a control of a toolbar with `keepFocus` does about the focus: a press
@@ -243,9 +245,10 @@ export function ToolbarButton({
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
+  const named = useContext(ToolbarNames);
   const { trigger } = useKeptFocus();
   if (hidden) return null;
-  const iconOnly = !!ButtonIcon && !showLabel;
+  const iconOnly = !!ButtonIcon && !showLabel && !named;
   const Inner = asChild ? Slot.Root : "span";
   const element = (
     <ToolbarPrimitive.Button
@@ -312,9 +315,10 @@ export function ToolbarMenu({
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
+  const named = useContext(ToolbarNames);
   const focus = useKeptFocus();
   if (hidden) return null;
-  const iconOnly = !!MenuIcon && !showLabel;
+  const iconOnly = !!MenuIcon && !showLabel && !named;
   const button = (
     <ToolbarPrimitive.Button
       {...focus.trigger}
@@ -403,11 +407,12 @@ export function ToolbarPanel({
 }) {
   const size = useContext(SizeContext);
   const framed = useContext(FramedContext);
+  const named = useContext(ToolbarNames);
   const [open, setOpen] = useState(false);
   const sheet = useIsMobile();
   const focus = useKeptFocus();
   if (hidden) return null;
-  const iconOnly = !!PanelIcon && !showLabel;
+  const iconOnly = !!PanelIcon && !showLabel && !named;
   const content = typeof children === "function" ? children(() => setOpen(false)) : children;
   const button = (
     <ToolbarPrimitive.Button
