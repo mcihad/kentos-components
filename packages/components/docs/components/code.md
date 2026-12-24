@@ -1,10 +1,11 @@
 # Code and data
 
-Things looked at while debugging, and the field in which code is written.
-Showcase pages: "Kod ve veri" and "Kod düzenleyici". Colours come from the `--code-*` tokens (light and dark): `--code-bg`,
-`--code-gutter`, `--code-line-hl` / `--code-line-hl-border`,
-`--code-comment`, `--code-string`, `--code-number`, `--code-keyword`,
-`--code-type`.
+Things looked at while debugging, the field in which code is written, and two
+versions of a text beside each other. Showcase pages: "Kod ve veri", "Kod
+düzenleyici" and "Metin karşılaştırma". Colours come from the `--code-*` tokens
+(light and dark): `--code-bg`, `--code-gutter`, `--code-line-hl` /
+`--code-line-hl-border`, `--code-comment`, `--code-string`, `--code-number`,
+`--code-keyword`, `--code-type`.
 
 ## `lib/highlight` — `highlightLines`, `highlightLine`, `lineStates`, `languageOf`, `tokenClass`
 
@@ -25,7 +26,7 @@ changed.
 
 Types: `Language` (`plain | js | ts | json | csharp | python | bash | go | sql | dart | java | kotlin | rust | yaml | ini | xml | http`), `Token` (`{ kind, text }`), `TokenKind`, `LineState`, `LineStates`.
 
-## `common/code-block` — `CodeBlock`
+## `common/code-block` — `CodeBlock`, `CodeText`
 
 Read-only code. Props: `code`, `language` (default from `filename`),
 `filename` or `title` (header), `startLine` (for a slice of a file),
@@ -35,7 +36,8 @@ lines, by the same numbers: see `common/code-mark` below),
 sits in the header), `copy` (default true), `maxHeight`, `actions` (extra
 header buttons). The line-number gutter stays put while long lines scroll
 sideways. Without a header the copy button appears on hover (always on
-phones).
+phones). `CodeText` (`text`, `language`, `state`) is one line of code in its
+colours, for a view that draws its lines itself.
 
 ## `common/code-editor` — `CodeEditor`, type `CodeEditorHandle`
 
@@ -119,6 +121,50 @@ return what it returns. `widestColumns(lines, tab)` counts the columns that
 the widest line of a monospaced text takes.
 
 Types: `TextEdit`, `Indent` (`number | "tab"`).
+
+## `common/text-diff` — `TextDiff`
+
+Two versions of a text line by line: what was added, what was removed, and the
+lines around it that stayed.
+
+```tsx
+<TextDiff before={old.script} after={script} beforeLabel="Sürüm 4" afterLabel="Sürüm 5" language="bash" />;
+```
+
+| Prop                        | Type        | Notes                                                                                 |
+| --------------------------- | ----------- | ------------------------------------------------------------------------------------- |
+| `before`, `after`           | `string`    | the older and the newer text                                                          |
+| `beforeLabel`, `afterLabel` | `ReactNode` | what they are, "Önce" and "Sonra" by default                                          |
+| `language`                  | `Language`  | the colours of its letters; "plain" (none) by default                                 |
+| `context`                   | `number`    | equal lines in sight above and below a change, 3 by default; `Infinity` folds none    |
+| `columns`                   | `1 \| 2`    | one column, or both texts side by side; without it two from 56rem of its own width on |
+| `maxHeight`                 | `string`    | the lines scroll inside it, such as "24rem"                                           |
+
+A changed line has a tint, a sign (+ or −) and a word for screen readers
+("Eklendi, satır 5:"), and the head sums up: "3 satır eklendi, 1 satır
+silindi". Long equal parts fold under "42 satır daha": a press shows them where
+they belong, and the focus goes to the first of them. Of thousands of changes
+the first are drawn, and a button at the end brings the others. Long lines
+wrap. A selection copies the text of one version, without numbers and signs,
+also in two columns. Two equal texts say so, and so do line ends that differ
+(CRLF of Windows, LF): they show in no line, and a script can fail over them.
+
+For the changed fields of a record use `AuditViewer`, for two photos
+`BeforeAfter`.
+
+## `lib/text-diff` — `diffLines`, `diffRows`
+
+`diffLines(before, after)` finds the lines that stayed, with as few changes as
+possible, and returns a `LineDiff`: the lines of both texts, the `parts` they
+fall into (`DiffPart`: `same`, `beforeFrom`, `beforeTo`, `afterFrom`,
+`afterTo`, counted from 0), how many were `added` and `removed`, and the `ends`
+of the lines where they differ. A change goes where people would begin it, such
+as at the start of a function and not at the end of the one above. The work is
+limited: a very long text that was written anew is compared in several goes,
+and may show a few changes more than it needs. `diffRows(parts, { context,
+columns, opened })` makes the rows to draw, for one column or two, with folds.
+
+Types: `LineDiff`, `DiffPart`, `DiffRow`, `LineEnd` (`"LF" | "CRLF" | "CR" | "mixed"`).
 
 ## `common/json-viewer` — `JsonViewer`
 

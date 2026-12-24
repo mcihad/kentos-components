@@ -39,6 +39,7 @@ Shared conventions:
 | Panels around a drawing or a map   | `DockLayout` + `useDock`; tools: `Toolbox`; scale: `Ruler`                                    |
 | Write a formula, SQL or JSON       | `CodeField`; to show it: `CodeBlock`                                                          |
 | Write a script or a settings file  | `CodeEditor` (line numbers, marks at lines, Tab indents)                                      |
+| Compare two versions               | of a text or a script: `TextDiff`; of a record: `AuditViewer`; two photos: `BeforeAfter`      |
 | Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                                               |
 | Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)                          |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
@@ -314,6 +315,8 @@ Shared conventions:
 - `common/code-editor` CodeEditor — a field for scripts and settings files: coloured, line numbers, marks at lines, Tab indents.
 - `common/code-mark` CodeMark, CodeLineMark — what there is to say about a line of code, at its number: the finding of a checker.
 - `lib/text-edit` indentText, breakLine, applyTextEdit… — edits of a text field that Ctrl+Z takes back like typing.
+- `common/text-diff` TextDiff — two versions of a text line by line: added, removed, equal parts folded; one column or side by side.
+- `lib/text-diff` diffLines, diffRows — which lines of two texts stayed, and the rows to draw.
 - `common/json-viewer` JsonViewer — collapsible JSON.
 - `common/stack-trace` StackTrace — exception frames.
 - `common/log-viewer` LogViewer — virtualised log lines.

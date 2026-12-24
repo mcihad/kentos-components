@@ -1,6 +1,13 @@
 import { WrapTextIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
-import { highlightLines, type Language, languageOf, tokenClass } from "../lib/highlight";
+import {
+  highlightLine,
+  highlightLines,
+  type Language,
+  type LineState,
+  languageOf,
+  tokenClass,
+} from "../lib/highlight";
 import { useScrolls } from "../lib/use-scrolls";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
@@ -19,6 +26,37 @@ import { CopyButton } from "./copy-button";
  */
 
 const noMarks: readonly CodeMark[] = [];
+
+/** A line longer than this is coloured up to here: nobody reads the rest by its colours. */
+const colouredLetters = 2000;
+
+/** The letters of one line in the colours of its language, for a view of code that draws its lines itself. */
+export function CodeText({
+  text,
+  language,
+  state,
+}: {
+  text: string;
+  language: Language;
+  /** What the line begins in, from `lineStates`. */
+  state?: LineState;
+}) {
+  return (
+    <>
+      {highlightLine(text.slice(0, colouredLetters), language, state).map((token, i) =>
+        token.kind === "plain" ? (
+          token.text
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a piece of a line has no name but its place.
+          <span key={i} className={tokenClass[token.kind]}>
+            {token.text}
+          </span>
+        ),
+      )}
+      {text.slice(colouredLetters)}
+    </>
+  );
+}
 
 export function CodeBlock({
   code,

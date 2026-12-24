@@ -14,14 +14,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import {
-  highlightLine,
-  type Language,
-  type LineState,
-  type LineStates,
-  lineStates,
-  tokenClass,
-} from "../lib/highlight";
+import { type Language, type LineStates, lineStates } from "../lib/highlight";
 import {
   applyTextEdit,
   breakLine,
@@ -34,6 +27,7 @@ import {
 } from "../lib/text-edit";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
+import { CodeText } from "./code-block";
 import { CodeLineMark, type CodeMark, codeMarkLine, marksByLine, useMarkStop } from "./code-mark";
 import { CopyButton } from "./copy-button";
 
@@ -77,8 +71,6 @@ const spare = 24;
  */
 const manyLines = 1000;
 const widthStep = 32;
-/** A line longer than this is coloured up to here: nobody reads the rest by its colours. */
-const colouredLetters = 2000;
 /**
  * The height of a line is measured on this many. Browsers round every line, at 110% for example, and tell a height in
  * steps of a 64th of a pixel: too coarse to count thousands of lines by a few.
@@ -143,29 +135,10 @@ function useSight(
   return sight;
 }
 
-const ColouredLine = memo(function ColouredLine({
-  text,
-  language,
-  state,
-}: {
-  text: string;
-  language: Language;
-  state: LineState | undefined;
-}) {
-  const coloured = text.slice(0, colouredLetters);
+const ColouredLine = memo(function ColouredLine(props: ComponentProps<typeof CodeText>) {
   return (
     <div>
-      {highlightLine(coloured, language, state).map((token, i) =>
-        token.kind === "plain" ? (
-          token.text
-        ) : (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a piece of a line has no name but its place.
-          <span key={i} className={tokenClass[token.kind]}>
-            {token.text}
-          </span>
-        ),
-      )}
-      {text.slice(colouredLetters)}
+      <CodeText {...props} />
       {"\n"}
     </div>
   );

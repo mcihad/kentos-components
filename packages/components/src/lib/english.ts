@@ -238,4 +238,17 @@ export const english: KitDictionary = {
   "Tab girinti ekler, Shift+Tab geri alır. Alandan çıkmak için önce Esc'ye, sonra Tab'a basın.":
     "Tab indents, Shift+Tab takes it back. To leave the field, press Esc and then Tab.",
   "Tab şimdi alandan çıkar.": "Tab leaves the field now.",
+
+  // Comparing two texts
+  "{0} satır daha": "{0} more lines",
+  "{0} satır eklendi": "{0} added",
+  "{0} satır silindi": "{0} removed",
+  "Eklendi, satır {0}:": "Added, line {0}:",
+  "İki metin aynı.": "The two texts are the same.",
+  karışık: "mixed",
+  Önce: "Before",
+  "Satır sonları farklı: önce {0}, sonra {1}.": "The line ends differ: {0} before, {1} after.",
+  "Satırlar aynı.": "The lines are the same.",
+  "Silindi, satır {0}:": "Removed, line {0}:",
+  Sonra: "After",
 };

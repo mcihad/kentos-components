@@ -115,6 +115,7 @@ const SidebarTreePage = area(() => import("./pages/sidebar-tree"), "SidebarTreeP
 const SiteMenuPage = area(() => import("./pages/site-menu"), "SiteMenuPage");
 const SpinnerPage = area(() => import("./pages/spinner"), "SpinnerPage");
 const TabsPage = area(() => import("./pages/tabs"), "TabsPage");
+const TextDiffPage = area(() => import("./pages/text-diff"), "TextDiffPage");
 const ThemingPage = area(() => import("./pages/theming"), "ThemingPage");
 const TokensPage = area(() => import("./pages/tokens"), "TokensPage");
 const TourPage = area(() => import("./pages/tour"), "TourPage");
@@ -1076,6 +1077,12 @@ const sections: Section[] = [
             "Kod düzenleyici",
             "CodeEditor, CodeMark, editör, betik, script, bash, shell, kod yazma, bulgu",
             CodeEditorPage,
+          ),
+          whole(
+            "text-diff",
+            "Metin karşılaştırma",
+            "TextDiff, diffLines, diff, fark, sürüm, karşılaştır, eklenen, silinen satır",
+            TextDiffPage,
           ),
           part("json-viewer", "JSON görüntüleyici", "Katlanan JSON ağacı.", "JsonViewer", CodePage, [
             "JSON görüntüleyici",
