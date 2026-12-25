@@ -173,6 +173,13 @@ export function useTypedValue<T>({
     else input.current?.focus();
   };
 
+  /** Reads the text of a field that is left. */
+  const leave = () => {
+    // Emptied where the application needs a value and keeps its own: that comes back.
+    if (text === "") finish();
+    else if (unread) read(text, !problem);
+  };
+
   const latest = useRef({ finish, goTo, onValidityChange });
   latest.current = { finish, goTo, onValidityChange };
   const waits = draft !== null;
@@ -262,10 +269,9 @@ export function useTypedValue<T>({
     },
     /** For the root of the field: reads the text once the focus has left it with all its buttons. */
     onBlur: (e: FocusEvent<HTMLElement>) => {
-      if (e.currentTarget.contains(e.relatedTarget)) return;
-      // Emptied where the application needs a value and keeps its own: that comes back.
-      if (text === "") finish();
-      else if (unread) read(text, !problem);
+      if (!e.currentTarget.contains(e.relatedTarget)) leave();
     },
+    /** For `onLeave` of the `PickerField`: the focus went on from the list or the calendar, so the root had no blur. */
+    leave,
   };
 }

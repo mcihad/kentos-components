@@ -191,7 +191,10 @@ No export was renamed or removed. Every new prop is optional.
   it: the menu stays closed. What else either of them is given goes to its button.
 - **`useTypedValue`** (`lib/typed-value`): the text of a picker of your own that can
   be typed, and no form is sent while it says no value. `finishTyped` asks the same
-  for a button that stores the values of a form without sending it.
+  for a button that stores the values of a form without sending it. Its `leave` goes
+  to the new `onLeave` of the `PickerField`.
+- **`PickerField`** with `leaveOnTab`: Tab closes the list and goes on after the
+  field, as a `TimePicker` does it.
 - **`ErrorState`** takes a `title` and an `icon`; `ReportViewer` an `autoRun`
   and a handle that prints; `DockLayout` a `narrowBelow`.
 
@@ -204,6 +207,14 @@ No export was renamed or removed. Every new prop is optional.
   popover: the "zorunlu" of a label or the input of a checkbox far down in it
   stretched what is around it. A box of the application's own that scrolls needs
   `relative` for that (`DESIGN.md`, M7).
+- Tab in the open list of a `TimePicker` closes it and goes on in the next field; it
+  did nothing.
+- In a dialog or a drawer, a `DatePicker`, a `DateRangePicker`, a `TimePicker`, a
+  `MonthPicker`, a `TreeSelect` and a `ColorPicker` open with the focus on their day,
+  their time or their search, as on a page. The dialog kept the focus on the field,
+  where the arrow keys did nothing.
+- A field that is pressed while the list or the calendar of an `editable` picker is
+  open keeps the focus. It went back to the picker, and what was typed next with it.
 - Nothing trembles any more when another tab opens. The new content stands there
   at once, without a moment of nothing; a window keeps one height for all of its
   tabs, and its fields their width with and without a scroll bar; the arrows at

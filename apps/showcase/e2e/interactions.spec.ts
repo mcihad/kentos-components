@@ -259,6 +259,33 @@ test.describe("TimePicker on a phone", () => {
   });
 });
 
+test.describe("TimePicker on a desktop", () => {
+  test("Tab closes the open list and goes on as from the closed field, Shift+Tab goes back to it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone opens a sheet");
+    await openPage(page, "time-picker");
+    const card = demo(page, "Saat seçici");
+    const [opens, closes] = [card.locator("#tp-opens"), card.locator("#tp-closes")];
+    const list = page.getByRole("listbox", { name: "Saat seçin" });
+    await opens.press("Enter");
+    await expect(list.getByRole("option", { name: "09:30" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(list.getByRole("option", { name: "09:45" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(list).toHaveCount(0);
+    // Nothing was chosen, and the keyboard goes on in the next field.
+    await expect(opens).toHaveText("09:30");
+    await expect(closes).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(list.getByRole("option", { name: await closes.innerText() })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(list).toHaveCount(0);
+    await expect(closes).toBeFocused();
+  });
+});
+
 test.describe("DateTimePicker", () => {
   test("clearing the time field and leaving it keeps the day and shows 09:00", async ({ page }) => {
     await openPage(page, "date-time-picker");

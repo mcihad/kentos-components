@@ -47,7 +47,7 @@ function startTime(options: readonly number[], selected: number | null, fallback
   return nearestTime(options, selected ?? fallback);
 }
 
-/** The dropdown: one scrolling list of times, arrow keys move, Enter picks. */
+/** The dropdown: one scrolling list of times, arrow keys move, Enter picks, Tab leaves (`leaveOnTab`). */
 function TimeList({
   options,
   selected,
@@ -453,6 +453,8 @@ export function TimePicker({
       className={editable ? undefined : className}
       // Not while the focus moves to the list.
       rootProps={editable ? { onBlur: open ? undefined : typed.onBlur } : rootProps}
+      onLeave={typed.leave}
+      leaveOnTab
       ariaLabel={ariaLabel}
       ariaInvalid={ariaInvalid}
       ariaDescribedby={ariaDescribedby}

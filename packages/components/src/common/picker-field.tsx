@@ -1,6 +1,16 @@
 import { type LucideIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive, Slot } from "radix-ui";
-import { type ComponentProps, type ReactElement, type ReactNode, type RefObject, useId, useRef } from "react";
+import {
+  type ComponentProps,
+  Fragment,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useId,
+  useReducer,
+  useRef,
+} from "react";
 import { usePortalContainer } from "../lib/fullscreen";
 import { cn, idRefs } from "../lib/utils";
 import { useKitWords } from "../lib/words";
@@ -65,6 +75,16 @@ export type PickerFieldProps = {
   slot: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * What opened has closed, and something outside of the field has the focus by then: the `leave` of a typed picker goes
+   * here (`useTypedValue`), because its field was left without a blur.
+   */
+  onLeave?: () => void;
+  /**
+   * For a dropdown that is one stop of the Tab key, such as a list whose rows the arrow keys reach: Tab closes it and
+   * goes on after the field, as in a `select`. Otherwise the key goes round in what opened.
+   */
+  leaveOnTab?: boolean;
   /** The chosen value as text; `null` shows the placeholder. */
   text: string | null;
   placeholder: string;
@@ -119,6 +139,8 @@ export function PickerField({
   slot,
   open,
   onOpenChange,
+  onLeave,
+  leaveOnTab = false,
   text,
   placeholder,
   icon: Icon,
@@ -147,6 +169,9 @@ export function PickerField({
   const say = useKitWords();
   const iconLabel = ownIconLabel ?? say("Seçiciyi aç");
   const button = useRef<HTMLButtonElement>(null);
+  // How the focus went on from what opened: to something that was pressed, or in another way, such as Tab.
+  const left = useRef<"press" | "focus" | null>(null);
+  const [starts, startAgain] = useReducer((n: number) => n + 1, 0);
   const container = usePortalContainer();
   // A <label> names the button and hides its text from screen readers: the value describes it.
   const valueId = useId();
@@ -257,6 +282,15 @@ export function PickerField({
       </div>
     );
   }
+  const leaveByTab = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+    // What opened stands at the end of the page. The field gets the focus first, so the browser goes on from there, and
+    // Shift+Tab only goes back to it.
+    (inputRef?.current ?? button.current)?.focus();
+    if (e.shiftKey) e.preventDefault();
+    left.current = "focus";
+    onOpenChange(false);
+  };
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <PopoverPrimitive.Anchor asChild>
@@ -273,20 +307,38 @@ export function PickerField({
           sideOffset={4}
           collisionPadding={8}
           aria-label={popoverProps?.["aria-label"]}
-          // The picker focuses its own day or time; an editable field gets the focus back.
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          onCloseAutoFocus={(e) => {
-            if (!inputRef?.current) return;
+          // The picker focuses its own day or time as it mounts. A dialog around the field takes that back, because what
+          // opens stands outside of it. Here the dialog has let go, and the picker mounts once more.
+          onOpenAutoFocus={(e) => {
             e.preventDefault();
-            inputRef.current.focus();
+            startAgain();
           }}
+          onInteractOutside={(e) => {
+            // The button of the field only closes what opened.
+            if (button.current?.contains(e.target as Node)) return;
+            left.current = e.detail.originalEvent.type === "pointerdown" ? "press" : "focus";
+          }}
+          // The field gets the focus back, unless it has gone on. Behind the last control of a dialog it has not: only an
+          // element of Radix stands there, from which no key would lead back.
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            const active = document.activeElement;
+            const nowhere =
+              !active || active === document.body || active.hasAttribute("data-radix-focus-guard");
+            const wentOn = left.current === "press" || (left.current === "focus" && !nowhere);
+            left.current = null;
+            const root = button.current?.parentElement;
+            if (!wentOn) (inputRef?.current ?? button.current)?.focus();
+            else if (root && !root.contains(active)) onLeave?.();
+          }}
+          onKeyDown={leaveOnTab ? leaveByTab : undefined}
           className={cn(
             popoverClass,
             "relative max-h-(--radix-popover-content-available-height) overflow-y-auto",
             popoverProps?.className ?? "w-auto",
           )}
         >
-          {children}
+          <Fragment key={starts}>{children}</Fragment>
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>

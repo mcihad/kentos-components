@@ -180,6 +180,7 @@ export function DatePicker({
       className={editable ? undefined : className}
       // Not while the focus moves to the calendar.
       rootProps={editable && !open ? { onBlur: typed.onBlur } : undefined}
+      onLeave={typed.leave}
       ariaLabel={aria["aria-label"]}
       ariaInvalid={aria["aria-invalid"]}
       ariaDescribedby={aria["aria-describedby"]}

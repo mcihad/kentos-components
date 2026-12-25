@@ -118,8 +118,9 @@ an appointment or shift, `DateTimePicker` when a day goes with it.
 - Desktop: a dropdown the width of the field with a scrolling list; it opens
   on the chosen time (or the one nearest now) with the focus on it. Arrows,
   Page Up/Down, Home/End move; Enter or a click picks and closes; Escape
-  closes. The times follow the clock (multiples of `step`); a time that was
-  typed or set off the step is listed too.
+  closes, and so do Tab, which goes on after the field, and Shift+Tab, which
+  goes back to it. The times follow the clock (multiples of `step`); a time that
+  was typed or set off the step is listed too.
 - `editable`: the colon is added while typing (`maskTimeInput`: "930" →
   "09:30", "93" → "09:3"); a complete, allowed time applies at once,
   otherwise on Enter or blur ("9" → 09:00, while "09:3" is not finished). Any
@@ -337,6 +338,8 @@ gives on as `ariaDescribedby` and `ariaInvalid`. `KeyValueSelect`,
 | `onClear`, `clearLabel`        | the × shows when `onClear` is given; it focuses the input or the field button afterwards                                                                                     |
 | `sheet`                        | phone presentation (pass `useIsMobile(mobile)`); `sheetTitle` titles the sheet, `sheetProps` is `className` / `bodyClassName` / `showCancel` / `cancelLabel`                 |
 | `children`                     | what opens; leave out and the field only calls `onOpenChange(true)`, for a dialog of your own (`EntitySelect`)                                                               |
+| `leaveOnTab`                   | for a dropdown that is one stop of the Tab key, such as a list: Tab closes it and goes on after the field; without it the key goes round in the dropdown                     |
+| `onLeave`                      | the dropdown has closed and the focus is outside of the field, which had no blur then: for `useTypedValue` (below)                                                           |
 | `popoverProps`                 | `className` (width: `w-auto` by default) and `aria-label` of the dropdown                                                                                                    |
 | `rootProps`, `className`       | native props and classes of the root `div`                                                                                                                                   |
 
@@ -344,8 +347,10 @@ Rules: the content you pass closes the picker itself (`onOpenChange(false)`)
 after a pick; for a draft that needs confirming (the `TimePicker` sheet) keep
 the draft in your content. The × has a 40px hit area on phones and touch
 screens (36px visible; 28px from `md`). The dropdown does not take the focus
-when it opens, so focus your own content (a list, a calendar) yourself, as in
-the snippet (the phone sheet takes the focus itself, so skip it there).
+when it opens, so focus your own content (a list, a calendar) yourself as it
+mounts, as in the snippet (the phone sheet takes the focus itself, so skip it
+there). In a dialog it mounts twice, because the dialog takes the first focus
+back.
 
 ## `common/picker-grid` — `PickerGrid`, type `PickerCell`
 
@@ -433,8 +438,9 @@ const typed = useTypedValue({ value, onValueChange, parse, format, shape, length
   input={<input {...typed.inputProps} className={pickerInputClass} aria-invalid={!!typed.problem || undefined} />}
   inputRef={typed.inputRef}
   invalid={!!typed.problem}
-  // Not while the focus moves to what opens.
+  // Not while the focus moves to what opens, and also when it goes on from there.
   rootProps={{ onBlur: open ? undefined : typed.onBlur }}
+  onLeave={typed.leave}
   …
 />;
 ```

@@ -175,6 +175,46 @@ test.describe("A form with typed days and times", () => {
     await page.keyboard.press("Shift+Tab");
     await expect(remind(page)).toHaveValue("10:00");
   });
+
+  test("a field is left from its open list too, with Tab or a press on another one", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone opens a sheet");
+    // The list goes slowly, and is still there when the next field has the focus.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const open = page.locator("[data-radix-popper-content-wrapper]");
+    const list = page.getByRole("listbox", { name: "Saat seçin" });
+    await typeOver(remind(page), "10");
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(list.getByRole("option", { name: "09:00" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    // The × is the next stop of this field, which is not left yet.
+    await expect(open).toHaveCount(0);
+    await expect(card(page).getByRole("button", { name: "Saati temizle" })).toBeFocused();
+    await expect(remind(page)).toHaveValue("10");
+    await page.keyboard.press("Tab");
+    await expect(remind(page)).toHaveValue("10:00");
+
+    await typeOver(remind(page), "11");
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(list.getByRole("option", { name: "10:00" })).toBeFocused();
+    await until(page).click();
+    await expect(open).toHaveCount(0);
+    await expect(remind(page)).toHaveValue("11:00");
+    // What is typed now goes into the field that was pressed.
+    await page.keyboard.type("05032027");
+    await expect(until(page)).toHaveValue("05.03.2027");
+
+    // The same from a calendar.
+    await typeOver(until(page), "6.3.27");
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(page.locator('[data-slot="calendar"]')).toBeVisible();
+    await remind(page).click();
+    await expect(open).toHaveCount(0);
+    await expect(until(page)).toHaveValue("06.03.2027");
+    await expect(remind(page)).toBeFocused();
+  });
 });
 
 test("a drawer stays open over a text that is no time, and the first Escape belongs to the text", async ({
@@ -212,6 +252,43 @@ test("a drawer stays open over a text that is no time, and the first Escape belo
   await expect(time).toHaveValue("14:30");
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
+});
+
+test("the list of times has the focus in a drawer too, and Tab never leads out of the drawer", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone opens a sheet");
+  await openPage(page, "drawer");
+  await demo(page, "Form").getByRole("button", { name: "Duyuruyu düzenle" }).click();
+  const drawer = page.getByRole("dialog", { name: "Duyuruyu düzenle" });
+  const time = drawer.getByRole("textbox", { name: "Gönderim saati" });
+  const list = page.locator('[data-slot="time-list"]');
+  const chosen = list.getByText("14:30", { exact: true });
+  await time.press("Alt+ArrowDown");
+  await expect(chosen).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(list).toHaveCount(0);
+  await expect(time).toHaveValue("14:45");
+  await expect(time).toBeFocused();
+
+  await time.press("Alt+ArrowDown");
+  await expect(list.getByText("14:45", { exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(list).toHaveCount(0);
+  await expect(drawer.getByRole("button", { name: "Saati temizle" })).toBeFocused();
+
+  // As the last control: the page goes on behind the drawer, but not for the keyboard.
+  await drawer.locator("button, textarea, [tabindex]").evaluateAll((controls) => {
+    const field = controls.findIndex((control) => control.getAttribute("aria-label") === "Saati temizle");
+    for (const next of controls.slice(field)) next.setAttribute("tabindex", "-1");
+  });
+  await time.press("Alt+ArrowDown");
+  await expect(list.getByText("14:45", { exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(list).toHaveCount(0);
+  await expect(time).toBeFocused();
 });
 
 test("a form with sections opens the one with the wrong text", async ({ page, isMobile }) => {
