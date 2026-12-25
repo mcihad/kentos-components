@@ -1,5 +1,6 @@
 import { Field } from "@kentos/components/common/field";
 import { FormSection } from "@kentos/components/common/form-layout";
+import { LegalChip } from "@kentos/components/common/legal-chip";
 import {
   WindowDialog,
   WindowDialogBody,
@@ -85,7 +86,22 @@ function FormWindowDemo() {
           <WindowDialogBody className="grid content-start gap-(--section-gap)">
             <FormSection title="Tapu">
               {parcelFields.map(([label, value]) => (
-                <Field key={label} label={label} htmlFor={`wd-${label}`}>
+                <Field
+                  key={label}
+                  label={label}
+                  htmlFor={`wd-${label}`}
+                  action={
+                    label === "Mahalle" ? (
+                      <LegalChip
+                        inline
+                        law="3402 sayılı Kadastro Kanunu"
+                        label="Kadastro K."
+                        kind="Kanun"
+                        articles={[{ article: "4", note: "Tapuda yazan mahalleyi yazın." }]}
+                      />
+                    ) : undefined
+                  }
+                >
                   <Input id={`wd-${label}`} defaultValue={value} />
                 </Field>
               ))}

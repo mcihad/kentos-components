@@ -940,6 +940,30 @@ test.describe("Assistant chat", () => {
 });
 
 test.describe("Municipal fields", () => {
+  test("a phone number of another country keeps its code, and one of Turkey loses it", async ({ page }) => {
+    await openPage(page, "phone-input");
+    const field = demo(page, "Kurum ve yurt dışı telefonu").getByRole("textbox", { name: "Telefon" });
+
+    await field.fill("");
+    await field.pressSequentially("004531234567");
+    await expect(field).toHaveValue("+45 312 345 67");
+
+    // A digit in the middle: the caret stays behind it.
+    await field.press("Home");
+    for (let i = 0; i < 4; i += 1) await field.press("ArrowRight");
+    await field.pressSequentially("99");
+    await expect(field).toHaveValue("+45 993 123 4567");
+
+    await field.fill("");
+    await field.pressSequentially("+903461234567");
+    await expect(field).toHaveValue("0346 123 45 67");
+    await field.fill("");
+    await field.pressSequentially("4441234");
+    await expect(field).toHaveValue("444 1 234");
+    await field.blur();
+    await expect(field).not.toHaveAttribute("aria-invalid", "true");
+  });
+
   test("a plate is grouped and upper-cased as it is typed", async ({ page, isMobile }) => {
     await openPage(page, "plate-input");
     const card = demo(page, "Araç plakası");
@@ -1905,6 +1929,13 @@ test.describe("Window dialog", () => {
     await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     return dialog;
   }
+
+  test("opens on its first field, not on the chip of a law beside its label", async ({ page, isMobile }) => {
+    const dialog = await openWindow(page, isMobile);
+    await expect(dialog.getByRole("button", { name: /^Kadastro K\./ })).toBeVisible();
+    // On a touch screen the window itself takes the focus, so the keyboard stays closed.
+    await expect(isMobile ? dialog : dialog.getByRole("textbox", { name: "Mahalle" })).toBeFocused();
+  });
 
   async function dragBy(page: Page, at: { x: number; y: number }, dx: number, dy: number) {
     await page.mouse.move(at.x, at.y);

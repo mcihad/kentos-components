@@ -122,9 +122,9 @@ function useWindow(part: string): WindowContext {
 const controls = "a,button,input,select,textarea,label,[role=button],[data-no-drag]";
 
 // The tabs of a form stand before its fields: neither a tab, their row, nor an open part is a field, and neither is the
-// line between two panes that is pulled.
+// line between two panes that is pulled, nor the chip of a law beside a label.
 const fields =
-  "input:not([type=hidden]):not(:disabled),textarea:not(:disabled),select:not(:disabled),button:not(:disabled):not([role^=tab]),[role=combobox],[tabindex='0']:not([role^=tab],[role=separator])";
+  "input:not([type=hidden]):not(:disabled),textarea:not(:disabled),select:not(:disabled),button:not(:disabled):not([role^=tab],[data-slot=legal-chip]),[role=combobox],[tabindex='0']:not([role^=tab],[role=separator])";
 
 type Placed = {
   frame: WindowFrame;

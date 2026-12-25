@@ -19,6 +19,8 @@ export type InputMask = {
   format: (value: string) => string;
   /** Most characters a value holds. */
   max: number;
+  /** Whether a pasted value is complete, so that it replaces everything; default: it has `max` characters. */
+  whole?: (value: string) => boolean;
   /** The text to show while the value is empty, e.g. a lone "0" or a "+90" typed before the number. */
   blank?: (text: string) => string;
 };
@@ -86,7 +88,7 @@ export function maskPaste(
   const current = mask.parse(text);
   const from = mask.parse(text.slice(0, start)).length;
   const to = mask.parse(text.slice(0, end)).length;
-  const whole = piece.length >= mask.max;
+  const whole = mask.whole?.(piece) ?? piece.length >= mask.max;
   const value = (whole ? piece : current.slice(0, from) + piece + current.slice(to)).slice(0, mask.max);
   const place = whole ? value.length : Math.min(from + piece.length, value.length);
   return { text: mask.format(value), caret: mask.format(value.slice(0, place)).length, value };

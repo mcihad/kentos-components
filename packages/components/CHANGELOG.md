@@ -110,6 +110,9 @@ No export was renamed or removed. Every new prop is optional.
   the text of the field.
 - **`Button`** with `variant="soft"`: the brand's colour without its weight, for an
   action beside the primary one that should be seen.
+- **`PhoneInput`** with `scope="any"`: also "0850 123 45 67", "444 1 234" and a
+  number of another country, "+49 151 …", whose value keeps its code. The helpers
+  of `lib/phone` take the same scope.
 - **`TabsMenu`, `useTabsOverflow`** (`common/tabs-menu`): the menu of the tabs that a
   row has no room for, for a row of tabs of the application's own.
 - **The colour of an institution.** `configureAppearance({ brandColor })`, or
@@ -223,6 +226,8 @@ No export was renamed or removed. Every new prop is optional.
   first, gets the focus then, unless somebody is at work in the drawer already; it
   stayed on "Kapat". On a touch screen a drawer from the side keeps the focus
   too, as a sheet does, so that no keyboard comes up over it.
+- A `WindowDialog` opens in its first field, not on the `LegalChip` beside the label
+  of that field.
 - A window that begins with a filled `MultiSelect` opens on the field, not on the
   × of its first value, where Enter took that away. After a × the focus stays at
   the field.

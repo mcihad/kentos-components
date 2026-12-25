@@ -135,7 +135,7 @@ Shared conventions:
 
 ## Turkish identity and contact fields — [components/tr-fields.md](components/tr-fields.md)
 
-- `common/phone-input` PhoneInput, phoneMessages — Turkish phone number as 10 national digits, written "0532 123 45 67"; reads "+90 …" pastes.
+- `common/phone-input` PhoneInput, phoneMessages… — Turkish phone number as 10 national digits, written "0532 123 45 67"; reads "+90 …" pastes; `scope="any"` also 0850, 444 and other countries.
 - `common/tckn-input` TcknInput, tcknMessages — TC kimlik no as 11 digits; checksum verified when the field is left.
 - `common/iban-input` IbanInput, ibanMessages — Turkish IBAN with a fixed "TR", groups of four, mod 97 check.
 - `common/plate-input` PlateInput, plateMessages — Turkish vehicle plate, compact value "34ABC123", written "34 ABC 123" with a TR band and the il name.

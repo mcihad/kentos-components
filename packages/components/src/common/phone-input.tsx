@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { useMaskedInput } from "../lib/input-mask";
-import { type PhoneProblem, phoneMask, phoneProblem } from "../lib/phone";
+import { anyPhoneMask, type PhoneProblem, type PhoneScope, phoneMask, phoneProblem } from "../lib/phone";
 import { cn } from "../lib/utils";
 import { InputGroup, InputGroupInput } from "./input-group";
 
@@ -13,12 +13,21 @@ import { InputGroup, InputGroupInput } from "./input-group";
  *   <Field label="Cep telefonu" htmlFor="gsm" error={problem ? phoneMessages[problem] : undefined}>
  *     <PhoneInput id="gsm" value={phone} onValueChange={setPhone} onValidityChange={setProblem} />
  *   </Field>
+ *
+ * With `scope="any"` it takes every number that somebody can call: "0850 123 45 67",
+ * "444 1 234", and one of another country, "+49 151 …", whose value keeps its code.
  */
 
 /** Turkish texts for what can be wrong with a phone number, to pass to `Field`'s `error`. */
 export const phoneMessages: Record<PhoneProblem, string> = {
   length: "Telefon numarası 10 haneli olmalı.",
   prefix: "Telefon numarası 2 ile 5 arasındaki bir rakamla başlamalı.",
+};
+
+/** The same for a field with `scope="any"`. */
+export const anyPhoneMessages: Record<PhoneProblem, string> = {
+  length: "Numaranın hanesi eksik ya da fazla.",
+  prefix: "Hiçbir telefon numarası böyle başlamaz.",
 };
 
 /**
@@ -28,6 +37,7 @@ export const phoneMessages: Record<PhoneProblem, string> = {
  * message in `Field`.
  */
 export function PhoneInput({
+  scope = "personal",
   value,
   onValueChange,
   defaultValue,
@@ -43,7 +53,12 @@ export function PhoneInput({
   "aria-invalid": invalid,
   ...props
 }: Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange" | "type"> & {
-  /** The national digits, "5321234567" (no leading 0); other ways of writing a number are read. */
+  /**
+   * `personal` (default): the mobiles and landlines of Turkey. `any`: every number that somebody can call, for the phone
+   * of a company or of somebody who lives abroad.
+   */
+  scope?: PhoneScope;
+  /** The national digits, "5321234567" (no leading 0), or "+4915112345678"; other ways of writing a number are read. */
   value?: string;
   onValueChange?: (value: string) => void;
   defaultValue?: string;
@@ -57,11 +72,11 @@ export function PhoneInput({
   inputClassName?: string;
 }) {
   const field = useMaskedInput({
-    mask: phoneMask,
+    mask: scope === "any" ? anyPhoneMask : phoneMask,
     value,
     defaultValue,
     onValueChange,
-    problem: phoneProblem,
+    problem: (number) => phoneProblem(number, scope),
     validateOn,
     onValidityChange,
     locked: Boolean(disabled || readOnly),

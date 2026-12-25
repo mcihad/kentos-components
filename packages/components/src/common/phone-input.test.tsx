@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PhoneInput, phoneMessages } from "./phone-input";
+import { anyPhoneMessages, PhoneInput, phoneMessages } from "./phone-input";
 
 const input = (html: string) => html.match(/<input[^>]*data-slot="input-group-input"[^>]*>/)?.[0] ?? "";
 const nothing = () => {};
@@ -64,7 +64,24 @@ describe("PhoneInput", () => {
     expect(input(html)).toContain('disabled=""');
   });
 
+  it("takes the number of a company or of another country when it is asked to", () => {
+    const foreign = renderToStaticMarkup(
+      <PhoneInput scope="any" value="+4915112345678" onValueChange={nothing} />,
+    );
+    expect(input(foreign)).toContain('value="+49 151 123 456 78"');
+    const company = renderToStaticMarkup(
+      <PhoneInput scope="any" value="4441234" onValueChange={nothing} validateOn="mount" />,
+    );
+    expect(input(company)).toContain('value="444 1 234"');
+    expect(input(company)).not.toContain("aria-invalid");
+    const personal = renderToStaticMarkup(
+      <PhoneInput value="4441234" onValueChange={nothing} validateOn="mount" />,
+    );
+    expect(input(personal)).toContain('aria-invalid="true"');
+  });
+
   it("has Turkish messages for each problem", () => {
+    expect(Object.keys(anyPhoneMessages).sort()).toEqual(["length", "prefix"]);
     expect(phoneMessages.length).toBe("Telefon numarası 10 haneli olmalı.");
     expect(Object.keys(phoneMessages).sort()).toEqual(["length", "prefix"]);
   });

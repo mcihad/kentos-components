@@ -478,9 +478,9 @@ const sections: Section[] = [
             "phone-input",
             "Telefon numarası",
             "Yazdıkça biçimlenen telefon alanı.",
-            "PhoneInput, phoneMessages, telefon",
+            "PhoneInput, phoneMessages, anyPhoneMessages, telefon, yurt dışı, santral, 0850, 444",
             TrFieldsPage,
-            ["Telefon numarası"],
+            ["Telefon numarası", "Kurum ve yurt dışı telefonu"],
           ),
           part(
             "tckn-input",

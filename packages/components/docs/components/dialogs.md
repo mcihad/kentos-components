@@ -143,8 +143,9 @@ after it, such as the name of the record, and small `actions`. Its icon begins
 where the fields do: 20px from the edge of the window, 16px on a phone. `WindowDialogFooter` keeps the buttons at the bottom;
 its `status` is a few words beside them, such as "3 hatalı alan", and on a
 phone a line above them. On opening, the first field of the body gets the
-focus, not a tab before it nor the line between two panes. Moving and resizing need a pointer; with the keyboard the full screen
-button gives the window more room.
+focus, not a tab before it, the chip of a law beside its label, nor the line
+between two panes. Moving and resizing need a pointer; with the keyboard the
+full screen button gives the window more room.
 
 `WindowDialogForm` knows its fields as a `FormLayout` does: after a submit it
 goes to the first field with an `error`, also when the server finds it later

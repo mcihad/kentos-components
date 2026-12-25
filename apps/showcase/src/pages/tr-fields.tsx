@@ -3,7 +3,7 @@ import { DescriptionItem, DescriptionList } from "@kentos/components/common/desc
 import { Field } from "@kentos/components/common/field";
 import { IbanInput, ibanMessages } from "@kentos/components/common/iban-input";
 import { ParcelInput, parcelMessages } from "@kentos/components/common/parcel-input";
-import { PhoneInput, phoneMessages } from "@kentos/components/common/phone-input";
+import { anyPhoneMessages, PhoneInput, phoneMessages } from "@kentos/components/common/phone-input";
 import { PlateInput, plateMessages } from "@kentos/components/common/plate-input";
 import { TcknInput, tcknMessages } from "@kentos/components/common/tckn-input";
 import { taxIdLengthMessage, VknInput, vknMessages } from "@kentos/components/common/vkn-input";
@@ -57,6 +57,8 @@ export function TrFieldsPage() {
   const [phoneBadIssue, setPhoneBadIssue] = useState<PhoneProblem | null>(() => phoneProblem("53212"));
   const [phoneEmpty, setPhoneEmpty] = useState("");
   const [phoneEmptyIssue, setPhoneEmptyIssue] = useState<PhoneProblem | null>(null);
+  const [anyPhone, setAnyPhone] = useState("+4915112345678");
+  const [anyPhoneIssue, setAnyPhoneIssue] = useState<PhoneProblem | null>(null);
 
   const [tckn, setTckn] = useState("10000000146");
   const [tcknIssue, setTcknIssue] = useState<TcknProblem | null>(null);
@@ -147,6 +149,37 @@ export function TrFieldsPage() {
         </Field>
         <Field label="Kayıtlı telefon" htmlFor="tr-phone-off">
           <PhoneInput id="tr-phone-off" value="2121234567" disabled />
+        </Field>
+      </Demo>
+
+      <Demo
+        title="Kurum ve yurt dışı telefonu"
+        description="scope=&quot;any&quot; aranabilen her numarayı alır: “0850 123 45 67”, “444 1 234” ve “+49 151 …” ya da “0049 151 …” ile başlayan yurt dışı numaraları. Yurt dışı numarasının değeri ülke koduyla kalır; phoneE164(değer, &quot;any&quot;) hepsini tek biçimde verir."
+        className="grid w-full max-w-xl gap-(--form-gap) sm:grid-cols-2"
+        code={`<Field label="Telefon" htmlFor="tr-any-phone" hint="Değer: …" error={anyPhoneIssue ? anyPhoneMessages[anyPhoneIssue] : undefined}>
+  <PhoneInput id="tr-any-phone" scope="any" autoComplete="off" value={anyPhone} onValueChange={setAnyPhone} onValidityChange={setAnyPhoneIssue} />
+</Field>
+<Field label="Santral" htmlFor="tr-any-short">
+  <PhoneInput id="tr-any-short" scope="any" value="4441234" readOnly />
+</Field>`}
+      >
+        <Field
+          label="Telefon"
+          htmlFor="tr-any-phone"
+          hint={shown(anyPhone)}
+          error={anyPhoneIssue ? anyPhoneMessages[anyPhoneIssue] : undefined}
+        >
+          <PhoneInput
+            id="tr-any-phone"
+            scope="any"
+            autoComplete="off"
+            value={anyPhone}
+            onValueChange={setAnyPhone}
+            onValidityChange={setAnyPhoneIssue}
+          />
+        </Field>
+        <Field label="Santral" htmlFor="tr-any-short">
+          <PhoneInput id="tr-any-short" scope="any" value="4441234" readOnly />
         </Field>
       </Demo>
 

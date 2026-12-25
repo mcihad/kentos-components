@@ -13,7 +13,7 @@ own: take the problem from `onValidityChange` and pass
 `phoneMessages[problem]` (or `tcknMessages`, `ibanMessages`) to `Field`'s
 `error`, so the message sits under the label like any other field's.
 
-## `common/phone-input` — `PhoneInput`, `phoneMessages`
+## `common/phone-input` — `PhoneInput`, `phoneMessages`, `anyPhoneMessages`
 
 A Turkish phone number as its 10 national digits (no leading 0). The text is
 written "0532 123 45 67" as it is typed, the caret stays where the user is
@@ -36,6 +36,7 @@ const [problem, setProblem] = useState<PhoneProblem | null>(null);
 
 | Prop                     | Notes                                                                                                                        |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `scope`                  | `"personal"` (default): the mobiles and landlines of Turkey; `"any"`: every number that somebody can call, see below         |
 | `value`, `onValueChange` | the national digits, `""` when empty; `defaultValue` leaves the value to the field. Other writings of `value` are read       |
 | `validateOn`             | `"blur"` (default): a problem shows after the field is left; `"mount"`: from the first render, for a stored wrong number     |
 | `onValidityChange`       | `(problem: PhoneProblem \| null) => void`: the problem being shown; null as the user edits again or the number is fixed      |
@@ -45,12 +46,23 @@ const [problem, setProblem] = useState<PhoneProblem | null>(null);
 
 `phoneMessages`: Turkish default texts per `PhoneProblem`, for `Field`'s
 `error` ("Telefon numarası 10 haneli olmalı."); write your own to override.
+`anyPhoneMessages`: the same for a field with `scope="any"`.
+
+**`scope="any"`** is for the number of somebody else: a company, an official, or
+a person who lives abroad. It also takes "0850 123 45 67", "444 1 234", and a
+number that starts with the code of another country, "+49 151 …" or "0049 151 …".
+Its value keeps that code (`"+4915112345678"`), and `phoneE164(value, "any")`
+gives one form for all of them.
+
+```tsx
+<PhoneInput id="phone" scope="any" autoComplete="off" value={phone} onValueChange={setPhone} />;
+```
 
 Phones: `type="tel"` brings the phone keypad, `autoComplete="tel-national"`
 lets the browser fill the user's number, text is 16px and the field is 40px
 tall. Rules: an empty value is never invalid (make it required in the form);
 do not pass `onChange` (use `onValueChange`); a number from another country
-("+44 …") is not taken; show stored numbers with `formatPhone` or, when
+("+44 …") needs `scope="any"`; show stored numbers with `formatPhone` or, when
 personal data must be hidden, `maskPhone`.
 
 ## `common/tckn-input` — `TcknInput`, `tcknMessages`
@@ -227,24 +239,28 @@ leading zeros go and the number at fault gets `aria-invalid`
 Rules: put an `AddressPicker` (il, ilçe, mahalle) beside it for the place;
 ada 0 is valid, parsel 0 is not.
 
-## `lib/phone` — `parsePhone`, `formatPhone`, `phoneProblem`, `isValidPhone`, `isMobilePhone`, `phoneE164`, `maskPhone`, `phoneMask`, `PhoneProblem`
+## `lib/phone` — `parsePhone`, `formatPhone`, `phoneProblem`, `isValidPhone`, `isMobilePhone`, `phoneE164`, `maskPhone`, `phoneMask`, `anyPhoneMask`, `PhoneProblem`, `PhoneScope`
 
-The rules of a Turkish phone number, without a field.
+The rules of a Turkish phone number, without a field. Each function but
+`isMobilePhone` takes a `PhoneScope` at its end, `"personal"` by default; with
+`"any"` it knows the numbers of companies and of other countries too.
 
-| Export                   | Result                                                                                                            |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `parsePhone(text)`       | the national digits, at most 10 ("+90 (532) 123-45-67" → `"5321234567"`); `""` for nothing or another country     |
-| `formatPhone(text)`      | `"0532 123 45 67"`; a partial number gets as many groups as it has digits ("5321" → `"0532 1"`)                   |
-| `phoneProblem(text)`     | `PhoneProblem \| null`: `"length"` (not 10 digits) or `"prefix"` (first digit not 2–5)                            |
-| `isValidPhone(text)`     | `phoneProblem(text) === null`                                                                                     |
-| `isMobilePhone(text)`    | valid and starting with 5                                                                                         |
-| `phoneE164(text)`        | `"+905321234567"`, or null when not valid                                                                         |
-| `maskPhone(text, mask?)` | KVKK display: `"0532 *** ** 67"` (a partial number keeps only its first three digits)                             |
-| `phoneMask`              | the `InputMask` of a phone field (value: national digits); its `blank` keeps a lone "0" or "+", "+9", "+90" shown |
+| Export                   | Result                                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parsePhone(text)`       | the national digits, at most 10 ("+90 (532) 123-45-67" → `"5321234567"`); `""` for nothing or another country                                                    |
+| `formatPhone(text)`      | `"0532 123 45 67"`; a partial number gets as many groups as it has digits ("5321" → `"0532 1"`)                                                                  |
+| `phoneProblem(text)`     | `PhoneProblem \| null`: `"length"` (not 10 digits) or `"prefix"` (first digit not 2–5)                                                                           |
+| `isValidPhone(text)`     | `phoneProblem(text) === null`                                                                                                                                    |
+| `isMobilePhone(text)`    | valid and starting with 5                                                                                                                                        |
+| `phoneE164(text)`        | `"+905321234567"`, or null when not valid                                                                                                                        |
+| `maskPhone(text, mask?)` | KVKK display: `"0532 *** ** 67"` (a partial number keeps only its first three digits)                                                                            |
+| `phoneMask`              | the `InputMask` of a phone field (value: national digits); its `blank` keeps a lone "0" or "+", "+9", "+90" shown; `anyPhoneMask`: the same with the scope `any` |
 
 ```ts
 phoneE164("0532 123 45 67"); // "+905321234567"
 maskPhone("5321234567"); // "0532 *** ** 67"
+formatPhone("+904441234", "any"); // "444 1 234"
+formatPhone("+4915112345678", "any"); // "+49 151 123 456 78"
 ```
 
 ## `lib/tckn` — `parseTckn`, `tcknProblem`, `isValidTckn`, `maskTckn`, `tcknMask`, `TcknProblem`
