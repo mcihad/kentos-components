@@ -4,7 +4,7 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
-## Unreleased
+## 0.5.0 — 2026-12-25
 
 No export was renamed or removed. Every new prop is optional.
 
@@ -100,6 +100,10 @@ No export was renamed or removed. Every new prop is optional.
   everything around it.
 - **`Accent`** has the value `brand`: an application that lists every accent in
   a `Record<Accent, …>` or a `switch` needs a line for it.
+- **`ReportViewerLabels`** has three more words: `otherFormats`, `giveUp` and
+  `duration`. An application that writes the whole set, such as a translation,
+  adds them: its type check asks for them. A `labels` with some of the words
+  stays as it is.
 - **`theme-init.js`** of the application may stay as it is. Only one that uses
   `brandColor`, `setBrandColor`, `defaults` or `choices` (below) copies it
   again, or a page shows the kit's look for a moment as it opens.
