@@ -60,6 +60,9 @@ The package declares only CSS as having side effects. A setup written as a
 bare statement beside a re-export is dropped from production builds: do it in
 the code that makes the export (see `lib/echarts.ts`).
 
+A heavy optional library has one file that imports it, loaded by `import()` on
+first use: `lib/echarts.ts`, `lib/pdf.ts` (pdf.js), `lib/map.ts` (`ol`).
+
 Every control is drawn at rest, under the pointer, with the keyboard's focus,
 pressed, disabled, wrong (`aria-invalid`) and read-only, in light and dark. What
 only a fill tells needs help in forced colours: a state an outline, a dot

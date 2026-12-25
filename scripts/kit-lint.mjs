@@ -100,6 +100,12 @@ const rules = [
     msg: "import echarts only in lib/echarts.ts; draw with charts/echart (types: EChartsOption)",
   },
   {
+    id: "ol-import",
+    scopes: [KIT, SHOWCASE],
+    re: /(?:from\s+|import\s+|import\s*\(\s*)["']ol(?:\/[^"']*)?["']/,
+    msg: "import ol only in lib/map.ts; draw with common/map-view",
+  },
+  {
     id: "locale",
     scopes: [KIT, SHOWCASE],
     re: /\.toLocale(?:Date|Time)?String\(\s*(?:\)|(?!["'`]tr))/,

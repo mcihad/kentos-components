@@ -121,6 +121,13 @@ function useWindow(part: string): WindowContext {
 /** Presses on these do their own work; a press on the rest of the header moves the window. */
 const controls = "a,button,input,select,textarea,label,[role=button],[data-no-drag]";
 
+/**
+ * Whether the header itself was pressed. React also sends it what happens in a menu that one of its buttons opened, though
+ * the menu stands elsewhere on the page: a drag that started there would take the press from the item.
+ */
+const isBare = ({ currentTarget, target }: { currentTarget: Element; target: EventTarget }) =>
+  currentTarget.contains(target as Element) && !(target as Element).closest(controls);
+
 // The tabs of a form stand before its fields: neither a tab, their row, nor an open part is a field, and neither is the
 // line between two panes that is pulled, nor the chip of a law beside a label.
 const fields =
@@ -326,7 +333,7 @@ export function WindowDialog({
   const tall = placed?.tall ?? sized.height !== undefined;
   const startMove = useCallback(
     (e: PointerEvent<HTMLElement>) => {
-      if (!canMove || (e.target as Element).closest(controls)) return;
+      if (!canMove || !isBare(e)) return;
       drag(e, "move", (start, dx, dy) => ({ frame: moveFrame(start, dx, dy, limits()), tall }));
     },
     [canMove, drag, limits, tall],
@@ -603,12 +610,11 @@ export function WindowDialogHeader({
       {...(pull
         ? {
             ...pull,
-            onPointerDown: (e) =>
-              (e.target as Element).closest(controls) ? undefined : pull.onPointerDown(e),
+            onPointerDown: (e) => (isBare(e) ? pull.onPointerDown(e) : undefined),
           }
         : { onPointerDown: state.startMove })}
       onDoubleClick={(e) => {
-        if (state.expandable && !(e.target as Element).closest(controls)) state.toggleFull();
+        if (state.expandable && isBare(e)) state.toggleFull();
       }}
       className={cn(
         // The icon and the title begin where the fields below them do.
@@ -624,9 +630,9 @@ export function WindowDialogHeader({
     >
       {Icon ? <Icon aria-hidden className="size-4.5 shrink-0 opacity-80" /> : null}
       {/* One line: the title first, 2px larger than the text of the fields, on a phone too, then as much of the
-          description as fits. */}
+          description as fits. A phone gives a long title a second line: its end often tells two records apart. */}
       <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
-        <DialogTitle className="max-w-full shrink-0 truncate font-semibold text-current text-lg leading-snug tracking-tight md:text-base">
+        <DialogTitle className="max-w-full shrink-0 font-semibold text-current text-lg leading-snug tracking-tight max-md:line-clamp-2 max-md:break-words md:truncate md:text-base">
           {title}
         </DialogTitle>
         {described ? (

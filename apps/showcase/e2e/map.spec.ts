@@ -1,0 +1,133 @@
+import { readFile } from "node:fs/promises";
+import { expect, type Page, test } from "@playwright/test";
+import { demo, openPage } from "./support";
+
+// What a map with layers, the download of coordinates, and their import do in a real browser: a canvas, a file that is
+// saved, and one that somebody brings.
+
+async function openMap(page: Page) {
+  await openPage(page, "map");
+  const map = demo(page, "Mahalle ve içindekiler").locator('[data-slot="map-view"]');
+  await map.scrollIntoViewIfNeeded();
+  await map.locator("[data-drawn]").waitFor();
+  return map;
+}
+
+test("the legend switches a layer, and a pressed shape says what it is", async ({ page }) => {
+  const map = await openMap(page);
+  const legend = map.getByRole("list", { name: "Katmanlar" });
+  const parcels = legend.getByRole("switch", { name: "Parseller" });
+  await expect(parcels).toBeChecked();
+  const doors = legend.getByRole("switch", { name: "Kapılar" });
+  await expect(doors).not.toBeChecked();
+  await doors.click();
+  await expect(doors).toBeChecked();
+  await doors.click();
+
+  // The second row of parcels from the top, away from the legend and the streets.
+  const box = await map.boundingBox();
+  if (!box) throw new Error("the map has no box");
+  const card = map.locator('[data-slot="map-view-details"]');
+  const at = { x: box.width * 0.6, y: box.height * 0.56 };
+  await map.locator('[data-slot="map-view-canvas"]').click({ position: at });
+  await expect(card).toContainText(/\d+\/\d+|Sokak/);
+  await card.getByRole("button", { name: "Kapat" }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test("the coordinates of a drawing are saved as a closed ring", async ({ page }) => {
+  await openPage(page, "map");
+  await demo(page, "Koordinatları indir")
+    .getByRole("button", { name: "Koordinatları indir" })
+    .first()
+    .click();
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: /^NCN/ }).click();
+  const file = await saved;
+  expect(file.suggestedFilename()).toBe("parsel-101-7.ncn");
+  const rows = (await readFile(await file.path(), "utf8")).trim().split("\r\n");
+  expect(rows).toHaveLength(5);
+  expect(rows[4]?.split(/\s+/).slice(1)).toEqual(rows[0]?.split(/\s+/).slice(1));
+});
+
+// The header of a window moves it. A press in a panel that its button opened started that too, and the click was lost.
+test("the panel of a button in the header of a window takes its clicks, and the window stays", async ({
+  page,
+}) => {
+  await openPage(page, "map");
+  await demo(page, "Penceredeki harita").getByRole("button", { name: "Haritada göster" }).click();
+  const window = page.getByRole("dialog", { name: "Parsel 101/7" });
+  await window.locator("[data-drawn]").waitFor();
+  const before = await window.boundingBox();
+  await window.getByRole("button", { name: "Koordinatları indir" }).click();
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: /^TXT/ }).click();
+  expect((await saved).suggestedFilename()).toBe("parsel-101-7.txt");
+  await expect(window).toBeVisible();
+  expect(await window.boundingBox()).toEqual(before);
+});
+
+test("a file with points becomes a drawing, and a doubt about the order is asked", async ({ page }) => {
+  await openPage(page, "map");
+  const part = demo(page, "Koordinat dosyası oku");
+  const pick = (name: string, text: string) =>
+    part
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
+  await pick(
+    "parsel.ncn",
+    "1 401250.412 4419650.118 0\n2 401307.664 4419658.302 0\n3 401302.108 4419702.771 0\n",
+  );
+  await expect(part.getByText("3 nokta · metre")).toBeVisible();
+  // The radio button itself is hidden under its label.
+  await part.getByText("Alan", { exact: true }).click();
+  await expect(part.getByText("parsel.ncn: Polygon")).toBeVisible();
+  await expect(part.getByRole("radio", { name: "Önce Y" })).toHaveCount(0);
+  if (process.env.LOOK)
+    await part.screenshot({ path: `${process.env.LOOK}/import-${test.info().project.name}.png` });
+
+  await pick("yerel.txt", "1 1000 2000\n2 1100 2100\n");
+  await expect(part.getByText("2 nokta · metre")).toBeVisible();
+  await part.getByText("Önce X", { exact: true }).click();
+  // The second number is the east now.
+  await expect(part.getByText("2.000,000").first()).toBeVisible();
+
+  // What it draws stays chosen when the order changes.
+  await pick("alan.txt", "1 1000 2000\n2 1100 2100\n3 1100 2300\n");
+  await expect(part.getByText("3 nokta · metre")).toBeVisible();
+  await part.getByText("Alan", { exact: true }).click();
+  await part.getByText("Önce Y", { exact: true }).click();
+  await expect(part.getByText("1.000,000").first()).toBeVisible();
+  await expect(part.getByText("alan.txt: Polygon")).toBeVisible();
+
+  await pick("bos.txt", "burada koordinat yok");
+  await expect(part.getByText("Dosyada okunabilen bir koordinat yok.").first()).toBeVisible();
+});
+
+test("a file that is read slowly does not replace the one that came after it", async ({ page }) => {
+  await openPage(page, "map");
+  await page.evaluate(() => {
+    const read = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = async function (this: Blob) {
+      if (this instanceof File && this.name === "yavas.txt") {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        document.body.dataset.slow = "read";
+      }
+      return read.call(this);
+    };
+  });
+  const part = demo(page, "Koordinat dosyası oku");
+  const pick = (name: string, text: string) =>
+    part
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
+  await pick("yavas.txt", "1 1000 2000\n2 1100 2100\n");
+  await pick("hizli.txt", "1 3000 4000\n");
+  await expect(part.getByText("hizli.txt: Point")).toBeVisible();
+  await page.locator("body[data-slow]").waitFor();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+  await expect(part.getByText("hizli.txt: Point")).toBeVisible();
+  await expect(part.getByText("1 nokta · metre")).toBeVisible();
+});

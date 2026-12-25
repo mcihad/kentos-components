@@ -71,6 +71,8 @@ one file you need.
    (`EChart`) and import `echarts` only in `lib/echarts.ts`. `stacked-bars`
    and `sparkline` are old, small exceptions: do not extend them or add more
    (DESIGN.md §9, `kit-lint`).
+10. **Maps are OpenLayers**, behind `common/map-view`: import `ol` only in
+    `lib/map.ts` (`kit-lint`).
 
 ## Commands
 

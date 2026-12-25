@@ -227,11 +227,12 @@ spreadsheets keep such texts, so the menu of `TableExport` names them first.
 
 `saveFile(name, blob)` puts a file made in the browser in the user's downloads.
 
-## `lib/zip` — `zip`, `crc32`, type `ZipEntry`
+## `lib/zip` — `zip`, `unzip`, `crc32`, types `ZipEntry`, `UnzippedFile`
 
 `zip(entries)` packs files (`{ name, content, stored? }`) into a ZIP archive
 without a library, for formats that are archives inside; `crc32(bytes)` is
-the checksum it keeps of each.
+the checksum it keeps of each. `unzip(bytes)` lists the files of an archive, each
+unpacked by its `bytes()` up to a limit (100 MB), or is `null` for what is none.
 
 ## `lib/words` — `KitWords`, `useKitWords`, `sayTurkish`, types `KitDictionary`, `KitSay`
 

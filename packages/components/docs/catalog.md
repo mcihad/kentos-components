@@ -98,6 +98,8 @@ Shared conventions:
 | Scan a barcode or QR code          | `BarcodeScanner` (browser detector, typing fallback; no decoding library)                     |
 | Show a QR code to scan             | `QrCode` (dark on light in either theme; `uqr` as an optional peer)                           |
 | Show a PDF                         | `PdfViewer` (pdf.js loads on first use, as its own chunk)                                     |
+| Where something is, on a map       | `MapView` (GeoJSON on OpenStreetMap, with layers; OpenLayers loads on first use)              |
+| Coordinates as a file, or from one | `CoordinateMenu` (TXT, NCN, CSV, GSI, SDR, KML, KMZ, GeoJSON), `CoordinateImport`             |
 | Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                                                |
 
 ## Buttons — [components/buttons.md](components/buttons.md)
@@ -403,6 +405,16 @@ Shared conventions:
 - `ui/separator` Separator — rule.
 - `common/kbd` Kbd — keyboard key.
 
+## Maps — [components/maps.md](components/maps.md)
+
+- `common/map-view` MapView, openStreetMap — GeoJSON drawings on a street map, with zoom, "back to the drawing", layers of thousands of shapes with a legend, and a card for a pressed one; OpenLayers loads lazily.
+- `common/coordinate-menu` CoordinateMenu — "Koordinatları indir": the corners of a drawing as TXT, NCN, CSV, GSI, SDR, KML, KMZ or GeoJSON.
+- `common/coordinate-import` CoordinateImport, drawingOf — reads such a file, lists its points and draws them.
+- `lib/coordinate-file` coordinateFile, coordinateText, coordinatePoints, coordinateFileName, coordinateFormats — the files, without a button.
+- `lib/coordinate-read` readCoordinates, shapeOfPoints, coordinateFileTypes — reads them, by what they hold.
+- `lib/map-shapes` geometryExtent, focusExtent, sameShapes, holds, widened, scaleBar — the types of the shapes and the arithmetic around them.
+- `lib/map` openMap, readMapPaint — the one place OpenLayers is imported; what `MapView` is built on.
+
 ## Charts — [components/charts.md](components/charts.md)
 
 Every chart is Apache ECharts; do not draw one by hand or add a library.
@@ -463,7 +475,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `lib/layers` stopSubmitAtEdge, keepOpenOnToast — a form in a layer never submits the one below, and a toast press never closes a layer.
 - `lib/table-file` tableFile, tableFileName — a table as an Excel, OpenOffice, CSV or text file, without a library.
 - `lib/save-file` saveFile — puts a file made in the browser in the downloads.
-- `lib/zip` zip, crc32 — a ZIP archive, for formats that are one inside.
+- `lib/zip` zip, unzip, crc32 — a ZIP archive, for formats that are one inside.
 
 Tokens: [tokens.md](tokens.md). Appearance: [theming.md](theming.md).
 Wiring an app: [integration.md](integration.md). Design rules:

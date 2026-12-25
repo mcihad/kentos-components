@@ -112,6 +112,17 @@ No export was renamed or removed. Every new prop is optional.
 
 ### New
 
+- **`MapView`** (`common/map-view`) shows one or a few GeoJSON drawings on an
+  OpenStreetMap map. It needs the optional peer `ol`:
+  `pnpm add ol` in applications that show a map. With it come `lib/map-shapes`,
+  `lib/map`, and `tokenColors` in `lib/chart-theme`. `layers` draws thousands of
+  shapes with a legend, `onMove` says what is in sight, and `details` fills the
+  card of a pressed shape.
+- **`CoordinateMenu`** (`common/coordinate-menu`) saves the corners of a drawing
+  as TXT, NCN, CSV, GSI, SDR, KML, KMZ or GeoJSON, and **`CoordinateImport`**
+  (`common/coordinate-import`) reads such files. Without a component:
+  `lib/coordinate-file`, `lib/coordinate-read`, and `unzip` in `lib/zip`.
+
 - **`Combobox`**: `onCreate` and `createLabel` (a last row that takes the typed
   text), `valueText` (what the field shows while `value` is set but no option
   stands for it, as in `TreeSelect`), and `open` with `onOpenChange` (open the
@@ -175,6 +186,9 @@ No export was renamed or removed. Every new prop is optional.
   actions beside them never leave the row.
 - **`RadioCard`** with a `picture` is a small card for a choice that is quicker
   seen than read, and `FormViewPicture` draws one for each layout of a form.
+- **A `FilterFacet` with `initial`** is a filter that a list starts with, such
+  as "Durum: Açık": its chip shows it, but it does not count as a filter, and
+  "Filtreleri temizle" comes back to it.
 - **`FilterBar`** clears what it does not hold itself, such as an advanced
   filter: `filtered` shows "Filtreleri temizle" for it and `onClear` clears
   everything at once. On a phone the button stands at the end of the chips of a
@@ -219,6 +233,10 @@ No export was renamed or removed. Every new prop is optional.
   the field, where the arrow keys did nothing.
 - A field that is pressed while the list or the calendar of an `editable` picker is
   open keeps the focus. It went back to the picker, and what was typed next with it.
+- **`WindowDialog`**: a long title takes a second line on a phone, where its end
+  was cut off.
+- **`WindowDialog`**: a press in a menu or a panel that opens from its header no
+  longer starts to move the window, which swallowed the click.
 - Nothing trembles any more when another tab opens. The new content stands there
   at once, without a moment of nothing; a window keeps one height for all of its
   tabs, and its fields their width with and without a scroll bar; the arrows at

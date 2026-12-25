@@ -1,0 +1,168 @@
+# Maps
+
+## `common/map-view` — `MapView`, `openStreetMap`, types `MapGeometry`, `MapShape`, `MapLayer`, `MapWindow`, `MapBase`
+
+One or a few drawings on a street map: a building in its parcel, a street, a
+door, a district, and in layers the many things that lie in them. It shows; it
+does not edit or cluster. OpenLayers
+(`ol`) is an **optional peer dependency**, imported the first time a map is
+shown and shipped as its own chunk (see [integration.md](../integration.md)).
+
+| Prop                  | Notes                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `label`               | required; the accessible name of the map                                                                              |
+| `shapes`              | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`)                              |
+| `layers`              | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `solid?`, `hidden?`, `loading?`, `note?`                     |
+| `onLayerHiddenChange` | `(id, hidden)`: the reader switched a layer in the legend                                                             |
+| `onMove`              | `({ extent, metersPerPixel })` after each move, to bring only what is in sight                                        |
+| `details`             | `(shape) => ReactNode`: the card of a shape of a layer or of the surroundings that somebody presses                   |
+| `base`                | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                          |
+| `height`              | CSS height; without it 20rem, or what `className` says                                                                |
+| labels                | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText` |
+
+`MapGeometry` is GeoJSON in WGS 84 (longitude, latitude): `Point`,
+`MultiPoint`, `LineString`, `MultiLineString`, `Polygon`, `MultiPolygon`.
+
+```tsx
+<MapView
+  label="Binanın haritadaki yeri"
+  shapes={[
+    { id: "parsel", geometry: parcel, label: "Parsel 7", tone: "context" },
+    { id: "bina", geometry: building, label: "A Blok" },
+  ]}
+/>;
+```
+
+Behaviour:
+
+- It opens on the primary shapes (on all when none is primary); a single point
+  at zoom 18. Without shapes it shows Turkey.
+- A shape has one label, however many parts it has: in its largest area, or
+  halfway along its longest line. That of a context area that surrounds a primary
+  shape stands at its north edge, or at the top of the map when that edge is out
+  of sight. Labels that would cover another one wait until
+  somebody zooms in; a primary one comes first.
+- A layer lies over the areas and lines of `shapes`, and under their labels and
+  points. It holds thousands of shapes: a label is written only where its shape
+  has room for it, the name of a line runs along it, and points become dots far
+  out. Give a layer the same array while nothing in it changes; another array
+  draws that layer again and leaves the map where it is.
+- Without `shapes` the map opens on what the layers bring first.
+- The ground keeps its own colours, and nothing covers it: everything is drawn
+  with thin lines in the primary colour, and only the areas of a `solid` layer,
+  such as buildings, have a light fill. A point has its label above it as plain
+  words. Leave out the `label` of a shape that the title beside the map names.
+- The names of the layers stand in a row at the top, each a switch. The
+  shape under the pointer and the pressed one get a thicker line, and an area of
+  a `solid` layer a darker fill; the primary shape cannot be pressed. A canvas has no keyboard way to a shape: offer the same
+  records in a list beside the map.
+- Other content in `shapes` draws and focuses again; equal content in a new
+  array does not. A new size keeps the shapes in view until the reader has moved
+  the map.
+- Wheel, drag, pinch and double click move it; with the focus on it, arrows move
+  and + and - zoom. No rotation. A finger on the map moves the map, not the page:
+  leave room beside it on a phone.
+- In dark mode the tiles of `openStreetMap` are inverted; another `base` is only
+  dimmed, so aerial pictures stay true.
+- Tiles that fail leave the shapes and say so in one line.
+- The canvas has `data-drawn` once the shapes and their ground are on it, which a
+  test waits for before it takes a picture.
+
+Rules: keep the attribution of the ground; the public tile server of
+OpenStreetMap is for [modest use](https://operations.osmfoundation.org/policies/tiles/),
+and it needs the `Referer` (no `no-referrer` for it in a Content Security or
+Referrer Policy). A Content Security Policy also needs the tile host in
+`img-src`.
+
+## `common/coordinate-menu` — `CoordinateMenu`
+
+"Koordinatları indir": a button whose menu saves the corners of a drawing as a
+file, made in the browser. `load(system)` brings the drawing when a file is
+chosen, in metres (`projected`) or in WGS 84 (`geographic`), as the format needs.
+
+| Prop         | Notes                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------- |
+| `name`       | required; names the file and the drawing in it: "Parsel 101/7" → `parsel-101-7.ncn`    |
+| `load`       | required; `Promise<MapGeometry \| null>`; the message of a plain `Error` is shown      |
+| `projection` | required; the plane of the metres, "TUREF / TM36"                                      |
+| `iconOnly`   | only the icon, such as in `actions` of `WindowDialogHeader`; the rest are button props |
+
+```tsx
+<CoordinateMenu name="Parsel 101/7" projection="TUREF / TM36" load={(system) => readGeometry(id, system)} />;
+```
+
+Rules: `load` must bring metres with their millimetres from where they are kept;
+never compute them from rounded degrees.
+
+## `common/coordinate-import` — `CoordinateImport`, `drawingOf`, types `CoordinateImportValue`, `CoordinateShape`
+
+A file field that reads coordinates, lists the points, and lets the reader say
+whether they draw points, a line or an area. It saves nothing.
+
+| Prop            | Notes                                                                           |
+| --------------- | ------------------------------------------------------------------------------- |
+| `types`         | what the drawing may be, the likeliest first (`Point`, `LineString`, `Polygon`) |
+| `onValueChange` | `{ fileName, content, geometry }` after each choice, `null` while there is none |
+
+```tsx
+<CoordinateImport types={["Polygon"]} onValueChange={(value) => setGeometry(value?.geometry ?? null)} />;
+```
+
+Rules: check `content.system` before you save: metres of another zone look like
+those of yours. It converts nothing.
+
+## `lib/coordinate-file` — `coordinateFile`, `coordinateText`, `coordinatePoints`, `coordinateFileName`, `coordinateFormats`, types `CoordinateFormat`, `CoordinateFormatInfo`, `CoordinatePoint`, `CoordinateSystem`
+
+The files themselves. A point has a `name`, `x` (east, "Y" on Turkish maps), `y`
+(north, "X"), and perhaps `z` and a `code`. The corners are numbered from 1
+through all parts, and **a ring is always closed**: its first point comes again
+as the last one, with the next number, because a controller refuses two points
+of one name.
+
+| Format           | System | A line                                     |
+| ---------------- | ------ | ------------------------------------------ |
+| `txt`            | metres | point, Y, X with tabs, under a heading     |
+| `ncn`            | metres | point, Y, X, Z in columns                  |
+| `csv-yx`         | metres | `point,Y,X,Z,code`                         |
+| `csv-xy`         | metres | `point,X,Y,Z,code`                         |
+| `gsi`            | metres | GSI-16 words 11, 81, 82, 83 in millimetres |
+| `sdr`            | metres | SDR33 records `08KI`, the north first      |
+| `kml`, `kmz`     | WGS 84 | the drawing, and its points in a folder    |
+| `geojson-points` | WGS 84 | a feature for each point                   |
+| `geojson`        | WGS 84 | the drawing as one feature                 |
+
+A point without a height gets 0.000 where a format has a place for it.
+
+## `lib/coordinate-read` — `readCoordinates`, `shapeOfPoints`, `coordinateFileTypes`, `coordinateLimits`, types `CoordinateContent`, `CoordinateOrder`, `CoordinateSource`
+
+`readCoordinates(file, { order? })` reads the same files back, and those of other
+programs, by what they hold and not by their ending: tables with tabs,
+semicolons, commas or spaces and either decimal sign, GSI-8 and GSI-16, SDR33,
+KML, KMZ, GeoJSON. It resolves to the points, the drawings, the system, and the
+lines that it could not read, and fails with a Turkish message. A line of a
+table begins with the name of its point; without one, as in "Y X Z", the points
+are numbered. The size of the numbers tells the two apart, or their decimals.
+
+East and north are told apart by their size, for metres to the north have seven
+digits; `order` is `unsure` when the numbers do not say it, and then counts what
+the caller asked for. `shapeOfPoints(points, "Polygon")` draws a closed area. A
+ring ends where it returns to its first point, and the next point begins another:
+a hole, or a part of its own. The parts of a line are not marked in a file of
+points, so they come back as one line.
+
+## `lib/map-shapes` — `geometryPositions`, `geometryExtent`, `focusExtent`, `sameShapes`, `surrounds`, `holds`, `widened`, `northEdge`, `scaleBar`, types `MapPosition`, `MapExtent`, `MapGeometry`, `MapShape`, `MapLayer`, `MapWindow`
+
+The types of the shapes and the plain arithmetic around them, without a map
+library: the box around geometries (`[west, south, east, north]`), what a map
+opens on, equality by content, whether an area surrounds another shape and where
+its label then stands, whether a box lies in another (`holds`), a box with room
+around it (`widened`), and the round distance of the scale bar.
+
+```ts
+geometryExtent([{ type: "Point", coordinates: [32.85, 39.92] }]); // [32.85, 39.92, 32.85, 39.92]
+```
+
+## `lib/map` — `openMap`, `readMapPaint`, types `MapPaint`, `MapTiles`, `MapSurface`
+
+The one file that imports `ol`; `MapView` loads it on first use. An application
+uses `MapView`, not this. Its types say nothing about the library.

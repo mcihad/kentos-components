@@ -2,7 +2,7 @@
  * ZIP archives without a library, for the files that are ZIP archives inside:
  * Excel workbooks and OpenOffice documents (lib/table-file). The browser packs
  * each entry itself (CompressionStream); an old one stores it unpacked, which
- * every program opens too.
+ * every program opens too. `unzip` reads one that somebody brings.
  */
 
 /** A file inside an archive. */
@@ -44,6 +44,35 @@ function dosTime(at: Date): { time: number; date: number } {
     time: (at.getHours() << 11) | (at.getMinutes() << 5) | (at.getSeconds() >> 1),
     date: (Math.max(0, at.getFullYear() - 1980) << 9) | ((at.getMonth() + 1) << 5) | at.getDate(),
   };
+}
+
+const tooLarge = () => new Error("Arşivdeki dosya çok büyük.");
+const damaged = () => new Error("Arşiv bozuk, içindeki dosya açılamıyor.");
+
+/** Unpacks bytes, and stops at the limit: the size that an archive says need not be true. */
+async function inflate(bytes: Uint8Array<ArrayBuffer>, limit: number): Promise<Uint8Array<ArrayBuffer>> {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read().catch(() => {
+      throw damaged();
+    });
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      void reader.cancel().catch(() => undefined);
+      throw tooLarge();
+    }
+    parts.push(value);
+  }
+  const whole = new Uint8Array(size);
+  let to = 0;
+  for (const part of parts) {
+    whole.set(part, to);
+    to += part.length;
+  }
+  return whole;
 }
 
 const deflated = 8;
@@ -120,4 +149,63 @@ export async function zip(entries: readonly ZipEntry[], at = new Date()): Promis
     to += part.length;
   }
   return archive;
+}
+
+/** A file that `unzip` found. */
+export type UnzippedFile = {
+  /** Its path in the archive. */
+  name: string;
+  /** Unpacks it. Fails when the archive is damaged, or the file is larger than the limit. */
+  bytes: () => Promise<Uint8Array<ArrayBuffer>>;
+};
+
+/** The largest file that `unzip` unpacks, unless told otherwise: a small archive can hold a file that fills the memory. */
+const unpackLimit = 100 * 1024 * 1024;
+
+/**
+ * The files of a ZIP archive, without its folders; each is unpacked when it is asked for. `null` when the bytes are no
+ * archive. One with a password or of the 64-bit kind is not read.
+ */
+export function unzip(archive: Uint8Array<ArrayBuffer>, limit = unpackLimit): UnzippedFile[] | null {
+  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
+  // The directory is found from the end, before which a comment of up to 64 kB may stand.
+  let end = archive.length - 22;
+  const first = Math.max(0, end - 0xffff);
+  while (end >= first && view.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < first) return null;
+  const files: UnzippedFile[] = [];
+  const decoder = new TextDecoder();
+  try {
+    let at = view.getUint32(end + 16, true);
+    for (let left = view.getUint16(end + 10, true); left > 0; left--) {
+      if (view.getUint32(at, true) !== 0x02014b50) return null;
+      const locked = (view.getUint16(at + 8, true) & 1) === 1;
+      const method = view.getUint16(at + 10, true);
+      const packed = view.getUint32(at + 20, true);
+      const size = view.getUint32(at + 24, true);
+      const nameLength = view.getUint16(at + 28, true);
+      const local = view.getUint32(at + 42, true);
+      const name = decoder.decode(archive.subarray(at + 46, at + 46 + nameLength));
+      at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+      if (name.endsWith("/")) continue;
+      files.push({
+        name,
+        bytes: async () => {
+          if (locked || (method !== 0 && method !== deflated))
+            throw new Error("Arşiv bu biçimde açılamıyor.");
+          if (size > limit) throw tooLarge();
+          if (local + 30 > archive.length) throw damaged();
+          const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+          const body = archive.slice(start, start + packed);
+          if (body.length < packed) throw damaged();
+          return method === deflated ? inflate(body, limit) : body;
+        },
+      });
+    }
+  } catch (error) {
+    // The directory points outside the file.
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+  return files;
 }

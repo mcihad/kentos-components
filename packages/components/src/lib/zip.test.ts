@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { crc32, zip } from "./zip";
+import { crc32, unzip as open, zip } from "./zip";
 
 type Read = { name: string; stored: boolean; text: string };
 
@@ -66,5 +66,33 @@ describe("zip", () => {
 
   it("computes the CRC-32 that every ZIP program computes", () => {
     expect(crc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
+  });
+});
+
+describe("unzip", () => {
+  it("opens what zip packs, also behind a comment, and leaves out folders", async () => {
+    const archive = await zip([
+      { name: "klasör/", content: "", stored: true },
+      { name: "klasör/ğ.txt", content: "Örnek ".repeat(200) },
+      { name: "b.txt", content: "b", stored: true },
+    ]);
+    const files = open(new Uint8Array([...archive, ...new TextEncoder().encode("bir not")])) ?? [];
+    expect(files.map(({ name }) => name)).toEqual(["klasör/ğ.txt", "b.txt"]);
+    const texts = await Promise.all(files.map(async (file) => new TextDecoder().decode(await file.bytes())));
+    expect(texts).toEqual(["Örnek ".repeat(200), "b"]);
+  });
+
+  it("refuses what is no archive, is damaged, or is too large unpacked", async () => {
+    expect(open(new TextEncoder().encode("düz bir metin, arşiv değil"))).toBeNull();
+    const archive = await zip([{ name: "a.txt", content: "a".repeat(5000) }]);
+    expect(open(archive.slice(20))).toBeNull();
+    await expect(open(archive, 4999)?.[0]?.bytes()).rejects.toThrow("Arşivdeki dosya çok büyük.");
+    // The directory says a smaller size than the file has: its size stands 24 bytes after the start of its entry.
+    const entry = new DataView(archive.buffer).getUint32(archive.length - 6, true);
+    new DataView(archive.buffer).setUint32(entry + 24, 1, true);
+    await expect(open(archive, 4999)?.[0]?.bytes()).rejects.toThrow("Arşivdeki dosya çok büyük.");
+    // The file would begin behind the end of the archive.
+    new DataView(archive.buffer).setUint32(entry + 42, archive.length, true);
+    await expect(open(archive)?.[0]?.bytes()).rejects.toThrow("Arşiv bozuk, içindeki dosya açılamıyor.");
   });
 });

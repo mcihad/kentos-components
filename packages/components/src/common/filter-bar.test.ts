@@ -36,6 +36,13 @@ describe("activeFilterCount", () => {
     const facets = [status, apps, locked, { ...locked, id: "x", hidden: true }];
     expect(activeFilterCount(facets, { status: "active", app: [], locked: true, x: true })).toBe(2);
   });
+
+  it("does not count the option that the list starts with", () => {
+    const withInitial = [{ ...status, initial: "active" }];
+    expect(activeFilterCount(withInitial, { status: "active" })).toBe(0);
+    expect(activeFilterCount(withInitial, { status: "passive" })).toBe(1);
+    expect(activeFilterCount(withInitial, { status: null })).toBe(0);
+  });
 });
 
 describe("filterValueLabel", () => {

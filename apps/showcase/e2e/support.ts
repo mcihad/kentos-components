@@ -1,3 +1,4 @@
+import { crc32, deflateSync } from "node:zlib";
 import type { Page, Request } from "@playwright/test";
 import { FIXED_TIME } from "./env";
 
@@ -64,6 +65,7 @@ export async function settle(page: Page, runMs = 3100): Promise<void> {
   await drawn(page);
   // In steps: React draws between two of them, as it does between the timers of a page whose clock runs.
   for (let left = runMs; left > 0; left -= 100) await page.clock.runFor(Math.min(100, left));
+  await mapsDrawn(page);
   await page.evaluate(async () => {
     for (const img of document.querySelectorAll<HTMLImageElement>("img[loading=lazy]")) img.loading = "eager";
     await Promise.all(
@@ -81,6 +83,66 @@ export async function settle(page: Page, runMs = 3100): Promise<void> {
   await drawn(page);
 }
 
+/**
+ * A map loads its library and its tiles in real time, which on a busy computer takes longer than the clock ran, and draws
+ * them only while the clock runs.
+ */
+async function mapsDrawn(page: Page): Promise<void> {
+  const waiting = page.locator('[data-slot="map-view-canvas"]:not([data-drawn])');
+  for (let tries = 0; (await waiting.count()) > 0; tries++) {
+    if (tries === 200) throw new Error("A map on this page did not draw its shapes within 10 seconds.");
+    await new Promise((done) => setTimeout(done, 50));
+    await page.clock.runFor(100);
+  }
+}
+
+/** A tile of the street map, drawn here: light ground with a few "streets", the same in every run. */
+function mapTile(): Buffer {
+  const size = 256;
+  const rows = Buffer.alloc(size * (size * 3 + 1));
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const street = (x >= 60 && x < 72) || (y >= 180 && y < 190);
+      const colour = street
+        ? [255, 255, 255]
+        : x % 128 < 1 || y % 128 < 1
+          ? [205, 200, 192]
+          : [230, 226, 218];
+      rows.set(colour, y * (size * 3 + 1) + 1 + x * 3);
+    }
+  }
+  const chunk = (name: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(name, "latin1"), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc32(body), body.length + 4);
+    return out;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 2, 0, 0, 0], 8); // 8 bit, colour without transparency
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+const tile = mapTile();
+const answered = new WeakSet<Page>();
+
+/** The tests never ask the servers of OpenStreetMap: they answer with a tile of their own. */
+async function answerTiles(page: Page): Promise<void> {
+  if (answered.has(page)) return;
+  answered.add(page);
+  await page.route("https://tile.openstreetmap.org/**", (route) =>
+    route.fulfill({ contentType: "image/png", body: tile, headers: { "access-control-allow-origin": "*" } }),
+  );
+}
+
 /** Chrome drops what is on its way when the network of the computer changes, as with each container that Docker starts. */
 const networkChanged = /ERR_NETWORK_CHANGED/;
 
@@ -91,6 +153,7 @@ const networkChanged = /ERR_NETWORK_CHANGED/;
  * its font: it is loaded again. Nothing else that fails is tried twice.
  */
 export async function openPage(page: Page, id: string): Promise<void> {
+  await answerTiles(page);
   const heading = page.locator("main section h2").first();
   let lost = false;
   const watch = (request: Request) => {

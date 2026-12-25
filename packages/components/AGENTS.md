@@ -28,6 +28,8 @@ application: `node_modules/@kentos/components/`).
   installs `echarts`). Never hand-draw a chart and never add another chart
   library ([docs/components/charts.md](docs/components/charts.md),
   DESIGN.md §9).
+- **Maps** through `MapView` (`common/map-view`; the app installs `ol`); do not
+  import `ol` for what it shows ([docs/components/maps.md](docs/components/maps.md)).
 - Style with tokens only: `bg-card`, `text-muted-foreground`,
   `text-status-danger-fg`, `h-(--control-h-md)`, `text-sm`. No hex colours,
   no `text-[13px]`, no Tailwind palette (`bg-blue-500`), no palette ramps

@@ -17,6 +17,9 @@ classes the kit uses.
   Fontsource packages.
 - Optional peer `echarts` (^6.1): `pnpm add echarts` in applications that use
   [`charts/echart`](components/charts.md) or `lib/echarts`.
+- Optional peer `ol` (OpenLayers, ^10.11): `pnpm add ol` in applications that
+  use [`common/map-view`](components/maps.md). It is imported only when a map is
+  shown and ships as its own chunk.
 - Optional peer `pdfjs-dist` (^6.5): `pnpm add pdfjs-dist` in applications that
   use [`common/pdf-viewer`](components/files.md). It is imported only when a PDF
   is opened and ships as its own chunk (about 444 kB, 134 kB gzip) plus the

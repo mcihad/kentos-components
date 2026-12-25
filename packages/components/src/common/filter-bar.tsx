@@ -64,6 +64,11 @@ export type FilterFacet = {
   searchable?: boolean;
   /** Leaves the chip out (a filter this user may not use). */
   hidden?: boolean;
+  /**
+   * The option the list starts with, such as "Açık": its chip shows it, but it does not count as a filter, and
+   * "Filtreleri temizle" comes back to it. The application gives it as the value until somebody chooses otherwise.
+   */
+  initial?: string;
 };
 
 /** A facet's value: an option value, several, `true` for a toggle, the words of a `text`, or nothing. */
@@ -78,9 +83,12 @@ export function isFilterActive(value: FilterValue): boolean {
   return value !== undefined && value !== null && value !== false && value !== "";
 }
 
-/** How many of the visible facets filter the list. */
+/** How many of the visible facets filter the list. One at its `initial` option does not. */
 export function activeFilterCount(facets: readonly FilterFacet[], values: FilterValues): number {
-  return facets.filter((f) => !f.hidden && isFilterActive(values[f.id])).length;
+  return facets.filter(
+    (f) =>
+      !f.hidden && isFilterActive(values[f.id]) && (f.initial === undefined || values[f.id] !== f.initial),
+  ).length;
 }
 
 /** The chip's text for an applied facet: the option's label, or "3 seçili". */
@@ -533,7 +541,7 @@ export function FilterBar({
       onClear();
     } else {
       const next: Record<string, FilterValue> = { ...values };
-      for (const f of visible) next[f.id] = null;
+      for (const f of visible) next[f.id] = f.initial ?? null;
       onValuesChange(next);
       onSearchChange?.("");
     }

@@ -77,7 +77,7 @@ Phones: the option function reads `theme.narrow` (under 480px) to put legends
 out of the way, shorten ranges or move names onto the marks. Values appear on
 tap; a swipe over a chart scrolls the page.
 
-## `lib/chart-theme` — `ChartTheme`, `chartHues`, `readChartTheme`, `echartsTheme`, `withAlpha`, `verticalFade`, `escapeHtml`
+## `lib/chart-theme` — `ChartTheme`, `chartHues`, `readChartTheme`, `echartsTheme`, `withAlpha`, `verticalFade`, `escapeHtml`, `tokenColors`
 
 What an option function receives:
 
@@ -97,6 +97,8 @@ from these colours. `escapeHtml(text)` makes data safe in a tooltip formatter.
 `EChart` calls `readChartTheme(element)` and `echartsTheme(theme)` (thin marks,
 quiet grid, labels kept inside the grid, popover tooltip); call them only when
 driving ECharts yourself, for example to export an image.
+`tokenColors(element)` resolves colour tokens to `rgb(…)` for a canvas of your
+own (`color("--primary")`, then `done()`).
 
 ## `lib/echarts` — `echarts`
 

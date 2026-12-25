@@ -83,8 +83,15 @@ export function verticalFade(color: string, from = 0.42, to = 0.02) {
   };
 }
 
-/** Reads the tokens in effect at `element` into colours a canvas understands. */
-export function readChartTheme(element: HTMLElement): ChartTheme {
+/**
+ * The colour tokens in effect at `element`, resolved for a canvas (charts, maps): `color("--primary")` is an
+ * `rgb(…)` or `rgba(…)` string. Call `done` when all are read.
+ */
+export function tokenColors(element: HTMLElement): {
+  /** `under` makes a translucent token solid on that colour. */
+  color: (token: string, under?: string) => string;
+  done: () => void;
+} {
   const page = element.ownerDocument;
   const probe = page.createElement("span");
   probe.style.display = "none";
@@ -96,7 +103,6 @@ export function readChartTheme(element: HTMLElement): ChartTheme {
   const paint = canvas.getContext("2d", { willReadFrequently: true });
   // The computed colour may be oklab(…) or color(srgb …), which ECharts cannot
   // shade; painting one pixel turns any of them into rgb.
-  // `under` makes a translucent token solid on that surface.
   const color = (token: string, under?: string) => {
     probe.style.color = `var(${token})`;
     const computed = getComputedStyle(probe).color;
@@ -111,6 +117,13 @@ export function readChartTheme(element: HTMLElement): ChartTheme {
     const [r = 0, g = 0, b = 0, a = 255] = paint.getImageData(0, 0, 1, 1).data;
     return a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${Number((a / 255).toFixed(3))})`;
   };
+  return { color, done: () => probe.remove() };
+}
+
+/** Reads the tokens in effect at `element` into colours a canvas understands. */
+export function readChartTheme(element: HTMLElement): ChartTheme {
+  const page = element.ownerDocument;
+  const { color, done } = tokenColors(element);
   const root = getComputedStyle(page.documentElement);
   const surface = color("--surface-card");
   const theme: ChartTheme = {
@@ -135,7 +148,7 @@ export function readChartTheme(element: HTMLElement): ChartTheme {
     narrow: element.clientWidth < 480,
     reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
-  probe.remove();
+  done();
   return theme;
 }
 

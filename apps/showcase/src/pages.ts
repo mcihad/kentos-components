@@ -90,6 +90,7 @@ const InputsPage = area(() => import("./pages/inputs"), "InputsPage");
 const LabelPage = area(() => import("./pages/label"), "LabelPage");
 const LauncherPage = area(() => import("./pages/launcher"), "LauncherPage");
 const LegalPage = area(() => import("./pages/legal"), "LegalPage");
+const MapPage = area(() => import("./pages/map"), "MapPage");
 const MarkdownPage = area(() => import("./pages/markdown"), "MarkdownPage");
 const MenusPage = area(() => import("./pages/menus"), "MenusPage");
 const TagBadgePage = area(() => import("./pages/tag-badge"), "TagBadgePage");
@@ -751,6 +752,12 @@ const sections: Section[] = [
             "DescriptionList, dl",
             ContentPage,
             ["Etiket–değer listesi", "Bir kaydın bilgileri"],
+          ),
+          whole(
+            "map",
+            "Harita",
+            "MapView, CoordinateMenu, CoordinateImport, openStreetMap, harita, konum, çizim, katman, koordinat, NCN, KML, GeoJSON, OpenStreetMap",
+            MapPage,
           ),
           part("avatar", "Avatar", "Kişinin resmi ya da baş harfleri.", "Avatar", DataPage, ["Avatar"]),
           part("badge", "Rozet", "Durumu ya da türü bir iki sözcükle söyler.", "Badge, rozet", FeedbackPage, [

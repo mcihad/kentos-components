@@ -139,7 +139,8 @@ spaces at the left and at the right.
 `WindowDialogForm` is the `<form>` around the three parts (`noValidate`,
 prevents the default). `WindowDialogHeader` is one line, 44px high: `icon`,
 `title`, 2px larger than the text of the fields, a few words of `description`
-after it, such as the name of the record, and small `actions`. Its icon begins
+after it, such as the name of the record, and small `actions`. On a phone a
+long title takes a second line, never a third. Its icon begins
 where the fields do: 20px from the edge of the window, 16px on a phone. `WindowDialogFooter` keeps the buttons at the bottom;
 its `status` is a few words beside them, such as "3 hatalı alan", and on a
 phone a line above them. On opening, the first field of the body gets the

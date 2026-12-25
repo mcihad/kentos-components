@@ -2093,6 +2093,28 @@ test.describe("Window dialog", () => {
     near((await boxOf(dialog)).x, start.x);
   });
 
+  test("a long title takes a second line on a phone, never a third, and one line elsewhere", async ({
+    page,
+    isMobile,
+  }) => {
+    await openWindow(page, isMobile);
+    // Not from `dialog`, which is found by the title that changes here.
+    const title = page.locator('[data-slot="window-dialog-header"]').getByRole("heading");
+    const linesOf = (text: string) =>
+      title.evaluate((el, name) => {
+        el.textContent = name;
+        return Math.round(
+          el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight),
+        );
+      }, text);
+    const name = "Uzun Çınaraltı Caddesi No: 128/2-128/4 İç kapı: 22";
+    expect(await linesOf("Parsel ekle")).toBe(1);
+    expect(await linesOf(name)).toBe(isMobile ? 2 : 1);
+    if (isMobile)
+      expect(await title.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    expect(await linesOf(`${name}, ${name}, ${name}`)).toBe(isMobile ? 2 : 1);
+  });
+
   test("a window as tall as the screen does not move when somebody presses something in it", async ({
     page,
     isMobile,
