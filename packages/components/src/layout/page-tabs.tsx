@@ -396,7 +396,7 @@ function PageTabsSheet({
           >
             {CurrentIcon ? <CurrentIcon className="size-4 shrink-0 text-(--tabs-fg-active)" /> : null}
             {/* The name starts with what the button shows, so voice control finds it by its words. */}
-            <span className="truncate">
+            <span className="relative truncate">
               {current ? <span className="sr-only">{label}: </span> : null}
               {current?.label ?? label}
             </span>

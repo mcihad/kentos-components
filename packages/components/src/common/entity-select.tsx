@@ -377,7 +377,7 @@ export function EntityPicker<T>({
             <div data-sheet-drag className="shrink-0 border-b px-4 pb-3">
               {controls}
             </div>
-            <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div ref={body} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {table}
             </div>
             <div className="flex shrink-0 items-center gap-2 border-t p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] group-data-[keyboard]/sheet:pb-2">

@@ -150,7 +150,7 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="dialog-body"
       // The negative margins move the scrollbar to the dialog's edge and
       // leave room for the fields' focus rings.
-      className={cn("-mx-(--panel-p) -my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--panel-p) py-1", className)}
+      className={cn("relative -mx-(--panel-p) -my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--panel-p) py-1", className)}
       {...props}
     />
   )

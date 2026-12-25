@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Kit rules that Biome cannot express (tokens only and only tokens that exist,
-// relative imports, mobile-safe viewport units, Turkish words and formatting).
+// relative imports, mobile-safe viewport units, boxes that hold what they
+// scroll, Turkish words and formatting).
 // Fast and dependency-free:
 // `pnpm check` runs it over the repository, the Claude Code edit hook over one
 // file (`node scripts/kit-lint.mjs <file>`).
@@ -235,7 +236,7 @@ const styleSheets = [join(root, KIT, "styles"), join(root, SHOWCASE)].flatMap((d
 function withoutComments(text) {
   return text
     .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "))
-    .replace(/^\s*\/\/.*$/gm, "");
+    .replace(/^[^\S\n]*\/\/.*$/gm, "");
 }
 
 /**
@@ -279,8 +280,89 @@ function lintTokens(only) {
   return findings;
 }
 
+/** The index after a string that opens at `from`; one in quotes ends with its line, so an apostrophe swallows no more. */
+function afterString(text, from) {
+  const quote = text[from];
+  let at = from + 1;
+  while (at < text.length && text[at] !== quote && (quote === "`" || text[at] !== "\n"))
+    at += text[at] === "\\" ? 2 : 1;
+  return at + 1;
+}
+
+/** The first index from `from` where `ends(character, depth)` holds, past strings, with the depth of the brackets. */
+function seek(text, from, ends) {
+  let depth = 0;
+  for (let at = from; at < text.length; ) {
+    const c = text[at];
+    if (c === '"' || c === "'" || c === "`") {
+      at = afterString(text, at);
+      continue;
+    }
+    if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) depth--;
+    if (ends(c, depth)) return at;
+    at++;
+  }
+  return text.length;
+}
+
+/** What stands above the page is positioned by itself, and a `textarea` holds no elements. */
+const holdsByItself =
+  /^(?:(?:(?:Alert)?Dialog|Sheet|Popover|HoverCard|Select|(?:Dropdown|Context)Menu(?:Sub)?)Content|[Tt]extarea)$/;
+
+/**
+ * Boxes that scroll but are not positioned. What is absolutely positioned in such a box, like every hidden text
+ * (`sr-only`), belongs to something outside of it: it is not cut off with the rest, and widens the page. The position
+ * may stand anywhere in the classes of the box: in the same string, or in the `cn(…)` or `cva(…)` around it.
+ */
+function lintScrollers(file) {
+  const rel = relative(root, file).split("\\").join("/");
+  if (![KIT, SHOWCASE].some((dir) => rel.startsWith(dir)) || !/\.tsx?$/.test(rel) || rel.includes(".test."))
+    return [];
+  const source = readFileSync(file, "utf8").split("\n");
+  if (source.slice(0, 10).some((line) => /kit-lint-ignore-file\s+scroll-box\b/.test(line))) return [];
+  const text = withoutComments(source.join("\n"));
+  const calls = [...text.matchAll(/\b(?:cn|cva)\(/g)].map(({ index, 0: name }) => {
+    const open = index + name.length - 1;
+    return [open, seek(text, open, (_, depth) => depth === 0)];
+  });
+  const tags = [...text.matchAll(/<([A-Za-z][\w.]*)(?=\s)/g)];
+  const lines = new Set();
+  for (const m of text.matchAll(/([^\s"`]*)(?<![\w-])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/g)) {
+    // `[&>div]:overflow-auto` is a class of another element.
+    if (m[1].includes("[&")) continue;
+    const at = m.index;
+    const tag = tags.findLast(({ index }) => index < at);
+    const inTag = tag && seek(text, tag.index, (c, depth) => c === ">" && depth === 0) > at;
+    if (inTag && holdsByItself.test(tag[1])) continue;
+    const start = Math.max(text.lastIndexOf('"', at), text.lastIndexOf("`", at));
+    const [from, to] = calls.find(([open, close]) => open < at && at < close) ?? [
+      start,
+      afterString(text, start),
+    ];
+    const classes = [...text.slice(from, to).matchAll(/"([^"\n]*)"|`([^`]*)`/g)]
+      .flatMap(([, quoted, template]) => (quoted ?? template).split(/\s+/))
+      .map((name) => name.replace(/!$/, ""));
+    // Behind the same condition (`max-md:`) it fits as well.
+    if (
+      ["", m[1]].some((when) =>
+        ["relative", "absolute", "fixed", "sticky"].some((p) => classes.includes(when + p)),
+      )
+    )
+      continue;
+    const line = text.slice(0, at).split("\n").length;
+    if (`${source[line - 2] ?? ""}\n${source[line - 1]}`.includes("kit-lint-ignore scroll-box")) continue;
+    lines.add(line);
+  }
+  return [...lines].map(
+    (line) =>
+      `${rel}:${line} [scroll-box] a box that scrolls needs "relative": otherwise a hidden text in it (sr-only is absolute) is not cut off and widens the page\n    ${source[line - 1].trim().slice(0, 160)}`,
+  );
+}
+
 const findings = [
   ...files.flatMap(lintFile),
+  ...files.flatMap(lintScrollers),
   ...lintTokens(args.length ? files : [...files, ...styleSheets]),
   ...(args.length ? [] : lintWords()),
 ];

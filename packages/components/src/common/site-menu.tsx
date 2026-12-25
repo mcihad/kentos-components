@@ -240,7 +240,10 @@ function PhoneMenu({
           <SheetTitle>{menuLabel}</SheetTitle>
           <SheetDescription className="sr-only">{label}</SheetDescription>
         </SheetHeader>
-        <nav aria-label={label} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
+        <nav
+          aria-label={label}
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4"
+        >
           <Accordion type="single" collapsible defaultValue={current?.label}>
             {items.map((item) =>
               item.groups ? (

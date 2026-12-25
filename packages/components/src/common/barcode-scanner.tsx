@@ -586,7 +586,7 @@ export function BarcodeScanner({
             <SheetTitle>{labels.title}</SheetTitle>
             <SheetDescription>{labels.description}</SheetDescription>
           </SheetHeader>
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-(--panel-p) pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-(--panel-p) pb-[max(1rem,env(safe-area-inset-bottom))]">
             {body}
           </div>
         </SheetContent>

@@ -1398,6 +1398,30 @@ test.describe("DataTable", () => {
     const rowBox = await row.boundingBox();
     expect(Math.round(rowBox?.x ?? 0)).toBe(Math.round(cellBefore.x));
   });
+
+  test("a wide table with buttons in its rows never widens the page", async ({ page, isMobile }) => {
+    if (!isMobile) await page.setViewportSize({ width: 1024, height: 768 });
+    await openTables(page);
+    const table = demo(page, "Satır düğmeleri").locator('[data-slot="data-table"]');
+    const sideways = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(await sideways()).toBe(0);
+    if (!isMobile) {
+      const scroller = table.locator("div.overflow-x-auto");
+      expect(await scroller.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeGreaterThan(100);
+      // The column of the buttons has no word to see. The one that is read out scrolls with it.
+      const word = table.getByRole("columnheader", { name: "İşlemler" }).locator("span");
+      const { x, width } = await boxOf(scroller);
+      const behindEnd = () => word.evaluate((n, end) => n.getBoundingClientRect().left > end, x + width);
+      expect(await behindEnd()).toBe(true);
+      await scroller.evaluate((n) => n.scrollTo(n.scrollWidth, 0));
+      expect(await behindEnd()).toBe(false);
+    }
+    const row = table.locator(isMobile ? "ul > li" : "tbody tr").first();
+    await press(row.getByRole("button", { name: "Haritada göster" }), isMobile);
+    await expect(page.getByText("1200/1 haritada gösterildi")).toBeVisible();
+    expect(await sideways()).toBe(0);
+  });
 });
 
 test.describe("The checked rows of a DataTable", () => {
@@ -3621,6 +3645,18 @@ test.describe("Panels pulled to their edge on a phone", () => {
       await touchPath(page, pull(0.25), "flick");
       await expect(panel).toBeHidden();
     });
+  }
+});
+
+test("the line between two panels is held beside it too, on both sides", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the panels stand below each other");
+  await openPage(page, "resizable");
+  const handle = demo(page, "Boyutlandırılabilir paneller").getByRole("separator").first();
+  const middle = async () => within(await boxOf(handle), 0.5, 0.25);
+  for (const beside of [-5, 5]) {
+    const { x, y } = await middle();
+    await mousePath(page, line({ x: x + beside, y }, { x: x + beside + 40, y }));
+    await expect.poll(async () => Math.round((await middle()).x - x)).toBe(40);
   }
 });
 

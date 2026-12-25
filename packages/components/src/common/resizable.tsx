@@ -342,7 +342,11 @@ export function ResizablePanel({
       // Grow in proportion to the size from a zero basis: handles keep their
       // own width and the panels share the rest.
       style={group.stacked ? style : { flex: `${size} 1 0px`, ...style }}
-      className={cn("min-h-0 min-w-0 overflow-auto", collapsed && "invisible overflow-hidden", className)}
+      className={cn(
+        "relative min-h-0 min-w-0 overflow-auto",
+        collapsed && "invisible overflow-hidden",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -395,7 +399,8 @@ export function ResizableHandle({
       onDoubleClick={group.reset}
       onKeyDown={onKeyDown}
       className={cn(
-        "group/handle relative flex shrink-0 touch-none select-none items-center justify-center bg-border outline-none",
+        // Above the panels on both sides, which its hit area reaches into.
+        "group/handle relative z-10 flex shrink-0 touch-none select-none items-center justify-center bg-border outline-none",
         "transition-colors duration-(--duration-fast) hover:bg-(--border-brand) focus-visible:bg-(--border-brand) active:bg-(--border-brand)",
         horizontal ? "w-px cursor-col-resize" : "h-px cursor-row-resize",
         // A wider invisible hit area around the 1px line.

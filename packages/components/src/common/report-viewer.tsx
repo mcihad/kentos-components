@@ -1639,7 +1639,7 @@ function StageMessage({
       </EmptyState>
     );
   }
-  return <div className="grid min-h-0 flex-1 place-items-center overflow-auto p-6">{body}</div>;
+  return <div className="relative grid min-h-0 flex-1 place-items-center overflow-auto p-6">{body}</div>;
 }
 
 function RunNotes({
@@ -1673,7 +1673,7 @@ function RunNotes({
       {status || result.filterSummary || applied.length > 0 || dropped.length > 0 ? (
         <section
           aria-label={labels.reportFilter}
-          className="scrollbar-none flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-xs md:flex-wrap md:whitespace-normal"
+          className="scrollbar-none relative flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-xs md:flex-wrap md:whitespace-normal"
         >
           {status}
           {result.filterSummary ? (
@@ -1951,7 +1951,7 @@ function PageRail({
   return (
     <nav
       aria-label={labels.thumbnails}
-      className="grid min-h-0 flex-1 auto-rows-min grid-cols-3 gap-3 overflow-y-auto overscroll-contain p-3 md:grid-cols-1 md:px-8"
+      className="relative grid min-h-0 flex-1 auto-rows-min grid-cols-3 gap-3 overflow-y-auto overscroll-contain p-3 md:grid-cols-1 md:px-8"
     >
       {Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => {
         const source = failed.has(number) ? null : thumbnailHref(api, output, number, dpi);
@@ -2015,7 +2015,10 @@ function OutlineList({
   onSelect: (entry: OutlineEntry) => void;
 }) {
   return (
-    <nav aria-label={labels.outline} className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
+    <nav
+      aria-label={labels.outline}
+      className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-1"
+    >
       {entries.length === 0 ? (
         <p className="px-3 py-4 text-muted-foreground text-sm">{labels.outlineEmpty}</p>
       ) : (
@@ -2114,7 +2117,7 @@ function SearchPanel({
           className="pl-8"
         />
       </form>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-live="polite">
+      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-live="polite">
         {busy ? (
           <div className="grid place-items-center py-6">
             <Spinner label={labels.loading} />

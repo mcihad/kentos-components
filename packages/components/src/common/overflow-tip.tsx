@@ -229,7 +229,9 @@ function Bubble({
           onPointerEnter={onPointerEnter}
           onPointerLeave={onPointerLeave}
         >
-          <div className="max-h-[min(16rem,40svh)] overflow-y-auto [overflow-wrap:anywhere]">{tip.text}</div>
+          <div className="relative max-h-[min(16rem,40svh)] overflow-y-auto [overflow-wrap:anywhere]">
+            {tip.text}
+          </div>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>,

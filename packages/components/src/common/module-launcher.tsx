@@ -883,7 +883,7 @@ export function ModuleLauncher({
               value={group}
               onValueChange={(v) => setGroup(v || ALL)}
               aria-label="Gruplar"
-              className="-mx-1 min-w-0 flex-nowrap overflow-x-auto px-1 py-0.5 [scrollbar-width:none] max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] sm:flex-wrap"
+              className="relative -mx-1 min-w-0 flex-nowrap overflow-x-auto px-1 py-0.5 [scrollbar-width:none] max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] sm:flex-wrap"
             >
               <FilterChipItem value={ALL} count={matched.length}>
                 {allLabel}

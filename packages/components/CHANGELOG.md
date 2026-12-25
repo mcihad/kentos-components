@@ -33,6 +33,13 @@ No export was renamed or removed. Every new prop is optional.
 - **`ErrorState`** looks like `EmptyState`: an icon in a tile above the message.
 - **`DataTable`** cuts off what leaves its frame with `overflow: clip`, not
   `hidden`, so the bar of the checked rows can stick to the screen.
+- **A box of the kit that scrolls is positioned**, so an `absolute` element of the
+  application in it takes its place from that box and scrolls with it, and
+  `offsetTop` counts from there: in a `DialogBody`, a `DrawerBody`, a
+  `WindowDialogBody`, a `SidePanel`, a `ResizablePanel`, a `ScrollArea`, a
+  `PopoverContent`, a `Toolbar`, a `FormTabs` or a panel of a `DockLayout`. Before,
+  something around the box was the measure. What should lie over a whole dialog
+  stands beside its body, not in it.
 - **The rows of a table** (`DataTable`, `tdClass`) are as high as `--row-h`
   says, also with a badge or a small picture in them: a compact row is a few
   pixels lower. `--row-h` is in rem now and grows with the text size.
@@ -190,6 +197,13 @@ No export was renamed or removed. Every new prop is optional.
 
 ### Fixed
 
+- A `DataTable` that scrolls sideways no longer makes the page scroll too. The
+  hidden heading of a column of buttons did not belong to the part that scrolls, and
+  widened the page. The same held for what is hidden in every other box of the kit
+  that scrolls, such as the body of a dialog, a drawer or a window, a list, or a
+  popover: the "zorunlu" of a label or the input of a checkbox far down in it
+  stretched what is around it. A box of the application's own that scrolls needs
+  `relative` for that (`DESIGN.md`, M7).
 - Nothing trembles any more when another tab opens. The new content stands there
   at once, without a moment of nothing; a window keeps one height for all of its
   tabs, and its fields their width with and without a scroll bar; the arrows at

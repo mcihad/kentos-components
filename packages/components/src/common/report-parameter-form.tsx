@@ -488,7 +488,7 @@ export function ReportParameterForm({
           ) : null}
         </div>
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col gap-(--section-gap) overflow-y-auto overscroll-contain p-4">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-(--section-gap) overflow-y-auto overscroll-contain p-4">
         {!form ? (
           state.error ? (
             <ErrorState
@@ -1033,7 +1033,7 @@ function CheckList({
   return (
     <fieldset
       aria-labelledby={`${id}-label`}
-      className="max-h-64 min-w-0 overflow-y-auto overscroll-contain rounded-md border"
+      className="relative max-h-64 min-w-0 overflow-y-auto overscroll-contain rounded-md border"
     >
       {options.map((option, index) => {
         const key = optionKey(option.value);
@@ -1281,7 +1281,7 @@ function TreeField({
             className="pl-8"
           />
         </div>
-        <div className="max-h-80 overflow-y-auto overscroll-contain py-1">
+        <div className="relative max-h-80 overflow-y-auto overscroll-contain py-1">
           {busy ? (
             <div className="grid place-items-center py-6">
               <Spinner label={labels.loading} />

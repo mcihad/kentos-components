@@ -72,7 +72,7 @@ const statusIcon: Record<ToolCallStatus, ComponentType<{ className?: string }>> 
 function Value({ value }: { value: unknown }) {
   if (typeof value === "string") {
     return (
-      <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-(--surface-sunken) p-2.5 font-mono text-xs leading-5 [overflow-wrap:anywhere]">
+      <pre className="relative max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-(--surface-sunken) p-2.5 font-mono text-xs leading-5 [overflow-wrap:anywhere]">
         {value}
       </pre>
     );
@@ -82,7 +82,7 @@ function Value({ value }: { value: unknown }) {
       value={value}
       toolbar={false}
       defaultExpandDepth={2}
-      className="max-h-64 overflow-auto rounded-md bg-(--surface-sunken) p-1.5"
+      className="relative max-h-64 overflow-auto rounded-md bg-(--surface-sunken) p-1.5"
     />
   );
 }

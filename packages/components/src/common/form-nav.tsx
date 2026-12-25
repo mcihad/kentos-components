@@ -148,7 +148,7 @@ export function FormNav({
           />
         </div>
       ) : null}
-      <ul className="-mx-1 grid min-h-0 content-start overflow-y-auto overscroll-contain px-1 py-1">
+      <ul className="relative -mx-1 grid min-h-0 content-start overflow-y-auto overscroll-contain px-1 py-1">
         {searching
           ? found.map((f) => (
               <li key={f.id}>

@@ -859,7 +859,7 @@ export function BasicsPage() {
         title="Sihirbaz: ikinci adım"
         description="İkinci adımdan başlayan örnek (defaultValue ya da value={1}): ilerleme çubuğu yarıda, Geri görünür ve Stepper'da ilk adım tamamlanmış, tıklanabilir. Telefonda kaydırma alanının kendi yüksekliği olduğu için düğmeler alanın altında yapışık kalır; ekran kenarına değil bu alanın altına yapışması için sarmalayıcıda --wizard-bottom: 0px verilir."
         className="grid w-full"
-        code={`<div className="[--wizard-bottom:0px] max-md:h-[26rem] max-md:overflow-y-auto">
+        code={`<div className="relative [--wizard-bottom:0px] max-md:h-[26rem] max-md:overflow-y-auto">
   <Wizard value={step} onValueChange={setStep} label="Ruhsat başvurusu" onComplete={submit}>
     <WizardStep title="Başvuran">…</WizardStep>
     <WizardStep title="İşyeri" description="Ruhsat alınacak işyeri.">…</WizardStep>
@@ -867,7 +867,7 @@ export function BasicsPage() {
   </Wizard>
 </div>`}
       >
-        <div className="w-full max-md:h-[26rem] max-md:overflow-y-auto max-md:rounded-md max-md:border max-md:px-3 max-md:pt-3 max-md:[--wizard-bottom:0px]">
+        <div className="relative w-full max-md:h-[26rem] max-md:overflow-y-auto max-md:rounded-md max-md:border max-md:px-3 max-md:pt-3 max-md:[--wizard-bottom:0px]">
           <PermitWizard
             startAt={1}
             initial={{ name: "Ayşe Yılmaz", phone: "0532 123 45 67", district: "Çankaya" }}

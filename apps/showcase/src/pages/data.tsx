@@ -106,7 +106,7 @@ import { useScrolls } from "@kentos/components/lib/use-scrolls";
 
 const { ref, scrolls } = useScrolls();
 
-<div ref={ref} tabIndex={scrolls ? 0 : undefined} className="overflow-x-auto">
+<div ref={ref} tabIndex={scrolls ? 0 : undefined} className="relative overflow-x-auto">
   <table className="w-full text-sm">
     <thead className={theadClass}><tr><th className={thClass}>Hata</th></tr></thead>
     <tbody className="divide-y"><tr className={trClass}><td className={tdClass}>…</td></tr></tbody>
@@ -116,7 +116,7 @@ const { ref, scrolls } = useScrolls();
         <div
           ref={wide.ref}
           tabIndex={wide.scrolls ? 0 : undefined}
-          className="overflow-x-auto outline-none focus-visible:shadow-(--focus-shadow-inset)"
+          className="relative overflow-x-auto outline-none focus-visible:shadow-(--focus-shadow-inset)"
         >
           <table className="w-full text-sm">
             <thead className={theadClass}>

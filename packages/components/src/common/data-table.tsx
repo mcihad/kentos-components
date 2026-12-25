@@ -1284,7 +1284,9 @@ function WideTable<T>({
       <div
         ref={box}
         className={cn(
-          "overflow-x-auto",
+          // Positioned, so what is absolutely positioned in a cell scrolls and is cut with it. The hidden text of a head
+          // far to the right would widen the page otherwise.
+          "relative overflow-x-auto",
           checking && leadWidth[indicator ? "both" : "check"],
           scrollsY && "overflow-y-auto overscroll-contain",
           fill && "min-h-0 flex-1",

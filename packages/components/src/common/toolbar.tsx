@@ -178,7 +178,7 @@ export function Toolbar({
             data-slot="toolbar"
             data-size={size}
             className={cn(
-              "inline-flex max-w-full shrink-0 items-center",
+              "relative inline-flex max-w-full shrink-0 items-center",
               // Too many controls scroll inside the toolbar (DESIGN.md M7), on a wider screen only when they have to. A box
               // that scrolls cuts off what reaches out of it, so there the focus rings are inside. Never up and down: the
               // target of a finger reaches a little out of the frame.

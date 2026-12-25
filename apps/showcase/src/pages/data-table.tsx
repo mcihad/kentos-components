@@ -468,6 +468,22 @@ const parcelColumns: DataColumn<Parcel>[] = [
   text("lng", "Boylam", { align: "end" }),
 ];
 
+// The first of them, and a button in every row.
+const parcelButtons: DataColumn<Parcel>[] = [
+  ...parcelColumns.slice(0, 13),
+  {
+    id: "actions",
+    header: "",
+    mobile: "actions",
+    hideable: false,
+    cell: (p) => (
+      <Button size="sm" variant="outline" onClick={() => toast(`${p.ref} haritada gösterildi`)}>
+        Haritada göster
+      </Button>
+    ),
+  },
+];
+
 function ServerTable({ mobile, flush }: { mobile?: boolean; flush?: boolean }) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
@@ -848,6 +864,37 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
           maxHeight="28.75rem"
           itemLabel="parsel"
           onRowClick={(p) => toast(`${p.ref} açıldı`)}
+          className="w-full"
+        />
+      </Demo>
+
+      <Demo
+        title="Satır düğmeleri"
+        description="Düğmelerin sütunu (mobile: &quot;actions&quot;) başlıksız kalabilir, ekran okuyucu onu “İşlemler” diye okur. Kartına sığmayan tablo kendi içinde yana kayar, sayfa yerinde kalır. Telefonda düğmeler satırın altında durur."
+        code={`<DataTable
+  columns={[
+    …,
+    {
+      id: "actions",
+      header: "",
+      mobile: "actions",
+      hideable: false,
+      cell: (p) => (
+        <Button size="sm" variant="outline" onClick={() => showOnMap(p)}>
+          Haritada göster
+        </Button>
+      ),
+    },
+  ]}
+  rows={parcels}
+  getRowId={(p) => p.id}
+/>`}
+      >
+        <DataTable
+          caption="Parseller"
+          columns={parcelButtons}
+          rows={parcels.slice(0, 4)}
+          getRowId={(p) => p.id}
           className="w-full"
         />
       </Demo>

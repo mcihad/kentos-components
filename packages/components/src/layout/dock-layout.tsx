@@ -277,7 +277,11 @@ function Side({
 
 function PanelBody({ panel }: { panel: DockPanel }) {
   return (
-    <div key={panel.id} data-slot="dock-panel-body" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div
+      key={panel.id}
+      data-slot="dock-panel-body"
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+    >
       {panel.content}
     </div>
   );

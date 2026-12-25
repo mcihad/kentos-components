@@ -20,7 +20,7 @@ function ScrollArea({
         ref={viewport.ref}
         // Focusable while it scrolls, so a keyboard can scroll it; the focus ring below was already styled for this.
         tabIndex={viewport.scrolls ? 0 : undefined}
-        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:shadow-(--focus-shadow)"
+        className="relative size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:shadow-(--focus-shadow)"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>

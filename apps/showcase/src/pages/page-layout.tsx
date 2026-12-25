@@ -396,7 +396,7 @@ export function PageLayoutPage() {
           <Switch id="page-footer-toggle" checked={footer} onCheckedChange={setFooter} />
           <Label htmlFor="page-footer-toggle">Alt çubuğu göster</Label>
         </div>
-        <div className="isolate h-[540px] overflow-y-auto overscroll-contain bg-background">
+        <div className="relative isolate h-[540px] overflow-y-auto overscroll-contain bg-background">
           <ExamplePage showFooter={footer} />
         </div>
       </Demo>
@@ -407,7 +407,7 @@ export function PageLayoutPage() {
         code={`// Normalde ekran genişliğine göre kendiliğinden seçilir.
 <PageWrapper mobile …>…</PageWrapper>`}
       >
-        <div className="isolate h-[min(680px,calc(100svh-11rem))] w-full max-w-[390px] overflow-y-auto overscroll-contain rounded-[2rem] border-8 border-(--border-strong) bg-background shadow-(--shadow-lg)">
+        <div className="relative isolate h-[min(680px,calc(100svh-11rem))] w-full max-w-[390px] overflow-y-auto overscroll-contain rounded-[2rem] border-8 border-(--border-strong) bg-background shadow-(--shadow-lg)">
           <ExamplePage mobile />
         </div>
       </Demo>
@@ -434,7 +434,7 @@ export function PageLayoutPage() {
             <Switch id="page-unit-types" checked={unitTypes} onCheckedChange={setUnitTypes} />
             <Label htmlFor="page-unit-types">Birim türleri tanımlı</Label>
           </div>
-          <div className="isolate h-[min(520px,calc(100svh-11rem))] overflow-y-auto overscroll-contain rounded-[2rem] border-8 border-(--border-strong) bg-background shadow-(--shadow-lg)">
+          <div className="relative isolate h-[min(520px,calc(100svh-11rem))] overflow-y-auto overscroll-contain rounded-[2rem] border-8 border-(--border-strong) bg-background shadow-(--shadow-lg)">
             <PageWrapper
               mobile
               className="min-h-full"

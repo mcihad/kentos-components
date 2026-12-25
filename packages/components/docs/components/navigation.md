@@ -62,7 +62,7 @@ const strip = useRef<HTMLDivElement>(null);
 const { overflows, start, end, hidden } = useTabsOverflow(strip);
 
 <div className="flex min-w-0">
-  <div ref={strip} className="flex min-w-0 flex-1 overflow-x-auto">
+  <div ref={strip} className="relative flex min-w-0 flex-1 overflow-x-auto">
     {tabs.map((tab) => (
       <button key={tab.id} data-tab-id={tab.id} onClick={() => open(tab.id)}>
         {tab.label}

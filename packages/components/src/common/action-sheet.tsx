@@ -178,7 +178,7 @@ export function ActionSheetContent({
         {/* A primary item placed directly in the sheet moves to the top. */}
         <div
           className={cn(
-            "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pb-2 *:data-[variant=primary]:order-first",
+            "relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pb-2 *:data-[variant=primary]:order-first",
             bodyClassName,
           )}
         >

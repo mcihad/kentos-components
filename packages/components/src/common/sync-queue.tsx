@@ -481,7 +481,7 @@ export function SyncQueueButton({
         aria-label={texts.title}
         className="flex max-h-[min(36rem,var(--radix-popover-content-available-height))] w-[26rem] flex-col overflow-hidden p-0 shadow-(--shadow-lg)"
       >
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{list}</div>
+        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">{list}</div>
         {footer ? <div className="flex shrink-0 justify-center border-t px-4 py-2">{footer}</div> : null}
       </PopoverContent>
     </Popover>

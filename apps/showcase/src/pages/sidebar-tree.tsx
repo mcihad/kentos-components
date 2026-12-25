@@ -121,7 +121,7 @@ function ExampleApp({ mobile, defaultCollapsed }: { mobile?: boolean; defaultCol
           <SidebarTrigger />
           <span className="truncate font-medium text-sm">{titles[page]}</span>
         </header>
-        <div className="grid flex-1 content-start gap-3 overflow-y-auto p-5">
+        <div className="relative grid flex-1 content-start gap-3 overflow-y-auto p-5">
           <div className="card grid gap-1 p-4">
             <p className="font-semibold">{titles[page]}</p>
             <p className="text-muted-foreground text-sm">

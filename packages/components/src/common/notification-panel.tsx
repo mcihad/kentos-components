@@ -466,7 +466,7 @@ export function NotificationPanel({
           </h2>
           {markAll}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{list}</div>
+        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">{list}</div>
         {footer ? (
           <div
             data-slot="notification-panel-footer"

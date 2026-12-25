@@ -237,7 +237,7 @@ box scrolls sideways alone.
 
 ```tsx
 const { ref, scrolls } = useScrolls();
-<div ref={ref} tabIndex={scrolls ? 0 : undefined} className="overflow-auto">
+<div ref={ref} tabIndex={scrolls ? 0 : undefined} className="relative overflow-auto">
   …
 </div>;
 ```

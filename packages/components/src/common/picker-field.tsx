@@ -282,7 +282,7 @@ export function PickerField({
           }}
           className={cn(
             popoverClass,
-            "max-h-(--radix-popover-content-available-height) overflow-y-auto",
+            "relative max-h-(--radix-popover-content-available-height) overflow-y-auto",
             popoverProps?.className ?? "w-auto",
           )}
         >

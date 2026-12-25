@@ -208,6 +208,64 @@ export function findCoveredText(scope = "main"): string[] {
 }
 
 /**
+ * Finds what stands in a box that scrolls or cuts off, but does not belong to it. An absolutely positioned part, such as
+ * a hidden text (`sr-only`), belongs to the nearest positioned box around it. If the box that scrolls is not positioned,
+ * the part does not scroll with the rest, and far down or to the right it stretches the page. A box that only cuts off
+ * is a problem once such a part stands below it or to the right of it: what stands on the other sides stretches nothing.
+ */
+export function findLooseContent(scope = "main"): string[] {
+  const slack = 2;
+  /** Whether a box holds what is absolutely positioned in it. */
+  const holds = (s: CSSStyleDeclaration) =>
+    s.position !== "static" ||
+    [s.transform, s.translate, s.scale, s.rotate, s.perspective, s.filter, s.backdropFilter].some(
+      (value) => value !== "none",
+    ) ||
+    /layout|paint|strict|content/.test(s.contain) ||
+    /transform|translate|scale|rotate|perspective|filter/.test(s.willChange) ||
+    s.contentVisibility === "auto";
+  const name = (element: Element) => {
+    const slot = element.closest("[data-slot]");
+    return `${element.tagName.toLowerCase()}${slot ? `[data-slot=${slot.getAttribute("data-slot")}]` : ""}`;
+  };
+
+  const problems = new Set<string>();
+  const root = document.querySelector(scope);
+  if (!root) return [`There is no ${scope}`];
+
+  const look = (element: Element, part?: "::before" | "::after") => {
+    const text = (element.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+    const what = `${part ? `${part} of ` : ""}${name(element)} "${text}"`;
+    const box = element.getBoundingClientRect();
+    for (let around = part ? element : element.parentElement; around; around = around.parentElement) {
+      const style = getComputedStyle(around);
+      if (around === document.body || holds(style)) return;
+      if (style.display === "inline" || style.display === "contents") continue;
+      if (/auto|scroll/.test(`${style.overflowX} ${style.overflowY}`)) {
+        problems.add(`${name(around)} scrolls without ${what}`);
+      } else if (!part && box.width) {
+        const edge = around.getBoundingClientRect();
+        const over = Math.max(
+          style.overflowX === "visible" ? 0 : box.right - edge.right,
+          style.overflowY === "visible" ? 0 : box.bottom - edge.bottom,
+        );
+        if (over > slack)
+          problems.add(`${name(around)} does not cut off ${what}, ${Math.round(over)}px beyond it`);
+      }
+    }
+  };
+  for (const element of root.querySelectorAll("*")) {
+    if (!element.getClientRects().length) continue;
+    if (getComputedStyle(element).position === "absolute") look(element);
+    for (const part of ["::before", "::after"] as const) {
+      const { content, position } = getComputedStyle(element, part);
+      if (content !== "none" && position === "absolute") look(element, part);
+    }
+  }
+  return [...problems];
+}
+
+/**
  * Finds words that a place too narrow for them breaks in the middle, such as "e-Bele|diye" in a column of 25px. What
  * is long and has no space, such as an address, has to break somewhere.
  */

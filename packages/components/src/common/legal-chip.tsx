@@ -257,7 +257,7 @@ function LegalPanel({
           <div className="mt-2 text-pretty text-muted-foreground text-sm leading-relaxed">{summary}</div>
         ) : null}
       </header>
-      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
+      <div className="relative grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
         {details}
         {articles.length > 0 ? (
           <section>

@@ -561,7 +561,7 @@ export function SidebarContent({
       aria-label={label}
       onKeyDown={onKeyDown}
       className={cn(
-        "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden overscroll-contain py-3",
+        "relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden overscroll-contain py-3",
         iconOnly ? "gap-2 px-2" : "px-2.5",
         className,
       )}

@@ -301,7 +301,7 @@ function TabsRow({
         <div
           ref={viewport}
           data-slot="tabs-viewport"
-          className="scrollbar-none -mx-(--ring-w) -my-(--ring-w) min-w-0 flex-1 scroll-px-(--ring-w) touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain px-(--ring-w) py-(--ring-w)"
+          className="scrollbar-none relative -mx-(--ring-w) -my-(--ring-w) min-w-0 flex-1 scroll-px-(--ring-w) touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain px-(--ring-w) py-(--ring-w)"
           style={fadeMask(start, end)}
         >
           <RowIcons.Provider value={icons}>{listNode}</RowIcons.Provider>
@@ -464,7 +464,7 @@ function TabsTrigger({
       {...props}
     >
       {TabIcon ? <TabIcon /> : null}
-      <span data-tab-label="" className="truncate">
+      <span data-tab-label="" className="relative truncate">
         {children}
       </span>
       {badgeOf(badge, badgeVariant)}
@@ -620,7 +620,7 @@ function TabsNavItem({
     >
       {ItemIcon ? <ItemIcon /> : null}
       {asChild ? <Slot.Slottable>{children}</Slot.Slottable> : null}
-      <span data-tab-label="" className="truncate">
+      <span data-tab-label="" className="relative truncate">
         {asChild ? label : children}
       </span>
       {badgeOf(badge, badgeVariant)}

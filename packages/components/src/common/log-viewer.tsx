@@ -301,7 +301,7 @@ export function LogViewer({
             </Button>
             <CopyButton value={text} label="Görünen satırları kopyala" />
           </div>
-          <div className="-mx-2 -my-(--ring-w) flex items-center gap-1.5 overflow-x-auto px-2 py-(--ring-w) [scrollbar-width:none] max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+          <div className="relative -mx-2 -my-(--ring-w) flex items-center gap-1.5 overflow-x-auto px-2 py-(--ring-w) [scrollbar-width:none] max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
             {levels
               .filter(({ level }) => counts[level] > 0)
               .map(({ level, label }) => (
@@ -333,7 +333,7 @@ export function LogViewer({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the log scrolls; keyboard users need to reach it.
         tabIndex={0}
         style={{ height }}
-        className="overflow-auto overscroll-contain font-mono text-xs leading-6 outline-none focus-visible:shadow-(--focus-shadow-inset)"
+        className="relative overflow-auto overscroll-contain font-mono text-xs leading-6 outline-none focus-visible:shadow-(--focus-shadow-inset)"
       >
         {shown.length === 0 ? (
           <p className="grid h-full place-items-center font-sans text-muted-foreground text-sm">

@@ -175,7 +175,7 @@ export function Demo({
           </button>
           {open ? (
             <div className="relative border-t bg-sunken">
-              <pre className="overflow-x-auto p-4 pr-12 font-mono text-sm leading-relaxed">
+              <pre className="relative overflow-x-auto p-4 pr-12 font-mono text-sm leading-relaxed">
                 <code>{code.trim()}</code>
               </pre>
               <CopyButton value={code.trim()} className="absolute top-2 right-2" />

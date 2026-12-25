@@ -441,7 +441,7 @@ export function ObjectInspector({
             data-slot="inspector-explain"
             aria-live="polite"
             // A phone has no room for it beside the rows.
-            className="h-20 shrink-0 overflow-y-auto border-t px-3 py-2 max-md:hidden"
+            className="relative h-20 shrink-0 overflow-y-auto border-t px-3 py-2 max-md:hidden"
           >
             {explained ? (
               <>

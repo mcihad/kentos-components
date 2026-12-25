@@ -451,7 +451,7 @@ export function ScheduleView({
             e.preventDefault();
           }
         }}
-        className="min-h-0 flex-1 touch-pan-y overflow-auto overscroll-contain [--slot-h:max(var(--touch-min),2.5rem)] md:[--slot-h:max(var(--touch-min),2rem)]"
+        className="relative min-h-0 flex-1 touch-pan-y overflow-auto overscroll-contain [--slot-h:max(var(--touch-min),2.5rem)] md:[--slot-h:max(var(--touch-min),2rem)]"
       >
         <div
           className="grid min-w-full"

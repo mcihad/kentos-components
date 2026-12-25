@@ -290,7 +290,7 @@ export function StackTrace({
     >
       <div className="flex items-center gap-2">
         {/* The chips scroll sideways on narrow screens; copy stays at the end. */}
-        <div className="-ml-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 pl-1 [scrollbar-width:none] max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)]">
+        <div className="relative -ml-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 pl-1 [scrollbar-width:none] max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)]">
           <FilterChip selected={newestFirst} onClick={() => setNewestFirst((v) => !v)} disabled={raw}>
             En yeni üstte
           </FilterChip>

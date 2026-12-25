@@ -577,7 +577,7 @@ export function ExplorerPath({
                 onClick={() => onGo(null)}
                 className={cn(
                   step,
-                  "inline-flex items-center gap-1.5 text-muted-foreground hover:bg-(--surface-hover) hover:text-foreground",
+                  "relative inline-flex items-center gap-1.5 text-muted-foreground hover:bg-(--surface-hover) hover:text-foreground",
                 )}
               >
                 <HouseIcon className="size-4 shrink-0" />

@@ -369,7 +369,7 @@ export function CodeEditor({
       <div
         ref={box}
         data-slot="code-editor-box"
-        className="flex min-h-0 flex-1 overflow-auto overscroll-x-contain contain-inline-size [scroll-padding:0.5rem_2.5rem_0.5rem_calc(var(--gutter)_+_0.5rem)]"
+        className="relative flex min-h-0 flex-1 overflow-auto overscroll-x-contain contain-inline-size [scroll-padding:0.5rem_2.5rem_0.5rem_calc(var(--gutter)_+_0.5rem)]"
       >
         <div
           className="flex w-max min-w-full shrink-0"

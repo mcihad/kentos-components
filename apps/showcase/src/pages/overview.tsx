@@ -21,7 +21,7 @@ function Snippet({ children }: { children: string }) {
     <pre
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable snippet must take focus to be scrolled by keyboard.
       tabIndex={0}
-      className="overflow-x-auto rounded-md bg-sunken p-3 font-mono text-xs outline-none focus-visible:shadow-(--focus-shadow)"
+      className="relative overflow-x-auto rounded-md bg-sunken p-3 font-mono text-xs outline-none focus-visible:shadow-(--focus-shadow)"
     >
       {children}
     </pre>

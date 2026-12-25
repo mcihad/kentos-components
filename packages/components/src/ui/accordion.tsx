@@ -106,7 +106,7 @@ function AccordionContent({ className, children, ...props }: React.ComponentProp
   return (
     <AccordionPrimitive.Content
       data-slot="accordion-content"
-      className="overflow-hidden text-sm data-[state=closed]:animate-[kentos-accordion-up_var(--duration-base)_var(--ease-out)] data-[state=open]:animate-[kentos-accordion-down_var(--duration-base)_var(--ease-out)]"
+      className="relative overflow-hidden text-sm data-[state=closed]:animate-[kentos-accordion-up_var(--duration-base)_var(--ease-out)] data-[state=open]:animate-[kentos-accordion-down_var(--duration-base)_var(--ease-out)]"
       {...props}
     >
       <div

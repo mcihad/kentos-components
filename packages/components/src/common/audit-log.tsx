@@ -382,7 +382,7 @@ function RevertDialog({
           return result;
         }}
       >
-        <div className="-mx-1 grid max-h-[60dvh] min-w-0 gap-3 overflow-y-auto px-1 text-left">
+        <div className="relative -mx-1 grid max-h-[60dvh] min-w-0 gap-3 overflow-y-auto px-1 text-left">
           <p className="rounded-lg border bg-(--surface-muted)/60 px-3 py-2 text-sm [overflow-wrap:anywhere]">
             {entry.entity.typeLabel ? (
               <span className="text-muted-foreground">{entry.entity.typeLabel} · </span>
@@ -392,7 +392,7 @@ function RevertDialog({
           </p>
           {plan.changes.length ? (
             // Scrolls by itself, so the reason below stays in sight.
-            <div className="max-h-[26dvh] shrink-0 overflow-y-auto rounded-lg border">
+            <div className="relative max-h-[26dvh] shrink-0 overflow-y-auto rounded-lg border">
               <ul className="divide-y">
                 {plan.changes.slice(0, dialogRows).map(({ change, from, to }) => (
                   <li
@@ -402,7 +402,7 @@ function RevertDialog({
                     <span className="truncate text-muted-foreground">{fieldName(change)}</span>
                     <span className="flex min-w-0 items-center gap-1.5">
                       {plan.effect === "restore" ? null : (
-                        <del className="min-w-0 truncate text-muted-foreground">
+                        <del className="relative min-w-0 truncate text-muted-foreground">
                           <span className="sr-only">{labels.before}: </span>
                           {valueText(change, from, labels, timeZone)}
                         </del>
@@ -411,7 +411,7 @@ function RevertDialog({
                         <ArrowRightIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
                       ) : null}
                       {plan.effect === "delete" ? null : (
-                        <ins className="min-w-0 truncate font-medium text-strong no-underline">
+                        <ins className="relative min-w-0 truncate font-medium text-strong no-underline">
                           <span className="sr-only">{labels.after}: </span>
                           {valueText(change, to, labels, timeZone)}
                         </ins>
@@ -760,7 +760,7 @@ export function AuditList({
               value={chosen}
               onValueChange={setActions}
               aria-label={labels.filter}
-              className="scrollbar-none -mx-3 flex-nowrap overflow-x-auto px-3 py-0.5 *:shrink-0"
+              className="scrollbar-none relative -mx-3 flex-nowrap overflow-x-auto px-3 py-0.5 *:shrink-0"
             >
               {kinds.map(([action, count]) => (
                 <FilterChipItem key={action} value={action} icon={lookOf(action).icon} count={count}>
@@ -1095,7 +1095,7 @@ function FieldDetail({
                   label={labels[which]}
                 />
               ) : (
-                <div className="max-h-48 overflow-y-auto whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+                <div className="relative max-h-48 overflow-y-auto whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
                   {words ? <Words segments={words[which]} side={which} /> : text}
                 </div>
               )}

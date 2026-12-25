@@ -565,7 +565,7 @@ export function RichTextEditor({
           if (id !== undefined) onTokenPress?.(id);
         }}
         className={cn(
-          "wrap-anywhere min-h-40 flex-1 cursor-text overflow-y-auto px-4 py-3 text-base leading-normal outline-none md:text-sm",
+          "wrap-anywhere relative min-h-40 flex-1 cursor-text overflow-y-auto px-4 py-3 text-base leading-normal outline-none md:text-sm",
           "data-[empty]:before:pointer-events-none data-[empty]:before:float-left data-[empty]:before:h-0 data-[empty]:before:text-subtle data-[empty]:before:content-[attr(data-placeholder)]",
           "[&_h1]:font-bold [&_h1]:text-2xl [&_h2]:font-bold [&_h2]:text-xl [&_h3]:font-semibold [&_h3]:text-lg [&_p]:my-1.5 [&_h1]:my-2 [&_h2]:my-2 [&_h3]:my-2",
           "[&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3",

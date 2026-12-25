@@ -217,7 +217,8 @@ heading; default the first column), `subtitle` (a muted line under it),
 `trailing` (beside the title: a status badge or a code), `leading` (at the
 row's start, beside everything else: a check box, an avatar), `detail`
 (default: a "label value" pair), `actions` (buttons in a row at the bottom, without a
-label; tapping them is not a row click) or `hidden`. A lone icon action
+label; tapping them is not a row click; an empty `header` is read out as
+"İşlemler") or `hidden`. A lone icon action
 reads best as `trailing` (tapping it is not a row click either). A subtitle
 or trailing column with a `value` that is empty for a row is left out of that
 card instead of showing a dash. `mobileLayout(columns)` returns the
@@ -410,10 +411,10 @@ Class strings for native tables, matching `DataTable`: a header band of
 sentence-case labels (light fill, muted `text-xs`, a firm rule under it),
 16px cell inset, density-driven row height (`--row-h`, also with a badge or a
 small picture in the row), quiet hover. Numbers: `text-right tabular
-whitespace-nowrap`. Put the table in a box of its own (`overflow-x-auto`,
-focusable with `useScrolls`), so that a narrow screen scrolls it instead of
-cutting it off; for more than a few columns render a list on phones
-(`md:hidden` list + `hidden md:block` table).
+whitespace-nowrap`. Put the table in a box of its own
+(`relative overflow-x-auto`, focusable with `useScrolls`), so that a narrow
+screen scrolls it instead of cutting it off; for more than a few columns render
+a list on phones (`md:hidden` list + `hidden md:block` table).
 
 ## `ui/avatar` — `Avatar`, `AvatarImage`, `AvatarFallback`, `AvatarStatusDot`, `AvatarBadge`, `AvatarGroup`, `AvatarGroupCount`
 

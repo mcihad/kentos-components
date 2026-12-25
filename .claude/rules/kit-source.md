@@ -50,6 +50,12 @@ Tokens only (`kit-lint` enforces): `bg-card`, `bg-(--surface-muted)`,
 `shadow-(--shadow-lg)`, `duration-(--duration-fast)`, `text-sm`. Missing a
 token? Add a semantic one (see `.claude/rules/styles.md`).
 
+A box that scrolls (`overflow-*-auto`, `-scroll`) is positioned, by `relative`
+where nothing else does it (`kit-lint`: `scroll-box`). Otherwise what is
+absolutely positioned in it, such as a hidden text, does not belong to it
+(DESIGN.md M7). So is a box that cuts off (`truncate`, `overflow-hidden`), where
+a hidden text can stand beyond its edge.
+
 The package declares only CSS as having side effects. A setup written as a
 bare statement beside a re-export is dropped from production builds: do it in
 the code that makes the export (see `lib/echarts.ts`).

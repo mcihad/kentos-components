@@ -308,7 +308,7 @@ export function DateRangePicker({
             aria-label="Hazır aralıklar"
             className={cn(
               sheet
-                ? "flex w-full gap-1.5 overflow-x-auto px-3 pt-1 pb-2 [scrollbar-width:none]"
+                ? "relative flex w-full gap-1.5 overflow-x-auto px-3 pt-1 pb-2 [scrollbar-width:none]"
                 : "flex w-36 shrink-0 flex-col gap-0.5 border-r p-2",
             )}
           >

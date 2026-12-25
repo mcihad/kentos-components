@@ -511,7 +511,7 @@ export function DrawerBody({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="drawer-body"
-      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--panel-p)", className)}
+      className={cn("relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--panel-p)", className)}
       {...props}
     />
   );

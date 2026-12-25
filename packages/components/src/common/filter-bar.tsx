@@ -611,7 +611,7 @@ export function FilterBar({
       {!joined && (visible.length > 0 || trailing || children || anyActive) ? (
         <fieldset
           // Phones: one row that scrolls sideways; the padding keeps focus rings unclipped.
-          className="-m-0.5 flex min-w-0 items-center gap-2 overflow-x-auto p-0.5 scrollbar-none fade-end md:m-0 md:flex-wrap md:overflow-visible md:p-0 md:[mask-image:none]!"
+          className="relative -m-0.5 flex min-w-0 items-center gap-2 overflow-x-auto p-0.5 scrollbar-none fade-end md:m-0 md:flex-wrap md:overflow-visible md:p-0 md:[mask-image:none]!"
         >
           <legend className="sr-only">{label}</legend>
           {chips}
@@ -677,7 +677,7 @@ export function FilterBar({
                   // at their end while chips are hidden there, so the last one
                   // is clear once scrolled to.
                   className={cn(
-                    "flex min-w-0 scroll-ps-1 scroll-pe-8 items-stretch divide-x divide-(--input-border) overflow-x-auto overflow-y-hidden scrollbar-none",
+                    "relative flex min-w-0 scroll-ps-1 scroll-pe-8 items-stretch divide-x divide-(--input-border) overflow-x-auto overflow-y-hidden scrollbar-none",
                     strip.hidden && "fade-end",
                   )}
                 >

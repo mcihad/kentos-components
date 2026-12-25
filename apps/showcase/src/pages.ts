@@ -885,6 +885,7 @@ const sections: Section[] = [
               "Dışa aktarma",
               "Kart içinde, imleçli liste",
               "Geniş tablo",
+              "Satır düğmeleri",
               "Ağaç satırları",
               "Durumlar",
               "Telefon görünümü",

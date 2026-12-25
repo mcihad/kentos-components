@@ -412,7 +412,7 @@ export function PageHeader({
       {isMobile && filters ? (
         <div
           data-slot="page-filters"
-          className="scrollbar-none -mx-4 mt-[calc(0.75rem-var(--ring-w))] -mb-(--ring-w) flex items-center gap-2 overflow-x-auto px-4 py-(--ring-w) [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full print:hidden"
+          className="scrollbar-none relative -mx-4 mt-[calc(0.75rem-var(--ring-w))] -mb-(--ring-w) flex items-center gap-2 overflow-x-auto px-4 py-(--ring-w) [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full print:hidden"
         >
           {filters}
         </div>
@@ -498,7 +498,7 @@ function PageStrip({
         {filters !== null ? (
           <div
             data-slot="page-filters"
-            className="scrollbar-none -mx-4 -my-(--ring-w) flex items-center gap-2 overflow-x-auto px-4 py-(--ring-w) md:-mx-(--gutter) md:px-(--gutter) [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full"
+            className="scrollbar-none relative -mx-4 -my-(--ring-w) flex items-center gap-2 overflow-x-auto px-4 py-(--ring-w) md:-mx-(--gutter) md:px-(--gutter) [&>:not([data-slot=filter-bar])]:shrink-0 [&>[data-slot=filter-bar]]:w-full"
           >
             {filters}
           </div>

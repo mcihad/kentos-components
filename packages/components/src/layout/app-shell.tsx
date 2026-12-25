@@ -212,7 +212,7 @@ export function AppShell({
           bottomNav &&
             mobile &&
             "[--shell-bottom:calc(4rem+env(safe-area-inset-bottom))] [--page-safe-bottom:0px]",
-          height && "min-h-0 overflow-y-auto overscroll-contain",
+          height && "relative min-h-0 overflow-y-auto overscroll-contain",
           className,
         )}
         style={{
@@ -534,7 +534,7 @@ export function AppShellPageActions({ className, children, ...props }: Component
       <div
         ref={ref}
         data-page-slot=""
-        className="scrollbar-none flex min-w-0 items-center overflow-x-auto px-2"
+        className="scrollbar-none relative flex min-w-0 items-center overflow-x-auto px-2"
       >
         {children}
       </div>
@@ -589,7 +589,7 @@ export function AppShellNav({
         className={cn(
           // As high as the bar, so the line under the current page is not cut off; the room at the sides is for the
           // focus ring of the first and the last item.
-          "scrollbar-none -mx-(--ring-w) hidden min-w-0 items-center gap-0.5 self-stretch overflow-x-auto overflow-y-hidden px-(--ring-w) md:flex",
+          "scrollbar-none relative -mx-(--ring-w) hidden min-w-0 items-center gap-0.5 self-stretch overflow-x-auto overflow-y-hidden px-(--ring-w) md:flex",
           sidebar.isMobile && "md:hidden",
           className,
         )}
@@ -618,7 +618,7 @@ export function AppShellNav({
                 <XIcon className="size-5" />
               </button>
             </div>
-            <nav aria-label={label} className="grid gap-0.5 overflow-y-auto p-2">
+            <nav aria-label={label} className="relative grid gap-0.5 overflow-y-auto p-2">
               <NavPlaceContext.Provider value="drawer">{children}</NavPlaceContext.Provider>
             </nav>
           </SheetContent>

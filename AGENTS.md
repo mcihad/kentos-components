@@ -92,7 +92,8 @@ pnpm test:interactions     # touch, keyboard, drag and drop, sheets in a real br
 Two more specs run with `pnpm test:e2e`: `speed.spec.ts` counts the elements
 that an interaction styles again on a large page, and `room.spec.ts` looks for
 text and controls that are cut off, covered or broken in the middle of a word,
-on a desktop, on a tablet beside the menu, and on a phone with the largest text.
+and for boxes that scroll without the hidden texts in them, on a desktop, on a
+tablet beside the menu, and on a phone with the largest text.
 
 Each commit runs the fast part of `pnpm check` over what it carries
 (`scripts/pre-commit.mjs`): Biome and kit-lint on the staged files and

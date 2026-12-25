@@ -53,7 +53,7 @@ function FormDemo() {
         />
       </div>
       <div className="flex min-w-0 flex-col items-start gap-3">
-        <pre className="min-h-24 w-full flex-1 overflow-auto rounded-lg border bg-(--surface-muted) p-3 font-mono text-xs">
+        <pre className="relative min-h-24 w-full flex-1 overflow-auto rounded-lg border bg-(--surface-muted) p-3 font-mono text-xs">
           {ran ?? JSON.stringify(form.values, null, 2)}
         </pre>
         <Button variant="outline" size="sm" onClick={() => setApi(createSampleReportApi())}>

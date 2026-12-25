@@ -366,7 +366,7 @@ function Offers({
   const active = items[at];
   return (
     <>
-      <div id={id} role="listbox" className="max-h-64 overflow-y-auto p-1">
+      <div id={id} role="listbox" className="relative max-h-64 overflow-y-auto p-1">
         {items.map((item, index) => (
           // biome-ignore lint/a11y/useFocusableInteractive: the focus stays in the text, which names the active row.
           <div

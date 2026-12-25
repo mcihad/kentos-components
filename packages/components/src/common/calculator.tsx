@@ -328,7 +328,7 @@ export function Calculator({
     </div>
   );
   const historyList = history.length ? (
-    <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-0.5">
+    <ul className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-0.5">
       {history.map((entry, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: newest first, so counting from the end is stable.
         <li key={`${history.length - i} ${entry.expression}`}>

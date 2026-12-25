@@ -125,7 +125,7 @@ export function DeadlineChip({
       className={cn("max-w-full", className)}
       {...props}
     >
-      <span className="min-w-0 truncate leading-normal">
+      <span className="relative min-w-0 truncate leading-normal">
         {text}
         {showDate ? <span aria-hidden> · {formatShortDate(due)}</span> : null}
         <span className="sr-only">. {dueText}</span>

@@ -577,7 +577,7 @@ function ViewerBody({
       <div
         data-slot="image-viewer-caption"
         className={cn(
-          "shrink-0 overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-sm text-(--media-fg-muted)",
+          "relative shrink-0 overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-sm text-(--media-fg-muted)",
           reserveCaption ? "max-h-[30dvh] min-h-16" : "max-h-0 p-0 pb-[env(safe-area-inset-bottom)]",
         )}
       >

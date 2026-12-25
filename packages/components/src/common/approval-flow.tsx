@@ -115,7 +115,7 @@ const layout = {
     body: "@3xl:pt-0",
   },
   horizontal: {
-    list: "flex-row overflow-x-auto",
+    list: "relative flex-row overflow-x-auto",
     item: "min-w-44 flex-1 flex-col gap-2 pe-4 last:pe-0",
     line: "start-10 end-1 top-[calc(1rem-1px)] h-0.5",
     body: "pt-0",

@@ -140,7 +140,7 @@ export function FormTabs({
             // Its fields are the stops of the Tab key, not the part itself.
             tabIndex={-1}
             className={cn(
-              "col-start-1 row-start-1 data-[state=inactive]:invisible data-[state=inactive]:block data-[state=inactive]:max-h-[min(24rem,100dvh-14rem)] sm:data-[state=inactive]:max-h-[min(28rem,100dvh-14rem)] data-[state=inactive]:overflow-hidden",
+              "relative col-start-1 row-start-1 data-[state=inactive]:invisible data-[state=inactive]:block data-[state=inactive]:max-h-[min(24rem,100dvh-14rem)] sm:data-[state=inactive]:max-h-[min(28rem,100dvh-14rem)] data-[state=inactive]:overflow-hidden",
               grows && "flex flex-col",
               // The scroll bar stands in the space at the edge, which is there without one too: no field moves.
               "window-tabs:max-h-none! window-tabs:min-h-0 window-tabs:overflow-y-auto! window-tabs:overflow-x-hidden! window-tabs:overscroll-contain window-tabs:pt-(--section-gap) window-tabs:pr-[max(0px,var(--form-bleed)-var(--scrollbar-w,0px))] window-tabs:pb-(--form-bleed-top) window-tabs:pl-(--form-bleed) window-tabs:[scrollbar-gutter:stable]",

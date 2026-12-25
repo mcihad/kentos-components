@@ -73,9 +73,12 @@ enhanced. `md` (768px) is the single phone/desktop switch (`lib/use-mobile`).
   apps set `viewport-fit=cover` so the insets are real).
   Bottom sheets stay above the on-screen keyboard (`lib/sheet-viewport`).
 - **M7 One column, no sideways page scroll.** Content fits 360px. Wide
-  content scrolls inside its own container (`overflow-x-auto`,
-  `scrollbar-none fade-end` for chip strips). List cards run edge to edge
-  below `sm` (`max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0`).
+  content scrolls inside its own container (`relative overflow-x-auto`,
+  `scrollbar-none fade-end` for chip strips). `relative` belongs to every box
+  that scrolls: a hidden text (`sr-only`) is absolutely positioned, and without
+  that word it neither scrolls nor ends with its box, but widens the page.
+  List cards run edge to edge below `sm`
+  (`max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0`).
 - **M8 Thumb reach.** The main phone action sits at the bottom (FAB, sheet
   buttons, page footer); app sections in `AppShellBottomNav` or `NavRail` (at most five tabs).
   Destructive actions are never the easiest tap.

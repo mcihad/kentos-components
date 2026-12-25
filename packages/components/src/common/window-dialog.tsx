@@ -725,7 +725,7 @@ export function WindowDialogBody({ className, ...props }: ComponentProps<"div">)
       data-slot="window-dialog-body"
       className={cn(
         // A frame that scrolls by itself: what sticks to the bars of the page sticks to its own edges.
-        "min-h-0 flex-1 overflow-y-auto overscroll-contain py-(--form-bleed-top) pr-(--form-bleed-end) pl-(--form-bleed) [--form-bleed-top:1rem] [--form-bleed:1rem] [--form-surface:var(--card)] [--inspector-h:var(--control-h-md)] [--inspector-r:var(--radius-md)] [--shell-bottom:0px] [--shell-top:0px] sm:[--form-bleed:1.25rem]",
+        "relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-(--form-bleed-top) pr-(--form-bleed-end) pl-(--form-bleed) [--form-bleed-top:1rem] [--form-bleed:1rem] [--form-surface:var(--card)] [--inspector-h:var(--control-h-md)] [--inspector-r:var(--radius-md)] [--shell-bottom:0px] [--shell-top:0px] sm:[--form-bleed:1.25rem]",
         // The scroll bar stands in the space at the right, which is there without one too: no field moves when an error
         // or another part makes the content longer.
         "[--form-bleed-end:max(0px,var(--form-bleed)-var(--scrollbar-w,0px))] [scrollbar-gutter:stable]",

@@ -261,7 +261,7 @@ function RulerDemo() {
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a box that scrolls has to be reached with the keyboard.
         tabIndex={0}
         aria-label="Cetvelli çizim"
-        className="max-w-full overflow-auto rounded-md border"
+        className="relative max-w-full overflow-auto rounded-md border"
       >
         <div className="flex">
           <div className="shrink-0 border-r border-b bg-(--surface-muted)" style={{ width: RULER_SIZE }} />
@@ -626,7 +626,7 @@ function DockDemo() {
                 label="Araçlar"
                 groups={tools}
                 onAdd={() => {}}
-                className="min-h-0 flex-1 overflow-y-auto"
+                className="relative min-h-0 flex-1 overflow-y-auto"
               />
             ),
           },

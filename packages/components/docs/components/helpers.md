@@ -150,7 +150,7 @@ The room of a scroll bar, so that nothing moves sideways when it comes or goes.
 `useScrollbarWidth()` sets `--scrollbar-w` on `<html>`, also after a zoom:
 `AppShell` and `WindowDialog` call it. A box of your own that scrolls keeps the
 room free in the space at its edge:
-`overflow-y-auto pl-5 pr-[max(0px,1.25rem-var(--scrollbar-w,0px))] [scrollbar-gutter:stable]`.
+`relative overflow-y-auto pl-5 pr-[max(0px,1.25rem-var(--scrollbar-w,0px))] [scrollbar-gutter:stable]`.
 `scrollbarWidth()` measures it once, in pixels: 0 where the bar lies over what it
 scrolls, as on phones.
 
