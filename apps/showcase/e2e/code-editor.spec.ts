@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { BASE_URL } from "./env";
-import { caretToLineEnd, demo, openPage, pageUrl } from "./support";
+import { caretToEnd, caretToLineEnd, demo, openPage, pageUrl } from "./support";
 
 // The field for code in a real browser: its colours stand behind the letters of a textarea, so the two must never drift
 // apart, and it takes keys that a page needs too, so nobody may be caught in it.
@@ -355,7 +355,8 @@ test.describe("CodeEditor: the keys", () => {
     const panel = card.getByRole("region", { name: "Günlük yedek" });
     const field = panel.getByRole("textbox", { name: "Betik" });
     const note = panel.getByRole("status");
-    await field.press("ControlOrMeta+End");
+    await field.focus();
+    await caretToEnd(page);
     await page.keyboard.type("echo bir");
     // Both listen on the window. The field began before the panel, and begins anew each time it takes Tab back.
     await page.keyboard.press("Escape");

@@ -402,5 +402,8 @@ const mac = process.platform === "darwin";
 /** Puts the caret at the very start of the field that has the focus. */
 export const caretToStart = (page: Page) => page.keyboard.press(mac ? "Meta+ArrowUp" : "Control+Home");
 
+/** Puts the caret at the very end of the field that has the focus. */
+export const caretToEnd = (page: Page) => page.keyboard.press(mac ? "Meta+ArrowDown" : "Control+End");
+
 /** Puts the caret at the end of the line it is in. */
 export const caretToLineEnd = (page: Page) => page.keyboard.press(mac ? "Meta+ArrowRight" : "End");

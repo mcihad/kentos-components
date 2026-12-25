@@ -1002,7 +1002,7 @@ test.describe("Municipal fields", () => {
     await expect(field).toHaveValue("+45 312 345 67");
 
     // A digit in the middle: the caret stays behind it.
-    await field.press("Home");
+    await caretToStart(page);
     for (let i = 0; i < 4; i += 1) await field.press("ArrowRight");
     await field.pressSequentially("99");
     await expect(field).toHaveValue("+45 993 123 4567");
