@@ -19,7 +19,7 @@ import { flushSync } from "react-dom";
  * turn out taller or shorter than the estimate.
  *
  *   const v = useVirtualizer({ count: rows.length, estimate: 28, scrollRef });
- *   <div ref={scrollRef} className="overflow-auto">
+ *   <div ref={scrollRef} className="relative overflow-auto">
  *     <div style={{ height: v.totalSize, position: "relative" }}>
  *       {v.items.map((item) => (
  *         <div key={item.index} ref={v.measure(item.index)} style={{ position: "absolute", top: item.start, insetInline: 0 }}>…</div>

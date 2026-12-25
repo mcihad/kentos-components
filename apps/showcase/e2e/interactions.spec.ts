@@ -284,6 +284,32 @@ test.describe("TimePicker on a desktop", () => {
     await expect(list).toHaveCount(0);
     await expect(closes).toBeFocused();
   });
+
+  test("opened again while it closes, it gives the focus back to its field after a choice", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone opens a sheet");
+    await openPage(page, "time-picker");
+    // It closes slowly enough for a press meanwhile.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.addStyleTag({ content: "[data-state=closed] { animation-duration: 2s !important }" });
+    const card = demo(page, "Saat seçici");
+    const opens = card.locator("#tp-opens");
+    const list = page.getByRole("listbox", { name: "Saat seçin" });
+    await opens.click();
+    await list.evaluate((node) => node.setAttribute("data-first", ""));
+    await card.getByRole("heading", { name: "Saat seçici" }).click();
+    await expect(opens).toHaveAttribute("aria-expanded", "false");
+    await opens.click();
+    await expect(opens).toHaveAttribute("aria-expanded", "true");
+    // Still the list of before.
+    await expect(list).toHaveAttribute("data-first", "");
+    await list.getByRole("option", { name: "10:00" }).click();
+    await expect(list).toHaveCount(0);
+    await expect(opens).toHaveText("10:00");
+    await expect(opens).toBeFocused();
+  });
 });
 
 test.describe("DateTimePicker", () => {

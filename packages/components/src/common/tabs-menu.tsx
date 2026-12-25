@@ -12,7 +12,7 @@ import { ActionMenu } from "./action-menu";
  *   const strip = useRef<HTMLDivElement>(null);
  *   const { overflows, hidden } = useTabsOverflow(strip);
  *   <div className="flex min-w-0">                         // the frame: the strip and the menu, nothing else
- *     <div ref={strip} className="flex min-w-0 flex-1 overflow-x-auto">
+ *     <div ref={strip} className="relative flex min-w-0 flex-1 overflow-x-auto">
  *       {tabs.map((tab) => <button key={tab.id} data-tab-id={tab.id} …>{tab.label}</button>)}
  *     </div>
  *     {overflows ? <TabsMenu hidden={hidden} onSelect={open} /> : null}

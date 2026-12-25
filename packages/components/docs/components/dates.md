@@ -349,8 +349,8 @@ the draft in your content. The × has a 40px hit area on phones and touch
 screens (36px visible; 28px from `md`). The dropdown does not take the focus
 when it opens, so focus your own content (a list, a calendar) yourself as it
 mounts, as in the snippet (the phone sheet takes the focus itself, so skip it
-there). In a dialog it mounts twice, because the dialog takes the first focus
-back.
+there). A dialog around the field takes that focus back at first; the
+`PickerField` then gives it to the same element again.
 
 ## `common/picker-grid` — `PickerGrid`, type `PickerCell`
 

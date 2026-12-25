@@ -2,13 +2,12 @@ import { type LucideIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive, Slot } from "radix-ui";
 import {
   type ComponentProps,
-  Fragment,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
   type RefObject,
   useId,
-  useReducer,
+  useInsertionEffect,
   useRef,
 } from "react";
 import { usePortalContainer } from "../lib/fullscreen";
@@ -171,7 +170,22 @@ export function PickerField({
   const button = useRef<HTMLButtonElement>(null);
   // How the focus went on from what opened: to something that was pressed, or in another way, such as Tab.
   const left = useRef<"press" | "focus" | null>(null);
-  const [starts, startAgain] = useReducer((n: number) => n + 1, 0);
+  // Where the focus was sent last while this is open, also when a dialog did not let it go there.
+  const sentTo = useRef<EventTarget | null>(null);
+  // An insertion effect runs before the effects of what opens, which focuses something in itself as it mounts.
+  useInsertionEffect(() => {
+    if (!open) return;
+    // It can open again while it still closes.
+    left.current = null;
+    const note = (e: FocusEvent) => {
+      sentTo.current = e.relatedTarget;
+    };
+    document.addEventListener("focusout", note, true);
+    return () => {
+      document.removeEventListener("focusout", note, true);
+      sentTo.current = null;
+    };
+  }, [open]);
   const container = usePortalContainer();
   // A <label> names the button and hides its text from screen readers: the value describes it.
   const valueId = useId();
@@ -308,10 +322,12 @@ export function PickerField({
           collisionPadding={8}
           aria-label={popoverProps?.["aria-label"]}
           // The picker focuses its own day or time as it mounts. A dialog around the field takes that back, because what
-          // opens stands outside of it. Here the dialog has let go, and the picker mounts once more.
+          // opens stands outside of it. Here the dialog has let go, and the same day or time gets the focus once more.
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            startAgain();
+            const to = sentTo.current;
+            if (to instanceof HTMLElement && (e.currentTarget as Node).contains(to))
+              to.focus({ preventScroll: true });
           }}
           onInteractOutside={(e) => {
             // The button of the field only closes what opened.
@@ -338,7 +354,7 @@ export function PickerField({
             popoverProps?.className ?? "w-auto",
           )}
         >
-          <Fragment key={starts}>{children}</Fragment>
+          {children}
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>

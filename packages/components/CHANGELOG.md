@@ -33,13 +33,15 @@ No export was renamed or removed. Every new prop is optional.
 - **`ErrorState`** looks like `EmptyState`: an icon in a tile above the message.
 - **`DataTable`** cuts off what leaves its frame with `overflow: clip`, not
   `hidden`, so the bar of the checked rows can stick to the screen.
-- **A box of the kit that scrolls is positioned**, so an `absolute` element of the
-  application in it takes its place from that box and scrolls with it, and
-  `offsetTop` counts from there: in a `DialogBody`, a `DrawerBody`, a
-  `WindowDialogBody`, a `SidePanel`, a `ResizablePanel`, a `ScrollArea`, a
-  `PopoverContent`, a `Toolbar`, a `FormTabs` or a panel of a `DockLayout`. Before,
-  something around the box was the measure. What should lie over a whole dialog
-  stands beside its body, not in it.
+- **Every box of the kit that scrolls is positioned**, and an `AccordionContent`
+  too. An `absolute` element of the application in one takes its place from that
+  box and scrolls with it, and `offsetTop` counts from there. Before, something
+  around the box was the measure. Such boxes are, among others, a `DataTable`, a
+  `ChatThread`, a `DialogBody`, a `DrawerBody`, a `WindowDialogBody`, an
+  `ActionSheetContent`, a `SidePanel`, a `PopoverContent`, a `HoverCardContent`, a
+  `SidebarContent`, a `ScrollArea`, a `ResizablePanel`, a `Toolbar`, a `FormTabs`
+  and a panel of a `DockLayout`. What should lie over a whole dialog stands beside
+  its body, not in it.
 - **The rows of a table** (`DataTable`, `tdClass`) are as high as `--row-h`
   says, also with a badge or a small picture in them: a compact row is a few
   pixels lower. `--row-h` is in rem now and grows with the text size.
@@ -209,10 +211,12 @@ No export was renamed or removed. Every new prop is optional.
   `relative` for that (`DESIGN.md`, M7).
 - Tab in the open list of a `TimePicker` closes it and goes on in the next field; it
   did nothing.
-- In a dialog or a drawer, a `DatePicker`, a `DateRangePicker`, a `TimePicker`, a
-  `MonthPicker`, a `TreeSelect` and a `ColorPicker` open with the focus on their day,
-  their time or their search, as on a page. The dialog kept the focus on the field,
-  where the arrow keys did nothing.
+- In a dialog or a drawer, every picker on a `PickerField` opens with the focus on
+  its day, its time or its search, as on a page: a `DatePicker`, a
+  `DateRangePicker`, a `DateTimePicker`, a `TimePicker`, a `MonthPicker`, a
+  `YearPicker`, a `TreeSelect`, a `ColorPicker`, a `KeyValueSelect`, a
+  `ForeignSelect`, and one of the application's own. The dialog kept the focus on
+  the field, where the arrow keys did nothing.
 - A field that is pressed while the list or the calendar of an `editable` picker is
   open keeps the focus. It went back to the picker, and what was typed next with it.
 - Nothing trembles any more when another tab opens. The new content stands there

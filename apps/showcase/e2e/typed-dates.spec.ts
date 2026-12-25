@@ -265,8 +265,19 @@ test("the list of times has the focus in a drawer too, and Tab never leads out o
   const time = drawer.getByRole("textbox", { name: "Gönderim saati" });
   const list = page.locator('[data-slot="time-list"]');
   const chosen = list.getByText("14:30", { exact: true });
+  const mounts = await page.evaluateHandle(() => {
+    const lists = { count: 0 };
+    const which = '[data-slot="time-list"]';
+    new MutationObserver((changes) => {
+      for (const node of changes.flatMap(({ addedNodes }) => [...addedNodes]))
+        if (node instanceof Element && (node.matches(which) || node.querySelector(which))) lists.count += 1;
+    }).observe(document.body, { childList: true, subtree: true });
+    return lists;
+  });
   await time.press("Alt+ArrowDown");
   await expect(chosen).toBeFocused();
+  // Once, though the drawer took the first focus back: what mounts may ask a server.
+  expect(await mounts.evaluate(({ count }) => count)).toBe(1);
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(list).toHaveCount(0);
