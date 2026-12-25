@@ -551,6 +551,13 @@ test.describe("The parameters of a report", () => {
     await from.press("Enter");
     await expect(card.locator("pre")).toContainText('"from": "250"');
     await expect(from).toBeFocused();
+    // One of money too, which the service asks for with the breakdown.
+    await press(form.getByRole("switch", { name: "Gelir türü kırılımı açık gelsin" }), isMobile);
+    const least = form.getByRole("textbox", { name: "Kırılımda en az tutar" });
+    await typeOver(least, "1500");
+    await least.press("Enter");
+    await expect(card.locator("pre")).toContainText('"enaz": 1500');
+    await expect(least).toBeFocused();
   });
 
   test("what is being typed stays when the application makes its service anew", async ({ page }) => {

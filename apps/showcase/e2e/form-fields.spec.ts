@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { findCellProblems } from "./cells";
 import { demo, openPage } from "./support";
 
@@ -129,4 +129,25 @@ test("the focus of every control shows in a ruled form", async ({ page, isMobile
     return problems;
   });
   expect(hidden).toEqual([]);
+});
+
+test("the buttons at the foot of a form are equally wide on a phone, also one that says why it is off", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a desktop has them as wide as their texts");
+  await openPage(page, "form-errors");
+  const foot = demo(page, "Hatalar ve alt çubuk").locator('[data-slot="form-actions"]');
+  const send = foot.getByRole("button", { name: "Gönder" });
+  const widthOf = (part: Locator) => part.evaluate((element) => element.getBoundingClientRect().width);
+  const cancel = await widthOf(foot.getByRole("button", { name: "Vazgeç" }));
+  expect(await widthOf(send)).toBeCloseTo(cancel, 0);
+  // The box of a `DisabledReason` stands in the row in its place, and has not the padding of a button.
+  await send.evaluate((button) => {
+    const reason = document.createElement("span");
+    reason.dataset.slot = "disabled-reason";
+    button.before(reason);
+    reason.append(button);
+  });
+  expect(await widthOf(foot.locator('[data-slot="disabled-reason"]'))).toBeCloseTo(cancel, 0);
 });

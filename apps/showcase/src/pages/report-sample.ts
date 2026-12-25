@@ -294,6 +294,18 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
       editor: "boolean",
       order: 10,
       value: values.detay === true,
+      dependents: ["enaz"],
+    }),
+    // Only the breakdown has a use for it.
+    field({
+      name: "enaz",
+      caption: "Kırılımda en az tutar",
+      editor: "currency",
+      order: 11,
+      dependsOn: ["detay"],
+      visible: values.detay === true,
+      value: values.enaz ?? null,
+      helpText: "Bundan az olan gelir türleri kırılımda görünmez.",
     }),
   ].map((f) => ({ ...f, dirty: touched.has(f.name), state: f.errors.length ? "error" : "normal" }));
   return {
@@ -305,7 +317,7 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
     sections: [
       { key: "zaman", caption: "Zaman", order: 1, fields: ["donem", "ay", "gun"] },
       { key: "yer", caption: "Yer ve gelir", order: 2, fields: ["ilce", "mahalle", "gelir", "mukellef"] },
-      { key: "diger", caption: "Diğer", order: 3, fields: ["kanal", "tutar", "detay"] },
+      { key: "diger", caption: "Diğer", order: 3, fields: ["kanal", "tutar", "detay", "enaz"] },
     ],
     fields,
     valid: fields.every((f) => f.errors.length === 0),
@@ -362,6 +374,7 @@ function build(id: string, values: FormValues, interaction: InteractionState): R
   const leaves = asList(values.gelir).length
     ? incomeLeaves.filter((o) => asList(values.gelir).includes(o.value))
     : incomeLeaves;
+  const least = values.detay === true && typeof values.enaz === "number" ? values.enaz : 0;
   const descending = interaction.sort?.descending ?? false;
   const byAmount = interaction.sort?.fieldName.toLowerCase() === "tutar";
   const byName = interaction.sort?.fieldName.toLowerCase() === "mahalle";
@@ -413,9 +426,11 @@ function build(id: string, values: FormValues, interaction: InteractionState): R
       rowCount += 1;
       if (open) {
         for (const l of leaves) {
+          const amount = amountOf(d, m, String(l.value));
+          if (amount < least) continue;
           rows.push({
             label: l.display,
-            amount: amountOf(d, m, String(l.value)),
+            amount,
             key: `${key}:${l.value}`,
             depth: 1,
           });

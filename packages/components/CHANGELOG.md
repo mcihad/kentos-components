@@ -55,16 +55,19 @@ No export was renamed or removed. Every new prop is optional.
   `variant` for the colours. The box needs a `TooltipProvider` above it, also
   without a `description`. An `AppShell` has one; a test that draws such an action
   alone throws until it is put into one.
-- **A link with `disabled` is off**: a `Button`, a `Fab` or a `SidebarItem` with
-  `asChild`, and a `TabsNavItem`. It is pale, Tab passes it by, and it leads
-  nowhere. Before, `disabled` did nothing there, or stopped only the pointer.
+- **A link with `disabled` is off**: a `Button`, a `Fab`, a `SidebarItem` or a
+  `ToolbarButton` with `asChild`, and a `TabsNavItem`. It is pale, Tab passes it
+  by, and it leads nowhere. Before, `disabled` did nothing there, or stopped only
+  the pointer.
 - **The `className` of a `Combobox`, a `MultiSelect` and a `MultiSelectButton`** is on
   their outermost element on a desktop too, as on a phone: a class for the place in
   a row (`md:w-60`, `flex-1`, `ml-auto`) does something now. That of a `TagInput`
   goes around its message as well, not on its box.
-- **A `SecretValue` with `wrap`** has its text in several elements, as a `CodeBlock`
-  with colours has: a test that looks for one element with the whole text
-  (`getByText` of Testing Library) reads the `textContent` of its `code` instead.
+- **A `SecretValue` with `wrap`, and a `CodeBlock` while it wraps**, also one
+  without a `language`, have a text with a hyphen, a slash or a similar sign in
+  several elements, as a `CodeBlock` with colours has: a test that looks for one
+  element with the whole text (`getByText` of Testing Library) reads the
+  `textContent` of its `code` instead.
 - **A form with an `editable` `DatePicker`, `TimePicker` or `DateTimePicker`** is
   not sent while the text in one of them says no value: `onSubmit` is not called,
   and the focus goes there. The form needs nothing for it. A screen that saves from

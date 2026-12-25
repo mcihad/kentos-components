@@ -9,7 +9,7 @@ import { AssigneePicker } from "./assignee-picker";
 import { CodeEditor } from "./code-editor";
 import { CodeField } from "./code-field";
 import { ColorPicker } from "./color-picker";
-import { Combobox, MultiSelect } from "./combobox";
+import { Combobox, MultiSelect, MultiSelectButton } from "./combobox";
 import { CurrencyInput } from "./currency-input";
 import { DatePicker, DateRangePicker } from "./date-picker";
 import { EntityMultiSelect, EntitySelect } from "./entity-select";
@@ -149,7 +149,11 @@ describe("a control in a Field", () => {
 
 // It says how wide a control is in a row of fields or filters, which knows nothing of a box inside it.
 describe("the class that a control is given", () => {
-  for (const [name, control] of Object.entries({ ...controls, ...wholes })) {
+  // It has a name of its own, for a row of filters: it is no control of a Field.
+  const filters = {
+    MultiSelectButton: <MultiSelectButton label="Birim" options={options} value={[]} onValueChange={none} />,
+  };
+  for (const [name, control] of Object.entries({ ...controls, ...wholes, ...filters })) {
     it(`${name} has it on its outermost element`, () => {
       const html = renderToStaticMarkup(
         <TooltipProvider>
