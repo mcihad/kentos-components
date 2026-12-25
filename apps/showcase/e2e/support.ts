@@ -41,7 +41,7 @@ export async function freezeTime(page: Page): Promise<void> {
  * Waits until the browser has drawn the page twice, so parts that measure themselves have done so. A frozen clock holds
  * `requestAnimationFrame`, but not a ResizeObserver.
  */
-const drawn = (page: Page) =>
+export const drawn = (page: Page) =>
   page.evaluate(async () => {
     for (let i = 0; i < 2; i++)
       await new Promise<void>((done) => {

@@ -74,6 +74,11 @@ describe("form values", () => {
   it("reads and writes periods", () => {
     expect(periodParts({ from: "2026-04-01", to: "2026-06-30" })).toEqual({ year: 2026, month: 4 });
     expect(periodParts(null)).toBeNull();
+    // As a period is written, before the service has answered it.
+    expect(periodParts("2026-04")).toEqual({ year: 2026, month: 4 });
+    expect(periodParts("2026-Q3")).toEqual({ year: 2026, month: 7 });
+    expect(periodParts("2026")).toEqual({ year: 2026, month: 1 });
+    for (const none of ["2026-13", "2026-Q5", "2026-", "26-04", ""]) expect(periodParts(none)).toBeNull();
     expect(periodValue("month", 2026, 4)).toBe("2026-04");
     expect(periodValue("quarter", 2026, 2)).toBe("2026-Q2");
     expect(periodValue("year", 2026)).toBe("2026");

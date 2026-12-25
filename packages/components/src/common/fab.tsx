@@ -1,14 +1,15 @@
 import { PlusIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import { type ComponentProps, type ComponentType, type RefObject, useEffect, useState } from "react";
-import { cn } from "../lib/utils";
+import { cn, switchedOff } from "../lib/utils";
 
 /**
  * Floating action button: the main action of a phone screen, in the thumb's
  * reach. Extended FABs carry a label next to the icon. It pops in, shrinks
  * under the finger and slides away while hidden (transform and opacity only).
  * Position it with className (e.g. "fixed right-4 bottom-4"). With asChild
- * it renders its child element instead (a link).
+ * it renders its child element instead (a link), which `disabled` switches
+ * off too.
  */
 export function Fab({
   icon: Icon = PlusIcon,
@@ -16,6 +17,7 @@ export function Fab({
   extended = false,
   hidden = false,
   asChild = false,
+  disabled,
   className,
   children,
   ...props
@@ -43,9 +45,11 @@ export function Fab({
         // Off, it is pale by its colours and not half transparent: it floats over the text of the page.
         "disabled:pointer-events-none disabled:bg-(--surface-active) disabled:text-muted-foreground aria-disabled:bg-(--surface-active) aria-disabled:text-muted-foreground aria-disabled:opacity-100 forced-colors:aria-disabled:text-[GrayText] data-hidden:opacity-0",
         extended ? "pr-5 pl-4 font-semibold text-md" : "w-14",
+        asChild && disabled && "pointer-events-none",
         className,
       )}
       {...props}
+      {...(asChild ? disabled && switchedOff : { disabled })}
     >
       <Icon />
       <Slot.Slottable>{children}</Slot.Slottable>

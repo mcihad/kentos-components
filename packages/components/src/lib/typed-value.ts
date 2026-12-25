@@ -53,22 +53,30 @@ type Held = {
 
 const held = new Set<Held>();
 
-function beforeSubmit(event: SubmitEvent) {
-  const form = event.target;
-  if (!(form instanceof HTMLFormElement)) return;
-  // A button that says so sends the form as it is, as with the browser's own fields.
-  if ((event.submitter as HTMLButtonElement | null)?.formNoValidate) return;
+/**
+ * Reads the typed texts of a form as its submit does, for a button in it that does something else with its values: one
+ * that saves them under a name. False when a text says no value; the focus is there then, and the field says why.
+ */
+export function finishTyped(form: HTMLFormElement | null): boolean {
+  if (!form) return true;
   // In the order of the page; what is disabled has no part in the form.
   const own = [...form.elements].flatMap((element) =>
     element.matches(":disabled") ? [] : [...held].filter((field) => field.input() === element),
   );
   // One after the other, and at once: the application has each value before the next one comes, and all of them before
-  // `onSubmit` runs.
+  // the form or the button goes on.
   const [wrong] = own.filter((field) => !flushSync(() => field.finish()));
-  if (!wrong) return;
+  wrong?.goTo();
+  return !wrong;
+}
+
+function beforeSubmit(event: SubmitEvent) {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)) return;
+  // A button that says so sends the form as it is, as with the browser's own fields.
+  if ((event.submitter as HTMLButtonElement | null)?.formNoValidate || finishTyped(form)) return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  wrong.goTo();
 }
 
 /** Lets a field be asked before its form is sent; the function it returns ends that. */

@@ -157,14 +157,14 @@ the default focus on the first focusable element.
 ## `common/fab` — `Fab`, `useHideOnScroll`, `hiddenAfterScroll`
 
 `Fab` props: `icon` (default plus), `label`, `extended`, `hidden`, `asChild`
-(renders its child, e.g. a router link, as the button). It has no
-position; place it with `className`. `useHideOnScroll(ref, { showAtEnd })`
-returns true while the nearest scrolling ancestor (or the window) scrolls
-down; with `showAtEnd` it turns false again at the end of the scroll, for a
-page that keeps room for the button below its content. A button that the
-keyboard is on stays. Hidden, the button slides below where it stands: inside a
-sticky strip at the end of a page, clip the page (`overflow-y-clip`) or every
-hide lengthens it.
+(renders its child, e.g. a router link, as the button), `disabled` (such a link
+then leads nowhere). It has no position; place it with `className`.
+`useHideOnScroll(ref, { showAtEnd })` returns true while the nearest scrolling
+ancestor (or the window) scrolls down; with `showAtEnd` it turns false again at
+the end of the scroll, for a page that keeps room for the button below its
+content. A button that the keyboard is on stays. Hidden, the button slides
+below where it stands: inside a sticky strip at the end of a page, clip the page
+(`overflow-y-clip`) or every hide lengthens it.
 `hiddenAfterScroll(last, y, max, showAtEnd)` is the hook's decision as a
 plain function.
 

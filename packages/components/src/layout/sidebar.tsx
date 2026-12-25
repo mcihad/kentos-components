@@ -30,7 +30,7 @@ import { UserAvatar } from "../common/user-avatar";
 import { matchesQuery, matchRange } from "../lib/search";
 import { formatShortcut } from "../lib/shortcut";
 import { useIsMobile } from "../lib/use-mobile";
-import { cn } from "../lib/utils";
+import { cn, switchedOff } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
@@ -398,11 +398,13 @@ export function SidebarBrand({
   );
 }
 
-// Visible, focusable items of the sidebar in document order.
+// Visible, focusable items of the sidebar in document order. One that is off is none: the arrow keys stopped before it.
 function actionsOf(root: Element | null): HTMLElement[] {
   if (!root) return [];
-  return [...root.querySelectorAll<HTMLElement>("[data-sidebar-action]")].filter((el) =>
-    typeof el.checkVisibility === "function" ? el.checkVisibility() : el.offsetParent !== null,
+  return [...root.querySelectorAll<HTMLElement>("[data-sidebar-action]")].filter(
+    (el) =>
+      !el.matches(":disabled, [aria-disabled=true][tabindex='-1']") &&
+      (typeof el.checkVisibility === "function" ? el.checkVisibility() : el.offsetParent !== null),
   );
 }
 
@@ -753,6 +755,7 @@ export function SidebarItem({
   badgeTone = "default",
   active,
   asChild = false,
+  disabled,
   className,
   children,
   onClick,
@@ -794,7 +797,7 @@ export function SidebarItem({
 
   if (level.flyout) {
     return (
-      <DropdownMenuItem asChild>
+      <DropdownMenuItem asChild disabled={disabled}>
         <Comp
           data-slot="sidebar-item"
           onClick={handleClick}
@@ -832,9 +835,16 @@ export function SidebarItem({
       data-nested={level.nested || undefined}
       aria-label={railIcon ? label : undefined}
       onClick={handleClick}
-      className={cn(level.tree ? treeRowClass : itemClass, className)}
+      className={cn(
+        level.tree ? treeRowClass : itemClass,
+        // On the icon rail the pointer still asks for its name.
+        disabled &&
+          (railIcon ? "cursor-default opacity-50 hover:bg-transparent" : "pointer-events-none opacity-50"),
+        className,
+      )}
       {...extra}
       {...props}
+      {...(asChild ? disabled && switchedOff : { disabled })}
     >
       {Icon ? (
         <span

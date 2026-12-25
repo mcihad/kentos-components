@@ -93,7 +93,10 @@ function ExampleApp({ mobile, defaultCollapsed }: { mobile?: boolean; defaultCol
           <SidebarGroup label="İzleme">
             <SidebarItem icon={BugIcon} label="Hatalar" badge={12} keywords={["issue"]} {...item("issues")} />
             <SidebarItem icon={LayoutDashboardIcon} label="Panolar" {...item("dashboards")} />
-            <SidebarItem icon={RadioIcon} label="Canlı akış" {...item("live")} />
+            <SidebarItem icon={RadioIcon} label="Canlı akış" asChild disabled>
+              {/* biome-ignore lint/a11y/useAnchorContent: SidebarItem renders the icon and label inside. */}
+              <a href="#/sidebar" />
+            </SidebarItem>
             <SidebarItem icon={TimerIcon} label="Zamanlanmış görevler" badge="1" {...item("monitors")} />
           </SidebarGroup>
           <SidebarGroup label="Müşteri" collapsible>
@@ -232,7 +235,7 @@ const parts: [string, string][] = [
   ["SidebarGroup", "Başlıklı grup; collapsible ile katlanır, daraltılmış rayda ince çizgiye döner."],
   [
     "SidebarItem",
-    'Simge, ad ve rozet. asChild ile router bağlantısı olur; aria-current="page" etkin görünümü verir.',
+    'Simge, ad ve rozet. asChild ile router bağlantısı olur; aria-current="page" etkin görünümü verir. disabled öğeyi kapatır: soluk durur, oklar ve aramadaki Enter onu atlar.',
   ],
   [
     "SidebarCollapsible",

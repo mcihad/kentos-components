@@ -25,6 +25,9 @@ var app = builder.Build();
 app.MapGet("/", () => "Merhaba");
 app.Run();`;
 
+const command =
+  "docker run --detach --name gunluk --restart unless-stopped --log-opt tag={{.Name}} --volume /srv/gunluk:/var/lib/gunluk --env-file /etc/gunluk/ayarlar.env registry.example.com/gunluk@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
 const script = `#!/usr/bin/env bash
 set -euo pipefail
 hedef="/var/backups/uygulama"
@@ -237,6 +240,15 @@ export function CodePage() {
         <CodeBlock code={snippet} filename="Program.cs" highlight={[5, 6, 7, 8, 9]} />
         <CodeBlock code="dotnet add package Sentry.AspNetCore" language="bash" lineNumbers={false} />
         <CodeBlock code={request} title="HTTP" language="http" lineNumbers={false} />
+      </Demo>
+
+      <Demo
+        title="Uzun bir komut"
+        description="wrap uzun satırı alt satıra geçirir: satır boşluktan bölünür, bir sözcüğün ortasından ancak o sözcük tek başına satıra sığmıyorsa. Tireden de bölünmez: satır sonunda kalan “--” ile alttaki “name” iki ayrı sözcük sanılırdı. wrap verilmezse başlıktaki düğme aynı işi yapar."
+        className="grid w-full gap-4"
+        code={`<CodeBlock code={command} language="bash" lineNumbers={false} wrap />`}
+      >
+        <CodeBlock code={command} language="bash" lineNumbers={false} wrap />
       </Demo>
 
       <Demo

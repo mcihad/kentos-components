@@ -8,12 +8,14 @@ import {
   MultiSelectButton,
 } from "@kentos/components/common/combobox";
 import { Field } from "@kentos/components/common/field";
+import { FilterBar } from "@kentos/components/common/filter-bar";
 import { FormViewPicture } from "@kentos/components/common/form-view-preview";
 import { SwitchList, SwitchRow } from "@kentos/components/common/switch-list";
 import { TreeSelect } from "@kentos/components/common/tree-select";
 import type { TreeNode } from "@kentos/components/common/tree-view";
 import { defaultFormView, type FormLabels } from "@kentos/components/lib/form-layout";
 import { type AssigneeRef, findOrgEntry, type OrgUnit } from "@kentos/components/lib/org";
+import { matchesQuery } from "@kentos/components/lib/search";
 import { Badge } from "@kentos/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import {
@@ -119,6 +121,11 @@ const districts: ComboboxOption[] = [
   { value: "bornova", label: "Bornova", group: "İzmir" },
 ];
 
+const cities: ComboboxOption[] = [...new Set(districts.map((d) => d.group ?? ""))].map((city) => ({
+  value: city,
+  label: city,
+}));
+
 const projects: ComboboxOption[] = [
   { value: "kalem", label: "KentOS Kalem" },
   { value: "bildirim", label: "KentOS Bildirim" },
@@ -188,6 +195,53 @@ const streets: ComboboxOption[] = [
 ];
 
 const flats: ComboboxOption[] = [1, 2, 3, 4].map((n) => ({ value: String(n), label: `No: ${n}` }));
+
+/** One of a few beside a search, as in the `filters` of a page. */
+function ComboboxRowDemo() {
+  const [city, setCity] = useState<string | null>("Ankara");
+  const [query, setQuery] = useState("");
+  const shown = districts.filter((d) => d.group === city && matchesQuery(query, d.label, d.keywords));
+  return (
+    <Demo
+      title="Combobox: filtrelerin yanında"
+      description="Bir satırda alanın genişliğini className verir: md:w-60 ile 240 piksel olur, yanındaki arama kalan yeri alır, açılan liste de alan kadar geniştir. İkisine yer yoksa alan daralır, arama okunur kalır. Telefonda alan satırı doldurur. MultiSelect ve MultiSelectButton da böyledir."
+      className="grid w-full gap-3"
+      code={`<PageWrapper
+  title="İlçeler"
+  filters={
+    <>
+      <Combobox aria-label="İl" className="md:w-60" options={cities} value={city} onValueChange={setCity} />
+      <FilterBar joined search={query} onSearchChange={setQuery} searchPlaceholder="İlçe ara" … />
+    </>
+  }
+/>`}
+    >
+      <div className="grid gap-2 md:flex md:items-center">
+        <Combobox
+          aria-label="İl"
+          title="İl"
+          className="md:w-60"
+          options={cities}
+          value={city}
+          onValueChange={setCity}
+          searchPlaceholder="İllerde ara"
+        />
+        <FilterBar
+          joined
+          facets={[]}
+          values={{}}
+          onValuesChange={() => {}}
+          search={query}
+          onSearchChange={setQuery}
+          searchPlaceholder="İlçe ara"
+        />
+      </div>
+      <p aria-live="polite" className="text-muted-foreground text-sm">
+        {shown.map((d) => d.label).join(", ") || "Eşleşen ilçe yok."}
+      </p>
+    </Demo>
+  );
+}
 
 /** A Combobox that takes typed text, and one that opens by itself after the one before it. */
 function ComboboxTypedDemo() {
@@ -492,6 +546,8 @@ export function ChoicesPage() {
       </Demo>
 
       <ComboboxTypedDemo />
+
+      <ComboboxRowDemo />
 
       <TreeSelectDemo />
 

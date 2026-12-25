@@ -1,24 +1,22 @@
+import { ActionMenu, type MenuEntry } from "@kentos/components/common/action-menu";
 import { ButtonGroup, SplitButton } from "@kentos/components/common/button-group";
 import { DisabledReason } from "@kentos/components/common/disabled-reason";
 import { PageAction, PageActionMenu, PageActionSeparator } from "@kentos/components/layout/page";
 import { Button } from "@kentos/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@kentos/components/ui/dropdown-menu";
 import { Label } from "@kentos/components/ui/label";
 import { Switch } from "@kentos/components/ui/switch";
 import {
+  ArchiveIcon,
   ArrowDownIcon,
   ArrowUpIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CopyIcon,
   DownloadIcon,
   EllipsisIcon,
+  FileCodeIcon,
   FileIcon,
   LinkIcon,
   PlayIcon,
@@ -26,6 +24,7 @@ import {
   PrinterIcon,
   RefreshCwIcon,
   SaveIcon,
+  ScrollTextIcon,
   SettingsIcon,
   Trash2Icon,
   ZoomInIcon,
@@ -41,6 +40,16 @@ function copyLink() {
     () => toast("Bağlantı kopyalanamadı"),
   );
 }
+
+const downloads: MenuEntry[] = [
+  { label: "Betik", icon: FileCodeIcon, onSelect: () => toast("Betik indiriliyor") },
+  { label: "Günlük", icon: ScrollTextIcon, onSelect: () => toast("Günlük indiriliyor") },
+];
+
+const others: MenuEntry[] = [
+  { label: "Kopyasını oluştur", icon: CopyIcon, onSelect: () => toast("Kopyası oluşturuldu") },
+  { label: "Arşivle", icon: ArchiveIcon, onSelect: () => toast("Arşivlendi") },
+];
 
 /** Buttons: variants, sizes and icons. */
 export function ButtonsPage() {
@@ -145,7 +154,8 @@ export function ButtonsPage() {
         code={`<Button loading={saving} onClick={save}>Kaydet</Button>
 <Button loading={saving} loadingText="Kaydediliyor…"><SaveIcon />Kaydet</Button>
 <Button variant="outline" loading>Yenile</Button>
-<Button disabled>Kaydet</Button>`}
+<Button disabled>Kaydet</Button>
+<Button asChild variant="link" disabled={!page}><Link to={page}>Sayfası</Link></Button>`}
       >
         <Button loading={saving} onClick={run}>
           Kaydet
@@ -162,6 +172,9 @@ export function ButtonsPage() {
         <Button asChild variant="link">
           <a href="#/input">Bağlantı olarak</a>
         </Button>
+        <Button asChild variant="link" disabled>
+          <a href="#/input">Devre dışı bağlantı</a>
+        </Button>
       </Demo>
       <Demo
         title="Devre dışı düğmenin nedeni"
@@ -177,13 +190,17 @@ export function ButtonsPage() {
   <Button variant="outline" size="icon" aria-label="Yazdır" onClick={print}><PrinterIcon /></Button>
 </DisabledReason>
 
-// Menü: açan düğme, DropdownMenuTrigger ile birlikte
-<DropdownMenu>
+// Menü: düğmesinin çevresinde de olur, menünün çevresinde de
+<ActionMenu entries={downloads} title="İndir">
   <DisabledReason reason={obstacle}>
-    <DropdownMenuTrigger asChild><Button variant="outline">İndir<ChevronDownIcon /></Button></DropdownMenuTrigger>
+    <Button variant="outline">İndir<ChevronDownIcon /></Button>
   </DisabledReason>
-  <DropdownMenuContent>…</DropdownMenuContent>
-</DropdownMenu>`}
+</ActionMenu>
+<DisabledReason reason={obstacle} label="Diğer işlemler">
+  <ActionMenu entries={others} title="Diğer işlemler">
+    <Button variant="ghost" size="icon" aria-label="Diğer işlemler"><EllipsisIcon /></Button>
+  </ActionMenu>
+</DisabledReason>`}
       >
         <DisabledReason reason={obstacle}>
           <Button onClick={() => toast("Çalıştırıldı")}>
@@ -206,20 +223,21 @@ export function ButtonsPage() {
             <a href="#/toolbar">Sürümün sayfası</a>
           </Button>
         </DisabledReason>
-        <DropdownMenu>
+        <ActionMenu entries={downloads} title="İndir">
           <DisabledReason reason={obstacle}>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline">
-                İndir
-                <ChevronDownIcon />
-              </Button>
-            </DropdownMenuTrigger>
+            <Button variant="outline">
+              İndir
+              <ChevronDownIcon />
+            </Button>
           </DisabledReason>
-          <DropdownMenuContent>
-            <DropdownMenuItem onSelect={() => toast("Betik indiriliyor")}>Betik</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => toast("Günlük indiriliyor")}>Günlük</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        </ActionMenu>
+        <DisabledReason reason={obstacle} label="Diğer işlemler">
+          <ActionMenu entries={others} title="Diğer işlemler">
+            <Button variant="ghost" size="icon" aria-label="Diğer işlemler">
+              <EllipsisIcon />
+            </Button>
+          </ActionMenu>
+        </DisabledReason>
         <div className="flex items-center gap-2.5">
           <Switch id="approved" checked={approved} onCheckedChange={setApproved} />
           <Label htmlFor="approved">Sürüm onaylandı</Label>

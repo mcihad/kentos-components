@@ -9,7 +9,7 @@ import {
   SearchIcon,
   XIcon,
 } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   applyChange,
   arrangeTree,
@@ -40,6 +40,7 @@ import {
   wireDate,
   wireTime,
 } from "../lib/report";
+import { finishTyped } from "../lib/typed-value";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { Alert, AlertDescription } from "../ui/alert";
@@ -197,7 +198,10 @@ export type ReportParameterFormState = {
   revealed?: number;
   /** How often the values were given anew (`apply`, `reset`): a typed text that says no value goes then. */
   renewed?: number;
-  /** Edits that the service has not answered yet, also after an error, by field; null for an emptied one. */
+  /**
+   * Edits by field that the service has not answered yet, also after an error, and those typed ones that it refused;
+   * null for an emptied field.
+   */
   pending?: FormValues;
   commit: (name: string, value: WireValue) => void;
   applyPreset: (name: string, preset: string) => void;
@@ -209,6 +213,17 @@ export type ReportParameterFormState = {
   /** Waits for the edit the service is still answering and resolves with the form it gives back. */
   settle: () => Promise<FormDto | null>;
 };
+
+/**
+ * The edits that the service refused: what was typed stays in its field, beside the reason. A choice from a list goes
+ * with its list, and what a preset gave is no edit.
+ */
+function refused(form: FormDto, edits: FormValues, preset: string | undefined): FormValues {
+  const fields = form.fields.filter(
+    ({ name, errors, hasOptions }) => name in edits && name !== preset && errors.length > 0 && !hasOptions,
+  );
+  return Object.fromEntries(fields.map(({ name }) => [name, edits[name] ?? null]));
+}
 
 /**
  * Holds a report's parameter form: loads it, sends every edit to the server
@@ -241,6 +256,8 @@ export function useReportParameterForm({
   const valuesRef = useRef<FormValues>(initial);
   const formRef = useRef<FormDto | null>(null);
   const inflight = useRef<Promise<void> | null>(null);
+  /** The presets that have no value yet, in their order: only the service says what each of them means. */
+  const presets = useRef<Extract<FormChange, { kind: "preset" }>[]>([]);
   const events = useRef({ onValuesChange, onError });
   events.current = { onValuesChange, onError };
 
@@ -251,26 +268,36 @@ export function useReportParameterForm({
   }, []);
 
   const request = useCallback(
-    (state: FormValues, change: FormChange | null, adopt: string | null) => {
+    (state: FormValues, change: FormChange | null) => {
       const id = ++sequence.current;
       if (change === null) setLoading(true);
       else setApplying(true);
       const work = (async () => {
         try {
-          const answer =
-            change === null ? await api.getForm(code, state) : await api.applyForm(code, state, change);
-          if (id !== sequence.current) return;
-          formRef.current = answer;
-          setForm(answer);
-          // Each request carries the edits before it, so the last answer is one to all of them.
-          setPending({});
-          setError(null);
-          if (adopt !== null) {
-            // A preset is the server's to resolve: take the value it chose.
-            store({ ...valuesRef.current, [adopt]: answer.values[adopt] ?? null });
+          let from = state;
+          let asked: FormChange | null | undefined = change;
+          while (asked !== undefined) {
+            const answer: FormDto =
+              asked === null ? await api.getForm(code, from) : await api.applyForm(code, from, asked);
+            if (id !== sequence.current) return;
+            const adopt = asked?.kind === "preset" ? asked.field : undefined;
+            formRef.current = answer;
+            setForm(answer);
+            // Each request carries the edits before it, so the last answer is one to all of them.
+            setPending((edits) => refused(answer, edits, adopt));
+            setError(null);
+            if (adopt !== undefined) {
+              // A preset is the server's to resolve: take the value it chose.
+              store({ ...valuesRef.current, [adopt]: answer.values[adopt] ?? null });
+              presets.current = presets.current.slice(1);
+            }
+            // A request carries one change, so a preset that waits follows the answer to the one before it.
+            from = valuesRef.current;
+            asked = presets.current[0];
           }
         } catch (failure) {
           if (id !== sequence.current) return;
+          presets.current = [];
           const problem = asReportError(failure);
           setError(problem);
           events.current.onError?.(problem);
@@ -289,6 +316,7 @@ export function useReportParameterForm({
   );
 
   const renew = useCallback(() => {
+    presets.current = [];
     setShowErrors(false);
     setPending({});
     setRenewed((times) => times + 1);
@@ -305,7 +333,7 @@ export function useReportParameterForm({
     // The same values from another `api`, such as one with a new token: what somebody is typing stays.
     if (fresh) renew();
     else setShowErrors(false);
-    void request(from, null, null);
+    void request(from, null);
   }, [initial, code, renew, request]);
 
   const commit = useCallback(
@@ -314,20 +342,27 @@ export function useReportParameterForm({
       const before = valuesRef.current;
       store(applyChange(before, change));
       setPending((edits) => ({ ...edits, [name]: value }));
-      void request(before, change, null);
+      // It takes the place of a preset for the same field. Those for other fields follow its answer.
+      presets.current = presets.current.filter(({ field }) => field !== name);
+      void request(before, change);
     },
     [request, store],
   );
   const applyPreset = useCallback(
-    (name: string, preset: string) =>
-      void request(valuesRef.current, { kind: "preset", field: name, preset }, name),
+    (name: string, preset: string) => {
+      const [asked] = presets.current;
+      const others = presets.current.filter(({ field }) => field !== name);
+      presets.current = [...others, { kind: "preset", field: name, preset }];
+      const [first] = presets.current;
+      if (first && first !== asked) void request(valuesRef.current, first);
+    },
     [request],
   );
   const apply = useCallback(
     (next: FormValues) => {
       renew();
       store(next);
-      void request(next, null, null);
+      void request(next, null);
     },
     [renew, request, store],
   );
@@ -335,7 +370,7 @@ export function useReportParameterForm({
     const before = valuesRef.current;
     renew();
     store({});
-    void request(before, { kind: "reset" }, null);
+    void request(before, { kind: "reset" });
   }, [renew, request, store]);
   const reveal = useCallback(() => {
     setShowErrors(true);
@@ -348,7 +383,7 @@ export function useReportParameterForm({
     }
     return formRef.current;
   }, []);
-  const reload = useCallback(() => void request(valuesRef.current, null, null), [request]);
+  const reload = useCallback(() => void request(valuesRef.current, null), [request]);
   const getValues = useCallback(() => valuesRef.current, []);
 
   return {
@@ -529,6 +564,12 @@ type FieldProps = {
   sheet: boolean;
 };
 
+/** The field with its last edit, which the service may not have answered yet: its texts say the value before it. */
+function withEdit(field: FormFieldDto, edits: FormValues = {}): FormFieldDto {
+  if (!(field.name in edits)) return field;
+  return { ...field, value: edits[field.name] ?? null, text: undefined, rangeText: undefined };
+}
+
 function ReportField({ field, state, labels, sheet, notes }: FieldProps & { notes: string[] }) {
   const id = `report-field-${field.name}`;
   // A preset, a saved set and "Sıfırla" can give the value that the field has already: a typed picker begins anew with
@@ -563,7 +604,8 @@ function ReportField({ field, state, labels, sheet, notes }: FieldProps & { note
       )}
       <Editor
         id={id}
-        field={field}
+        // A run takes an edit at once, so the field shows it at once too, and the next edit starts from it.
+        field={withEdit(field, state.pending)}
         state={state}
         labels={labels}
         sheet={sheet}
@@ -631,9 +673,6 @@ function Editor({
 }) {
   const aria = { "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
   const disabled = !field.enabled;
-  // A run takes an edit at once, so the pickers of days and times show it at once too, and not first the value before it.
-  const { pending = {} } = state;
-  const current = field.name in pending ? (pending[field.name] ?? null) : field.value;
   switch (field.editor) {
     case "boolean":
       return (
@@ -665,7 +704,7 @@ function Editor({
           id={id}
           editable
           clearable={!field.isRequired}
-          value={wireDate(current)}
+          value={wireDate(field.value)}
           onValueChange={(day) => commit(day ? isoDay(day) : null)}
           disabled={disabled}
           mobile={sheet}
@@ -678,7 +717,7 @@ function Editor({
           key={given}
           id={id}
           editable
-          value={wireTime(current)}
+          value={wireTime(field.value)}
           onValueChange={(time) => commit(time)}
           disabled={disabled}
           mobile={sheet}
@@ -690,7 +729,7 @@ function Editor({
         <DateTimePicker
           id={id}
           clearable={!field.isRequired}
-          value={wireDate(current)}
+          value={wireDate(field.value)}
           onValueChange={(moment) => commit(moment ? isoDateTime(moment) : null)}
           disabled={disabled}
           mobile={sheet}
@@ -698,7 +737,7 @@ function Editor({
         />
       );
     case "dateRange": {
-      const range = rangeOf(current);
+      const range = rangeOf(field.value);
       return (
         <DateRangePicker
           id={id}
@@ -718,7 +757,7 @@ function Editor({
     case "numberRange":
       return <NumberRange id={id} field={field} labels={labels} disabled={disabled} commit={commit} />;
     case "timeRange": {
-      const range = rangeOf(current);
+      const range = rangeOf(field.value);
       return (
         <div key={given} className="grid grid-cols-2 gap-2">
           <TimePicker
@@ -870,9 +909,7 @@ function CommitInput({
       className={field.editor === "text" ? undefined : "tabular"}
       onChange={(event) => setText(event.target.value)}
       onBlur={send}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") send();
-      }}
+      onKeyDown={onEnter(send)}
     />
   );
 }
@@ -885,6 +922,11 @@ function numberOf(value: WireValue): number | null {
   }
   return null;
 }
+
+/** Sends what was typed before Enter runs the report with it. */
+const onEnter = (send: () => void) => (event: KeyboardEvent) => {
+  if (event.key === "Enter") send();
+};
 
 function CurrencyField({
   field,
@@ -901,15 +943,17 @@ function CurrencyField({
   const shown = numberOf(field.value);
   const [amount, setAmount] = useState<number | null>(shown);
   useEffect(() => setAmount(shown), [shown]);
+  const send = () => {
+    if (amount !== shown) commit(amount);
+  };
   return (
     <CurrencyInput
       {...props}
       value={amount}
       onValueChange={setAmount}
       allowNegative
-      onBlur={() => {
-        if (amount !== shown) commit(amount);
-      }}
+      onBlur={send}
+      onKeyDown={onEnter(send)}
     />
   );
 }
@@ -928,19 +972,15 @@ function NumberRange({
   commit: (value: WireValue) => void;
 }) {
   const range = rangeOf(field.value);
-  const read = (end: WireValue, text?: string) =>
-    text ?? (end === null || end === undefined ? "" : String(end));
-  const [from, setFrom] = useState(() => read(range.from, field.rangeText?.from));
-  const [to, setTo] = useState(() => read(range.to, field.rangeText?.to));
-  const key = optionKey(field.value);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the boxes follow the server's value, not every render
-  useEffect(() => {
-    setFrom(read(range.from, field.rangeText?.from));
-    setTo(read(range.to, field.rangeText?.to));
-  }, [key]);
+  const shownFrom = field.rangeText?.from ?? String(range.from ?? "");
+  const shownTo = field.rangeText?.to ?? String(range.to ?? "");
+  const [from, setFrom] = useState(shownFrom);
+  const [to, setTo] = useState(shownTo);
+  // Each box by itself: the answer about the first one comes while somebody is typing in the second.
+  useEffect(() => setFrom(shownFrom), [shownFrom]);
+  useEffect(() => setTo(shownTo), [shownTo]);
   const send = () => {
-    const next = toRange(from.trim(), to.trim());
-    if (optionKey(next) !== key) commit(next);
+    if (from.trim() !== shownFrom || to.trim() !== shownTo) commit(toRange(from.trim(), to.trim()));
   };
   return (
     <div className="grid grid-cols-2 gap-2">
@@ -954,6 +994,7 @@ function NumberRange({
         disabled={disabled}
         onChange={(event) => setFrom(event.target.value)}
         onBlur={send}
+        onKeyDown={onEnter(send)}
       />
       <Input
         inputMode="decimal"
@@ -964,6 +1005,7 @@ function NumberRange({
         disabled={disabled}
         onChange={(event) => setTo(event.target.value)}
         onBlur={send}
+        onKeyDown={onEnter(send)}
       />
     </div>
   );
@@ -1019,6 +1061,16 @@ function CheckList({
   );
 }
 
+/** The name of a period, until the service says its own. */
+function periodName(
+  kind: "month" | "quarter" | "year",
+  { year, month }: { year: number; month: number },
+  labels: ReportFormLabels,
+): string {
+  if (kind === "year") return String(year);
+  return `${kind === "month" ? labels.months[month - 1] : labels.quarter(Math.ceil(month / 3))} ${year}`;
+}
+
 function PeriodField({
   id,
   field,
@@ -1059,7 +1111,7 @@ function PeriodField({
             key: String(part),
             label: labels.quarter(part),
             value: periodValue("quarter", year, part),
-            selected: chosen?.year === year && Math.floor((chosen.month - 1) / 3) + 1 === part,
+            selected: chosen?.year === year && Math.ceil(chosen.month / 3) === part,
           }))
         : labels.months.map((name, i) => ({
             key: String(i + 1),
@@ -1073,7 +1125,7 @@ function PeriodField({
       id={id}
       open={open}
       onOpenChange={setOpen}
-      text={field.rangeText?.caption || null}
+      text={field.rangeText?.caption || (chosen && periodName(kind, chosen, labels))}
       placeholder={field.placeholder || labels.periodPlaceholder}
       icon={CalendarIcon}
       sheetTitle={field.caption}
@@ -1467,6 +1519,8 @@ function SavedSets({ state, labels }: { state: ReportParameterFormState; labels:
     if (!api.saveParameterSet) return;
     setFailure(null);
     try {
+      // The service may still be saying which days a preset means.
+      await state.settle();
       await api.saveParameterSet(code, { name, values: state.getValues(), share });
       setNaming(false);
       await reload();
@@ -1531,7 +1585,10 @@ function SavedSets({ state, labels }: { state: ReportParameterFormState; labels:
         <button
           type="button"
           className={cn(chip, "border-dashed text-muted-foreground")}
-          onClick={() => setNaming(true)}
+          // As before a run: what is saved is what the fields show.
+          onClick={(event) => {
+            if (finishTyped(event.currentTarget.form)) setNaming(true);
+          }}
         >
           <PlusIcon aria-hidden className="size-3.5" />
           {labels.saveSet}

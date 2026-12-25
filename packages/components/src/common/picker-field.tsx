@@ -188,7 +188,8 @@ export function PickerField({
     </button>
   );
   const wrapClass = cn(
-    "group/picker-field relative w-full min-w-0",
+    // Not stretched by a row with something taller, or the × and the joined buttons would leave the field.
+    "group/picker-field relative h-fit w-full min-w-0",
     input && inputWrapClass,
     input && open && "border-(--input-border-focus)",
     input &&

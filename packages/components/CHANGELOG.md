@@ -52,7 +52,19 @@ No export was renamed or removed. Every new prop is optional.
   its reason: a test that looks for the attribute `disabled` there finds none.
   An action that is given `disabled`, also `false`, has a box around its button.
   Its `className` goes to the box: it is for the place and the width, and
-  `variant` for the colours.
+  `variant` for the colours. The box needs a `TooltipProvider` above it, also
+  without a `description`. An `AppShell` has one; a test that draws such an action
+  alone throws until it is put into one.
+- **A link with `disabled` is off**: a `Button`, a `Fab` or a `SidebarItem` with
+  `asChild`, and a `TabsNavItem`. It is pale, Tab passes it by, and it leads
+  nowhere. Before, `disabled` did nothing there, or stopped only the pointer.
+- **The `className` of a `Combobox`, a `MultiSelect` and a `MultiSelectButton`** is on
+  their outermost element on a desktop too, as on a phone: a class for the place in
+  a row (`md:w-60`, `flex-1`, `ml-auto`) does something now. That of a `TagInput`
+  goes around its message as well, not on its box.
+- **A `SecretValue` with `wrap`** has its text in several elements, as a `CodeBlock`
+  with colours has: a test that looks for one element with the whole text
+  (`getByText` of Testing Library) reads the `textContent` of its `code` instead.
 - **A form with an `editable` `DatePicker`, `TimePicker` or `DateTimePicker`** is
   not sent while the text in one of them says no value: `onSubmit` is not called,
   and the focus goes there. The form needs nothing for it. A screen that saves from
@@ -162,9 +174,11 @@ No export was renamed or removed. Every new prop is optional.
 - **`PageAction`**: an action that is off says why everywhere. Its `description`
   shows in a menu too, and as a button in a tooltip that comes with the keyboard
   and with a tap as well. `ToolbarButton` has `disabledReason` for that, and
-  `DisabledReason` does it for any other button, also for one that opens a menu.
+  `DisabledReason` does it for any other button, also around an `ActionMenu` or in
+  it: the menu stays closed. What else either of them is given goes to its button.
 - **`useTypedValue`** (`lib/typed-value`): the text of a picker of your own that can
-  be typed, and no form is sent while it says no value.
+  be typed, and no form is sent while it says no value. `finishTyped` asks the same
+  for a button that stores the values of a form without sending it.
 - **`ErrorState`** takes a `title` and an `icon`; `ReportViewer` an `autoRun`
   and a handle that prints; `DockLayout` a `narrowBelow`.
 
@@ -217,12 +231,33 @@ No export was renamed or removed. Every new prop is optional.
   around the field with it, and a wrong day in a `DateTimePicker` stays there when
   its time changes. A `ReportViewer` does not run with such a text either, and
   "Sıfırla", saved values and a shortcut take it away.
-- The days and times among the parameters of a report show at once what somebody
-  typed or chose. They showed the value before it until the service had answered,
-  while a run took the new one.
+- The parameters of a report show at once what somebody typed or chose. They showed
+  the value before it until the service had answered, while a run took the new one,
+  and a second choice in a list took the first one back. A period such as "Bu yıl"
+  comes too when something else is chosen before the service has answered. A text
+  that it refuses stays beside its reason, and Enter in an amount runs the report
+  with it.
+- "Bu değerleri kaydet" of a report saves what its fields show. With "31.02.2026" in
+  one of them it saved the day before it, and it left out a day that was still being
+  typed.
 - A link that is off leads nowhere. As a row of an `ActionSheet` it looked ready,
   and a tap opened its page: a `PageAction` or an `ActionSheetItem` with `asChild`,
   or an entry of an `ActionMenu` with `renderLink`.
+- A `Combobox` or a `MultiSelect` with a width of its own takes only that in a row.
+  On a desktop it took all of it, and pushed the search of a `FilterBar` beside it
+  out of the page. Its list is as wide as the field. Without room for both, as on a
+  tablet with large text, the search of a `joined` bar keeps 10rem: the field
+  narrows, or the bar goes under it where the row wraps.
+- The × and the joined buttons of a `DatePicker`, an `EntitySelect` or another
+  `PickerField` stay on the field in a row with something taller; they slid below it.
+- The buttons at the foot of a `WindowDialog` and of a form are equally wide on a
+  phone, also with one that says why it is off.
+- The arrow keys of a `Sidebar` pass by a `SidebarItem` that is off; they stopped
+  before it. Enter in the search opens the first match that is on.
+- A wrapped `CodeBlock`, and a `SecretValue` with `wrap`, end a line at a space, and
+  inside a word only where that word alone is longer than a line. They ended it
+  anywhere, and half an option of a command reads as a word of its own. `WholeWords`
+  (`common/copy-button`) does this for a command in a view of your own.
 - A `SidePanel` stays open when a field in it has a use for Escape itself, such
   as a `ButtonInput` with an action on that key; it closed, and what was typed
   in it was lost. A field of your own says so with `data-own-escape`.

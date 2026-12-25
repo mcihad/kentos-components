@@ -1,5 +1,5 @@
 import { WrapTextIcon } from "lucide-react";
-import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
+import { type ComponentProps, Fragment, type ReactNode, useMemo, useState } from "react";
 import {
   highlightLine,
   highlightLines,
@@ -12,7 +12,7 @@ import { useScrolls } from "../lib/use-scrolls";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { CodeLineMark, type CodeMark, codeMarkLine, marksByLine, useMarkStop } from "./code-mark";
-import { CopyButton } from "./copy-button";
+import { CopyButton, WholeWords } from "./copy-button";
 
 /*
  * Read-only code: snippets, stack trace context, payloads. Light syntax
@@ -88,7 +88,7 @@ export function CodeBlock({
   /** What there is to say about lines, by the same numbers: the message shows at the number of the line. */
   marks?: readonly CodeMark[];
   lineNumbers?: boolean;
-  /** Wraps long lines; without it a toggle appears in the header. */
+  /** Wraps long lines at their spaces; without it a toggle appears in the header. */
   wrap?: boolean;
   copy?: boolean;
   /** CSS max-height of the scrolling area, e.g. "20rem". */
@@ -156,7 +156,7 @@ export function CodeBlock({
         <pre
           className={cn(
             "min-w-full py-2.5 font-mono text-xs leading-6",
-            wrap ? "whitespace-pre-wrap break-all" : "w-max whitespace-pre",
+            wrap ? "wrap-anywhere whitespace-pre-wrap" : "w-max whitespace-pre",
           )}
         >
           <code>
@@ -213,16 +213,15 @@ export function CodeBlock({
                   )}
                   <span className="min-w-0">
                     {tokens.length === 0 ? "\n" : null}
-                    {tokens.map((t, j) =>
-                      t.kind === "plain" ? (
-                        t.text
-                      ) : (
+                    {tokens.map((t, j) => {
+                      const text = wrap ? <WholeWords text={t.text} /> : t.text;
+                      return (
                         // biome-ignore lint/suspicious/noArrayIndexKey: tokens are static per line.
-                        <span key={j} className={tokenClass[t.kind]}>
-                          {t.text}
-                        </span>
-                      ),
-                    )}
+                        <Fragment key={j}>
+                          {t.kind === "plain" ? text : <span className={tokenClass[t.kind]}>{text}</span>}
+                        </Fragment>
+                      );
+                    })}
                   </span>
                 </span>
               );

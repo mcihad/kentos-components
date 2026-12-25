@@ -218,7 +218,7 @@ type ComboboxOption = {
 | `onCreate(query)`, `createLabel(query)`                     | Combobox: a last row that takes the typed text, as in `ComboboxList` (the list closes)                                      |
 | `valueText`                                                 | Combobox: the field's text while `value` is set but no option stands for it (a server search that moved on, a typed text)   |
 | `open`, `onOpenChange`                                      | Combobox: open the list from outside, such as the next field after a choice; `onOpenChange` hears every opening and closing |
-| `id`, `disabled`, `aria-label`, `aria-invalid`, `className` | on the field                                                                                                                |
+| `id`, `disabled`, `aria-label`, `aria-invalid`, `className` | on the field; a width in `className` (`md:w-60`) is its width in a row of filters too, and that of its list                 |
 
 The field button is described by its value and by the message of its `Field`
 (`aria-describedby`), so a screen reader hears "İlçe, Çankaya" when a `<label>`
@@ -255,7 +255,8 @@ choice in words instead of badges. Nothing chosen means everything.
 Props: `label` (names the button, titles the sheet), `allLabel`,
 `countLabel(n)`, `clearLabel` (the first row, which empties the choice;
 `allLabel` by default), `icon`, `size`, `searchable` (on above seven
-options), `searchPlaceholder`, `emptyText`, `loading`, `disabled`, `mobile`.
+options), `searchPlaceholder`, `emptyText`, `loading`, `disabled`, `className`,
+`mobile`.
 `multiSelectText` is the text it shows, for a summary elsewhere. `comboboxText` is the text that the field of a `Combobox` shows.
 
 `ComboboxList` is the search box and option list on their own, for a picker

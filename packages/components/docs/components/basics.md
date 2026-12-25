@@ -60,9 +60,11 @@ apart: one frame like a field's, square chips divided by hairlines, the
 chips beside the field from `md` and in a sideways-scrolling row under it on
 phones. From `md` the bar keeps one row: in a narrow row the field narrows to
 10rem, then the facets scroll, before "Filtreleri temizle" and `children`
-leave the row; only a frame below 20rem lets them wrap. `trailing` holds
-chips after the facets, such as `AdvancedFilterButton`: with `joined` they
-are segments at the end of the frame that never scroll away with the facets.
+leave the row; only a frame below 20rem lets them wrap. Beside another control
+the bar keeps these 10rem too: that one narrows, or the bar goes under it where
+the row wraps. `trailing` holds chips after the facets, such as
+`AdvancedFilterButton`: with `joined` they are segments at the end of the frame
+that never scroll away with the facets.
 "Filtreleri temizle", `children` and `summary` stay outside the frame; on
 phones the button is the last segment of the chips instead, "Temizle", so it
 takes no row of its own.
@@ -248,7 +250,8 @@ list split on commas, semicolons or new lines adds each item; Backspace in
 an empty field selects the last tag, a second one removes it. Duplicates
 (Turkish case-insensitive) are skipped. `validate` returns an error sentence
 to reject a tag (shown under the field, the text stays to be fixed);
-`normalize` cleans tags (default trim); `max` hides the field when reached.
+`normalize` cleans tags (default trim); `max` hides the field when reached;
+`className` is for the whole of it, such as a width in a row.
 Tags are `Badge`s with a remove button (`removeLabel`). For a known list of
 options use `MultiSelect`; a single removable label is
 `<Badge onRemove>`.

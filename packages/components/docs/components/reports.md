@@ -76,11 +76,12 @@ aktar…" asks for a page range (and DPI for PNG).
 
 The parameter form on its own (the viewer uses it). `useReportParameterForm`
 loads the form, sends every edit to `applyForm`, keeps the latest answer only
-and exposes the values; `ReportParameterForm` draws it: sections, the
-service's presets as small buttons, errors and notes, saved parameter sets
-(chips, "Bu değerleri kaydet") and Run / Reset. `reveal()`, for a run that was
-refused, shows every error and goes to the first field that lacks an answer.
-Each editor kind maps to a kit
+(a preset that an edit overtakes is asked for again after it) and exposes the
+values; `ReportParameterForm` draws it: sections, the service's presets as small
+buttons, errors and notes, saved parameter sets (chips; "Bu değerleri kaydet"
+saves what the fields show, and nothing while one of them has a day that is none)
+and Run / Reset. `reveal()`, for a run that was refused, shows every error and
+goes to the first field that lacks an answer. Each editor kind maps to a kit
 control: dates to `DatePicker`, `DateRangePicker`, `DateTimePicker`,
 `TimePicker`; months and quarters to a period picker; lists to `Combobox` and
 `MultiSelect`; trees to a searchable checklist; entities to a server-searched
@@ -102,15 +103,15 @@ const state = useReportParameterForm({ api, code: "GELIR-01", onValuesChange: se
 
 `ReportParameterFormState` carries `form`, `values`, `getValues()` (current
 values, also right after an edit inside an event handler), `pending` (the edits
-that the service has not answered yet: the fields for days and times show them at
-once), `loading`, `applying`, `error`, `showErrors`, and the actions `commit`,
-`applyPreset`, `apply`, `reset`, `reveal` (show every error), `reload` and
-`settle` (waits for the edit the service is still answering; check `valid` on the
-form it resolves with, not on `form`). Form props:
-`header` (title row), `leading` (before the title), `footer` (Run / Reset),
-`labels`, `mobile`, `className`, and `id` for a run button that stands outside of
-the form: `<Button type="submit" form={id}>`. One with an `onClick` would run past
-a [typed day that says none](dates.md#typed-days-and-times-in-a-form).
+that the service has not answered yet, which the fields show at once, and the
+typed ones that it refused), `loading`, `applying`, `error`, `showErrors`, and the
+actions `commit`, `applyPreset`, `apply`, `reset`, `reveal` (show every error),
+`reload` and `settle` (waits for the edit the service is still answering; check
+`valid` on the form it resolves with, not on `form`). Form props: `header` (title
+row), `leading` (before the title), `footer` (Run / Reset), `labels`, `mobile`,
+`className`, and `id` for a run button that stands outside of the form:
+`<Button type="submit" form={id}>`. One with an `onClick` would run past a
+[typed day that says none](dates.md#typed-days-and-times-in-a-form).
 
 ## `lib/report` — the service contract and form helpers
 

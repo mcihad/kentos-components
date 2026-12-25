@@ -356,7 +356,7 @@ const sections: Section[] = [
             "Uzun listede yazarak arayıp birini seçmek için.",
             "Combobox, arama",
             ChoicesPage,
-            ["Combobox", "Combobox: yazılan değer ve zincir"],
+            ["Combobox", "Combobox: yazılan değer ve zincir", "Combobox: filtrelerin yanında"],
           ),
           part(
             "tree-select",
@@ -1088,7 +1088,7 @@ const sections: Section[] = [
             "Renklendirilmiş, kopyalanabilir kod.",
             "CodeBlock, CodeMark, kod, bulgu, işaretli satır",
             CodePage,
-            ["Kod bloğu", "İşaretli satırlar"],
+            ["Kod bloğu", "Uzun bir komut", "İşaretli satırlar"],
           ),
           whole(
             "code-editor",

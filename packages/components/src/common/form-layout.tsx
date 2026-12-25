@@ -720,7 +720,8 @@ export function FormActions({
       ) : null}
       <div className="flex min-w-0 gap-2 @2xl/form:ml-auto">
         <FormMenuButton label={menuLabel} />
-        <div className="flex min-w-0 flex-1 gap-2 *:flex-1 @2xl/form:*:flex-none">{children}</div>
+        {/* Equal parts, also for the box of a `DisabledReason`, which has not the padding of a button. */}
+        <div className="flex min-w-0 flex-1 gap-2 *:flex-[1_1_3rem] @2xl/form:*:flex-none">{children}</div>
       </div>
     </div>
   );

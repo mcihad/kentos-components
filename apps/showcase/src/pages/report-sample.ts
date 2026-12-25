@@ -173,6 +173,8 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
   const district = typeof values.ilce === "string" ? values.ilce : null;
   const donem = rangeText(values.donem);
   const tutar = rangeText(values.tutar);
+  // As a service does: a text that is no number is no value, and the field says so.
+  const wrong = [tutar.from, tutar.to].some((end) => Number.isNaN(Number(end.replace(",", "."))));
   const month = typeof values.ay === "string" ? values.ay : null;
   const fields: FormFieldDto[] = [
     field({
@@ -278,10 +280,11 @@ function project(values: FormValues, touched: ReadonlySet<string>): FormDto {
       editor: "numberRange",
       isRange: true,
       order: 9,
-      value: values.tutar ?? null,
-      rangeText: tutar,
-      errors:
-        tutar.from && tutar.to && Number(tutar.from) > Number(tutar.to)
+      value: wrong ? null : (values.tutar ?? null),
+      rangeText: wrong ? null : tutar,
+      errors: wrong
+        ? [{ name: "tutar", code: "KRF0003", message: "Bir sayı yazın." }]
+        : tutar.from && tutar.to && Number(tutar.from) > Number(tutar.to)
           ? [{ name: "tutar", code: "KRF0002", message: "Başlangıç bitişten büyük olamaz." }]
           : [],
     }),

@@ -88,16 +88,30 @@ describe("Toolbar", () => {
     expect(parts()).toEqual([undefined, true]);
   });
 
-  it("switches off a link too, which knows no `disabled`", () => {
-    const html = render(
-      <Toolbar aria-label="İşlemler">
-        <ToolbarButton label="Arşiv" asChild disabled>
-          <a href="/arsiv">3</a>
-        </ToolbarButton>
-      </Toolbar>,
-    );
-    expect(html).toMatch(/<a [^>]*aria-disabled="true"/);
-    expect(html).not.toContain('disabled=""');
+  it("switches off a link too, which knows no `disabled`, and gives it a box for a reason only", () => {
+    const link = (props: { disabled?: boolean; disabledReason?: string | null }) => {
+      const html = render(
+        <Toolbar aria-label="İşlemler">
+          <ToolbarButton label="Arşiv" asChild className="ml-auto" {...props}>
+            <a href="/arsiv">3</a>
+          </ToolbarButton>
+        </Toolbar>,
+      );
+      expect(html).not.toContain('disabled=""');
+      const own = html.match(/<a [^>]*>/)?.[0] ?? "";
+      return {
+        off: own.includes('aria-disabled="true"') && own.includes("pointer-events-none"),
+        placed: own.includes("ml-auto"),
+        boxed: html.includes('data-slot="disabled-reason"'),
+      };
+    };
+    expect(link({})).toEqual({ off: false, placed: true, boxed: false });
+    expect(link({ disabled: false })).toEqual({ off: false, placed: true, boxed: false });
+    expect(link({ disabled: true })).toEqual({ off: true, placed: true, boxed: false });
+    for (const disabledReason of ["Arşiv boş", null]) {
+      expect(link({ disabled: false, disabledReason })).toEqual({ off: false, placed: false, boxed: true });
+      expect(link({ disabled: true, disabledReason })).toEqual({ off: true, placed: false, boxed: true });
+    }
   });
 
   it("cuts a label that is longer than the width it is given, instead of running over its neighbours", () => {

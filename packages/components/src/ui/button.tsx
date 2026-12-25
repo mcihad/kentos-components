@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "../lib/utils"
+import { cn, switchedOff } from "../lib/utils"
 import { Loader2Icon } from "lucide-react"
 import { Slot } from "radix-ui"
 
@@ -68,8 +68,13 @@ function Button({
         data-slot="button"
         data-variant={variant}
         data-size={size}
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(
+          buttonVariants({ variant, size }),
+          disabled && "pointer-events-none opacity-55",
+          className
+        )}
         {...props}
+        {...(disabled && switchedOff)}
       >
         {children}
       </Slot.Root>

@@ -542,17 +542,15 @@ export function wireTime(value: WireValue | undefined): string | null {
   return typeof value === "string" && /^\d{2}:\d{2}/.test(value) ? value.slice(0, 5) : null;
 }
 
-/** The year and month a period value starts at (`{ from: "2026-04-01" }` → 2026, 4). */
+/** The year and month a period value starts at (`{ from: "2026-04-01" }`, `2026-04` and `2026-Q2` → 2026, 4). */
 export function periodParts(value: WireValue): { year: number; month: number } | null {
-  const from = rangeOf(value).from ?? (typeof value === "string" ? value : null);
-  if (typeof from !== "string" || from.length < 7) {
+  const from = rangeOf(value).from ?? value;
+  const parts = typeof from === "string" ? /^(\d{4})(?:-Q([1-4])|-(\d{2})\b.*)?$/.exec(from) : null;
+  if (!parts) {
     return null;
   }
-  const year = Number(from.slice(0, 4));
-  const month = Number(from.slice(5, 7));
-  return Number.isFinite(year) && Number.isFinite(month) && month >= 1 && month <= 12
-    ? { year, month }
-    : null;
+  const month = parts[2] ? Number(parts[2]) * 3 - 2 : Number(parts[3] ?? 1);
+  return month >= 1 && month <= 12 ? { year: Number(parts[1]), month } : null;
 }
 
 /** The wire value of a period cell: `2026`, `2026-Q2` or `2026-04`. */

@@ -4,7 +4,7 @@ import { XIcon } from "lucide-react";
 import { Slot, Tabs as TabsPrimitive } from "radix-ui";
 import { TabsMenu, useTabsOverflow } from "../common/tabs-menu";
 import { holdPlace } from "../lib/hold-place";
-import { cn } from "../lib/utils";
+import { cn, switchedOff } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Skeleton } from "./skeleton";
 
@@ -614,10 +614,9 @@ function TabsNavItem({
       data-tab-id={id}
       data-state={active ? "active" : "inactive"}
       aria-current={active ? "page" : undefined}
-      aria-disabled={disabled || undefined}
-      tabIndex={disabled ? -1 : undefined}
       className={cn("group/trigger", triggerClass, className)}
       {...props}
+      {...(disabled && switchedOff)}
     >
       {ItemIcon ? <ItemIcon /> : null}
       {asChild ? <Slot.Slottable>{children}</Slot.Slottable> : null}

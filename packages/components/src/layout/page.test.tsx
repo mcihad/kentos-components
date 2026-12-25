@@ -214,7 +214,9 @@ describe("PageWrapper header", () => {
       expect(box({ disabled: true })).toBeDefined();
       // As with `disabled={!!obstacle} description={obstacle}`.
       expect(box({ disabled: false, description: undefined })).toBeDefined();
+      // Nobody asked for it, neither for a button nor for a link.
       expect(box({})).toBeUndefined();
+      expect(box({ asChild: true, children: <a href="/ekle">+</a> })).toBeUndefined();
     }
   });
 
@@ -224,6 +226,8 @@ describe("PageWrapper header", () => {
         /data-slot="disabled-reason" class="[^"]* ml-auto"/,
       );
       expect(page({ className: "ml-auto" }, shell)).toMatch(/<button[^>]* ml-auto"/);
+      const link = { asChild: true, children: <a href="/ekle">+</a> };
+      expect(page({ className: "ml-auto", ...link }, shell)).toMatch(/<a [^>]* ml-auto"/);
     }
   });
 

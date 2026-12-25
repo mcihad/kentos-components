@@ -1,5 +1,6 @@
 import { CheckIcon } from "lucide-react";
 import {
+  type ComponentProps,
   type ComponentType,
   type PointerEvent,
   type ReactElement,
@@ -315,7 +316,8 @@ function renderSheet(entries: readonly MenuEntry[], title?: string): ReactNode {
 
 /**
  * A button's menu: wrap the trigger (one element). Desktop: a dropdown
- * aligned to it; phones: a bottom sheet titled `title`.
+ * aligned to it; phones: a bottom sheet titled `title`. Every other prop goes
+ * to the trigger, which is how a `DisabledReason` around the menu reaches it.
  */
 export function ActionMenu({
   entries,
@@ -327,7 +329,8 @@ export function ActionMenu({
   contentClassName,
   onCloseAutoFocus,
   children,
-}: {
+  ...trigger
+}: Omit<ComponentProps<"button">, "title" | "children"> & {
   entries: readonly MenuEntry[];
   /** Heading of the phone sheet (and its accessible name). */
   title: string;
@@ -347,7 +350,9 @@ export function ActionMenu({
   if (isMobile) {
     return (
       <ActionSheet>
-        <ActionSheetTrigger asChild>{children}</ActionSheetTrigger>
+        <ActionSheetTrigger asChild {...trigger}>
+          {children}
+        </ActionSheetTrigger>
         <ActionSheetContent title={title} description={description}>
           {renderSheet(entries, title)}
         </ActionSheetContent>
@@ -356,7 +361,9 @@ export function ActionMenu({
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild {...trigger}>
+        {children}
+      </DropdownMenuTrigger>
       <DropdownMenuContent
         align={align}
         className={cn("min-w-52", contentClassName)}

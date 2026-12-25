@@ -55,6 +55,35 @@ export function CopyButton({
   );
 }
 
+/**
+ * Where a browser ends a line inside a word: behind these signs, and behind any sign before a bracket. What follows the
+ * last sign of a text is not known here, so that one counts too.
+ */
+const joints = /([-/?!|}]|[!-/:-@[-`{-~](?=[([{<]|$))/;
+
+/**
+ * The letters of a command, a path or a key in a text that wraps: a line ends at a space, and inside a word only where
+ * that word alone is longer than a line. The element around it has `whitespace-pre-wrap wrap-anywhere`. With these
+ * alone a line still ends behind a hyphen, and "--" there with "force" on the next one is read, and typed, as two words.
+ * CSS draws a word joiner at such a place, which nobody sees, hears or copies.
+ */
+export function WholeWords({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(joints).map((part, i) =>
+        i % 2 ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a piece of a text has no name but its place.
+          <span key={i} className="after:content-['\2060'/'']">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
 /** A secret or snippet shown once, with a copy button. */
 export function SecretValue({
   value,
@@ -62,7 +91,10 @@ export function SecretValue({
   className,
 }: {
   value: string;
-  /** Breaks a long value over lines instead of cutting it, so that all of it can be read and checked. */
+  /**
+   * Breaks a long value over lines instead of cutting it, so that all of it can be read and checked. A command breaks at
+   * its spaces.
+   */
   wrap?: boolean;
   className?: string;
 }) {
@@ -75,9 +107,9 @@ export function SecretValue({
     >
       <code
         data-slot="secret-value-text"
-        className={cn("min-w-0 flex-1 text-sm", wrap ? "whitespace-pre-wrap break-all py-1" : "truncate")}
+        className={cn("min-w-0 flex-1 text-sm", wrap ? "wrap-anywhere whitespace-pre-wrap py-1" : "truncate")}
       >
-        {value}
+        {wrap ? <WholeWords text={value} /> : value}
       </code>
       <CopyButton value={value} />
     </div>

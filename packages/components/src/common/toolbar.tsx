@@ -14,7 +14,7 @@ import {
 } from "react";
 import { useIsMobile } from "../lib/use-mobile";
 import { useScrolls } from "../lib/use-scrolls";
-import { cn } from "../lib/utils";
+import { cn, switchedOff } from "../lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
@@ -263,9 +263,11 @@ export function ToolbarButton({
   const { trigger } = useKeptFocus();
   if (hidden) return null;
   const iconOnly = !!ButtonIcon && !showLabel && !named;
-  // The box is there at all times then: the button stays the same one as its reason comes and goes. A link is off by it.
-  const boxed = disabledReason !== undefined || (asChild && props.disabled !== undefined);
-  const Inner = asChild ? Slot.Root : "span";
+  // The box is there at all times then: the button stays the same one as its reason comes and goes.
+  const boxed = disabledReason !== undefined;
+  const reason = props.disabled ? disabledReason : undefined;
+  // With a reason the box switches a link off, and the keys still reach it.
+  const linkOff = asChild && props.disabled && !reason;
   const element = (
     <ToolbarPrimitive.Button
       {...trigger}
@@ -274,16 +276,20 @@ export function ToolbarButton({
       data-state={pressed === undefined ? undefined : pressed ? "on" : "off"}
       aria-pressed={pressed}
       aria-label={iconOnly ? label : undefined}
-      className={cn(controlClass(size, framed, tone), !boxed && className)}
+      className={cn(
+        controlClass(size, framed, tone),
+        linkOff && "pointer-events-none opacity-50",
+        !boxed && className,
+      )}
       asChild={asChild}
       {...props}
     >
       {asChild ? (
-        <Inner>
+        <Slot.Root {...(linkOff && { ...switchedOff, disabled: undefined })}>
           {ButtonIcon ? <ButtonIcon /> : null}
           <Slot.Slottable>{children}</Slot.Slottable>
           {iconOnly ? null : <span className="min-w-0 truncate">{label}</span>}
-        </Inner>
+        </Slot.Root>
       ) : (
         <>
           {ButtonIcon ? <ButtonIcon /> : null}
@@ -295,7 +301,7 @@ export function ToolbarButton({
   if (boxed) {
     return (
       <DisabledReason
-        reason={props.disabled ? disabledReason : undefined}
+        reason={reason}
         label={iconOnly ? label : undefined}
         className={cn("h-full", framed && cornersInFrame, className)}
       >

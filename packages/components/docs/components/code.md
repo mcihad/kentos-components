@@ -35,7 +35,9 @@ lines, by the same numbers: see `common/code-mark` below),
 `lineNumbers` (default true), `wrap` (controlled; without it a wrap toggle
 sits in the header), `copy` (default true), `maxHeight`, `actions` (extra
 header buttons). The line-number gutter stays put while long lines scroll
-sideways. Without a header the copy button appears on hover (always on
+sideways. Wrapped, a line ends at a space, and inside a word only where that
+word alone is longer than a line, so that an option of a command never looks
+like two words. Without a header the copy button appears on hover (always on
 phones). `CodeText` (`text`, `language`, `state`) is one line of code in its
 colours, for a view that draws its lines itself.
 

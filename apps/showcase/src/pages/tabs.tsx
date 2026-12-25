@@ -12,6 +12,7 @@ import {
 } from "@kentos/components/ui/tabs";
 import {
   ActivityIcon,
+  ArchiveIcon,
   BellIcon,
   BotIcon,
   BugIcon,
@@ -158,6 +159,7 @@ function NavDemo() {
     { id: "members", label: "Üyeler", icon: UsersIcon, badge: 2, badgeVariant: "warning" as const },
     { id: "keys", label: "Anahtarlar", icon: KeyRoundIcon },
     { id: "alerts", label: "Uyarılar", icon: BellIcon },
+    { id: "archive", label: "Arşiv", icon: ArchiveIcon, disabled: true },
   ];
   return (
     <TabsNav label="Ayar bölümleri">
@@ -166,6 +168,7 @@ function NavDemo() {
           key={item.id}
           href={`#/tabs?bolum=${item.id}`}
           active={section === item.id}
+          disabled={item.disabled}
           icon={item.icon}
           badge={item.badge}
           badgeVariant={item.badgeVariant}
@@ -333,7 +336,7 @@ export function TabsPage() {
 
       <Demo
         title="Bağlantı sekmeleri"
-        description="Bölüm adres çubuğunda tutulacaksa (paylaşılabilir bağlantı) TabsNav kullanın: aynı görünüm, her öğe bir bağlantıdır. Router bağlantısı için asChild ve label verin."
+        description="Bölüm adres çubuğunda tutulacaksa (paylaşılabilir bağlantı) TabsNav kullanın: aynı görünüm, her öğe bir bağlantıdır. Router bağlantısı için asChild ve label verin. disabled bağlantıyı kapatır: soluk durur, Tab onu atlar ve hiçbir yere götürmez."
         className="block"
         code={`<TabsNav label="Ayar bölümleri">
   {tabs.map((t) => (

@@ -1,5 +1,23 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { hiddenAfterScroll } from "./fab";
+import { Fab, hiddenAfterScroll } from "./fab";
+
+describe("Fab", () => {
+  it("switches off a link too, which knows no `disabled`", () => {
+    const link = (disabled?: boolean) =>
+      renderToStaticMarkup(
+        <Fab label="Proje oluştur" asChild disabled={disabled}>
+          <a href="/yeni">1</a>
+        </Fab>,
+      ).match(/<a [^>]*>/)?.[0] ?? "";
+    expect(link(true)).toMatch(/aria-disabled="true"/);
+    expect(link(true)).toContain('tabindex="-1"');
+    expect(link(true)).toMatch(/class="[^"]* pointer-events-none/);
+    expect(link(true)).not.toContain('disabled=""');
+    for (const on of [link(), link(false)]) expect(on).not.toMatch(/disabled="|tabindex/);
+    expect(renderToStaticMarkup(<Fab label="Proje oluştur" disabled />)).toContain('disabled=""');
+  });
+});
 
 describe("hiddenAfterScroll", () => {
   it("hides going down past the first 48px and shows going up", () => {

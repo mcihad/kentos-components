@@ -103,7 +103,7 @@ Shared conventions:
 ## Buttons — [components/buttons.md](components/buttons.md)
 
 - `ui/button` Button, buttonVariants — variants (`soft`: seen beside the primary one), sizes, icon buttons, `loading`.
-- `common/disabled-reason` DisabledReason — why a button cannot be used now: in a tooltip that the keyboard and a tap open too, and for screen readers.
+- `common/disabled-reason` DisabledReason — why a button cannot be used now: in a tooltip that the keyboard and a tap open too, and for screen readers; around an `ActionMenu` or in it, whose menu then stays closed.
 - `common/button-group` ButtonGroup, SplitButton — joined buttons; main action + menu chevron.
 
 ## Form controls — [components/form-controls.md](components/form-controls.md)
@@ -203,7 +203,7 @@ Shared conventions:
 - `common/deadline-chip` DeadlineChip, deadlineChipContent — "3 iş günü kaldı" / "Bugün son gün" / "2 gün gecikti" chip for legal deadlines; on time or late once done.
 - `common/picker-field` PickerField, pickerInputClass — the field shell the date and time pickers share (value button or input, ×, joined action buttons, dropdown or phone sheet); build your own picker on it.
 - `common/picker-grid` PickerGrid — months or years as a grid of buttons with arrow keys.
-- `lib/typed-value` useTypedValue — a value that is typed into a picker of your own: when its text is read, why it is none, and that no form is sent with such a text.
+- `lib/typed-value` useTypedValue, finishTyped — a value that is typed into a picker of your own: when its text is read, why it is none, and that no form is sent with such a text; the same question for a button that stores the values of a form without sending it.
 - `lib/schedule` layoutDay, daySlots, weekDays, moveSlotFocus, swipeDirection… — the schedule's overlap layout, slots and keyboard maths.
 - `lib/business-days` legalDeadline, deadlineStatus, addBusinessDays, businessDaysBetween, turkishHolidays, workCalendar… — Turkish working days with public holidays and bayram eves; legal deadlines that move past days off.
 - `lib/date` startOfDay, addDays, monthGrid, parseDay, formatRange, groupByDay… — day maths, tr-TR day formats, grouping dated items by day.
@@ -425,7 +425,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.
 - `ui/avatar` Avatar… — picture/initials, status, groups.
 - `common/user-avatar` UserAvatar, UserAvatarGroup — avatar from a person.
-- `common/copy-button` CopyButton, SecretValue, copyText — copy with toast; a secret in a code box (`wrap` shows a long one whole).
+- `common/copy-button` CopyButton, SecretValue, WholeWords, copyText — copy with toast; a secret in a code box (`wrap` shows a long one whole); the letters of a command that wraps at its spaces.
 
 ## Reports — [components/reports.md](components/reports.md)
 

@@ -20,7 +20,8 @@
 Rules: label says the action ("Kaydet", "Hatayı çöz"); icon-only buttons need
 `aria-label`; while pending use `loading` (not a hand-made spinner).
 `buttonVariants({ variant, size })` gives the classes for non-button elements.
-`loading` and `disabled` are ignored with `asChild`: a link that can be off
+With `asChild` a link is off with `disabled` too: it is pale, Tab passes it by, and
+it leads nowhere. `loading` is ignored there. One that should say why it is off
 stands in a `DisabledReason`.
 
 ## `common/disabled-reason` — `DisabledReason`
@@ -32,7 +33,7 @@ answer: the keyboard passes it by, and the pointer finds nothing there.
 | ----------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `reason`    | `ReactNode`          | why, best with what to do about it; it switches the button off, and without one the button works                                                               |
 | `label`     | `string`             | the name of a button that shows only its icon, for the tooltip: above the reason, or alone                                                                     |
-| `children`  | one `Button` or link | without a tooltip of its own; a link that is `disabled` is off without a reason too                                                                            |
+| `children`  | one `Button` or link | without a tooltip of its own; or the `ActionMenu` that has the button in it; a link that is `disabled` is off without a reason too                             |
 | `className` | `string`             | for the box around the button, which the button fills: its place in a row (`ml-auto`), its width (`w-full`), and its corners if the button is not `rounded-md` |
 
 ```tsx
@@ -48,18 +49,19 @@ press or a tap, and a screen reader says it after the name. A `ToolbarButton`
 (`disabledReason`) and a `PageAction` (`description`) do this by themselves.
 Not in a `ButtonGroup`, which joins its direct children.
 
-A button that opens a menu goes in with its trigger, and the menu stays closed:
+The menu of a button that is off stays closed. The `DisabledReason` goes around
+the `ActionMenu` or into it, whichever fits:
 
 ```tsx
-<DropdownMenu>
-  <DisabledReason reason={obstacle}>
-    <DropdownMenuTrigger asChild>
-      <Button variant="outline">İndir</Button>
-    </DropdownMenuTrigger>
-  </DisabledReason>
-  <DropdownMenuContent>…</DropdownMenuContent>
-</DropdownMenu>;
+<DisabledReason reason={obstacle}>
+  <ActionMenu entries={downloads} title="İndir">
+    <Button variant="outline">İndir</Button>
+  </ActionMenu>
+</DisabledReason>;
 ```
+
+So it does with the trigger of a `DropdownMenu` or a `Popover` (`asChild`): what
+the trigger gives to a `DisabledReason` in it goes on to the button.
 
 ## `common/button-group` — `ButtonGroup`, `SplitButton`
 

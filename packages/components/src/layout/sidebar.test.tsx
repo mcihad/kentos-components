@@ -53,6 +53,29 @@ describe("SidebarTree", () => {
   });
 });
 
+describe("SidebarItem", () => {
+  it("switches off a link too, which knows no `disabled`", () => {
+    const item = (disabled?: boolean, collapsed = false) =>
+      renderToStaticMarkup(
+        <SidebarProvider mobile={false} defaultCollapsed={collapsed}>
+          <SidebarItem label="Numarataj" asChild disabled={disabled}>
+            <a href="/numarataj">1</a>
+          </SidebarItem>
+        </SidebarProvider>,
+      ).match(/<a [^>]*>/)?.[0] ?? "";
+    expect(item(true)).toContain('aria-disabled="true"');
+    expect(item(true)).toContain('tabindex="-1"');
+    expect(item(true)).toContain("pointer-events-none opacity-50");
+    expect(item(true)).not.toContain('disabled=""');
+    for (const on of [item(), item(false)])
+      expect(on).not.toMatch(/disabled="|tabindex| pointer-events-none/);
+    // The icon rail shows no name, so the pointer still has to get it.
+    expect(item(true, true)).toContain('aria-disabled="true"');
+    expect(item(true, true)).toContain("opacity-50");
+    expect(item(true, true)).not.toContain(" pointer-events-none");
+  });
+});
+
 describe("Sidebar badges", () => {
   const render = (defaultCollapsed = false) =>
     renderToStaticMarkup(

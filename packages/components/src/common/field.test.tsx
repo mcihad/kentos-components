@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { cloneElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { memoryKeyValueSource } from "../lib/key-value";
@@ -145,4 +145,18 @@ describe("a control in a Field", () => {
     const { html } = draw(<ParcelInput value={{ ada: "", parsel: "" }} onValueChange={none} />);
     expect(html.match(/<input[^>]* aria-invalid="true"/g)).toHaveLength(2);
   });
+});
+
+// It says how wide a control is in a row of fields or filters, which knows nothing of a box inside it.
+describe("the class that a control is given", () => {
+  for (const [name, control] of Object.entries({ ...controls, ...wholes })) {
+    it(`${name} has it on its outermost element`, () => {
+      const html = renderToStaticMarkup(
+        <TooltipProvider>
+          {cloneElement(control as ReactElement<{ className?: string }>, { className: "md:w-60" })}
+        </TooltipProvider>,
+      );
+      expect(html.match(/^<[^>]*>/)?.[0]).toMatch(/ class="[^"]*md:w-60/);
+    });
+  }
 });

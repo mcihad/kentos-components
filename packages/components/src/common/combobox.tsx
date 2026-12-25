@@ -309,7 +309,7 @@ function PickerFrame({
   title,
   sheet,
   tall,
-  inline = false,
+  boxed = false,
   doneLabel,
   children,
 }: {
@@ -320,8 +320,8 @@ function PickerFrame({
   sheet: boolean;
   /** Keeps a long list's sheet the same height while the search narrows it. */
   tall: boolean;
-  /** The trigger is as wide as its text (a toolbar button), not as its container. */
-  inline?: boolean;
+  /** The button is only a part of the field: the list stands under the whole of it, and is as wide. */
+  boxed?: boolean;
   doneLabel: string;
   children: (sheet: boolean) => ReactNode;
 }) {
@@ -347,9 +347,8 @@ function PickerFrame({
   }
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <PopoverPrimitive.Anchor asChild>
-        <div className={inline ? "w-fit max-w-full" : "w-full min-w-0"}>{trigger}</div>
-      </PopoverPrimitive.Anchor>
+      {/* Nothing around the trigger: the class of the caller goes on the outermost element, so a width counts in a row. */}
+      {boxed ? <PopoverPrimitive.Anchor asChild>{trigger}</PopoverPrimitive.Anchor> : trigger}
       <PopoverPrimitive.Portal container={container}>
         <PopoverPrimitive.Content
           ref={content}
@@ -450,7 +449,8 @@ export function Combobox({
   const showClear = clearable && value !== null && !disabled;
 
   const trigger = (
-    <div className={cn("relative w-full min-w-0", className)}>
+    // As high as its button, also in a row with something taller: the × stands on it.
+    <div className={cn("relative h-fit w-full min-w-0", className)}>
       <TriggerSlot sheet={sheet} onOpen={() => setOpen(true)}>
         <button
           ref={button}
@@ -591,7 +591,7 @@ export function MultiSelect({
       data-slot="multi-select"
       className={cn(
         triggerClass,
-        "relative min-h-[max(var(--control-h-md),2.5rem)] flex-wrap gap-1 py-[3px] pr-16 md:min-h-(--control-h-md) md:pr-14",
+        "relative h-fit min-h-[max(var(--control-h-md),2.5rem)] flex-wrap gap-1 py-[3px] pr-16 md:min-h-(--control-h-md) md:pr-14",
         "has-[[data-trigger]:focus-visible]:border-(--input-border-focus) has-[[data-trigger]:focus-visible]:shadow-(--focus-shadow-bordered)",
         open && "border-(--input-border-focus)",
         disabled && "cursor-not-allowed bg-(--surface-muted) opacity-70",
@@ -682,6 +682,7 @@ export function MultiSelect({
       title={title ?? placeholder}
       sheet={sheet}
       tall={options.length > 6 || !!onSearchChange}
+      boxed
       doneLabel={value.length ? say("Bitti ({0})", value.length) : say("Bitti")}
     >
       {(sheet) => (
@@ -785,7 +786,7 @@ export function MultiSelectButton({
         disabled={disabled}
         className={cn(
           triggerClass,
-          "w-fit whitespace-nowrap data-[size=default]:h-[max(var(--control-h-md),2.5rem)] data-[size=sm]:h-[max(var(--control-h-sm),2.25rem)] md:data-[size=default]:h-(--control-h-md) md:data-[size=sm]:h-(--control-h-sm) md:data-[size=sm]:text-xs",
+          "w-fit whitespace-nowrap md:min-w-auto data-[size=default]:h-[max(var(--control-h-md),2.5rem)] data-[size=sm]:h-[max(var(--control-h-sm),2.25rem)] md:data-[size=default]:h-(--control-h-md) md:data-[size=sm]:h-(--control-h-sm) md:data-[size=sm]:text-xs",
           className,
         )}
       >
@@ -804,7 +805,6 @@ export function MultiSelectButton({
       title={label}
       sheet={sheet}
       tall={options.length > 6}
-      inline
       doneLabel={all ? say("Kapat") : say("Bitti ({0})", value.length)}
     >
       {(sheet) => (

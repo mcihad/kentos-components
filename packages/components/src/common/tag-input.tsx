@@ -118,7 +118,7 @@ export function TagInput({
   };
 
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-1.5">
+    <div className={cn("grid min-w-0 grid-cols-1 gap-1.5", className)}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a click on the frame focuses the field inside; the field itself is the control. */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard users reach the field directly. */}
       <div
@@ -132,7 +132,6 @@ export function TagInput({
           "has-[input:focus-visible]:border-(--input-border-focus) has-[input:focus-visible]:shadow-(--focus-shadow-bordered)",
           "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:has-[input:focus-visible]:border-destructive aria-invalid:has-[input:focus-visible]:shadow-(--shadow-focus-danger-bordered)",
           "data-[disabled]:cursor-not-allowed data-[disabled]:bg-(--surface-muted) data-[disabled]:opacity-70",
-          className,
         )}
       >
         <ul aria-label="Eklenenler" className="contents">

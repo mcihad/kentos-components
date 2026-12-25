@@ -600,6 +600,9 @@ export function FilterBar({
       data-joined={joined ? "" : undefined}
       className={cn(
         "grid min-w-0 gap-2 md:flex md:flex-1 md:flex-wrap md:items-center md:gap-x-2 md:gap-y-2",
+        // The smallest width of the field, with the frame around it. In a row what stands beside the bar narrows then,
+        // or the bar goes under it; with less room the field would leave the bar, and the page.
+        joined && "md:min-w-[calc(10rem+2px)]",
         className,
       )}
       {...props}

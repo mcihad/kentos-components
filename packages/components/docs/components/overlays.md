@@ -119,7 +119,9 @@ and radio options show a check and keep the sheet open (not one with
 also opens in a new tab: `renderLink: (props) => <Link to="/hesap" {...props} />`
 (`MenuLinkProps`). Props: `title` (sheet heading), `description`, `align`
 (dropdown), `showDescriptions` (second lines in the dropdown too), `mobile`
-(force), `disabled` (`ActionContextMenu`). `ActionSheetItem` gained `checked` for this.
+(force), `disabled` (`ActionContextMenu`). What else an `ActionMenu` is given goes
+to its trigger, so a [`DisabledReason`](buttons.md#commondisabled-reason--disabledreason)
+around the menu switches the button off. `ActionSheetItem` gained `checked` for this.
 
 ## `ui/tooltip` — `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider`
 

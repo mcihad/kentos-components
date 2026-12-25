@@ -355,7 +355,7 @@ one tab stop, moved by the arrow keys, Home/End and Page Up/Down. Give it
 `onPick(index)`, `label`, `slot` and the columns as `className`; `autoFocus`
 focuses the cursor's cell on mount.
 
-## `lib/typed-value` — `useTypedValue`, type `TypedProblem`
+## `lib/typed-value` — `useTypedValue`, `finishTyped`, type `TypedProblem`
 
 What `editable` means for the form around a `DatePicker`, a `TimePicker` or a
 `DateTimePicker`, and the hook that does it, for a typed picker of your own.
@@ -385,6 +385,10 @@ what its fields show.
   chosen) or null, also when the picker goes. It is told as the text is read, so
   before the `onClick` of a button, but not before a key that saves: that needs a
   form.
+- **A button in a form that stores its values but does not send it**, such as "Bu
+  değerleri kaydet", asks `finishTyped(event.currentTarget.form)` first. It reads the
+  typed texts as a submit does. While one of them says no value it is false, and the
+  focus is there.
 - **What follows the value**, such as a preview, hides by `onValidityChange` too.
   Let it keep its place (`invisible`): gone at once, it would move a button that is
   being pressed away from under the pointer. And a drawer that asks before it

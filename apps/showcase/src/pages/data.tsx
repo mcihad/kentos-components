@@ -349,14 +349,19 @@ const { ref, scrolls } = useScrolls();
       </Demo>
       <Demo
         title="Kopyalanabilir değerler"
-        description="Anahtar, DSN ve kimlikler için; kopyalanınca bildirim gösterir. Bir kez gösterilen uzun bir anahtar wrap ile satırlara bölünür ve tamamı okunur."
+        description="Anahtar, DSN ve kimlikler için; kopyalanınca bildirim gösterir. Bir kez gösterilen uzun bir anahtar wrap ile satırlara bölünür ve tamamı okunur; bir komut boşluklarından bölünür."
         className="grid w-full max-w-lg gap-3"
         code={`<SecretValue value="izk_live_8f2a…" />
 <SecretValue value={createdKey} wrap />
+<SecretValue value={command} wrap />
 <CopyButton value="KALEM-1A" label="Kısa kimliği kopyala" />`}
       >
         <SecretValue value="https://izk_8f2a1c@izci.kentos.com.tr/42" />
         <SecretValue value="izk_live_8f2a1c4e9b7d3a6f0e2c5b8a1d4f7e0c3b6a9d2f5e8b1c4a7d0e3f6" wrap />
+        <SecretValue
+          value="izci connect --server-url https://izci.kentos.com.tr --access-key izk_live_8f2a1c4e9b7d"
+          wrap
+        />
         <span className="flex items-center gap-1 text-sm">
           KALEM-1A <CopyButton value="KALEM-1A" label="Kısa kimliği kopyala" />
         </span>

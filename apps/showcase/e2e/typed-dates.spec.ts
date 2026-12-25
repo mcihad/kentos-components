@@ -241,6 +241,25 @@ test("a form with sections opens the one with the wrong text", async ({ page, is
 });
 
 test.describe("The parameters of a report", () => {
+  /** The form alone, whose service answers when the test lets it. */
+  const openSlowForm = async (page: Page) => {
+    await freezeTime(page);
+    await openPage(page, "report-parameter-form");
+    const card = demo(page, "Parametre formu tek başına");
+    const form = card.locator('[data-slot="report-parameter-form"]');
+    await expect(async () => {
+      await page.clock.runFor(100);
+      await expect(form.getByRole("textbox", { name: "Veri günü" })).toBeVisible({ timeout: 100 });
+    }).toPass();
+    return {
+      card,
+      form,
+      /** The values that a run would take now. */
+      values: async (): Promise<Record<string, unknown>> => JSON.parse(await card.locator("pre").innerText()),
+      answer: () => page.clock.runFor(1000),
+    };
+  };
+
   test("a report does not run with a day that is none", async ({ page, isMobile }) => {
     await openPage(page, "report-viewer");
     const viewer = demo(page, "Görüntüleyici").locator('[data-slot="report-viewer"]');
@@ -304,24 +323,65 @@ test.describe("The parameters of a report", () => {
     await expect(document.contentFrame().getByText("Veri günü: 2026-03-05").first()).toBeAttached();
   });
 
+  test("values are not saved with a day that is none, nor without the one that is typed", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "report-parameter-form");
+    const form = demo(page, "Parametre formu tek başına").locator('[data-slot="report-parameter-form"]');
+    const day = form.getByRole("textbox", { name: "Veri günü" });
+    const save = form.getByRole("button", { name: "Bu değerleri kaydet" });
+    const naming = page.getByRole("dialog", { name: "Bu değerleri kaydet" });
+    await typeOver(day, "31022026");
+    await press(save, isMobile);
+    await expect(day).toBeFocused();
+    await expect(form.getByRole("alert")).toHaveText(noDay);
+    await expect(naming).toHaveCount(0);
+
+    // Not finished, but a day: it is read before the window opens.
+    await typeOver(day, "5.3.26");
+    await press(save, isMobile);
+    await naming.getByRole("textbox", { name: "Adı" }).fill("Mart başı");
+    await press(naming.getByRole("button", { name: "Kaydet", exact: true }), isMobile);
+    await expect(naming).toHaveCount(0);
+    await press(form.getByRole("button", { name: "Sıfırla" }), isMobile);
+    await expect(day).toHaveValue("");
+    await press(form.getByRole("button", { name: "Mart başı", exact: true }), isMobile);
+    await expect(day).toHaveValue("05.03.2026");
+  });
+
+  test("a set has the value of a period that was chosen a moment before", async ({ page, isMobile }) => {
+    const { form, values, answer } = await openSlowForm(page);
+    await press(form.getByRole("button", { name: "Dün", exact: true }), isMobile);
+    await press(form.getByRole("button", { name: "Bu değerleri kaydet" }), isMobile);
+    const naming = page.getByRole("dialog", { name: "Bu değerleri kaydet" });
+    await naming.getByRole("textbox", { name: "Adı" }).fill("Dün");
+    await naming.getByRole("textbox", { name: "Adı" }).press("Enter");
+    // The service says which day that is.
+    expect(await values()).toEqual({});
+    await answer();
+    await expect(naming).toHaveCount(0);
+    const day = form.getByRole("textbox", { name: "Veri günü" });
+    const yesterday = await day.inputValue();
+    expect(yesterday).toMatch(/^\d\d\.\d\d\.\d{4}$/);
+    await press(form.getByRole("button", { name: "Sıfırla" }), isMobile);
+    await answer();
+    await expect(day).toHaveValue("");
+    await press(form.getByRole("button", { name: "Dün", exact: true }).first(), isMobile);
+    await answer();
+    await expect(day).toHaveValue(yesterday);
+  });
+
   test("the field shows the day that the report runs with, before the service has answered it", async ({
     page,
   }) => {
-    // The service answers when the test lets it.
-    await freezeTime(page);
-    await openPage(page, "report-parameter-form");
-    const card = demo(page, "Parametre formu tek başına");
-    const form = card.locator('[data-slot="report-parameter-form"]');
+    const { card, form, answer } = await openSlowForm(page);
     const day = form.getByRole("textbox", { name: "Veri günü" });
-    await expect(async () => {
-      await page.clock.runFor(100);
-      await expect(day).toBeVisible({ timeout: 100 });
-    }).toPass();
     await typeOver(day, "05032026");
     await day.press("Enter");
     await expect(card.locator("pre")).toContainText('"gun": "2026-03-05"');
     await expect(day).toHaveValue("05.03.2026");
-    await page.clock.runFor(1000);
+    await answer();
     await expect(day).toHaveValue("05.03.2026");
 
     // Emptied, it is empty at once too.
@@ -329,8 +389,168 @@ test.describe("The parameters of a report", () => {
     await day.press("Enter");
     await expect(card.locator("pre")).not.toContainText('"gun"');
     await expect(day).toHaveValue("");
-    await page.clock.runFor(1000);
+    await answer();
     await expect(day).toHaveValue("");
+  });
+
+  test("a second choice comes to the first one before the service has answered that", async ({
+    page,
+    isMobile,
+  }) => {
+    const { form, values, answer } = await openSlowForm(page);
+    // Ticks: both count, and both stand there at once. A third press takes the first one back.
+    const box = (name: string) => form.getByRole("checkbox", { name });
+    for (const name of ["Vezne", "Banka"]) await press(box(name), isMobile);
+    expect(await values()).toEqual({ kanal: ["vezne", "banka"] });
+    for (const name of ["Vezne", "Banka"]) await expect(box(name)).toBeChecked();
+    await press(box("Vezne"), isMobile);
+    expect(await values()).toEqual({ kanal: ["banka"] });
+    await answer();
+    await expect(box("Vezne")).not.toBeChecked();
+    await expect(box("Banka")).toBeChecked();
+
+    // The branches of a tree.
+    const open = async (name: string) => {
+      await press(form.getByRole("button", { name }), isMobile);
+      return page.getByRole("dialog", { name });
+    };
+    const tree = await open("Gelir türü");
+    const leaf = (name: string) => tree.getByRole("checkbox", { name });
+    await press(tree.getByRole("button", { name: "Alt dalları göster" }).first(), isMobile);
+    const [first = "", second = ""] = await tree
+      .locator('[data-slot="report-tree-row"]')
+      .evaluateAll((rows) => rows.slice(1, 3).map((row) => row.textContent ?? ""));
+    for (const name of [first, second]) await press(leaf(name), isMobile);
+    for (const name of [first, second]) await expect(leaf(name)).toBeChecked();
+    expect((await values()).gelir).toHaveLength(2);
+    await answer();
+    for (const name of [first, second]) await expect(leaf(name)).toBeChecked();
+    expect((await values()).gelir).toHaveLength(2);
+  });
+
+  test("a period that only the service can tell comes, whatever is chosen before it has told", async ({
+    page,
+    isMobile,
+  }) => {
+    const { form, values, answer } = await openSlowForm(page);
+    const preset = (name: string) => press(form.getByRole("button", { name, exact: true }), isMobile);
+    const day = form.getByRole("textbox", { name: "Veri günü" });
+    const desk = form.getByRole("checkbox", { name: "Vezne" });
+    // A second period and a tick: nothing of the three is lost.
+    await preset("Dün");
+    await preset("Bu yıl");
+    await press(desk, isMobile);
+    await answer();
+    const year = new Date(await page.evaluate(() => Date.now())).getFullYear();
+    const wholeYear = { from: `${year}-01-01`, to: `${year}-12-31` };
+    expect(await values()).toEqual({ gun: expect.any(String), donem: wholeYear, kanal: ["vezne"] });
+    await expect(day).not.toHaveValue("");
+    await expect(desk).toBeChecked();
+
+    // Everything is taken back: also what the service has not told yet.
+    await preset("Bugün");
+    await preset("Geçen yıl");
+    await preset("Sıfırla");
+    await answer();
+    expect(await values()).toEqual({});
+    await expect(day).toHaveValue("");
+
+    // A day of one's own takes the place of the one that is asked for. The report runs with it, and with the period.
+    await preset("Dün");
+    await preset("Geçen yıl");
+    await typeOver(day, "05032026");
+    await day.press("Enter");
+    await answer();
+    const yearBefore = { from: `${year - 1}-01-01`, to: `${year - 1}-12-31` };
+    await expect(day).toHaveValue("05.03.2026");
+    expect(await values()).toEqual({ gun: "2026-03-05", donem: yearBefore });
+  });
+
+  test("what was chosen stands there at once, and a text that is being typed outlives the answer", async ({
+    page,
+    isMobile,
+  }) => {
+    const { form, values, answer } = await openSlowForm(page);
+    // On and off again: the second press starts from the first.
+    const open = form.getByRole("switch", { name: "Gelir türü kırılımı açık gelsin" });
+    await press(open, isMobile);
+    await expect(open).toBeChecked();
+    await press(open, isMobile);
+    await expect(open).not.toBeChecked();
+    expect(await values()).toEqual({ detay: false });
+    await answer();
+    await expect(open).not.toBeChecked();
+
+    // A month has its name without the service.
+    const month = form.getByRole("button", { name: /^Karşılaştırma ayı/ });
+    await press(month, isMobile);
+    await press(page.getByRole("dialog").getByRole("button", { name: "Mart", exact: true }), isMobile);
+    const year = new Date(await page.evaluate(() => Date.now())).getFullYear();
+    await expect(month).toHaveText(`Mart ${year}`);
+    await answer();
+    await expect(month).toHaveText(`Mart ${year}`);
+
+    // The answer to the first amount does not take what is typed for the second one.
+    const [from, to] = [form.getByLabel("Başlangıç"), form.getByLabel("Bitiş")];
+    await typeOver(from, "100");
+    await typeOver(to, "90");
+    expect(await values()).toMatchObject({ tutar: { from: "100", to: null } });
+    await answer();
+    await expect(from).toHaveValue("100");
+    await expect(to).toHaveValue("90");
+    await to.press("0");
+    await to.blur();
+    expect(await values()).toMatchObject({ tutar: { from: "100", to: "900" } });
+    // Taken back before it is answered: that is an edit too.
+    await typeOver(to, "");
+    await to.blur();
+    expect(await values()).toMatchObject({ tutar: { from: "100", to: null } });
+    await answer();
+    await expect(to).toHaveValue("");
+  });
+
+  test("a text that the service refuses stays with the reason, until it is taken away", async ({
+    page,
+    isMobile,
+  }) => {
+    const { form, values, answer } = await openSlowForm(page);
+    const [from, to] = [form.getByLabel("Başlangıç"), form.getByLabel("Bitiş")];
+    await typeOver(from, "100");
+    await typeOver(to, "900");
+    await to.blur();
+    await answer();
+    await typeOver(from, "yüz");
+    await from.blur();
+    await answer();
+    await expect(form.getByRole("alert")).toHaveText("Bir sayı yazın.");
+    await expect(from).toHaveValue("yüz");
+    await expect(to).toHaveValue("900");
+    // The answer to another field does not take it away.
+    await press(form.getByRole("checkbox", { name: "Vezne" }), isMobile);
+    await answer();
+    await expect(from).toHaveValue("yüz");
+    expect(await values()).toEqual({ kanal: ["vezne"], tutar: { from: "yüz", to: "900" } });
+
+    await press(form.getByRole("button", { name: "Sıfırla" }), isMobile);
+    await answer();
+    for (const box of [from, to]) await expect(box).toHaveValue("");
+    await expect(form.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("an amount that is still being typed is one of the values of the report that Enter runs", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "report-parameter-form");
+    const card = demo(page, "Parametre formu tek başına");
+    const form = card.locator('[data-slot="report-parameter-form"]');
+    await press(form.getByRole("button", { name: "Bu yıl", exact: true }), isMobile);
+    await expect(card.locator("pre")).toContainText('"donem"');
+    const from = form.getByLabel("Başlangıç");
+    await typeOver(from, "250");
+    await from.press("Enter");
+    await expect(card.locator("pre")).toContainText('"from": "250"');
+    await expect(from).toBeFocused();
   });
 
   test("what is being typed stays when the application makes its service anew", async ({ page }) => {

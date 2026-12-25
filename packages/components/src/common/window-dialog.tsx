@@ -752,8 +752,9 @@ export function WindowDialogFooter({
     <div
       data-slot="window-dialog-footer"
       className={cn(
-        // Down to the edge of a phone's screen, with its buttons above the home bar.
-        "flex shrink-0 items-center gap-2 border-t bg-(--surface-muted) px-4 pt-3 pb-[max(0.75rem,var(--window-safe,0px))] max-sm:flex-wrap sm:px-5 max-sm:[&>:is(button,[data-slot=disabled-reason])]:flex-1",
+        // Down to the edge of a phone's screen, with its buttons above the home bar. They share it from a basis that is
+        // wider than the padding of a button, which the box of a `DisabledReason` has not: equal parts for both.
+        "flex shrink-0 items-center gap-2 border-t bg-(--surface-muted) px-4 pt-3 pb-[max(0.75rem,var(--window-safe,0px))] max-sm:flex-wrap sm:px-5 max-sm:[&>:is(button,[data-slot=disabled-reason])]:flex-[1_1_3rem]",
         className,
       )}
       {...props}
