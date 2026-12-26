@@ -59,8 +59,9 @@ import { useAppShell } from "./app-shell";
  * row, the icon and title on the left on a thin rule, their accent line
  * sitting on it like the current tab, the meta beside them, and the filters
  * and the actions as a toolbar on the right. On phones the app bar names the
- * page. The description is read by screen readers only. showHeader brings
- * the big header back for one page.
+ * page. The description is read by screen readers only, unless the shell's
+ * pageDescription or the page's showDescription shows it under the row.
+ * showHeader brings the big header back for one page.
  *
  * With pageHeader="tabs" the page's tab names it, so it shows no title (its
  * h1 is for screen readers). On desktop its actions stand at the end of the
@@ -168,6 +169,7 @@ export function PageWrapper({
   actionsLabel = "İşlemler",
   fabIcon = EllipsisIcon,
   showHeader,
+  showDescription,
   footer,
   showFooter = false,
   footerFixed = false,
@@ -180,7 +182,7 @@ export function PageWrapper({
 }: Omit<ComponentProps<"div">, "title"> & {
   icon?: Icon;
   title?: string;
-  /** One line under the title: what the page is for. Without the header, read by screen readers only. */
+  /** One line under the title: what the page is for. Without the header, see showDescription. */
   description?: ReactNode;
   /**
    * The name of what the page is about, at the start of the slim row in an AppShell with pageHeader="tabs", whose tab
@@ -208,6 +210,11 @@ export function PageWrapper({
    * a toolbar on the right (the meta goes beside the app bar's breadcrumb).
    */
   showHeader?: boolean;
+  /**
+   * In an AppShell with pageHeader="bar": shows the description under the slim row instead of only reading it to
+   * screen readers. Default: the shell's pageDescription.
+   */
+  showDescription?: boolean;
   footer?: ReactNode;
   /** The footer is hidden unless this is set, so pages opt in (or toggle it at run time). */
   showFooter?: boolean;
@@ -244,12 +251,17 @@ export function PageWrapper({
   const stripMeta = loose && present(meta) ? meta : null;
   const stripFilters = loose && present(filters) ? filters : null;
   const stripActions = loose && !isMobile && hasActions && !slot ? actions : null;
+  const shownDescription =
+    loose && mode === "bar" && title && description && (showDescription ?? shell?.pageDescription)
+      ? description
+      : null;
   const strip =
     stripTitle !== null ||
     stripSubject !== null ||
     stripMeta !== null ||
     stripFilters !== null ||
-    stripActions !== null;
+    stripActions !== null ||
+    shownDescription !== null;
   const hasFooter = showFooter && present(footer);
   const fixedFooter = hasFooter && footerFixed;
   const fab = isMobile && hasActions;
@@ -286,7 +298,7 @@ export function PageWrapper({
         ) : title && stripTitle === null && stripSubject === null ? (
           <div className="sr-only">
             <h1>{title}</h1>
-            {description ? <p>{description}</p> : null}
+            {description && shownDescription === null ? <p>{description}</p> : null}
           </div>
         ) : null}
         {slot && hasActions
@@ -303,6 +315,7 @@ export function PageWrapper({
             title={stripTitle}
             subject={stripSubject}
             description={description}
+            shownDescription={shownDescription}
             meta={stripMeta}
             filters={stripFilters}
             actions={stripActions}
@@ -465,11 +478,24 @@ export function PageBreadcrumb({ className, children }: { className?: string; ch
 // the meta, then the filters in a row that scrolls sideways. A subject keeps
 // the row to one line of parts: its own two lines end in "…", and before they
 // get too short to say anything, the secondary actions give up their names.
+/** What the page is for, as a quiet line: under the slim row, on phones above the filters. */
+function StripDescription({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <p
+      data-slot="page-description"
+      className={cn("max-w-prose text-pretty text-muted-foreground text-sm leading-snug", className)}
+    >
+      {children}
+    </p>
+  );
+}
+
 function PageStrip({
   icon: TitleIcon,
   title,
   subject,
   description,
+  shownDescription,
   meta,
   filters,
   actions,
@@ -480,6 +506,7 @@ function PageStrip({
   title: string | null;
   subject: PageSubject | null;
   description?: ReactNode;
+  shownDescription: ReactNode;
   meta: ReactNode;
   filters: ReactNode;
   actions: ReactNode;
@@ -495,6 +522,7 @@ function PageStrip({
         className="flex min-w-0 flex-col gap-3 px-4 pt-4 md:px-(--gutter) print:hidden"
       >
         {meta !== null ? <div className="flex min-w-0 flex-wrap items-center gap-2">{meta}</div> : null}
+        {shownDescription !== null ? <StripDescription>{shownDescription}</StripDescription> : null}
         {filters !== null ? (
           <div
             data-slot="page-filters"
@@ -552,7 +580,7 @@ function PageStrip({
             <h1 className="min-w-0 truncate font-semibold text-lg text-strong leading-tight tracking-(--tracking-tight)">
               {title}
             </h1>
-            {description ? <p className="sr-only">{description}</p> : null}
+            {description && shownDescription === null ? <p className="sr-only">{description}</p> : null}
           </div>
         ) : null}
         {meta !== null ? (
@@ -599,6 +627,9 @@ function PageStrip({
           </div>
         ) : null}
       </div>
+      {shownDescription !== null ? (
+        <StripDescription className="pt-2">{shownDescription}</StripDescription>
+      ) : null}
     </div>
   );
 }

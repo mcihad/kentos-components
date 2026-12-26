@@ -4,6 +4,14 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## Unreleased
+
+### New
+
+- **`AppShell`** with `pageDescription`: in `pageHeader="bar"` every page shows
+  its `description` as a quiet line under the title row. `showDescription` of
+  `PageWrapper` decides for one page.
+
 ## 0.5.0 — 2026-12-25
 
 No export was renamed or removed. Every new prop is optional.

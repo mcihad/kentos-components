@@ -74,6 +74,8 @@ type ShellState = {
   pageHeader: PageHeaderMode;
   /** Called by PageWrapper with its title (see AppShell's onPageTitle). */
   onPageTitle?: (title: string) => void;
+  /** Pages show their description under the slim title row (see AppShell's pageDescription). */
+  pageDescription: boolean;
   /** The element of AppShellPageActions, where a page puts its actions in "tabs" mode on desktop. */
   pageSlot: HTMLElement | null;
   setPageSlot: (el: HTMLElement | null) => void;
@@ -117,6 +119,7 @@ export function AppShell({
   mobile,
   pageHeader = "page",
   onPageTitle,
+  pageDescription = false,
   height,
   skipLinkLabel: ownSkipLinkLabel,
   className,
@@ -148,6 +151,12 @@ export function AppShell({
    * browser's tab. Pass a stable function.
    */
   onPageTitle?: (title: string) => void;
+  /**
+   * With pageHeader="bar", shows the description of each PageWrapper as a quiet line under its title row, on phones
+   * above the filters. For an application whose users meet its words for the first time. Default: read by screen
+   * readers only. A page decides for itself with its showDescription.
+   */
+  pageDescription?: boolean;
   /** A fixed height (e.g. "560px"); the shell then scrolls inside itself. */
   height?: string;
   skipLinkLabel?: string;
@@ -174,10 +183,11 @@ export function AppShell({
       isPage: !height,
       pageHeader,
       onPageTitle,
+      pageDescription,
       pageSlot,
       setPageSlot,
     }),
-    [counts, register, navOpen, mobile, height, pageHeader, onPageTitle, pageSlot],
+    [counts, register, navOpen, mobile, height, pageHeader, onPageTitle, pageDescription, pageSlot],
   );
   const bottomNav = (counts.bottomNav ?? 0) > 0;
   useScrollbarWidth();

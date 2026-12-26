@@ -328,7 +328,7 @@ function ListPage({ section }: { section: string }) {
     <PageWrapper
       icon={s?.icon}
       title={s?.label ?? ""}
-      description="Başlık ve açıklama ekran okuyucular için kalır."
+      description="Uygulamalardan gelen hatalar, en yenisi üstte."
       filters={
         <FilterBar
           joined
@@ -373,7 +373,7 @@ function BarExample({ list = false }: { list?: boolean }) {
   const [section, setSection] = useState("issues");
   const current = sections.find((x) => x.id === section);
   return (
-    <ExampleShell height="440px" pageHeader="bar">
+    <ExampleShell height="440px" pageHeader="bar" pageDescription={list}>
       <AppShellSidebar label="Örnek menü">
         <SidebarHeader>
           <SidebarBrand
@@ -795,13 +795,14 @@ export function ShellPage() {
 
       <Demo
         title="Sayfa üst çubukta: filtreler başlık satırında"
-        description="Listenin araması ve filtreleri filters ile başlık satırının sağına, işlemlerin yanına gelir; tablo yalnızca satırları gösterir. Yer azalınca önce arama daralır; yine sığmazsa filtreler üste geçer, başlık ve işlemler çizginin üstünde kalır. Üstte de yer yetmezse filtreler kendi içinde kayar. Telefonda arama ve filtreler sayfanın başında, bütün genişliktedir."
+        description="Listenin araması ve filtreleri filters ile başlık satırının sağına, işlemlerin yanına gelir; tablo yalnızca satırları gösterir. Yer azalınca önce arama daralır; yine sığmazsa filtreler üste geçer, başlık ve işlemler çizginin üstünde kalır. Üstte de yer yetmezse filtreler kendi içinde kayar. Telefonda arama ve filtreler sayfanın başında, bütün genişliktedir. pageDescription ile sayfanın açıklaması çizginin altında bir satır olarak görünür."
         className="block p-0 md:p-0"
-        code={`<AppShell pageHeader="bar">
+        code={`<AppShell pageHeader="bar" pageDescription>
   …
   <AppShellMain>
     <PageWrapper
       title="Hatalar"
+      description="Uygulamalardan gelen hatalar, en yenisi üstte."
       filters={
         <FilterBar
           joined

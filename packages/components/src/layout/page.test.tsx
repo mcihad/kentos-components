@@ -95,6 +95,24 @@ describe("PageWrapper header", () => {
     expect(row).toContain('<p class="sr-only">Kurum hesapları</p>');
   });
 
+  it("shows the description under the slim row when the shell or the page asks for it", () => {
+    const shown = /<p data-slot="page-description"[^>]*>Kurum hesapları<\/p>/;
+    for (const mobile of [false, true]) {
+      const bar = { pageHeader: "bar", mobile } as const;
+      const html = render(usersPage(), { ...bar, pageDescription: true });
+      expect(html).toMatch(shown);
+      // It is there once, not for screen readers a second time.
+      expect(html.split("Kurum hesapları")).toHaveLength(2);
+      expect(render(usersPage({ showDescription: true }), bar)).toMatch(shown);
+      expect(render(usersPage({ showDescription: false }), { ...bar, pageDescription: true })).not.toMatch(
+        shown,
+      );
+      expect(render(usersPage({ description: undefined }), { ...bar, pageDescription: true })).not.toContain(
+        "page-description",
+      );
+    }
+  });
+
   it("in tabs mode shows no title: the tab names the page, the h1 is for screen readers", () => {
     const html = render(usersPage(), { pageHeader: "tabs" });
     expect(html).not.toContain('data-slot="page-header"');
