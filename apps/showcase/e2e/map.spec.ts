@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { demo, openPage } from "./support";
 
 // What a map with layers, the download of coordinates, and their import do in a real browser: a canvas, a file that is
@@ -33,6 +33,73 @@ test("the legend switches a layer, and a pressed shape says what it is", async (
   await expect(card).toContainText(/\d+\/\d+|Sokak/);
   await card.getByRole("button", { name: "Kapat" }).click();
   await expect(card).toHaveCount(0);
+});
+
+/** Where a place of the demo stands on its map, which opens on a box in degrees with the room that lib/map.ts leaves around. */
+async function pixelOf(map: Locator, [west, south, east, north]: number[], [x, y]: number[]) {
+  const box = await map.boundingBox();
+  if (!box) throw new Error("the map has no box");
+  const { width, height } = box;
+  // Mercator: near one place a degree to the north is longer by this.
+  const up = 1 / Math.cos((39.92 * Math.PI) / 180);
+  const [top, right, left] = [
+    Math.min(48, height * 0.14),
+    Math.min(68, width * 0.18),
+    Math.min(48, width * 0.12),
+  ];
+  const scale = Math.min((width - left - right) / (east - west), (height - 2 * top) / ((north - south) * up));
+  return {
+    x: left + (width - left - right) / 2 + (x - (west + east) / 2) * scale,
+    y: height / 2 - (y - (south + north) / 2) * up * scale,
+  };
+}
+
+test("a network has a colour for each layer, and the answer about a chosen place is drawn", async ({
+  page,
+}, info) => {
+  await openPage(page, "map");
+  const map = demo(page, "Şebeke ve bir sorunun cevabı").locator('[data-slot="map-view"]');
+  await map.scrollIntoViewIfNeeded();
+  await map.locator("[data-drawn]").waitFor();
+  const look = async (name: string) => {
+    if (process.env.LOOK)
+      await map.screenshot({ path: `${process.env.LOOK}/network-${name}-${info.project.name}.png` });
+  };
+  const legend = map.getByRole("list", { name: "Katmanlar" });
+  await expect(legend.getByRole("switch", { name: "Atık su hatları" })).toBeChecked();
+  await look("open");
+
+  // The third manhole of the third row, whose box and streets the demo invents.
+  const [west, south] = [32.8512, 39.9196];
+  const town = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
+  const place = await pixelOf(map, town, [west - 0.0002 + 2 * 0.0016, south - 0.00015 + 2 * 0.0011]);
+  const canvas = map.locator('[data-slot="map-view-canvas"]');
+  // On a phone the mark of a grating covers the manhole, and still the nearest place is chosen.
+  await canvas.click({ position: place });
+  const card = map.locator('[data-slot="map-view-details"]');
+  await expect(card).toContainText("KB17");
+  await look("chosen");
+  // The answer is what the map shows now, and the chosen place stays chosen: the application keeps it.
+  await card.getByRole("button", { name: "Nereden geliyor" }).click();
+  await expect(card).toContainText("KB17");
+  await page.waitForTimeout(600);
+  await look("answer");
+  await card.getByRole("button", { name: "Kapat" }).click();
+  await expect(card).toHaveCount(0);
+
+  // What the row has no room for stands in the menu at its end, where several change in a row.
+  const more = map.getByRole("button", { name: /^Katmanlar: \+/ });
+  if (!(await more.isVisible())) return;
+  await more.click();
+  await look("menu");
+  // A menu on a desktop, a sheet with buttons that stay pressed on a phone.
+  const outfalls = page
+    .getByRole("menuitemcheckbox", { name: "Deşarj noktaları", checked: true })
+    .or(page.getByRole("button", { name: "Deşarj noktaları", pressed: true }));
+  await outfalls.click();
+  await expect(outfalls).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(legend.getByRole("switch", { name: "Deşarj noktaları" })).not.toBeChecked();
 });
 
 test("the coordinates of a drawing are saved as a closed ring", async ({ page }) => {

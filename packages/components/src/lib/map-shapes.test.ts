@@ -84,10 +84,13 @@ describe("sameShapes", () => {
     expect(sameShapes([square], [{ ...square, tone: "primary" }])).toBe(true);
   });
 
-  it("notices another geometry, label, tone, order or number", () => {
+  it("notices another geometry, label, tone, appearance, order or number", () => {
     expect(sameShapes([door], [{ ...door, geometry: { type: "Point", coordinates: [1, 1] } }])).toBe(false);
     expect(sameShapes([door], [{ ...door, label: "4" }])).toBe(false);
     expect(sameShapes([door], [{ ...door, tone: "context" }])).toBe(false);
+    expect(sameShapes([door], [{ ...door, color: "blue" }])).toBe(false);
+    expect(sameShapes([door], [{ ...door, mark: "ring" }])).toBe(false);
+    expect(sameShapes([door], [{ ...door, look: "pale" }])).toBe(false);
     expect(sameShapes([square, door], [door, square])).toBe(false);
     expect(sameShapes([door], [])).toBe(false);
   });

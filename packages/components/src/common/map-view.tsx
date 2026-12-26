@@ -1,20 +1,26 @@
-import { LocateFixedIcon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
-import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
+import { ChevronDownIcon, LocateFixedIcon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
+import { type ComponentProps, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { MapPaint, MapSurface } from "../lib/map";
 import {
+  type MapExtent,
   type MapGeometry,
   type MapLayer,
+  type MapMark,
+  type MapPlace,
   type MapShape,
   type MapWindow,
   sameShapes,
   scaleBar,
 } from "../lib/map-shapes";
+import type { TagColor } from "../lib/tag-color";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
+import { ActionMenu } from "./action-menu";
 import { Spinner } from "./spinner";
 import { ErrorState } from "./states";
+import { useTabsOverflow } from "./tabs-menu";
 
 /*
  * A few drawings on a street map: a building in its parcel, a street, a door,
@@ -30,9 +36,13 @@ import { ErrorState } from "./states";
  * What lies in a large thing, such as the parcels of a neighborhood, comes in
  * `layers`, which the reader switches on and off. `onMove` says what the map
  * shows, so an application can bring only that part.
+ *
+ * A map can also be a page of its own: it fills the page without a frame, its
+ * layers have colours and marks, and the application keeps where it stands
+ * (`defaultPlace`) and what is chosen (`selected`), such as in the address.
  */
 
-export type { MapGeometry, MapLayer, MapShape, MapWindow };
+export type { MapExtent, MapGeometry, MapLayer, MapMark, MapPlace, MapShape, MapWindow };
 
 /** The ground under the shapes: a tile server and whom to credit for it. */
 export type MapBase = {
@@ -103,15 +113,21 @@ function useLook(library: Library | null, box: HTMLElement | null) {
   return look;
 }
 
+const noShapes: readonly MapShape[] = [];
 const noLayers: readonly MapLayer[] = [];
 
 /** One or a few drawings on a street map, and in layers what lies in them. `label` names the map for screen readers. */
 export function MapView({
   label,
-  shapes,
+  shapes = noShapes,
   layers = noLayers,
   onLayerHiddenChange,
+  defaultPlace,
+  home,
+  target: goal,
   onMove,
+  selected,
+  onSelectedChange,
   details,
   layersLabel: ownLayersLabel,
   closeLabel: ownCloseLabel,
@@ -129,14 +145,24 @@ export function MapView({
 }: Omit<ComponentProps<"div">, "children"> & {
   label: string;
   /** What is drawn. Compared by content, so it need not be memoised. */
-  shapes: readonly MapShape[];
+  shapes?: readonly MapShape[];
   /** Many shapes of one kind each, the lowest first. Keep the list of `shapes` of a layer the same while nothing in it changes. */
   layers?: readonly MapLayer[];
   /** Somebody switched a layer off or on; without it the legend only names them. */
   onLayerHiddenChange?: (id: string, hidden: boolean) => void;
+  /** Where the map opens, such as the `place` of the last `onMove`, before the reader left. Without it it opens on the shapes. */
+  defaultPlace?: MapPlace;
+  /** What a map without shapes opens on, and comes back to with the button that shows the shapes. */
+  home?: MapExtent;
+  /** A part of the ground to go to, such as the street that a search found. Another array goes there again. */
+  target?: MapExtent;
   /** What the map shows, after each move and when it opens. */
   onMove?: (window: MapWindow) => void;
-  /** What a small card says about the shape of a layer or of the surroundings that somebody presses, such as its name and the way to its page. */
+  /** The chosen shape, when the application keeps it. It is drawn even while no layer holds it. */
+  selected?: MapShape | null;
+  /** Somebody pressed a shape of a layer or of the surroundings, or beside all of them. */
+  onSelectedChange?: (shape: MapShape | null) => void;
+  /** What a small card says about the chosen shape, such as its name and the way to its page. */
   details?: (shape: MapShape) => ReactNode;
   /** The ground (default `openStreetMap`). */
   base?: MapBase;
@@ -174,13 +200,27 @@ export function MapView({
   const [noTiles, setNoTiles] = useState(false);
   // The shapes that are drawn; they change only when their content does.
   const [drawn, setDrawn] = useState(shapes);
-  const [chosen, setChosen] = useState<MapShape | null>(null);
+  const [pressed, setPressed] = useState<MapShape | null>(null);
   if (!sameShapes(drawn, shapes)) {
     setDrawn(shapes);
-    setChosen(null);
+    setPressed(null);
   }
-  const tell = useRef({ onMove, picks: false });
-  tell.current = { onMove, picks: details !== undefined };
+  const chosen = selected === undefined ? pressed : selected;
+  const choose = (shape: MapShape | null) => {
+    setPressed(shape);
+    onSelectedChange?.(shape);
+  };
+  const tell = useRef({ onMove, onPick: (_: MapShape | null) => {} });
+  tell.current = {
+    onMove,
+    // Without a card and without somebody who listens, a press does nothing.
+    onPick: (shape) => (details || onSelectedChange ? choose(shape) : undefined),
+  };
+  // Where the map opens. A later `defaultPlace` does not change it, but another map in its place, such as one of aerial
+  // pictures, goes on where the reader left this one, and leaves out the target that they moved on from.
+  const start = useRef({ place: defaultPlace, home, goal, past: undefined as MapExtent | undefined });
+  start.current.home = home;
+  start.current.goal = goal;
   const look = useLook(library, target);
   const lookRef = useRef(look);
   lookRef.current = look;
@@ -211,7 +251,7 @@ export function MapView({
           setMetersPerPixel(window.metersPerPixel);
           tell.current.onMove?.(window);
         },
-        onPick: (shape) => setChosen(tell.current.picks ? shape : null),
+        onPick: (shape) => tell.current.onPick(shape),
         onTiles: setNoTiles,
       });
     } catch (error) {
@@ -225,6 +265,8 @@ export function MapView({
     size.observe(target);
     return () => {
       size.disconnect();
+      const left = opened.left();
+      if (left) start.current = { ...start.current, place: left, past: start.current.goal };
       opened.destroy();
       setSurface(null);
     };
@@ -234,30 +276,45 @@ export function MapView({
     if (surface && look) surface.paint(look);
   }, [surface, look]);
 
-  useEffect(() => {
-    if (!surface) return;
-    try {
-      surface.draw(drawn);
-      surface.focus();
-    } catch (error) {
-      // A geometry that cannot be read costs only its own map.
-      console.error(error);
-      setFailed(true);
-    }
-  }, [surface, drawn]);
+  /** A geometry that cannot be read costs only its own map, not the page around it. */
+  const attempt = useCallback(
+    (run: (on: MapSurface) => void) => {
+      if (!surface) return;
+      try {
+        run(surface);
+      } catch (error) {
+        console.error(error);
+        setFailed(true);
+      }
+    },
+    [surface],
+  );
+
+  const opened = useRef<MapSurface | null>(null);
+  useEffect(
+    () =>
+      attempt((on) => {
+        on.draw(drawn);
+        if (opened.current !== on) {
+          opened.current = on;
+          on.open(start.current.place, start.current.home ?? null);
+          // Without shapes it stays where the reader is.
+        } else if (drawn.length > 0) on.focus();
+      }),
+    [attempt, drawn],
+  );
 
   // After the shapes, on which the map opens.
-  useEffect(() => {
-    if (!surface) return;
-    try {
-      surface.layers(layers);
-    } catch (error) {
-      console.error(error);
-      setFailed(true);
-    }
-  }, [surface, layers]);
+  useEffect(() => attempt((on) => on.layers(layers)), [attempt, layers]);
 
-  useEffect(() => surface?.mark(chosen), [surface, chosen]);
+  // Compared by content, like the shapes.
+  const homeKey = home?.join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `home` changes with its content.
+  useEffect(() => attempt((on) => on.home(home ?? null)), [attempt, homeKey]);
+  useEffect(() => {
+    if (goal && goal !== start.current.past) attempt((on) => on.go(goal));
+  }, [attempt, goal]);
+  useEffect(() => attempt((on) => on.mark(chosen)), [attempt, chosen]);
 
   const scale = scaleBar(metersPerPixel);
   const ready = surface !== null && !failed;
@@ -308,7 +365,12 @@ export function MapView({
           {/* One piece: a frame around three buttons, divided by hairlines. */}
           <div
             data-slot="map-view-controls"
-            className={cn("absolute right-3 bottom-9 flex flex-col overflow-hidden", floating)}
+            // The card of a chosen shape takes their place on a phone, where two fingers zoom.
+            className={cn(
+              "absolute right-3 bottom-9 flex flex-col overflow-hidden",
+              floating,
+              chosen && details && "max-sm:hidden",
+            )}
           >
             {controls.map(({ name, icon: Icon, run }) => (
               <Button
@@ -379,7 +441,7 @@ export function MapView({
             size="icon-sm"
             aria-label={closeLabel}
             title={closeLabel}
-            onClick={() => setChosen(null)}
+            onClick={() => choose(null)}
             className="-mt-1 -mr-1 shrink-0"
           >
             <XIcon aria-hidden />
@@ -401,7 +463,44 @@ export function MapView({
 /** The frame of what floats on the map: the ground shows through it a little. */
 const floating = "rounded-lg bg-card shadow-(--shadow-md)";
 
-/** The names of the layers, each a switch. */
+/** What a layer looks like on the map: its mark in its colour, and quiet once it is switched off. */
+function LayerSign({ mark = "dot", color, off }: { mark?: MapMark; color?: TagColor; off: boolean }) {
+  const line = mark === "line";
+  const hollow = off || mark === "ring";
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 12 12"
+      fill={hollow || line ? "none" : "currentColor"}
+      stroke="currentColor"
+      strokeWidth={line ? 2.5 : 2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cn(
+        "size-2.5 shrink-0 forced-color-adjust-none",
+        off ? "text-muted-foreground" : color ? undefined : "text-primary",
+      )}
+      style={off || !color ? undefined : { color: `var(--tag-${color})` }}
+    >
+      {line ? (
+        <path d="M2 10 10 2" />
+      ) : mark === "square" ? (
+        <path d="M2 2h8v8H2z" />
+      ) : mark === "diamond" ? (
+        <path d="M6 1.5 10.5 6 6 10.5 1.5 6z" />
+      ) : mark === "triangle" ? (
+        <path d="M6 2 10.5 10h-9z" />
+      ) : (
+        <circle cx="6" cy="6" r="4.5" />
+      )}
+    </svg>
+  );
+}
+
+/**
+ * The names of the layers, each a switch, in one row over the map. Those that do not fit stand in a menu at its end, with
+ * the others, as the tabs of a row do.
+ */
 function Legend({
   label,
   layers,
@@ -411,43 +510,67 @@ function Legend({
   layers: readonly MapLayer[];
   onHiddenChange: ((id: string, hidden: boolean) => void) | undefined;
 }) {
+  const strip = useRef<HTMLUListElement>(null);
+  const { overflows, hidden: unseen } = useTabsOverflow(strip);
   return (
-    <ul
-      data-slot="map-view-layers"
-      aria-label={label}
-      className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5"
-    >
-      {layers.map(({ id, label: name, hidden = false, loading = false, note }) => (
-        <li key={id}>
+    // The map moves under the finger between the switches.
+    <div className="pointer-events-none absolute inset-x-2 top-2 flex items-center gap-0.5">
+      <ul
+        ref={strip}
+        data-slot="map-view-layers"
+        aria-label={label}
+        className="scrollbar-none relative flex min-w-0 gap-1.5 overflow-x-auto p-1"
+      >
+        {layers.map(({ id, label: name, hidden = false, loading = false, note, color, mark }) => (
+          <li key={id} data-tab-id={id} className="pointer-events-auto shrink-0">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!hidden}
+              disabled={!onHiddenChange}
+              onClick={() => onHiddenChange?.(id, !hidden)}
+              className={cn(
+                "flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm shadow-(--shadow-sm) outline-none transition-colors duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) md:min-h-7.5",
+                hidden
+                  ? "bg-card/80 text-muted-foreground"
+                  : "bg-card font-medium text-foreground enabled:pointer-fine:hover:bg-(--surface-hover)",
+              )}
+            >
+              <LayerSign mark={mark} color={color} off={hidden} />
+              {name}
+              {loading ? (
+                <Spinner className="size-3.5" />
+              ) : hidden || !note ? null : (
+                <span className="font-normal text-muted-foreground text-xs tabular">{note}</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {overflows ? (
+        <ActionMenu
+          title={label}
+          entries={layers.map(({ id, label: name, hidden = false, color, mark }) => ({
+            type: "checkbox",
+            label: name,
+            icon: () => <LayerSign mark={mark} color={color} off={hidden} />,
+            checked: !hidden,
+            disabled: !onHiddenChange,
+            onCheckedChange: (shown) => onHiddenChange?.(id, !shown),
+          }))}
+        >
           <button
             type="button"
-            role="switch"
-            aria-checked={!hidden}
-            disabled={!onHiddenChange}
-            onClick={() => onHiddenChange?.(id, !hidden)}
-            className={cn(
-              "flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm shadow-(--shadow-sm) outline-none transition-colors duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) md:min-h-7.5",
-              hidden
-                ? "bg-card/80 text-muted-foreground"
-                : "bg-card font-medium text-foreground enabled:pointer-fine:hover:bg-(--surface-hover)",
-            )}
+            data-slot="map-view-layers-menu"
+            aria-label={`${label}: +${unseen.length}`}
+            title={label}
+            className="pointer-events-auto flex min-h-10 shrink-0 items-center gap-0.5 rounded-full bg-card px-2.5 font-semibold text-muted-foreground text-xs shadow-(--shadow-sm) tabular outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:min-h-7.5"
           >
-            <span
-              aria-hidden
-              className={cn(
-                "size-2 rounded-full border-[1.5px] border-primary",
-                hidden ? "border-muted-foreground" : "bg-primary",
-              )}
-            />
-            {name}
-            {loading ? (
-              <Spinner className="size-3.5" />
-            ) : hidden || !note ? null : (
-              <span className="font-normal text-muted-foreground text-xs tabular">{note}</span>
-            )}
+            +{unseen.length}
+            <ChevronDownIcon aria-hidden className="size-4" />
           </button>
-        </li>
-      ))}
-    </ul>
+        </ActionMenu>
+      ) : null}
+    </div>
   );
 }

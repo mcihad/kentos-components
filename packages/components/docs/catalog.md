@@ -407,7 +407,7 @@ Shared conventions:
 
 ## Maps — [components/maps.md](components/maps.md)
 
-- `common/map-view` MapView, openStreetMap — GeoJSON drawings on a street map, with zoom, "back to the drawing", layers of thousands of shapes with a legend, and a card for a pressed one; OpenLayers loads lazily.
+- `common/map-view` MapView, openStreetMap — GeoJSON drawings on a street map, with zoom, "back to the drawing", layers of thousands of shapes with their colours and marks and a legend, and a card for a pressed one; in a card, a dialog or a whole page; OpenLayers loads lazily.
 - `common/coordinate-menu` CoordinateMenu — "Koordinatları indir": the corners of a drawing as TXT, NCN, CSV, GSI, SDR, KML, KMZ or GeoJSON.
 - `common/coordinate-import` CoordinateImport, drawingOf — reads such a file, lists its points and draws them.
 - `lib/coordinate-file` coordinateFile, coordinateText, coordinatePoints, coordinateFileName, coordinateFormats — the files, without a button.

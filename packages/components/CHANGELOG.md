@@ -13,6 +13,19 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   `PageWrapper` decides for one page.
 - **`ModuleGroup`** puts a heading and a sentence above a `ModuleGrid`, for a
   page that gets its modules from a server page by page.
+- **`MapView`** has colours: a shape or a layer takes a `color` of the tags, a
+  `mark` for its points and a `look`, `pale` or `broken`. For a map that is a
+  page of its own, the application keeps where it stands (`defaultPlace`,
+  `home`, `target`, and `place` in `onMove`) and what is chosen (`selected`,
+  `onSelectedChange`), and a `still` layer lies on the others without taking
+  their press. `shapes` may be left out.
+
+### Changed
+
+- **`MapView`** gives a press to the nearest point instead of the one whose mark
+  lies on top, and lets a finger miss a thin line by twelve pixels. The names of
+  the layers stay in one row, with a menu for those that it has no room for, and
+  another `base` leaves the map where the reader took it.
 
 ## 0.5.0 — 2026-12-25
 

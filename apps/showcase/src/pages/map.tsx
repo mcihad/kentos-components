@@ -2,6 +2,7 @@ import { CoordinateImport, type CoordinateImportValue } from "@kentos/components
 import { CoordinateMenu } from "@kentos/components/common/coordinate-menu";
 import {
   type MapBase,
+  type MapExtent,
   type MapGeometry,
   type MapLayer,
   type MapShape,
@@ -154,6 +155,150 @@ function Neighborhood() {
   );
 }
 
+// An invented network under the streets of that neighborhood: a sewer that falls to the east and then to the south, and
+// beside it a drain for the rain.
+const columns = 7;
+const rows = 4;
+const spot = (column: number, row: number, aside = 0): [number, number] => [
+  west - 0.0002 + column * 0.0016 + aside,
+  south - 0.00015 + row * 0.0011 + aside,
+];
+const manholes = Array.from({ length: columns * rows }, (_, at): MapShape => {
+  const [column, row] = [at % columns, Math.floor(at / columns)];
+  return {
+    id: `b${column}-${row}`,
+    label: `KB${at + 1}`,
+    geometry: { type: "Point", coordinates: spot(column, row) },
+  };
+});
+const pipe = (id: string, from: [number, number], to: [number, number], label: string): MapShape => ({
+  id,
+  label,
+  geometry: { type: "LineString", coordinates: [from, to] },
+});
+const sewers = manholes.flatMap(({ id }, at): MapShape[] => {
+  const [column, row] = [at % columns, Math.floor(at / columns)];
+  if (column < columns - 1) {
+    const own = pipe(`h${id}`, spot(column, row), spot(column + 1, row), "Ø300 beton");
+    // One that was left in the ground.
+    return column === 0 && row === 1 ? [{ ...own, look: "broken" }] : [own];
+  }
+  return row > 0 ? [pipe(`h${id}`, spot(column, row), spot(column, row - 1), "Ø1000 beton")] : [];
+});
+const drains = Array.from({ length: (columns - 1) * 2 }, (_, at): MapShape => {
+  const [column, row] = [at % (columns - 1), at < columns - 1 ? 0 : 2];
+  return pipe(`y${at}`, spot(column, row, 0.00006), spot(column + 1, row, 0.00006), "Ø600 koruge");
+});
+const gratings = drains.map(
+  ({ id }, at): MapShape => ({
+    id: `i${id}`,
+    geometry: {
+      type: "Point",
+      coordinates: spot(at % (columns - 1), at < columns - 1 ? 0 : 2, 0.00006),
+    },
+  }),
+);
+const outfalls: MapShape[] = [
+  { id: "d1", label: "Dere", geometry: { type: "Point", coordinates: spot(columns - 1, 0, -0.0006) } },
+];
+/** Where the water of a manhole comes from: what is sure, and beyond it what nobody looked at. */
+function above({ geometry }: MapShape): MapShape[] {
+  if (geometry.type !== "Point") return [];
+  const [x, y] = geometry.coordinates;
+  const row = manholes.filter(({ geometry: own }) => own.type === "Point" && own.coordinates[1] === y);
+  const line = row.flatMap(({ geometry: own }) =>
+    own.type === "Point" && own.coordinates[0] <= x ? [own.coordinates] : [],
+  );
+  const half = Math.floor(line.length / 2);
+  return [
+    {
+      id: "belirsiz",
+      color: "amber",
+      look: "pale",
+      geometry: { type: "LineString", coordinates: line.slice(0, half + 1) },
+    },
+    { id: "kesin", color: "amber", geometry: { type: "LineString", coordinates: line.slice(half) } },
+  ];
+}
+const town: MapExtent = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
+
+function Network() {
+  const [hidden, setHidden] = useState<readonly string[]>(["parsel"]);
+  const [selected, setSelected] = useState<MapShape | null>(null);
+  const [answer, setAnswer] = useState<MapShape[]>([]);
+  const layers = useMemo(
+    (): MapLayer[] =>
+      [
+        { id: "parsel", label: "Parseller", shapes: parcels },
+        {
+          id: "atiksu",
+          label: "Atık su hatları",
+          shapes: sewers,
+          color: "amber" as const,
+          mark: "line" as const,
+        },
+        {
+          id: "yagmur",
+          label: "Yağmur suyu hatları",
+          shapes: drains,
+          color: "green" as const,
+          mark: "line" as const,
+        },
+        {
+          id: "baca",
+          label: "Atık su bacaları",
+          shapes: manholes,
+          color: "amber" as const,
+          mark: "ring" as const,
+        },
+        {
+          id: "izgara",
+          label: "Izgaralar",
+          shapes: gratings,
+          color: "green" as const,
+          mark: "square" as const,
+        },
+        {
+          id: "desarj",
+          label: "Deşarj noktaları",
+          shapes: outfalls,
+          color: "amber" as const,
+          mark: "triangle" as const,
+        },
+      ].map((layer) => ({ ...layer, hidden: hidden.includes(layer.id) })),
+    [hidden],
+  );
+  return (
+    <MapView
+      label="Şebekenin haritası"
+      height="30rem"
+      home={town}
+      fitLabel="Şebekenin tamamı"
+      shapes={answer}
+      layers={layers}
+      onLayerHiddenChange={(id, off) =>
+        setHidden((before) => (off ? [...before, id] : before.filter((other) => other !== id)))
+      }
+      selected={selected}
+      onSelectedChange={(shape) => {
+        setSelected(shape);
+        // The answer was about the manhole before.
+        setAnswer([]);
+      }}
+      details={(shape) => (
+        <div className="grid gap-3">
+          <p className="font-semibold">{shape.label ?? "Izgara"}</p>
+          {shape.mark === "ring" ? (
+            <Button size="sm" className="justify-self-start" onClick={() => setAnswer(above(shape))}>
+              Nereden geliyor
+            </Button>
+          ) : null}
+        </div>
+      )}
+    />
+  );
+}
+
 // The same parcel in metres, as a server gives it.
 const parcelInMetres: MapGeometry = {
   type: "Polygon",
@@ -293,6 +438,27 @@ export function MapPage() {
 />`}
       >
         <Neighborhood />
+      </Demo>
+
+      <Demo
+        title="Şebeke ve bir sorunun cevabı"
+        description="Katmanların rengi ve işareti olur; kullanılmayan hat kesikli çizilir. Bir bacaya basıp suyun nereden geldiğini sorun: cevap kalın çizgidir, kesin olmayan kısmı soluktur. Sığmayan katmanlar sondaki listede durur."
+        className="grid w-full grid-cols-1"
+        code={`<MapView
+  label="Şebekenin haritası"
+  home={town}
+  shapes={answer /* { color: "amber" }, { color: "amber", look: "pale" } */}
+  layers={[
+    { id: "atiksu", label: "Atık su hatları", shapes: sewers, color: "amber", mark: "line" },
+    { id: "baca", label: "Atık su bacaları", shapes: manholes, color: "amber", mark: "ring" },
+    …
+  ]}
+  selected={selected}
+  onSelectedChange={setSelected}
+  details={(shape) => …}
+/>`}
+      >
+        <Network />
       </Demo>
 
       <Demo

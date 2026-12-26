@@ -1,6 +1,6 @@
 # Maps
 
-## `common/map-view` — `MapView`, `openStreetMap`, types `MapGeometry`, `MapShape`, `MapLayer`, `MapWindow`, `MapBase`
+## `common/map-view` — `MapView`, `openStreetMap`, types `MapGeometry`, `MapShape`, `MapLayer`, `MapMark`, `MapPlace`, `MapExtent`, `MapWindow`, `MapBase`
 
 One or a few drawings on a street map: a building in its parcel, a street, a
 door, a district, and in layers the many things that lie in them. It shows; it
@@ -8,17 +8,21 @@ does not edit or cluster. OpenLayers
 (`ol`) is an **optional peer dependency**, imported the first time a map is
 shown and shipped as its own chunk (see [integration.md](../integration.md)).
 
-| Prop                  | Notes                                                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `label`               | required; the accessible name of the map                                                                              |
-| `shapes`              | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`)                              |
-| `layers`              | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `solid?`, `hidden?`, `loading?`, `note?`                     |
-| `onLayerHiddenChange` | `(id, hidden)`: the reader switched a layer in the legend                                                             |
-| `onMove`              | `({ extent, metersPerPixel })` after each move, to bring only what is in sight                                        |
-| `details`             | `(shape) => ReactNode`: the card of a shape of a layer or of the surroundings that somebody presses                   |
-| `base`                | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                          |
-| `height`              | CSS height; without it 20rem, or what `className` says                                                                |
-| labels                | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText` |
+| Prop                           | Notes                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `label`                        | required; the accessible name of the map                                                                                       |
+| `shapes`                       | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`), `color?`, `mark?`, `look?`           |
+| `layers`                       | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `still?`, `hidden?`, `loading?`, `note?` |
+| `onLayerHiddenChange`          | `(id, hidden)`: the reader switched a layer in the legend                                                                      |
+| `onMove`                       | `({ extent, metersPerPixel, place })` after each move, to bring only what is in sight                                          |
+| `defaultPlace`                 | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                     |
+| `home`                         | `MapExtent` that a map without shapes opens on and comes back to                                                               |
+| `target`                       | `MapExtent` to go to, such as a street that a search found; another array goes there again                                     |
+| `selected`, `onSelectedChange` | the pressed shape of a layer or of the surroundings, when the application keeps it                                             |
+| `details`                      | `(shape) => ReactNode`: the card of the pressed shape                                                                          |
+| `base`                         | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                                   |
+| `height`                       | CSS height; without it 20rem, or what `className` says                                                                         |
+| labels                         | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText`          |
 
 `MapGeometry` is GeoJSON in WGS 84 (longitude, latitude): `Point`,
 `MultiPoint`, `LineString`, `MultiLineString`, `Polygon`, `MultiPolygon`.
@@ -49,16 +53,33 @@ Behaviour:
   draws that layer again and leaves the map where it is.
 - Without `shapes` the map opens on what the layers bring first.
 - The ground keeps its own colours, and nothing covers it: everything is drawn
-  with thin lines in the primary colour, and only the areas of a `solid` layer,
-  such as buildings, have a light fill. A point has its label above it as plain
-  words. Leave out the `label` of a shape that the title beside the map names.
-- The names of the layers stand in a row at the top, each a switch. The
-  shape under the pointer and the pressed one get a thicker line, and an area of
-  a `solid` layer a darker fill; the primary shape cannot be pressed. A canvas has no keyboard way to a shape: offer the same
-  records in a list beside the map.
+  with thin lines, in the primary colour unless `color` names another one, and
+  only the areas of a `solid` layer, such as buildings, have a light fill. A
+  point has its label above it as plain words. Leave out the `label` of a shape
+  that the title beside the map names.
+- `color` is a name of [`lib/tag-color`](feedback.md), the same in light and
+  dark. `mark` tells two kinds of points in one colour apart: a `ring` for
+  where lines end, and a `square`, `diamond` or `triangle`, which stay as large
+  from far away, so they are for what is rare. `look` is `pale` for what is not
+  certain and `broken` for what is no longer in use. A shape without them has
+  those of its layer, also in `onSelectedChange` and `details`. A shape that the
+  application chooses itself in `selected` names its own.
+- Only the colour tells the lines of two layers apart, so do not rely on it
+  alone: give the lines labels, and let the card of a pressed one say what it is.
+- The names of the layers stand in one row at the top, each a switch with its
+  mark. What the row has no room for stands with the others in a menu at its end.
+- The shape under the pointer and the pressed one get a thicker line, and an area
+  of a `solid` layer a darker fill. The primary shape and those of a `still`
+  layer cannot be pressed. A canvas has no keyboard way to a shape: offer the
+  same records in a list beside the map.
 - Other content in `shapes` draws and focuses again; equal content in a new
-  array does not. A new size keeps the shapes in view until the reader has moved
-  the map.
+  array, or no shapes any more, leaves the map where it is. A new size keeps the
+  shapes in view until the reader has moved the map.
+- `selected` is drawn also while no layer holds it, so a search or an address can
+  choose a shape before its layer has come.
+- A map in a box without a size, such as in a tab that is not open yet, goes to
+  its `target` as soon as it has one. Another `base` leaves the map where the
+  reader took it.
 - Wheel, drag, pinch and double click move it; with the focus on it, arrows move
   and + and - zoom. No rotation. A finger on the map moves the map, not the page:
   leave room beside it on a phone.
@@ -67,6 +88,25 @@ Behaviour:
 - Tiles that fail leave the shapes and say so in one line.
 - The canvas has `data-drawn` once the shapes and their ground are on it, which a
   test waits for before it takes a picture.
+
+A page that the map fills, here in a page of an `AppShell`: the map takes the
+height that the page has left, without a frame of its own.
+
+```tsx
+<PageWrapper title="Şebeke haritası" padded={false} bodyClassName="flex flex-col md:flex-row">
+  <MapView
+    label="Şebekelerin haritası"
+    className="h-auto flex-1 rounded-none border-0"
+    layers={[{ id: "hat", label: "Atık su hatları", shapes: pipes, color: "amber", mark: "line" }]}
+    shapes={answer}
+    defaultPlace={place}
+    onMove={(window) => remember(window.place)}
+    selected={selected}
+    onSelectedChange={setSelected}
+    details={(shape) => <PartCard id={shape.id} />}
+  />
+</PageWrapper>;
+```
 
 Rules: keep the attribution of the ground; the public tile server of
 OpenStreetMap is for [modest use](https://operations.osmfoundation.org/policies/tiles/),
@@ -150,7 +190,7 @@ ring ends where it returns to its first point, and the next point begins another
 a hole, or a part of its own. The parts of a line are not marked in a file of
 points, so they come back as one line.
 
-## `lib/map-shapes` — `geometryPositions`, `geometryExtent`, `focusExtent`, `sameShapes`, `surrounds`, `holds`, `widened`, `northEdge`, `scaleBar`, types `MapPosition`, `MapExtent`, `MapGeometry`, `MapShape`, `MapLayer`, `MapWindow`
+## `lib/map-shapes` — `geometryPositions`, `geometryExtent`, `focusExtent`, `sameShapes`, `surrounds`, `holds`, `widened`, `northEdge`, `scaleBar`, types `MapPosition`, `MapExtent`, `MapGeometry`, `MapShape`, `MapLayer`, `MapMark`, `MapPlace`, `MapWindow`
 
 The types of the shapes and the plain arithmetic around them, without a map
 library: the box around geometries (`[west, south, east, north]`), what a map

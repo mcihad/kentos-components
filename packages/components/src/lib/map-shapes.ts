@@ -2,6 +2,7 @@
  * What `common/map-view` draws, and the plain arithmetic around it. No map
  * library here, so an application can build and test its shapes without one.
  */
+import type { TagColor } from "./tag-color";
 
 /** A position in WGS 84: longitude, then latitude; a third number (height) is ignored. */
 export type MapPosition = readonly [number, number, ...number[]];
@@ -15,6 +16,9 @@ export type MapGeometry =
   | { type: "Polygon"; coordinates: readonly (readonly MapPosition[])[] }
   | { type: "MultiPolygon"; coordinates: readonly (readonly (readonly MapPosition[])[])[] };
 
+/** What stands for a layer in the legend and for each of its points on the map. A line stands only in the legend. */
+export type MapMark = "dot" | "ring" | "square" | "diamond" | "triangle" | "line";
+
 /** One drawing on the map. */
 export type MapShape = {
   id: string;
@@ -23,6 +27,12 @@ export type MapShape = {
   label?: string;
   /** "primary" (default) is the thing itself, "context" what lies around it, such as its parcel. */
   tone?: "primary" | "context";
+  /** Its colour, by the names of `lib/tag-color`. Without one it has that of its layer, and else the primary colour. */
+  color?: TagColor;
+  /** How its point looks. Without it as those of its layer, and else a dot. */
+  mark?: MapMark;
+  /** `pale` for what is not certain, and `broken`, which is paler too, for what is no longer in use. */
+  look?: "pale" | "broken";
 };
 
 /**
@@ -36,6 +46,12 @@ export type MapLayer = {
   shapes: readonly MapShape[];
   /** Fills its areas, as a map does with buildings; without it they are only outlined. */
   solid?: boolean;
+  /** The colour of its shapes and of its switch, by the names of `lib/tag-color`; without it the primary colour. */
+  color?: TagColor;
+  /** How its points look, so that two kinds of things in one colour stay apart, and what its switch shows (default `dot`). */
+  mark?: MapMark;
+  /** Nobody can press its shapes, such as a network from far away, whose lines are no records. */
+  still?: boolean;
   /** Switched off: not drawn, and its shapes need not be there. */
   hidden?: boolean;
   /** Its shapes are on the way. */
@@ -44,11 +60,16 @@ export type MapLayer = {
   note?: string;
 };
 
+/** Where a map stands: the longitude and the latitude in its middle, and how close it is. */
+export type MapPlace = { center: readonly [number, number]; zoom: number };
+
 /** What the reader sees of the ground. */
 export type MapWindow = {
   extent: MapExtent;
   /** Metres that one pixel shows in the middle of the map. */
   metersPerPixel: number;
+  /** To open the map there again, as with `defaultPlace`. */
+  place: MapPlace;
 };
 
 /** West, south, east, north, in degrees. */
@@ -123,6 +144,9 @@ export function sameShapes(one: readonly MapShape[], other: readonly MapShape[])
       shape.id === next.id &&
       shape.label === next.label &&
       (shape.tone ?? "primary") === (next.tone ?? "primary") &&
+      shape.color === next.color &&
+      shape.mark === next.mark &&
+      shape.look === next.look &&
       JSON.stringify(shape.geometry) === JSON.stringify(next.geometry)
     );
   });
