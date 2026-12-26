@@ -111,7 +111,7 @@ function AccordionContent({ className, children, ...props }: React.ComponentProp
     >
       <div
         className={cn(
-          "pb-4 text-muted-foreground leading-relaxed",
+          "pt-3 pb-4 text-muted-foreground leading-relaxed",
           "group-data-[variant=contained]/accordion:px-(--card-p) group-data-[variant=separated]/accordion:px-(--card-p)",
           className,
         )}

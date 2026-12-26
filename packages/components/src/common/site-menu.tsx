@@ -249,7 +249,7 @@ function PhoneMenu({
               item.groups ? (
                 <AccordionItem key={item.label} value={item.label}>
                   <AccordionTrigger className="px-2">{item.label}</AccordionTrigger>
-                  <AccordionContent className="px-0">
+                  <AccordionContent className="px-0 pt-0">
                     {item.groups.map((group, i) => (
                       // biome-ignore lint/suspicious/noArrayIndexKey: groups have no key of their own.
                       <div key={i} className="mb-2 last:mb-0">
