@@ -390,7 +390,7 @@ Shared conventions:
 
 ## Module launcher — [components/launcher.md](components/launcher.md)
 
-- `common/module-launcher` ModuleLauncher, ModuleGrid, ModuleTile, searchModules — searchable app grid.
+- `common/module-launcher` ModuleLauncher, ModuleGroup, ModuleGrid, ModuleTile, searchModules — searchable app grid.
 
 ## Navigation and layout — [components/navigation.md](components/navigation.md)
 

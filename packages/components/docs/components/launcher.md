@@ -2,7 +2,7 @@
 
 Showcase page: "Modül ekranı".
 
-## `common/module-launcher` — `ModuleLauncher`, `ModuleGrid`, `ModuleTile`, `searchModules`, types `LauncherModule`, `LauncherGroup`, `ModuleLinkProps`
+## `common/module-launcher` — `ModuleLauncher`, `ModuleGroup`, `ModuleGrid`, `ModuleTile`, `searchModules`, types `LauncherModule`, `LauncherGroup`, `ModuleLinkProps`
 
 The applications a user can open, as a searchable grid of tiles: the home
 screen of an installation, or an app switcher in a popover. A
@@ -45,3 +45,10 @@ query, so a narrow panel gets rows on a wide screen too). `ModuleTile`
 takes one `module` plus `query`, `tone`, `layout`, `variant`,
 `favorite`/`onFavoriteChange`, `onOpen` and `renderLink`; outside a
 `ModuleGrid` its `auto` layout is a row.
+
+`ModuleGroup` is a `<section>` with a heading: `title`, `description` (one
+sentence that says what belongs here), `count`, `marker` (a small mark before
+the title) and `headingClassName`. Its children are a `ModuleGrid`, or a hint
+while the group is empty. The launcher shows its groups with it; use it
+directly for a page that gets its modules from a server page by page. Give
+`count` only when all modules of the group are on the page.

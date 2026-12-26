@@ -2,6 +2,7 @@ import {
   type LauncherGroup,
   type LauncherModule,
   ModuleGrid,
+  ModuleGroup,
   ModuleLauncher,
   ModuleTile,
 } from "@kentos/components/common/module-launcher";
@@ -504,6 +505,32 @@ export function LauncherPage() {
             />
           ))}
         </ul>
+      </Demo>
+
+      <Demo
+        title="Başlıklı gruplar"
+        description="ModuleGroup, kartların üstüne bir başlık ve neyin buraya girdiğini söyleyen bir cümle koyar. Kartlar sunucudan sayfa sayfa geldiğinde ModuleLauncher yerine bu kullanılır. Grup boşsa içine bir ipucu yazılır."
+        className="grid w-full gap-7"
+        code={`<ModuleGroup title="Kurumun uygulamaları" description="Çalışanların her gün açtığı uygulamalar.">
+  <ModuleGrid label="Kurumun uygulamaları">…</ModuleGrid>
+</ModuleGroup>`}
+      >
+        <ModuleGroup
+          title="Kurumun uygulamaları"
+          description="Çalışanların her gün açtığı uygulamalar."
+          count={2}
+        >
+          <ModuleGrid label="Kurumun uygulamaları">
+            {pick("tahsilat", "beyaz-masa").map((m) => (
+              <ModuleTile key={m.id} module={m} onOpen={open} />
+            ))}
+          </ModuleGrid>
+        </ModuleGroup>
+        <ModuleGroup title="Veritabanı" description="Uygulamaların kayıtlarını tutan sunucular.">
+          <p className="rounded-lg border border-dashed px-4 py-3 text-muted-foreground text-sm">
+            Bu grupta henüz bir şey yok.
+          </p>
+        </ModuleGroup>
       </Demo>
 
       <Demo

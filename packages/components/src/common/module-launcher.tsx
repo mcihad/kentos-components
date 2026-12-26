@@ -42,8 +42,8 @@ import { avatarTone } from "./user-avatar";
  *     renderLink={(m, props) => <Link to={m.href} {...props} />}
  *   />
  *
- * ModuleGrid and ModuleTile build other layouts (a "recent" row, a fixed
- * list). Tiles lay out as cards when their grid is at least 36rem wide and
+ * ModuleGrid, ModuleTile and ModuleGroup build other layouts (a "recent" row, a
+ * fixed list, a page with a heading per category). Tiles lay out as cards when their grid is at least 36rem wide and
  * as rows (icon beside the text) below that, so the same tiles fit a phone
  * or a narrow popover.
  */
@@ -585,35 +585,44 @@ export function ModuleGrid({
 
 /* -------------------------------------------------------------- launcher */
 
-function Section({
+/**
+ * A named group of tiles: a heading with an optional count, a short text that says what belongs here, and below it a
+ * ModuleGrid, or anything else, such as a hint while the group is empty. The launcher shows its groups with it.
+ */
+export function ModuleGroup({
   title,
+  description,
   count,
   marker,
   headingClassName,
+  className,
   children,
 }: {
   title: ReactNode;
+  /** One sentence under the title. */
+  description?: ReactNode;
   count?: number;
-  /** A small mark before the title: the group's colour, a star. */
+  /** A small mark before the title: the group's colour, a star, an icon. */
   marker?: ReactNode;
   headingClassName?: string;
+  className?: string;
   children: ReactNode;
 }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="grid gap-3">
-      <h2
-        id={id}
-        className={cn("flex items-center gap-2 font-semibold text-sm text-strong", headingClassName)}
-      >
-        {marker}
-        {title}
-        {count !== undefined ? (
-          <span className="font-normal text-muted-foreground text-xs tabular">
-            {count.toLocaleString("tr")}
-          </span>
-        ) : null}
-      </h2>
+    <section data-slot="module-group" aria-labelledby={id} className={cn("grid min-w-0 gap-3", className)}>
+      <div className={cn("grid gap-0.5", headingClassName)}>
+        <h2 id={id} className="flex items-center gap-2 font-semibold text-sm text-strong">
+          {marker}
+          {title}
+          {count !== undefined ? (
+            <span className="font-normal text-muted-foreground text-xs tabular">
+              {count.toLocaleString("tr")}
+            </span>
+          ) : null}
+        </h2>
+        {description ? <p className="text-muted-foreground text-sm">{description}</p> : null}
+      </div>
       {children}
     </section>
   );
@@ -796,11 +805,11 @@ export function ModuleLauncher({
     );
   } else if (searching) {
     content = (
-      <Section headingClassName={headingClass} title={`${visible.length.toLocaleString("tr")} sonuç`}>
+      <ModuleGroup headingClassName={headingClass} title={`${visible.length.toLocaleString("tr")} sonuç`}>
         <ModuleGrid className={gridClass} label="Arama sonuçları">
           {visible.map(tile)}
         </ModuleGrid>
-      </Section>
+      </ModuleGroup>
     );
   } else {
     const showFavorites =
@@ -808,7 +817,7 @@ export function ModuleLauncher({
     content = (
       <>
         {showFavorites ? (
-          <Section
+          <ModuleGroup
             headingClassName={headingClass}
             title={favoritesLabel}
             count={favoriteModules.length || undefined}
@@ -824,13 +833,13 @@ export function ModuleLauncher({
                 {favoritesHint}
               </p>
             )}
-          </Section>
+          </ModuleGroup>
         ) : null}
         {sections.map((g) => {
           const list = visible.filter((m) => groupOf(m) === g.id);
           if (list.length === 0) return null;
           return (
-            <Section
+            <ModuleGroup
               headingClassName={headingClass}
               key={g.id}
               title={g.label}
@@ -848,7 +857,7 @@ export function ModuleLauncher({
               <ModuleGrid className={gridClass} label={g.label}>
                 {list.map(tile)}
               </ModuleGrid>
-            </Section>
+            </ModuleGroup>
           );
         })}
       </>

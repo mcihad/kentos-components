@@ -11,6 +11,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 - **`AppShell`** with `pageDescription`: in `pageHeader="bar"` every page shows
   its `description` as a quiet line under the title row. `showDescription` of
   `PageWrapper` decides for one page.
+- **`ModuleGroup`** puts a heading and a sentence above a `ModuleGrid`, for a
+  page that gets its modules from a server page by page.
 
 ## 0.5.0 — 2026-12-25
 
