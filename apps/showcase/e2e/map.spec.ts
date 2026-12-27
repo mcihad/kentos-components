@@ -44,7 +44,7 @@ async function pixelOf(map: Locator, [west, south, east, north]: number[], [x, y
   const up = 1 / Math.cos((39.92 * Math.PI) / 180);
   const [top, right, left] = [
     Math.min(48, height * 0.14),
-    Math.min(84, width * 0.24),
+    Math.min(68, width * 0.18),
     Math.min(48, width * 0.12),
   ];
   const scale = Math.min((width - left - right) / (east - west), (height - 2 * top) / ((north - south) * up));
@@ -165,6 +165,16 @@ test("a map fills its page to the edges, the row above it keeps its room, and a 
     if (!box) throw new Error(`no box: ${slot}`);
     return { ...box, right: box.x + box.width, bottom: box.y + box.height };
   };
+  // Where it opens: a pipe between two streets, away from its label.
+  const view = example.locator('[data-slot="map-view"]');
+  const [west, south] = [32.8512, 39.9196];
+  const town = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
+  const pipe = await pixelOf(view, town, [west - 0.0002 + 6 * 0.0016, south - 0.00015 + 2.2 * 0.0011]);
+  const isPipe = async () => {
+    const { red, blue } = await colourAt(view, pipe);
+    return red - blue > 60;
+  };
+  expect(await isPipe()).toBe(true);
   const [whole, filters, map] = [await boxOf("page"), await boxOf("filter-bar"), await boxOf("map-view")];
   expect(map.x).toBeCloseTo(whole.x, 0);
   expect(map.right).toBeCloseTo(whole.right, 0);
@@ -198,6 +208,8 @@ test("a map fills its page to the edges, the row above it keeps its room, and a 
   await panel.getByRole("button", { name: "Sokağı kapat" }).click();
   await expect(panel).toHaveCount(0);
   await expect(search).toContainText("Sokak ara");
+  // The map stands again exactly where it stood before the search.
+  await expect.poll(isPipe).toBe(true);
 });
 
 test("the coordinates of a drawing are saved as a closed ring", async ({ page }) => {

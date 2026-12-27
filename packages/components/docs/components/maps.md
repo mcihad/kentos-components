@@ -8,21 +8,21 @@ does not edit or cluster. OpenLayers
 (`ol`) is an **optional peer dependency**, imported the first time a map is
 shown and shipped as its own chunk (see [integration.md](../integration.md)).
 
-| Prop                           | Notes                                                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `label`                        | required; the accessible name of the map                                                                                       |
-| `shapes`                       | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`), `color?`, `mark?`, `look?`           |
-| `layers`                       | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `still?`, `hidden?`, `loading?`, `note?` |
-| `onLayerHiddenChange`          | `(id, hidden)`: the reader switched a layer in the legend                                                                      |
-| `onMove`                       | `({ extent, metersPerPixel, place })` after each move, to bring only what is in sight                                          |
-| `defaultPlace`                 | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                     |
-| `home`                         | `MapExtent` that a map without shapes opens on and comes back to                                                               |
-| `target`                       | `MapExtent` to go to, such as a street that a search found; another array goes there again                                     |
-| `selected`, `onSelectedChange` | the pressed shape of a layer or of the surroundings, when the application keeps it                                             |
-| `details`                      | `(shape) => ReactNode`: the card of the pressed shape                                                                          |
-| `base`                         | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                                   |
-| `height`                       | CSS height; without it 20rem, or what `className` says                                                                         |
-| labels                         | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText`          |
+| Prop                           | Notes                                                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                        | required; the accessible name of the map                                                                                        |
+| `shapes`                       | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`), `color?`, `mark?`, `look?`            |
+| `layers`                       | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `still?`, `hidden?`, `loading?`, `note?`  |
+| `onLayerHiddenChange`          | `(id, hidden)`: the reader switched a layer in the legend                                                                       |
+| `onMove`                       | `({ extent, metersPerPixel, place })` after each move, to bring only what is in sight                                           |
+| `defaultPlace`                 | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                      |
+| `home`                         | `MapExtent` that a map without shapes opens on and comes back to                                                                |
+| `target`                       | `MapExtent` to go to, such as a street that a search found, or the `MapPlace` where it stood before; a new one goes there again |
+| `selected`, `onSelectedChange` | the pressed shape of a layer or of the surroundings, when the application keeps it                                              |
+| `details`                      | `(shape) => ReactNode`: the card of the pressed shape                                                                           |
+| `base`                         | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                                    |
+| `height`                       | CSS height; without it 20rem, or what `className` says                                                                          |
+| labels                         | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText`           |
 
 `MapGeometry` is GeoJSON in WGS 84 (longitude, latitude): `Point`,
 `MultiPoint`, `LineString`, `MultiLineString`, `Polygon`, `MultiPolygon`.

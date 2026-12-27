@@ -98,8 +98,8 @@ export type MapSurface = {
   open: (place: MapPlace | undefined, home: MapExtent | null) => void;
   /** What a map without shapes shows and comes back to, once the application knows it. */
   home: (extent: MapExtent | null) => void;
-  /** Goes to a part of the ground, such as where a search found something. */
-  go: (extent: MapExtent) => void;
+  /** Goes to a part of the ground, such as where a search found something, or exactly to where a map stood before. */
+  go: (goal: MapExtent | MapPlace) => void;
   /** Shows the primary shapes: at once, or on the way of so many milliseconds. */
   focus: (duration?: number) => void;
   /** Where the reader took the map by hand, for a map that follows in its place; null while it stands where the application put it. */
@@ -694,10 +694,10 @@ export function openMap(
     // Without room nothing can be fitted; `resize` comes back to it.
     if (!width || !height) return false;
     const point = extent[0] === extent[2] && extent[1] === extent[3];
-    // Room around the shapes, more on the right, where the buttons would lie on the name of a point; less in a small box.
+    // Room around the shapes, more on the right, where the buttons are; less in a small box.
     const room = (most: number, side: number, share: number) => Math.min(most, side * share);
     view.fit(transformExtent([...extent], "EPSG:4326", view.getProjection()), {
-      padding: [room(48, height, 0.14), room(84, width, 0.24), room(48, height, 0.14), room(48, width, 0.12)],
+      padding: [room(48, height, 0.14), room(68, width, 0.18), room(48, height, 0.14), room(48, width, 0.12)],
       maxZoom: point ? Math.min(pointZoom, maxZoom) : maxZoom,
       duration: still() ? 0 : duration,
     });
@@ -824,10 +824,21 @@ export function openMap(
       home = extent;
       if (!moved && focusExtent(shapes) === null) focus();
     },
-    go(extent) {
+    go(goal) {
       moved = true;
       byHand = false;
-      pending = show(extent, 350) ? null : extent;
+      if (!("center" in goal)) {
+        pending = show(goal, 350) ? null : goal;
+        return;
+      }
+      pending = null;
+      view.cancelAnimations();
+      view.animate({
+        center: fromLonLat([...goal.center]),
+        zoom: goal.zoom,
+        duration: still() ? 0 : 350,
+      });
+      ground.setVisible(true);
     },
     focus,
     left() {

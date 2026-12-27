@@ -154,8 +154,11 @@ export function MapView({
   defaultPlace?: MapPlace;
   /** What a map without shapes opens on, and comes back to with the button that shows the shapes. */
   home?: MapExtent;
-  /** A part of the ground to go to, such as the street that a search found. Another array goes there again. */
-  target?: MapExtent;
+  /**
+   * A part of the ground to go to, such as the street that a search found, or a place where the map stood before, exactly.
+   * Another array or object goes there again.
+   */
+  target?: MapExtent | MapPlace;
   /** What the map shows, after each move and when it opens. */
   onMove?: (window: MapWindow) => void;
   /** The chosen shape, when the application keeps it. It is drawn even while no layer holds it. */
@@ -218,7 +221,7 @@ export function MapView({
   };
   // Where the map opens. A later `defaultPlace` does not change it, but another map in its place, such as one of aerial
   // pictures, goes on where the reader left this one, and leaves out the target that they moved on from.
-  const start = useRef({ place: defaultPlace, home, goal, past: undefined as MapExtent | undefined });
+  const start = useRef({ place: defaultPlace, home, goal, past: undefined as typeof goal });
   start.current.home = home;
   start.current.goal = goal;
   const look = useLook(library, target);

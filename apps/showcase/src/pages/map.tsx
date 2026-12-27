@@ -10,6 +10,7 @@ import {
   type MapExtent,
   type MapGeometry,
   type MapLayer,
+  type MapPlace,
   type MapShape,
   MapView,
 } from "@kentos/components/common/map-view";
@@ -20,7 +21,7 @@ import { PageTabs } from "@kentos/components/layout/page-tabs";
 import { geometryExtent } from "@kentos/components/lib/map-shapes";
 import { Button } from "@kentos/components/ui/button";
 import { MapPinnedIcon, RouteIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Demo, Page } from "../demo";
 
 // Invented drawings in the middle of Ankara: no record of any land register.
@@ -310,8 +311,22 @@ function Network() {
 /** A page that a map fills to its edges, under the row of its search, which takes the map to a street and tells about it. */
 function InPage() {
   const [found, setFound] = useState<string | null>(null);
-  const [target, setTarget] = useState<MapExtent>();
+  const [target, setTarget] = useState<MapExtent | MapPlace>();
+  /** Where the map stands, and where it stood before the search. */
+  const now = useRef<MapPlace>(undefined);
+  const before = useRef<MapPlace>(undefined);
   const street = streets.find(({ id }) => id === found);
+  const find = (id: string | null) => {
+    setFound(id);
+    const next = streets.find((one) => one.id === id);
+    if (next) {
+      before.current ??= now.current;
+      setTarget(geometryExtent([next.geometry]) ?? undefined);
+    } else {
+      setTarget(before.current);
+      before.current = undefined;
+    }
+  };
   return (
     <AppShell height="36rem" pageHeader="tabs" sidebarShortcut={null}>
       <AppShellHeader>
@@ -336,11 +351,7 @@ function InPage() {
                 options={streets.map(({ id, label = "" }) => ({ value: id, label }))}
                 value={found}
                 clearable
-                onValueChange={(id) => {
-                  setFound(id);
-                  const next = streets.find((one) => one.id === id);
-                  if (next) setTarget(geometryExtent([next.geometry]) ?? undefined);
-                }}
+                onValueChange={find}
                 className="md:w-80"
               />
             </FilterBar>
@@ -351,6 +362,9 @@ function InPage() {
             className="h-auto min-h-0 flex-1 rounded-none border-0"
             home={town}
             target={target}
+            onMove={({ place }) => {
+              now.current = place;
+            }}
             shapes={street ? [{ ...street, tone: "context" }] : []}
             layers={[
               { id: "atiksu", label: "Atık su", shapes: sewers, color: "amber", mark: "line" },
@@ -363,7 +377,7 @@ function InPage() {
               title={street.label}
               description="Sokaktaki şebeke"
               closeLabel="Sokağı kapat"
-              onClose={() => setFound(null)}
+              onClose={() => find(null)}
             >
               <DescriptionList layout="inline" divided>
                 <DescriptionItem label="Atık su hattı">6</DescriptionItem>
@@ -551,7 +565,7 @@ export function MapPage() {
 
       <Demo
         title="Sayfayı dolduran harita"
-        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, bilgileri de yandaki panoda durur. Telefonda pano haritanın altındadır."
+        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, bilgileri de yandaki panoda durur; pano kapanınca harita eski yerine döner. Telefonda pano haritanın altındadır."
         className="block p-0 md:p-0"
         code={`<PageWrapper
   title="Şebeke haritası"
@@ -559,7 +573,14 @@ export function MapPage() {
   bodyClassName="flex flex-col md:flex-row"
   filters={<FilterBar …><Combobox placeholder="Sokak ara" … /></FilterBar>}
 >
-  <MapView label="…" className="h-auto min-h-0 flex-1 rounded-none border-0" home={town} target={target} layers={layers} />
+  <MapView
+    label="…"
+    className="h-auto min-h-0 flex-1 rounded-none border-0"
+    home={town}
+    target={target /* the extent of the street, and the place before the search once the panel closes */}
+    onMove={({ place }) => { now.current = place; }}
+    layers={layers}
+  />
   {street ? (
     <MapPanel label="Bulunan sokak" title={street.label} description="Sokaktaki şebeke" onClose={close}>
       <DescriptionList layout="inline" divided>…</DescriptionList>
