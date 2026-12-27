@@ -163,6 +163,19 @@ test("a press takes the nearer of two lines that lie side by side", async ({ pag
   await expect(map.locator('[data-slot="map-view-details"]')).toContainText("Ø300 beton");
 });
 
+test("of two points at one place a press takes the one whose name the map shows", async ({ page }) => {
+  await openPage(page, "map");
+  const map = demo(page, "Şebeke ve bir sorunun cevabı").locator('[data-slot="map-view"]');
+  await map.scrollIntoViewIfNeeded();
+  await map.locator("[data-drawn]").waitFor();
+  const [west, south] = [32.8512, 39.9196];
+  const town = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
+  // The first valve, on the main below the second row.
+  const valve = [west - 0.0002 + 0.0016 - 0.00008, south - 0.00015 + 0.0011 - 0.00008];
+  await map.locator('[data-slot="map-view-canvas"]').click({ position: await pixelOf(map, town, valve) });
+  await expect(map.locator('[data-slot="map-view-details"]')).toContainText("Mahalle girişi");
+});
+
 test("a press on the map draws no ring around it, and a key does", async ({ page }) => {
   const map = await openMap(page);
   const canvas = map.locator('[data-slot="map-view-canvas"]');

@@ -238,10 +238,11 @@ const valves = mains.flatMap(({ geometry }, at): MapShape[] =>
       ]
     : [],
 );
-/** What flows into the quarter is measured at its first valve. */
-const meters: MapShape[] = valves
-  .slice(0, 1)
-  .map(({ geometry }) => ({ id: "o1", label: "Mahalle girişi", geometry }));
+/** Two devices at the first valve measure what flows into the quarter, and how high the pressure is there. */
+const meters: MapShape[] = valves.slice(0, 1).flatMap(({ geometry }) => [
+  { id: "o1", label: "Mahalle girişi", geometry },
+  { id: "o2", label: "Mahalle basıncı", geometry },
+]);
 /** The mains that have no water while the third valve is closed. */
 const dry = mains.slice(4).map((main): MapShape => ({ ...main, id: `k${main.id}`, look: "bold" }));
 const outfalls: MapShape[] = [

@@ -30,6 +30,7 @@ import RegularShape from "ol/style/RegularShape";
 import Stroke from "ol/style/Stroke";
 import Style from "ol/style/Style";
 import Text from "ol/style/Text";
+import { getUid } from "ol/util";
 import View from "ol/View";
 import { tokenColors, withAlpha } from "./chart-theme";
 import {
@@ -1225,19 +1226,30 @@ export function openMap(
   /** The nearest shape that can be chosen: a point before the lines that meet there, and both before the area under them. */
   const at = (pixel: number[], hitTolerance: number): Feature | null => {
     const place = map.getCoordinateFromPixel(pixel);
-    const near = map
-      .getFeaturesAtPixel(pixel, {
+    const near: Feature[] = [];
+    const layers = new Map<Feature, unknown>();
+    map.forEachFeatureAtPixel(
+      pixel,
+      (found, layer) => {
+        const feature = found as Feature;
+        if (!canChoose(feature)) return;
+        near.push(feature);
+        layers.set(feature, layer);
+      },
+      {
         hitTolerance,
         layerFilter: (layer) => layer !== ground && layer !== lines && !stills.has(layer),
-      })
-      .map((feature) => feature as Feature)
-      .filter(canChoose);
+      },
+    );
+    // Where two of a layer lie in one place, the map draws the label of the first, so that is the one that somebody means.
+    const labelled = (one: Feature, other: Feature) =>
+      layers.get(one) === layers.get(other) ? Number(getUid(one)) - Number(getUid(other)) : 0;
     // The mark of a point can cover that of its neighbour, and lines lie side by side, so the place decides between them, not
     // what lies on top.
     const nearest = (is: (shape: MapShape) => boolean) =>
       near
         .filter((feature) => is(shapeOf(feature)))
-        .sort((one, other) => distance(one, place) - distance(other, place));
+        .sort((one, other) => distance(one, place) - distance(other, place) || labelled(one, other));
     const along = nearest(isLine);
     // A street of the surroundings covers the pipes in it, which nobody could press then.
     const line = along.find((feature) => !features.hasFeature(feature)) ?? along[0];

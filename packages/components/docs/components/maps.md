@@ -97,9 +97,11 @@ Behaviour:
 - The shape under the pointer and the pressed one get a thicker line, and an area
   of a `solid` layer a darker fill. A press takes the nearest point, then the
   nearest line, one of a layer before one of the surroundings, so a found street
-  does not cover the pipes in it, and then the area. The primary shapes, except
-  those with a `number`, and those of a `still` layer cannot be pressed. A canvas
-  has no keyboard way to a shape: offer the same records in a list beside the map.
+  does not cover the pipes in it, and then the area. Of two points or lines of a
+  layer in one place it takes the first, whose label the map shows. The primary
+  shapes, except those with a `number`, and those of a `still` layer cannot be
+  pressed. A canvas has no keyboard way to a shape: offer the same records in a
+  list beside the map.
 - Other content in `shapes` draws and focuses again; equal content in a new
   array, or no shapes any more, leaves the map where it is. A new size keeps the
   shapes in view until the reader has moved the map.

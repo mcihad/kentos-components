@@ -56,10 +56,12 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   which moved the map a little before instead of choosing a shape.
 - **`MapView`** gives a press to the nearest point or line instead of the one that
   lies on top, to a line of a layer before one of the surroundings, and lets a
-  finger miss a thin line by twelve pixels. The names of the layers stay in one
-  row, with a menu for those that it has no room for, and another `base` leaves
-  the map where the reader took it. A pressed shape does not hide under its own
-  card: the map moves just so far that it stands beside it.
+  finger miss a thin line by twelve pixels. Of two points or lines of a layer in
+  one place it chooses the first, whose label the map shows, and no longer the
+  last. The names of the layers stay in one row, with a menu for those that it
+  has no room for, and another `base` leaves the map where the reader took it. A
+  pressed shape does not hide under its own card: the map moves just so far that
+  it stands beside it.
 - **`MapView`** draws the lines of `shapes` over those of the layers, so the way
   through a network stands out from its pipes. They were hidden under them. The
   labels of the covered lines stay readable on top. The lines of a whole network,
