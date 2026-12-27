@@ -78,8 +78,10 @@ Behaviour:
   the whole width of the card. Start `details` with text, not with a grid or a
   flex row, which would keep clear of the button to its end.
 - The shape under the pointer and the pressed one get a thicker line, and an area
-  of a `solid` layer a darker fill. The primary shape and those of a `still`
-  layer cannot be pressed. A canvas has no keyboard way to a shape: offer the
+  of a `solid` layer a darker fill. A press takes the nearest point, then the
+  nearest line, one of a layer before one of the surroundings, so a found street
+  does not cover the pipes in it, and then the area. The primary shape and those
+  of a `still` layer cannot be pressed. A canvas has no keyboard way to a shape: offer the
   same records in a list beside the map.
 - Other content in `shapes` draws and focuses again; equal content in a new
   array, or no shapes any more, leaves the map where it is. A new size keeps the

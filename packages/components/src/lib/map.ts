@@ -638,11 +638,16 @@ export function openMap(
       })
       .map((feature) => feature as Feature)
       .filter(canChoose);
-    // The mark of a point can cover that of its neighbour, so the place decides between them, not what lies on top.
-    const [point] = near
-      .filter((feature) => isPoint(shapeOf(feature)))
-      .sort((one, other) => distance(one, place) - distance(other, place));
-    return point ?? near[0] ?? within(place) ?? null;
+    // The mark of a point can cover that of its neighbour, and lines lie side by side, so the place decides between them, not
+    // what lies on top.
+    const nearest = (is: (shape: MapShape) => boolean) =>
+      near
+        .filter((feature) => is(shapeOf(feature)))
+        .sort((one, other) => distance(one, place) - distance(other, place));
+    const along = nearest(isLine);
+    // A street of the surroundings covers the pipes in it, which nobody could press then.
+    const line = along.find((feature) => !features.hasFeature(feature)) ?? along[0];
+    return nearest(isPoint)[0] ?? line ?? near[0] ?? within(place) ?? null;
   };
   const redraw = (feature: Feature | null) => feature?.changed();
   const point = (feature: Feature | null) => {

@@ -138,6 +138,19 @@ test("a network has a colour for each layer, and the answer about a chosen place
   await expect(legend.getByRole("switch", { name: "Deşarj noktaları" })).not.toBeChecked();
 });
 
+test("a press takes the nearer of two lines that lie side by side", async ({ page }) => {
+  await openPage(page, "map");
+  const map = demo(page, "Şebeke ve bir sorunun cevabı").locator('[data-slot="map-view"]');
+  await map.scrollIntoViewIfNeeded();
+  await map.locator("[data-drawn]").waitFor();
+  const [west, south] = [32.8512, 39.9196];
+  const town = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
+  // Beside the sewer of the third row lies a drain, whose layer is over it: on a phone two pixels away.
+  const sewer = [west - 0.0002 + 1.5 * 0.0016, south - 0.00015 + 2 * 0.0011];
+  await map.locator('[data-slot="map-view-canvas"]').click({ position: await pixelOf(map, town, sewer) });
+  await expect(map.locator('[data-slot="map-view-details"]')).toContainText("Ø300 beton");
+});
+
 test("a press on the map draws no ring around it, and a key does", async ({ page }) => {
   const map = await openMap(page);
   const canvas = map.locator('[data-slot="map-view-canvas"]');
@@ -205,6 +218,14 @@ test("a map fills its page to the edges, the row above it keeps its room, and a 
   }
   if (process.env.LOOK)
     await example.screenshot({ path: `${process.env.LOOK}/panel-${info.project.name}.png` });
+  // The found street lies exactly on the pipes in it, and a press between two manholes still means the pipe.
+  const [north, start] = [south - 0.00015 + 3 * 0.0011, west - 0.0002];
+  await view.locator('[data-slot="map-view-canvas"]').click({
+    position: await pixelOf(view, [start, north, start + 6 * 0.0016, north], [start + 2.5 * 0.0016, north]),
+  });
+  const card = view.locator('[data-slot="map-view-details"]');
+  await expect(card).toContainText("Ø300 beton");
+  await card.getByRole("button", { name: "Kapat" }).click();
   await panel.getByRole("button", { name: "Sokağı kapat" }).click();
   await expect(panel).toHaveCount(0);
   await expect(search).toContainText("Sokak ara");

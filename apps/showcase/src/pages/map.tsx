@@ -370,6 +370,7 @@ function InPage() {
               { id: "atiksu", label: "Atık su", shapes: sewers, color: "amber", mark: "line" },
               { id: "baca", label: "Bacalar", shapes: manholes, color: "amber", mark: "ring" },
             ]}
+            details={(shape) => <p className="font-semibold">{shape.label}</p>}
           />
           {street ? (
             <MapPanel
