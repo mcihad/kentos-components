@@ -23,6 +23,14 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   left out. The mark `bowtie` is the sign of a valve, and `number` a disc with
   the label in it, for the few points that a list beside the map names in an
   order; a press on one chooses it.
+- **`MapView`** with a `sketch` lets somebody put a point or draw a line: a press
+  near a line or a point goes exactly onto it, a place can be dragged, and the
+  length stands at the end of the line. A `whole` line takes another course: its
+  corners are dragged, pulled out, and taken away. The keys draw too. The application keeps
+  the places, and says in `card`, a **`MapSketchCard`**, what they mean.
+  `maxZoom` lets the reader come closer than the tiles of the ground.
+- **`lib/map-sketch`** measures on the ground: `metersBetween`, `metersAlong`, and
+  `nearestOnLine`, which says how far along a line a place lies.
 - **`MapPanel`** stands beside the map that fills a page, and under it on a
   phone. It looks like a page that became narrow: an icon, a name, and a button
   that closes it, and a body of cards, `MapPanelSection`, that scrolls and never
@@ -35,6 +43,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 
 ### Changed
 
+- **`MapView`** takes a press that slips by up to four pixels, as a finger does,
+  which moved the map a little before instead of choosing a shape.
 - **`MapView`** gives a press to the nearest point or line instead of the one that
   lies on top, to a line of a layer before one of the surroundings, and lets a
   finger miss a thin line by twelve pixels. The names of the layers stay in one
@@ -49,6 +59,9 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 
 ### Fixed
 
+- **`MapView`** lost the focus with the card of a shape when somebody closed the
+  card with its button. The focus goes on at the map now, and not at the top of
+  the page.
 - **`MapView`** left a strip as wide as its close button empty beside the whole
   card of a pressed shape, and cut off the name of a layer that its row does not
   show whole. The buttons of a card are now as wide as the card, and the row

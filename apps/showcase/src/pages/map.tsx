@@ -4,6 +4,7 @@ import { CoordinateMenu } from "@kentos/components/common/coordinate-menu";
 import { FilterBar } from "@kentos/components/common/filter-bar";
 import { MapPanel, MapPanelSection } from "@kentos/components/common/map-panel";
 import { MapSign } from "@kentos/components/common/map-sign";
+import { MapSketchCard } from "@kentos/components/common/map-sketch-card";
 import {
   type MapBase,
   type MapExtent,
@@ -11,6 +12,8 @@ import {
   type MapLayer,
   type MapPlace,
   type MapShape,
+  type MapSketch,
+  type MapSketchPlace,
   MapView,
 } from "@kentos/components/common/map-view";
 import { RecordList, RecordRow } from "@kentos/components/common/record-list";
@@ -19,8 +22,9 @@ import { AppShell, AppShellHeader, AppShellMain } from "@kentos/components/layou
 import { PageWrapper } from "@kentos/components/layout/page";
 import { PageTabs } from "@kentos/components/layout/page-tabs";
 import { geometryExtent } from "@kentos/components/lib/map-shapes";
+import { metersAlong, metersBetween, metersText, nearestOnLine } from "@kentos/components/lib/map-sketch";
 import { Button } from "@kentos/components/ui/button";
-import { InfoIcon, MapPinnedIcon, RouteIcon, WaypointsIcon } from "lucide-react";
+import { InfoIcon, MapPinnedIcon, PlusIcon, RouteIcon, SplineIcon, WaypointsIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Demo, Page } from "../demo";
 
@@ -347,6 +351,182 @@ function Network() {
   );
 }
 
+/** What somebody draws on the water mains of that neighborhood: something new, or a shape that takes another place. */
+type Task = { title: string; done: string; kind: MapSketch["kind"]; moved?: MapShape };
+
+const cornersOf = ({ geometry }: MapShape): readonly MapSketchPlace[] =>
+  geometry.type === "LineString" ? geometry.coordinates.map(([x, y]) => ({ at: [x, y] })) : [];
+
+/** What a place means that somebody pressed for a valve. */
+function saysPlace({ at, on }: MapSketchPlace) {
+  if (on?.geometry.type !== "LineString") return "Boş bir yerde duruyor, hiçbir hattın üzerinde değil.";
+  const found = nearestOnLine(on.geometry.coordinates, at);
+  return `${on.label} hattının üzerinde. Batı ucundan ${metersText(found?.along ?? 0)} uzakta.`;
+}
+
+function Drawing() {
+  const [pipes, setPipes] = useState<readonly MapShape[]>(mains);
+  const [points, setPoints] = useState<readonly MapShape[]>(valves);
+  const [task, setTask] = useState<Task | null>(null);
+  /** The places after each step, so that "Geri al" takes back whatever came last, such as a corner that was dragged. */
+  const [steps, setSteps] = useState<readonly (readonly MapSketchPlace[])[]>([[]]);
+  const places = steps.at(-1) ?? [];
+  const [selected, setSelected] = useState<MapShape | null>(null);
+  const [last, setLast] = useState<MapGeometry | null>(null);
+  const begin = (next: Task | null) => {
+    setTask(next);
+    setSteps([next?.moved ? cornersOf(next.moved) : []]);
+    if (!next?.moved) setSelected(null);
+  };
+  const from = task?.moved?.geometry.type === "Point" ? task.moved.geometry.coordinates : undefined;
+  const sketch = useMemo(
+    (): MapSketch | null =>
+      task && {
+        kind: task.kind,
+        places,
+        // The old course of a line must not hold its corners back.
+        joins: ({ id }) => task.kind === "point" || id !== task.moved?.id,
+        whole: task.kind === "line" && task.moved !== undefined,
+        from: from && [from[0], from[1]],
+        color: "blue",
+        mark: "bowtie",
+      },
+    [task, places, from],
+  );
+  const [place] = places;
+  const taken = task?.kind === "point" && place?.on?.geometry.type === "Point" ? place.on : undefined;
+  const isReady = task?.kind === "line" ? places.length > 1 : place !== undefined && !taken;
+  const save = () => {
+    if (!task || !place || !isReady) return;
+    const corners = places.map(({ at }) => [at[0], at[1]] as const);
+    const geometry: MapGeometry =
+      task.kind === "line"
+        ? { type: "LineString", coordinates: corners }
+        : { type: "Point", coordinates: [place.at[0], place.at[1]] };
+    if (task.kind === "line") {
+      setPipes(
+        task.moved
+          ? pipes.map((pipe) => (pipe.id === task.moved?.id ? { ...pipe, geometry } : pipe))
+          : [...pipes, { id: `s${pipes.length}`, label: "Ø110 PE", geometry }],
+      );
+    } else if (task.moved && from) {
+      // The mains that end at the valve come along.
+      const isThere = ([x, y]: readonly number[]) => x === from[0] && y === from[1];
+      setPipes(
+        pipes.map((pipe) =>
+          pipe.geometry.type === "LineString" && pipe.geometry.coordinates.some(isThere)
+            ? {
+                ...pipe,
+                geometry: {
+                  type: "LineString",
+                  coordinates: pipe.geometry.coordinates.map((corner) =>
+                    isThere(corner) ? place.at : corner,
+                  ),
+                },
+              }
+            : pipe,
+        ),
+      );
+      setPoints(points.map((point) => (point.id === task.moved?.id ? { ...point, geometry } : point)));
+    } else {
+      setPoints([...points, { id: `v+${points.length}`, label: `V${points.length + 1}`, geometry }]);
+    }
+    setLast(geometry);
+    begin(null);
+    setSelected(null);
+  };
+  const status = () => {
+    if (task?.kind === "line") {
+      const length = `${places.length} köşe, ${metersText(metersAlong(places.map(({ at }) => at)))}.`;
+      if (task.moved) {
+        return steps.length > 1
+          ? length
+          : "Köşeleri sürükleyin. Çizgiyi çekince yeni köşe olur, köşeye basınca kalkar.";
+      }
+      return places.length > 1
+        ? `${length} Son köşeye bir daha basınca biter.`
+        : places.length > 0
+          ? "Köşelere sırayla basın."
+          : "Hattın başladığı yere basın.";
+    }
+    if (from) {
+      return place
+        ? `Eski yerinden ${metersText(metersBetween(from, place.at))} uzakta.`
+        : "Yeni yerine basın ya da vanayı sürükleyin.";
+    }
+    return place ? saysPlace(place) : "Vananın yerine basın. Yakınındaki hattın üzerine oturur.";
+  };
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => begin({ title: "Vana ekle", done: "Ekle", kind: "point" })}>
+          <PlusIcon aria-hidden />
+          Vana ekle
+        </Button>
+        <Button variant="outline" onClick={() => begin({ title: "Hat çiz", done: "Bitir", kind: "line" })}>
+          <SplineIcon aria-hidden />
+          Hat çiz
+        </Button>
+      </div>
+      <MapView
+        label="Çizim yapılan harita"
+        height="30rem"
+        home={[spot(1, 1)[0], spot(1, 1)[1] - 0.0005, spot(3, 1)[0], spot(3, 1)[1] + 0.0003]}
+        maxZoom={22}
+        layers={[
+          { id: "hat", label: "İçme suyu hatları", shapes: pipes, color: "blue", mark: "line" },
+          { id: "vana", label: "Vanalar", shapes: points, color: "blue", mark: "bowtie" },
+        ]}
+        selected={selected}
+        onSelectedChange={setSelected}
+        details={(shape) => (
+          <>
+            <p className="font-semibold">{shape.label}</p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-3 w-full"
+              onClick={() =>
+                begin(
+                  shape.geometry.type === "Point"
+                    ? { title: `${shape.label} taşınıyor`, done: "Taşı", kind: "point", moved: shape }
+                    : { title: "Güzergâhı düzelt", done: "Bitir", kind: "line", moved: shape },
+                )
+              }
+            >
+              {shape.geometry.type === "Point" ? "Taşı" : "Güzergâhı düzelt"}
+            </Button>
+          </>
+        )}
+        sketch={sketch}
+        onSketchChange={(next) => setSteps([...steps, next])}
+        onSketchEnd={save}
+        onSketchCancel={() => begin(null)}
+        card={
+          task ? (
+            <MapSketchCard
+              title={task.title}
+              status={status()}
+              problem={taken ? `Burada zaten ${taken.label} var.` : undefined}
+              onCancel={() => begin(null)}
+              onUndo={task.kind === "line" ? () => setSteps(steps.slice(0, -1)) : undefined}
+              undoDisabled={steps.length < 2}
+              action={
+                <Button size="sm" disabled={!isReady} onClick={save}>
+                  {task.done}
+                </Button>
+              }
+            />
+          ) : undefined
+        }
+      />
+      <p className="break-all text-muted-foreground text-sm">
+        {last ? `Son çizim: ${JSON.stringify(last)}` : "Henüz çizim yok."}
+      </p>
+    </>
+  );
+}
+
 /** The manholes of a street that somebody has to clean, by the numbers that they have on the map and beside it. */
 const toClean = (street: string) => {
   const row = manholes.filter((_, at) => streets[Math.floor(at / columns)]?.id === street);
@@ -664,6 +844,37 @@ export function MapPage() {
 />`}
       >
         <Network />
+      </Demo>
+
+      <Demo
+        title="Haritada çizim"
+        description="Vana ekleyin ya da hat çizin: her basış bir yer koyar, yakındaki hatta ya da noktaya tam oturur, uzunluk çizginin ucunda yazar. Konan yer sürüklenebilir. Bir vanaya basıp “Taşı” deyin: ucu orada olan hatlar onunla gelir. Bir hatta basıp “Güzergâhı düzelt” deyin: köşeleri sürüklenir, çizgi çekilince yeni köşe olur. Klavyeyle: haritaya odaklanın, oklarla gezin, Enter ortadaki yeri koyar, Geri tuşu son yeri alır, Esc bırakır."
+        className="grid w-full grid-cols-1 gap-3"
+        code={`<MapView
+  maxZoom={22}
+  layers={layers}
+  sketch={{
+    kind: "point", // or "line"
+    places, // [{ at: [32.85, 39.92], on: shape }]
+    joins: (shape) => isInNetwork(shape.id),
+    from: moved && [32.85, 39.92],
+    mark: "bowtie",
+  }}
+  onSketchChange={setPlaces}
+  onSketchEnd={save /* the last corner of a line, pressed once more */}
+  onSketchCancel={stop /* Escape */}
+  card={
+    <MapSketchCard
+      title="Vana ekle"
+      status={place ? "Ø200 PE hattının üzerinde." : "Vananın yerine basın."}
+      problem={taken && "Burada zaten V2 var."}
+      onCancel={stop}
+      action={<Button size="sm" disabled={!place} onClick={save}>Ekle</Button>}
+    />
+  }
+/>`}
+      >
+        <Drawing />
       </Demo>
 
       <Demo

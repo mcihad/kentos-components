@@ -1,28 +1,33 @@
 # Maps
 
-## `common/map-view` — `MapView`, `openStreetMap`, types `MapGeometry`, `MapShape`, `MapLayer`, `MapMark`, `MapPlace`, `MapExtent`, `MapWindow`, `MapBase`
+## `common/map-view` — `MapView`, `openStreetMap`, types `MapGeometry`, `MapShape`, `MapLayer`, `MapMark`, `MapPlace`, `MapExtent`, `MapWindow`, `MapSketch`, `MapSketchPlace`, `MapBase`
 
 One or a few drawings on a street map: a building in its parcel, a street, a
-door, a district, and in layers the many things that lie in them. It shows; it
-does not edit or cluster. OpenLayers
+door, a district, and in layers the many things that lie in them. Somebody can
+also put a point on it or draw a line. It does not cluster. OpenLayers
 (`ol`) is an **optional peer dependency**, imported the first time a map is
 shown and shipped as its own chunk (see [integration.md](../integration.md)).
 
-| Prop                           | Notes                                                                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `label`                        | required; the accessible name of the map                                                                                        |
-| `shapes`                       | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`), `color?`, `mark?`, `look?`            |
-| `layers`                       | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `still?`, `hidden?`, `loading?`, `note?`  |
-| `onLayerHiddenChange`          | `(id, hidden)`: the reader switched a layer in the legend                                                                       |
-| `onMove`                       | `({ extent, metersPerPixel, place })` after each move, to bring only what is in sight                                           |
-| `defaultPlace`                 | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                      |
-| `home`                         | `MapExtent` that a map without shapes opens on and comes back to                                                                |
-| `target`                       | `MapExtent` to go to, such as a street that a search found, or the `MapPlace` where it stood before; a new one goes there again |
-| `selected`, `onSelectedChange` | the pressed shape of a layer or of the surroundings, when the application keeps it                                              |
-| `details`                      | `(shape) => ReactNode`: the card of the pressed shape                                                                           |
-| `base`                         | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                                    |
-| `height`                       | CSS height; without it 20rem, or what `className` says                                                                          |
-| labels                         | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText`           |
+| Prop                            | Notes                                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                         | required; the accessible name of the map                                                                                        |
+| `shapes`                        | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`), `color?`, `mark?`, `look?`            |
+| `layers`                        | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `still?`, `hidden?`, `loading?`, `note?`  |
+| `onLayerHiddenChange`           | `(id, hidden)`: the reader switched a layer in the legend                                                                       |
+| `onMove`                        | `({ extent, metersPerPixel, place })` after each move, to bring only what is in sight                                           |
+| `defaultPlace`                  | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                      |
+| `home`                          | `MapExtent` that a map without shapes opens on and comes back to                                                                |
+| `target`                        | `MapExtent` to go to, such as a street that a search found, or the `MapPlace` where it stood before; a new one goes there again |
+| `selected`, `onSelectedChange`  | the pressed shape of a layer or of the surroundings, when the application keeps it                                              |
+| `details`                       | `(shape) => ReactNode`: the card of the pressed shape                                                                           |
+| `sketch`                        | `MapSketch`: what somebody draws by hand now, `null` while nobody does, see [below](#drawing-by-hand)                           |
+| `onSketchChange`                | `(places) => void` after each step: a press, a drag, or a key                                                                   |
+| `onSketchEnd`, `onSketchCancel` | a second press on the last corner of a line, and Escape                                                                         |
+| `card`                          | stands in the place of the card of a pressed shape, such as a `MapSketchCard`, and brings its own buttons                       |
+| `maxZoom`                       | how close the reader comes (default: that of `base`); beyond its tiles the ground is only enlarged                              |
+| `base`                          | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                                    |
+| `height`                        | CSS height; without it 20rem, or what `className` says                                                                          |
+| labels                          | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText`           |
 
 `MapGeometry` is GeoJSON in WGS 84 (longitude, latitude): `Point`,
 `MultiPoint`, `LineString`, `MultiLineString`, `Polygon`, `MultiPolygon`.
@@ -163,11 +168,100 @@ height that the page has left, without a frame of its own, and the search in
 </PageWrapper>;
 ```
 
+### Drawing by hand
+
+With a `sketch` a press puts a point on the map, or the next corner of a line,
+and chooses no shape. The application keeps the places like the value of a
+field, and begins with none.
+
+| `MapSketch`     | Notes                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| `kind`          | `point`: one place, which the next press takes elsewhere; `line`: a corner for each press                |
+| `places`        | `MapSketchPlace[]`: `at` (longitude, latitude) and `on`, the shape onto which it went                    |
+| `whole`         | the line has both of its ends, such as one that only takes another course: a press never goes on with it |
+| `joins`         | `(shape) => boolean`: whether a place near this shape goes exactly onto it; without it none attracts     |
+| `from`          | where a point stood that comes to another place now                                                      |
+| `color`, `mark` | as in `shapes`                                                                                           |
+
+```tsx
+const [places, setPlaces] = useState<readonly MapSketchPlace[]>([]);
+const sketch = useMemo(() => ({ kind: "point", places, joins, mark: "bowtie" }) as const, [places, joins]);
+
+<MapView
+  label="Şebekelerin haritası"
+  layers={layers}
+  maxZoom={22}
+  sketch={sketch}
+  onSketchChange={setPlaces}
+  onSketchCancel={stop}
+  card={
+    <MapSketchCard
+      title="Vana ekle"
+      status={places[0]?.on ? `${places[0].on.label} hattının üzerinde.` : "Vananın yerine basın."}
+      onCancel={stop}
+      action={
+        <Button size="sm" disabled={places.length === 0} onClick={next}>
+          İleri
+        </Button>
+      }
+    />
+  }
+/>;
+```
+
+- Within ten pixels, twenty of a finger, a place goes onto the nearest point
+  that `joins` accepts, else onto the nearest end of a line, else onto the
+  nearest line, which lights up. `on` names it, so only the application says
+  whether anything can stand there. Hidden and `still` layers attract nothing.
+- A place can be dragged, and the map stays. `onSketchChange` comes once, at the
+  end. A point with `from` can be taken from there too: the lines that `joins`
+  accepts and that end at `from` follow it in dashes.
+- The length of a line stands at its end, and at a point with `from` how far it
+  went. A second press on the last corner is `onSketchEnd`; the button of the
+  card does the same for those who do not know it.
+- A `whole` line begins with its corners in `places`. Each can be dragged, a pull
+  at the line between two of them makes another one, and a press on one between
+  the ends takes it away. Leave the shape itself out of `joins`, or its old course
+  holds the corners back.
+- For `onUndo` of the card, keep the `places` of every step: the last one may have
+  put a corner, dragged it, or taken it away.
+- With the focus on the map, the arrows move it under the next place in its
+  middle, Enter puts that place, a second Enter ends a line, Backspace takes the
+  last place back, and Escape is `onSketchCancel`. Enter also stops a map that still
+  moves, so the place stands where the middle was. In a `whole` line Enter takes
+  hold of the corner or the line in the middle and lets it go again, and Backspace
+  takes away the corner that is held, or else the one in the middle.
+- Escape during a drag only takes that drag back, and a window around the map
+  stays open while somebody draws. Two fingers zoom the map and take no place
+  along.
+- The coordinates are as exact as those of the shapes that attract: give a layer
+  seven digits of a degree (a centimetre) when somebody draws on it.
+
 Rules: keep the attribution of the ground; the public tile server of
 OpenStreetMap is for [modest use](https://operations.osmfoundation.org/policies/tiles/),
 and it needs the `Referer` (no `no-referrer` for it in a Content Security or
 Referrer Policy). A Content Security Policy also needs the tile host in
 `img-src`.
+
+## `common/map-sketch-card` — `MapSketchCard`
+
+The `card` of a `MapView` with a `sketch`: what somebody draws, what the next
+press does, and the way on and out. Its text has the room of two lines, so the
+buttons stay where they are while it changes, and a screen reader hears it.
+
+| Prop                       | Notes                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `title`                    | required; what somebody draws: "Vana ekle"                                          |
+| `status`                   | required; what the next press does, then what the places mean: "Ø200 PE hattında"   |
+| `problem`                  | why it cannot stay so, in the place of `status` with a warning sign                 |
+| `onCancel`                 | required; "Vazgeç"                                                                  |
+| `onUndo`, `undoDisabled`   | "Geri al" for a line, which takes its last corner back                              |
+| `action`                   | the button that goes on, `disabled` until the sketch is complete                    |
+| `children`                 | a field that has to be known before the next step, between the text and the buttons |
+| `cancelLabel`, `undoLabel` | other words for the buttons                                                         |
+
+Rules: ask in the card only what the map needs to go on; the fields of a record
+belong in a window after it.
 
 ## `common/map-panel` — `MapPanel`, `MapPanelSection`
 
@@ -307,6 +401,18 @@ is paler than the colour of its shape (`isFaint`).
 
 ```ts
 geometryExtent([{ type: "Point", coordinates: [32.85, 39.92] }]); // [32.85, 39.92, 32.85, 39.92]
+```
+
+## `lib/map-sketch` — `metersBetween`, `metersAlong`, `metersText`, `nearestOnLine`, `attracted`, `cornersNextTo`, `withPlace`, `withMovedPlace`, `withCorner`, `withoutPlace`, types `MapSketch`, `MapSketchPlace`, `NearestOnLine`
+
+What somebody draws by hand, and its arithmetic on the ground, without a map
+library: the metres between two places or along a line, exact to millimetres
+within a town, a length as a map writes it (`metersText`), and where a line
+passes a place (`nearestOnLine`). The others are what `MapView` does at a press.
+
+```ts
+const passed = nearestOnLine(pipe.coordinates, place.at); // { at, distance, along, length, next }, in metres
+metersText(passed.along); // "68,2 m"
 ```
 
 ## `lib/map` — `openMap`, `readMapPaint`, types `MapPaint`, `MapTiles`, `MapSurface`

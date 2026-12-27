@@ -1,5 +1,13 @@
 import { ChevronDownIcon, LocateFixedIcon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
-import { type ComponentProps, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { MapPaint, MapSurface } from "../lib/map";
 import {
   type MapExtent,
@@ -12,6 +20,7 @@ import {
   sameShapes,
   scaleBar,
 } from "../lib/map-shapes";
+import type { MapSketch, MapSketchPlace } from "../lib/map-sketch";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
@@ -40,9 +49,23 @@ import { tabsFade, useTabsOverflow } from "./tabs-menu";
  * A map can also be a page of its own: it fills the page without a frame, its
  * layers have colours and marks, and the application keeps where it stands
  * (`defaultPlace`) and what is chosen (`selected`), such as in the address.
+ *
+ * With a `sketch` somebody draws on it: a press puts a point there, or the next
+ * corner of a line, and near a shape that it joins exactly onto that one. The
+ * application keeps the places and says in `card` what they mean.
  */
 
-export type { MapExtent, MapGeometry, MapLayer, MapMark, MapPlace, MapShape, MapWindow };
+export type {
+  MapExtent,
+  MapGeometry,
+  MapLayer,
+  MapMark,
+  MapPlace,
+  MapShape,
+  MapSketch,
+  MapSketchPlace,
+  MapWindow,
+};
 
 /** The ground under the shapes: a tile server and whom to credit for it. */
 export type MapBase = {
@@ -129,6 +152,12 @@ export function MapView({
   selected,
   onSelectedChange,
   details,
+  sketch = null,
+  onSketchChange,
+  onSketchEnd,
+  onSketchCancel,
+  card,
+  maxZoom: closest,
   layersLabel: ownLayersLabel,
   closeLabel: ownCloseLabel,
   base = openStreetMap,
@@ -167,6 +196,21 @@ export function MapView({
   onSelectedChange?: (shape: MapShape | null) => void;
   /** What a small card says about the chosen shape, such as its name and the way to its page. */
   details?: (shape: MapShape) => ReactNode;
+  /**
+   * What somebody draws on the map now. While there is one, a press puts a place instead of choosing a shape, a place can be
+   * dragged, and with the focus on the map Enter puts one in its middle, Backspace takes the last one back, and Escape ends it.
+   */
+  sketch?: MapSketch | null;
+  /** The places after each step of whoever draws. */
+  onSketchChange?: (places: readonly MapSketchPlace[]) => void;
+  /** Somebody pressed the last corner of a line once more: it is finished. */
+  onSketchEnd?: () => void;
+  /** Somebody pressed Escape while drawing. */
+  onSketchCancel?: () => void;
+  /** Stands in the place of the card of a chosen shape, such as what a sketch is for and its buttons. */
+  card?: ReactNode;
+  /** How close the reader comes (default: as close as the ground has tiles). Beyond them the ground is only enlarged. */
+  maxZoom?: number;
   /** The ground (default `openStreetMap`). */
   base?: MapBase;
   /** CSS height; without it 20rem, or what `className` says. */
@@ -213,9 +257,23 @@ export function MapView({
     setPressed(shape);
     onSelectedChange?.(shape);
   };
-  const tell = useRef({ onMove, onPick: (_: MapShape | null) => {} });
+  const [steps, setSteps] = useState(0);
+  const tell = useRef({
+    onMove,
+    onPick: (_: MapShape | null) => {},
+    onSketch: (_: readonly MapSketchPlace[]) => {},
+    onSketchEnd,
+    onSketchCancel,
+  });
   tell.current = {
     onMove,
+    onSketch: (places) => {
+      onSketchChange?.(places);
+      // The map shows what the application makes of the step, also when it leaves everything as it was.
+      setSteps((before) => before + 1);
+    },
+    onSketchEnd,
+    onSketchCancel,
     // Without a card and without somebody who listens, a press does nothing.
     onPick: (shape) => (details || onSelectedChange ? choose(shape) : undefined),
   };
@@ -249,12 +307,16 @@ export function MapView({
     try {
       opened = library.openMap(target, {
         tiles: { url, maxZoom },
+        maxZoom: closest,
         paint,
         onMove: (window) => {
           setMetersPerPixel(window.metersPerPixel);
           tell.current.onMove?.(window);
         },
         onPick: (shape) => tell.current.onPick(shape),
+        onSketch: (places) => tell.current.onSketch(places),
+        onSketchEnd: () => tell.current.onSketchEnd?.(),
+        onSketchCancel: () => tell.current.onSketchCancel?.(),
         onTiles: setNoTiles,
       });
     } catch (error) {
@@ -273,7 +335,7 @@ export function MapView({
       opened.destroy();
       setSurface(null);
     };
-  }, [library, target, dressed, url, maxZoom]);
+  }, [library, target, dressed, url, maxZoom, closest]);
 
   useEffect(() => {
     if (surface && look) surface.paint(look);
@@ -318,24 +380,57 @@ export function MapView({
     if (goal && goal !== start.current.past) attempt((on) => on.go(goal));
   }, [attempt, goal]);
   useEffect(() => attempt((on) => on.mark(chosen)), [attempt, chosen]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: after each step, also when the sketch is the same.
+  useEffect(() => attempt((on) => on.sketch(sketch)), [attempt, sketch, steps]);
+
+  // The buttons of a card go with it, or are off after their press. The focus goes on at the map, where the keys go on, and not
+  // at the top of the page. It has a ring there only if it had one before.
+  const inCard = useRef<{ button: HTMLElement; byKeys: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const had = inCard.current;
+    if (!had || (had.button.isConnected && !had.button.matches(":disabled"))) return;
+    inCard.current = null;
+    const now = document.activeElement;
+    if (!target || (now && now !== document.body && now !== had.button)) return;
+    if (!had.byKeys) target.setAttribute("data-pointer-focus", "");
+    target.focus({ preventScroll: true });
+  });
 
   // The card must not hide what it is about, also once its content has come and it is higher, or the map is smaller.
-  const [card, setCard] = useState<HTMLElement | null>(null);
+  const [box, setBox] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    if (!surface || !card || !target || !chosen) return;
+    if (!surface || !box || !target || !chosen) return;
     // It speaks at once and at each new size. The place is the one without the way that the card slides in.
     const size = new ResizeObserver(() => {
-      const { offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight } = card;
+      const { offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight } = box;
       surface.card([left, top, left + offsetWidth, top + offsetHeight]);
     });
-    size.observe(card);
+    size.observe(box);
     size.observe(target);
     return () => {
       size.disconnect();
       surface.card(null);
     };
-  }, [surface, card, target, chosen]);
+  }, [surface, box, target, chosen]);
 
+  const said =
+    card ??
+    (chosen && details ? (
+      <>
+        {/* It floats, so only the heading beside it is shorter, and what follows has the whole width of the card. */}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={closeLabel}
+          title={closeLabel}
+          onClick={() => choose(null)}
+          className="-mt-1 -mr-1 float-right ml-2"
+        >
+          <XIcon aria-hidden />
+        </Button>
+        {details(chosen)}
+      </>
+    ) : null);
   const scale = scaleBar(metersPerPixel);
   const ready = surface !== null && !failed;
   const controls = [
@@ -395,7 +490,7 @@ export function MapView({
             className={cn(
               "absolute right-3 bottom-9 flex flex-col overflow-hidden",
               floating,
-              chosen && details && "max-sm:hidden",
+              said && "max-sm:hidden",
             )}
           >
             {controls.map(({ name, icon: Icon, run }) => (
@@ -456,24 +551,23 @@ export function MapView({
           </div>
         </div>
       ) : null}
-      {ready && chosen && details ? (
+      {ready && said ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: it only remembers which of its buttons has the focus.
         <div
-          ref={setCard}
+          ref={setBox}
           data-slot="map-view-details"
+          // A list that a field of the card opens lies elsewhere on the page.
+          onFocus={({ currentTarget, target: button }) => {
+            inCard.current = currentTarget.contains(button)
+              ? { button, byKeys: button.matches(":focus-visible") }
+              : null;
+          }}
+          onBlur={() => {
+            inCard.current = null;
+          }}
           className="fade-in-0 slide-in-from-bottom-2 absolute inset-x-3 bottom-9 animate-in rounded-xl border bg-card p-3.5 shadow-(--shadow-lg) duration-(--duration-fast) motion-reduce:animate-none sm:right-auto sm:max-w-96 sm:min-w-72"
         >
-          {/* It floats, so only the heading beside it is shorter, and what follows has the whole width of the card. */}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={closeLabel}
-            title={closeLabel}
-            onClick={() => choose(null)}
-            className="-mt-1 -mr-1 float-right ml-2"
-          >
-            <XIcon aria-hidden />
-          </Button>
-          {details(chosen)}
+          {said}
         </div>
       ) : null}
       {ready || failed ? null : (

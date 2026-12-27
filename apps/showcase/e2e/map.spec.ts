@@ -213,6 +213,340 @@ test("the map moves so far that a chosen shape does not hide under its card", as
   if (process.env.LOOK) await map.screenshot({ path: `${process.env.LOOK}/kart-${info.project.name}.png` });
 });
 
+// The map of the demo that draws: its box, and the latitude on which all its water mains lie.
+const [east, north] = [32.8512, 39.9196];
+const mains = north - 0.00015 + 0.0011 - 0.00008;
+const drawingBox = [
+  east - 0.0002 + 0.0016,
+  north - 0.00015 + 0.0011 - 0.0005,
+  east - 0.0002 + 3 * 0.0016,
+  north - 0.00015 + 0.0011 + 0.0003,
+];
+/** A place in it, so many shares of its width from the west, and so many degrees beside the mains. */
+const spot = (share: number, beside = 0) => [(drawingBox[0] ?? 0) + share * 0.0032 - 0.00008, mains + beside];
+
+/** The map on which somebody draws, and their mouse on a desktop or their finger on a phone. */
+async function openDrawing(page: Page, project: string) {
+  await openPage(page, "map");
+  const part = demo(page, "Haritada çizim");
+  const map = part.locator('[data-slot="map-view"]');
+  await map.locator("[data-drawn]").waitFor();
+  // Only now: the page is longer than before its maps came.
+  await map.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const hasFinger = project.startsWith("phone");
+  const onPage = async ([x = 0, y = 0]: number[], [right, down] = [0, 0]) => {
+    const box = await map.boundingBox();
+    if (!box) throw new Error("the map has no box");
+    const at = await pixelOf(map, drawingBox, [x, y]);
+    return { x: box.x + at.x + right, y: box.y + at.y + down };
+  };
+  return {
+    map,
+    card: map.locator('[data-slot="map-view-details"]'),
+    start: (name: string) => part.getByRole("button", { name, exact: true }).first().click(),
+    /** Presses a place, or so many pixels to the right of it and below it. */
+    async press(place: number[], aside: [number, number] = [0, 0]) {
+      const { x, y } = await onPage(place, aside);
+      if (hasFinger) await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+    },
+    /** Drags one place to another, or to so many pixels beside it, on a map that has moved by `moved` pixels since it opened. */
+    async drag(
+      from: number[],
+      to: number[],
+      aside: [number, number],
+      {
+        moved = [0, 0],
+        button = "left",
+        before = async () => {},
+      }: { moved?: [number, number]; button?: "left" | "right"; before?: () => Promise<void> } = {},
+    ) {
+      const [start, end] = [await onPage(from, moved), await onPage(to, aside)];
+      const steps = [0.3, 0.7, 1].map((share) => ({
+        x: start.x + share * (end.x - start.x),
+        y: start.y + share * (end.y - start.y),
+      }));
+      if (!hasFinger) {
+        await page.mouse.move(start.x, start.y);
+        await page.mouse.down({ button });
+        for (const { x, y } of steps) await page.mouse.move(x, y);
+        await before();
+        await page.mouse.up({ button });
+        return;
+      }
+      const finger = await page.context().newCDPSession(page);
+      await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+      for (const touch of steps) {
+        await finger.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [touch] });
+      }
+      await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    },
+    /** Zooms the map with two fingers, the first of which comes down on a place and has moved a little before the second. */
+    async pinch(place: number[]) {
+      const { x, y } = await onPage(place);
+      const fingers = await page.context().newCDPSession(page);
+      const touch = (type: "touchStart" | "touchMove" | "touchEnd", ...at: [number, number][]) =>
+        fingers.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: at.map(([right, down], id) => ({ x: x + right, y: y + down, id })),
+        });
+      await touch("touchStart", [0, 0]);
+      await touch("touchMove", [8, 0]);
+      await touch("touchStart", [8, 0], [40, 60]);
+      await touch("touchMove", [-10, -20], [60, 80]);
+      await touch("touchMove", [-20, -30], [70, 90]);
+      await touch("touchEnd");
+    },
+    /** Presses a key, and waits until the map that it moved stands still: two pictures of it in a row are the same. */
+    async key(name: string) {
+      await page.keyboard.press(name);
+      let before = "";
+      const stands = async () => {
+        const now = (await map.screenshot()).toString("base64");
+        const isSame = now === before;
+        before = now;
+        return isSame;
+      };
+      await expect.poll(stands).toBe(true);
+    },
+    async coordinates(): Promise<number[] | number[][]> {
+      const said = (await part.getByText(/^Son çizim: /).textContent()) ?? "";
+      return JSON.parse(said.replace("Son çizim: ", "")).coordinates;
+    },
+    async look(name: string) {
+      if (process.env.LOOK)
+        await map.screenshot({ path: `${process.env.LOOK}/cizim-${name}-${project}.png` });
+    },
+  };
+}
+
+test("somebody puts a point exactly on a line, and drags it along that line", async ({ page }, info) => {
+  const { card, start, press, drag, coordinates, look } = await openDrawing(page, info.project.name);
+  await start("Vana ekle");
+  await expect(card).toContainText("Vananın yerine basın.");
+  const add = card.getByRole("button", { name: "Ekle", exact: true });
+  await expect(add).toBeDisabled();
+
+  // Beside the main, and still on it.
+  await press(spot(0.25), [0, -7]);
+  await expect(card).toContainText(/Ø200 PE hattının üzerinde\. Batı ucundan 6\d,\d m uzakta\./);
+  await look("vana");
+  // Far from it, on nothing.
+  await press(spot(0.25), [0, -60]);
+  await expect(card).toContainText("Boş bir yerde duruyor");
+  await expect(add).toBeEnabled();
+  // Another press takes the point there, and so does a drag, which leaves the map where it is.
+  await press(spot(0.25), [0, 5]);
+  await expect(card).toContainText(/ucundan 6\d,\d m uzakta/);
+  await drag(spot(0.25), spot(0.4), [0, 6]);
+  await expect(card).toContainText(/ucundan 10\d,\d m uzakta/);
+  await add.click();
+  await expect(card).toHaveCount(0);
+  const [x = 0, y = 0] = (await coordinates()) as number[];
+  expect(y).toBe(mains);
+  expect(Math.abs(x - (spot(0.4)[0] ?? 0))).toBeLessThan(0.00005);
+});
+
+test("a line goes on from press to press, from a point to a line, and ends on its last corner", async ({
+  page,
+}, info) => {
+  const { card, start, press, coordinates, look } = await openDrawing(page, info.project.name);
+  await start("Hat çiz");
+  const undo = card.getByRole("button", { name: "Geri al" });
+  await expect(undo).toBeDisabled();
+  // The first valve lies there, and its sign is as wide as this.
+  await press(spot(0), [3, -4]);
+  await expect(card).toContainText("Köşelere sırayla basın.");
+  await press(spot(0.3, 0.00025));
+  await expect(card).toContainText(/^Hat çiz2 köşe, 8\d,\d m\./);
+  await press(spot(0.5, 0.0003));
+  await expect(card).toContainText("3 köşe");
+  await undo.click();
+  await expect(card).toContainText("2 köşe");
+  await press(spot(0.7), [0, 6]);
+  await expect(card).toContainText("3 köşe");
+  await look("hat");
+  // A press on a corner in the middle says nothing, and one on the last corner that the line is finished.
+  await press(spot(0.3, 0.00025));
+  await expect(card).toContainText("3 köşe");
+  await press(spot(0.7));
+  await expect(card).toHaveCount(0);
+  const line = (await coordinates()) as number[][];
+  expect(line).toHaveLength(3);
+  expect(line[0]).toEqual([east - 0.0002 + 0.0016 - 0.00008, mains]);
+  expect(line[2]?.[1]).toBe(mains);
+});
+
+test("a point that moves takes the ends of its lines along", async ({ page }, info) => {
+  const { card, press, drag, coordinates, look } = await openDrawing(page, info.project.name);
+  // The second valve, between two mains.
+  await press(spot(1));
+  await expect(card).toContainText("V2");
+  await card.getByRole("button", { name: "Taşı" }).click();
+  await expect(card).toContainText("Yeni yerine basın");
+  await drag(spot(1), spot(0.9, 0.0002), [0, 0]);
+  await expect(card).toContainText(/Eski yerinden 3\d,\d m uzakta\./);
+  await look("tasi");
+  await card.getByRole("button", { name: "Taşı" }).click();
+  await expect(card).toHaveCount(0);
+  const [x = 0, y = 0] = (await coordinates()) as number[];
+  expect(Math.abs(y - mains - 0.0002)).toBeLessThan(0.00001);
+  // Halfway to the end that did not move.
+  await press([((spot(0.5)[0] ?? 0) + x) / 2, (mains + y) / 2]);
+  await expect(card).toContainText("Ø200 PE");
+});
+
+test("a line takes another course", async ({ page }, info) => {
+  const { map, card, press, drag, key, coordinates, look } = await openDrawing(page, info.project.name);
+  // The first main, between its label and its end.
+  await press(spot(0.4));
+  await expect(card).toContainText("Ø200 PE");
+  await card.getByRole("button", { name: "Güzergâhı düzelt" }).click();
+  await expect(card).toContainText("Köşeleri sürükleyin.");
+
+  // A pull at the line makes a corner, and another one between that and the end.
+  await drag(spot(0.25), spot(0.25, 0.0002), [0, 0]);
+  await expect(card).toContainText("3 köşe");
+  await drag(spot(0.375, 0.0001), spot(0.4, 0.0002), [0, 0]);
+  await expect(card).toContainText("4 köşe");
+  await look("guzergah");
+  // A press beside the line changes nothing, and one on a corner takes it away.
+  await press(spot(0.2, -0.0002));
+  await press(spot(0.25, 0.0002));
+  await card.getByRole("button", { name: "Bitir" }).click();
+  await expect(card).toHaveCount(0);
+  let line = (await coordinates()) as number[][];
+  expect(line).toHaveLength(3);
+  expect([line[0]?.[1], line[2]?.[1]]).toEqual([mains, mains]);
+  expect(Math.abs((line[1]?.[1] ?? 0) - mains - 0.0002)).toBeLessThan(0.00001);
+
+  // The keys reach what stands in the middle of the map, so the corner comes there, away from the mains, which would hold it.
+  const canvas = map.locator('[data-slot="map-view-canvas"]');
+  await press([((spot(0.4)[0] ?? 0) + (spot(0.5)[0] ?? 0)) / 2, mains + 0.0001]);
+  await card.getByRole("button", { name: "Güzergâhı düzelt" }).click();
+  await canvas.focus();
+  await key("ArrowDown");
+  const [box, main] = [await map.boundingBox(), await pixelOf(map, drawingBox, spot(0.5))];
+  const aside: [number, number] = [(box?.width ?? 0) / 2 - main.x, (box?.height ?? 0) / 2 - main.y];
+  await drag(spot(0.4, 0.0002), spot(0.5), aside, { moved: [0, -128] });
+  // Backspace takes it away, and the undo brings it back.
+  await canvas.focus();
+  await key("Backspace");
+  await expect(card).toContainText("2 köşe");
+  await card.getByRole("button", { name: "Geri al" }).click();
+  await expect(card).toContainText("3 köşe");
+  // Enter takes hold of it. The first Escape only lets it go again, where it was.
+  await canvas.focus();
+  await key("Enter");
+  await key("Escape");
+  // What is held goes, wherever the map has taken it.
+  await key("Enter");
+  await key("ArrowUp");
+  await key("Backspace");
+  await expect(card).toContainText("2 köşe");
+  await card.getByRole("button", { name: "Geri al" }).click();
+  await canvas.focus();
+  await key("ArrowDown");
+  await key("Enter");
+  await key("ArrowUp");
+  await key("Enter");
+  await look("guzergah-tuslar");
+  await card.getByRole("button", { name: "Bitir" }).click();
+  await expect(card).toHaveCount(0);
+  line = (await coordinates()) as number[][];
+  expect(line).toHaveLength(3);
+  // It lay 128 pixels below there, which are 0.0004 degrees on a desktop and more on a phone.
+  expect(line[1]?.[1]).toBeGreaterThan(mains - 0.0004);
+});
+
+test("somebody draws with the keys alone", async ({ page }, info) => {
+  const { map, card, start, key, coordinates, look } = await openDrawing(page, info.project.name);
+  await start("Hat çiz");
+  await map.locator('[data-slot="map-view-canvas"]').focus();
+  // Enter stops the map that the arrow still moves, and puts the place there.
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(card).toContainText("Köşelere sırayla basın.");
+  await page.keyboard.press("Backspace");
+  await expect(card).toContainText("Hattın başladığı yere basın.");
+  await page.keyboard.press("Enter");
+  await key("ArrowRight");
+  await look("tuslar");
+  await page.keyboard.press("Enter");
+  await expect(card).toContainText("2 köşe");
+  // The map has not moved since, so its middle is the last corner.
+  await page.keyboard.press("Enter");
+  await expect(card).toHaveCount(0);
+  expect(await coordinates()).toHaveLength(2);
+
+  await start("Vana ekle");
+  await map.locator('[data-slot="map-view-canvas"]').focus();
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+});
+
+test("a slip changes nothing in a drawing", async ({ page }, info) => {
+  const { card, start, press, drag, pinch, coordinates } = await openDrawing(page, info.project.name);
+  if (info.project.name.startsWith("phone")) {
+    // The first of two fingers that zoom the map lies on the line, and makes no corner there.
+    await press(spot(0.4));
+    await card.getByRole("button", { name: "Güzergâhı düzelt" }).click();
+    await pinch(spot(0.25));
+    await card.getByRole("button", { name: "Bitir" }).click();
+    expect(await coordinates()).toHaveLength(2);
+    return;
+  }
+  await start("Vana ekle");
+  await press(spot(0.25));
+  // Escape takes back a drag that has not ended, and the right button drags nothing.
+  await drag(spot(0.25), spot(0.4), [0, 40], { before: () => page.keyboard.press("Escape") });
+  await drag(spot(0.25), spot(0.4), [0, 40], { button: "right" });
+  await card.getByRole("button", { name: "Ekle", exact: true }).click();
+  const [x = 0, y = 0] = (await coordinates()) as number[];
+  expect(y).toBe(mains);
+  expect(Math.abs(x - (spot(0.25)[0] ?? 0))).toBeLessThan(0.00005);
+});
+
+test("the keys go on at the map when a button of its card goes, and a window around it stays open", async ({
+  page,
+}, info) => {
+  const { map, card, start, press } = await openDrawing(page, info.project.name);
+  const canvas = map.locator('[data-slot="map-view-canvas"]');
+  const undo = card.getByRole("button", { name: "Geri al" });
+  await start("Hat çiz");
+  // Nothing to take back yet, so there is nothing to undo either.
+  await canvas.focus();
+  await page.keyboard.press("Backspace");
+  await expect(undo).toBeDisabled();
+  await press(spot(0.25, 0.0002));
+  await undo.click();
+  await expect(undo).toBeDisabled();
+  await expect(canvas).toBeFocused();
+  await card.getByRole("button", { name: "Vazgeç" }).press("Enter");
+  await expect(card).toHaveCount(0);
+  await expect(canvas).toBeFocused();
+
+  // A window hears the key on the document, before the map does, and leaves alone what is taken already.
+  await page.evaluate(() =>
+    document.addEventListener(
+      "keydown",
+      ({ defaultPrevented }) => document.body.setAttribute("data-taken", String(defaultPrevented)),
+      true,
+    ),
+  );
+  const heard = () => page.locator("body").getAttribute("data-taken");
+  await start("Vana ekle");
+  await canvas.focus();
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  expect(await heard()).toBe("true");
+  // Once nobody draws, the key is for the window again.
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    expect(await heard()).toBe("false");
+  }).toPass();
+});
+
 test("a map fills its page to the edges, the row above it keeps its room, and a panel stands beside it", async ({
   page,
 }, info) => {
