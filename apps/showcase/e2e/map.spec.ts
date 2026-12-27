@@ -54,6 +54,19 @@ async function pixelOf(map: Locator, [west, south, east, north]: number[], [x, y
   };
 }
 
+/** The red, green, and blue that the map itself draws at a place, without the ground under it. */
+const colourAt = (map: Locator, { x, y }: { x: number; y: number }) =>
+  map.locator('[data-slot="map-view-canvas"]').evaluate(
+    (element, at) => {
+      const canvas = element.querySelector<HTMLCanvasElement>(".ol-layer:not(.kit-map-tiles) canvas");
+      if (!canvas) throw new Error("the map has no drawing");
+      const scale = canvas.width / canvas.getBoundingClientRect().width;
+      const pixel = canvas.getContext("2d")?.getImageData(at.x * scale, at.y * scale, 1, 1).data;
+      return { red: pixel?.[0] ?? 0, green: pixel?.[1] ?? 0, blue: pixel?.[2] ?? 0 };
+    },
+    { x, y },
+  );
+
 test("a network has a colour for each layer, and the answer about a chosen place is drawn", async ({
   page,
 }, info) => {
@@ -84,6 +97,11 @@ test("a network has a colour for each layer, and the answer about a chosen place
   await expect(card).toContainText("KB17");
   await page.waitForTimeout(600);
   await look("answer");
+  // It lies over the pipes: near a manhole, where no label stands, the line is blue and not brown.
+  const row = south - 0.00015 + 2 * 0.0011;
+  const line = [west - 0.0002, row, west - 0.0002 + 2 * 0.0016, row];
+  const sure = await colourAt(map, await pixelOf(map, line, [west - 0.0002 + 1.15 * 0.0016, row]));
+  expect(sure.blue).toBeGreaterThan(sure.red + 30);
   await card.getByRole("button", { name: "Kapat" }).click();
   await expect(card).toHaveCount(0);
 
@@ -100,6 +118,46 @@ test("a network has a colour for each layer, and the answer about a chosen place
   await expect(outfalls).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(legend.getByRole("switch", { name: "Deşarj noktaları" })).not.toBeChecked();
+});
+
+test("a press on the map draws no ring around it, and a key does", async ({ page }) => {
+  const map = await openMap(page);
+  const canvas = map.locator('[data-slot="map-view-canvas"]');
+  const ring = () =>
+    canvas.evaluate((element) => {
+      const last = element.parentElement?.lastElementChild;
+      return last ? getComputedStyle(last).boxShadow : "";
+    });
+  await canvas.click({ position: { x: 20, y: 200 } });
+  await expect(canvas).toBeFocused();
+  expect(await ring()).toBe("none");
+  await page.keyboard.press("ArrowLeft");
+  expect(await ring()).not.toBe("none");
+});
+
+test("a map fills its page to the edges, and the row above it keeps its room", async ({ page }) => {
+  await openPage(page, "map");
+  const example = demo(page, "Sayfayı dolduran harita");
+  await example.scrollIntoViewIfNeeded();
+  await example.locator("[data-drawn]").waitFor();
+  const boxOf = async (slot: string) => {
+    const box = await example.locator(`[data-slot="${slot}"]`).first().boundingBox();
+    if (!box) throw new Error(`no box: ${slot}`);
+    return { ...box, right: box.x + box.width, bottom: box.y + box.height };
+  };
+  const [whole, filters, map] = [await boxOf("page"), await boxOf("filter-bar"), await boxOf("map-view")];
+  expect(map.x).toBeCloseTo(whole.x, 0);
+  expect(map.right).toBeCloseTo(whole.right, 0);
+  expect(map.bottom).toBeCloseTo(whole.bottom, 0);
+  expect(map.y - filters.bottom).toBeGreaterThanOrEqual(12);
+  // One field has nothing beyond its end, so it does not fade there.
+  const row = example.locator('[data-slot="filter-bar"] fieldset');
+  expect(await row.evaluate((element) => getComputedStyle(element).maskImage)).toBe("none");
+
+  const search = example.getByRole("combobox", { name: "Haritada ara" });
+  await search.click();
+  await page.getByRole("option", { name: "Kavak Sokak" }).click();
+  await expect(search).toContainText("Kavak Sokak");
 });
 
 test("the coordinates of a drawing are saved as a closed ring", async ({ page }) => {

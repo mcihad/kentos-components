@@ -346,8 +346,14 @@ export function MapView({
           aria-label={label}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrows and + - move the map.
           tabIndex={0}
-          // A drag does not move the focus by itself; the keys should work after one.
-          onPointerDown={(event) => event.currentTarget.focus({ preventScroll: true })}
+          // A drag does not move the focus by itself; the keys should work after one. Browsers take a focus by script for
+          // that of a keyboard, so the mark of a press keeps the ring away until a key is used.
+          onPointerDown={({ currentTarget }) => {
+            currentTarget.setAttribute("data-pointer-focus", "");
+            currentTarget.focus({ preventScroll: true });
+          }}
+          onKeyDown={({ currentTarget }) => currentTarget.removeAttribute("data-pointer-focus")}
+          onBlur={({ currentTarget }) => currentTarget.removeAttribute("data-pointer-focus")}
           className={cn(
             "peer absolute inset-0 cursor-grab touch-none outline-none active:cursor-grabbing",
             // The shapes keep their colours in the high contrast themes of Windows.
@@ -454,7 +460,7 @@ export function MapView({
       {/* Last, over the canvas and what stands on it, or they would hide the ring of the focus. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-[inherit] peer-focus-visible:shadow-(--focus-shadow-inset)"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] peer-focus-visible:peer-not-data-pointer-focus:shadow-(--focus-shadow-inset)"
       />
     </div>
   );

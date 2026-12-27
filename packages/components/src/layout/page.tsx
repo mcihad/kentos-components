@@ -321,6 +321,7 @@ export function PageWrapper({
             actions={stripActions}
             actionsLabel={actionsLabel}
             mobile={isMobile}
+            flush={!padded}
           />
         ) : null}
         <PageBody
@@ -501,6 +502,7 @@ function PageStrip({
   actions,
   actionsLabel,
   mobile,
+  flush,
 }: {
   icon?: Icon;
   title: string | null;
@@ -512,6 +514,8 @@ function PageStrip({
   actions: ReactNode;
   actionsLabel: string;
   mobile: boolean;
+  /** The body fills the page to its edges, such as a map, so the room between the two is the row's. */
+  flush: boolean;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const iconsOnly = useIsNarrow(row, roomBesideSubject(actions), subject ? undefined : false);
@@ -519,7 +523,7 @@ function PageStrip({
     return (
       <div
         data-slot="page-strip"
-        className="flex min-w-0 flex-col gap-3 px-4 pt-4 md:px-(--gutter) print:hidden"
+        className={cn("flex min-w-0 flex-col gap-3 px-4 pt-4 md:px-(--gutter) print:hidden", flush && "pb-3")}
       >
         {meta !== null ? <div className="flex min-w-0 flex-wrap items-center gap-2">{meta}</div> : null}
         {shownDescription !== null ? <StripDescription>{shownDescription}</StripDescription> : null}
@@ -546,7 +550,11 @@ function PageStrip({
     // A subject is printed with the page, which says the name of the record nowhere else.
     <div
       data-slot="page-strip"
-      className={cn("px-4 pt-(--section-gap) md:px-(--gutter)", !subject && "print:hidden")}
+      className={cn(
+        "px-4 pt-(--section-gap) md:px-(--gutter)",
+        flush && !ruled && "pb-(--section-gap)",
+        !subject && "print:hidden",
+      )}
     >
       <div
         ref={row}

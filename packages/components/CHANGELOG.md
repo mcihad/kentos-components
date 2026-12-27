@@ -26,6 +26,19 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   lies on top, and lets a finger miss a thin line by twelve pixels. The names of
   the layers stay in one row, with a menu for those that it has no room for, and
   another `base` leaves the map where the reader took it.
+- **`MapView`** draws the lines of `shapes` over those of the layers, so the way
+  through a network stands out from its pipes. They were hidden under them. The
+  lines of a whole network, more than forty, are thin from far away, and the
+  labels of the shapes are light enough to read at night.
+
+### Fixed
+
+- **`MapView`** drew the ring of the focus around the whole map after a press
+  with the mouse. Now only the keyboard shows it.
+- **`PageWrapper`** with `padded={false}` left no room between the slim row and
+  the body, so the search over a map touched it.
+- **`FilterBar`** faded its last filter on a phone also when nothing more stood
+  behind it.
 
 ## 0.5.0 — 2026-12-25
 

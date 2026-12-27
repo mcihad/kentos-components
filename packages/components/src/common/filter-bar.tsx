@@ -618,8 +618,13 @@ export function FilterBar({
       {!joined ? field : null}
       {!joined && (visible.length > 0 || trailing || children || anyActive) ? (
         <fieldset
-          // Phones: one row that scrolls sideways; the padding keeps focus rings unclipped.
-          className="relative -m-0.5 flex min-w-0 items-center gap-2 overflow-x-auto p-0.5 scrollbar-none fade-end md:m-0 md:flex-wrap md:overflow-visible md:p-0 md:[mask-image:none]!"
+          ref={strip.ref}
+          // Phones: one row that scrolls sideways, and fades at its end while more stands there; the padding keeps focus
+          // rings unclipped.
+          className={cn(
+            "relative -m-0.5 flex min-w-0 items-center gap-2 overflow-x-auto p-0.5 scrollbar-none md:m-0 md:flex-wrap md:overflow-visible md:p-0",
+            strip.hidden && "fade-end md:[mask-image:none]!",
+          )}
         >
           <legend className="sr-only">{label}</legend>
           {chips}

@@ -1,5 +1,7 @@
+import { Combobox } from "@kentos/components/common/combobox";
 import { CoordinateImport, type CoordinateImportValue } from "@kentos/components/common/coordinate-import";
 import { CoordinateMenu } from "@kentos/components/common/coordinate-menu";
+import { FilterBar } from "@kentos/components/common/filter-bar";
 import {
   type MapBase,
   type MapExtent,
@@ -9,8 +11,12 @@ import {
   MapView,
 } from "@kentos/components/common/map-view";
 import { WindowDialog, WindowDialogBody, WindowDialogHeader } from "@kentos/components/common/window-dialog";
+import { AppShell, AppShellHeader, AppShellMain } from "@kentos/components/layout/app-shell";
+import { PageWrapper } from "@kentos/components/layout/page";
+import { PageTabs } from "@kentos/components/layout/page-tabs";
+import { geometryExtent } from "@kentos/components/lib/map-shapes";
 import { Button } from "@kentos/components/ui/button";
-import { MapPinnedIcon } from "lucide-react";
+import { MapPinnedIcon, RouteIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Demo, Page } from "../demo";
 
@@ -213,11 +219,10 @@ function above({ geometry }: MapShape): MapShape[] {
   return [
     {
       id: "belirsiz",
-      color: "amber",
       look: "pale",
       geometry: { type: "LineString", coordinates: line.slice(0, half + 1) },
     },
-    { id: "kesin", color: "amber", geometry: { type: "LineString", coordinates: line.slice(half) } },
+    { id: "kesin", geometry: { type: "LineString", coordinates: line.slice(half) } },
   ];
 }
 const town: MapExtent = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
@@ -296,6 +301,63 @@ function Network() {
         </div>
       )}
     />
+  );
+}
+
+/** A page that a map fills to its edges, under the row of its search, which takes the map to a street. */
+function InPage() {
+  const [found, setFound] = useState<string | null>(null);
+  const [target, setTarget] = useState<MapExtent>();
+  return (
+    <AppShell height="30rem" pageHeader="tabs" sidebarShortcut={null}>
+      <AppShellHeader>
+        <PageTabs
+          label="Açık sayfalar"
+          tabs={[{ id: "harita", label: "Şebeke haritası", icon: RouteIcon }]}
+          value="harita"
+          onValueChange={() => undefined}
+        />
+      </AppShellHeader>
+      <AppShellMain>
+        <PageWrapper
+          title="Şebeke haritası"
+          description="Hatlar ve bacalar."
+          padded={false}
+          bodyClassName="flex flex-col"
+          filters={
+            <FilterBar facets={[]} values={{}} onValuesChange={() => undefined} label="Haritada arama">
+              <Combobox
+                aria-label="Haritada ara"
+                placeholder="Sokak ara"
+                options={streets.map(({ id, label = "" }) => ({ value: id, label }))}
+                value={found}
+                clearable
+                onValueChange={(id) => {
+                  setFound(id);
+                  const street = streets.find((one) => one.id === id);
+                  if (street) setTarget(geometryExtent([street.geometry]) ?? undefined);
+                }}
+                className="md:w-80"
+              />
+            </FilterBar>
+          }
+        >
+          <MapView
+            label="Sayfadaki harita"
+            className="h-auto flex-1 rounded-none border-0"
+            home={town}
+            target={target}
+            shapes={streets
+              .filter(({ id }) => id === found)
+              .map((street) => ({ ...street, tone: "context" }))}
+            layers={[
+              { id: "atiksu", label: "Atık su", shapes: sewers, color: "amber", mark: "line" },
+              { id: "baca", label: "Bacalar", shapes: manholes, color: "amber", mark: "ring" },
+            ]}
+          />
+        </PageWrapper>
+      </AppShellMain>
+    </AppShell>
   );
 }
 
@@ -447,7 +509,7 @@ export function MapPage() {
         code={`<MapView
   label="Şebekenin haritası"
   home={town}
-  shapes={answer /* { color: "amber" }, { color: "amber", look: "pale" } */}
+  shapes={answer /* { … }, { …, look: "pale" } */}
   layers={[
     { id: "atiksu", label: "Atık su hatları", shapes: sewers, color: "amber", mark: "line" },
     { id: "baca", label: "Atık su bacaları", shapes: manholes, color: "amber", mark: "ring" },
@@ -459,6 +521,24 @@ export function MapPage() {
 />`}
       >
         <Network />
+      </Demo>
+
+      <Demo
+        title="Sayfayı dolduran harita"
+        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bulunan sokağa gidilir."
+        className="block p-0 md:p-0"
+        code={`<PageWrapper
+  title="Şebeke haritası"
+  padded={false}
+  bodyClassName="flex flex-col"
+  filters={<FilterBar …><Combobox placeholder="Sokak ara" … /></FilterBar>}
+>
+  <MapView label="…" className="h-auto flex-1 rounded-none border-0" home={town} target={target} layers={layers} />
+</PageWrapper>`}
+      >
+        <div className="isolate">
+          <InPage />
+        </div>
       </Demo>
 
       <Demo

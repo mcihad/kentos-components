@@ -43,9 +43,9 @@ that removes it, so the row is itself the summary of what is applied. A
 facet chip opens its options as a dropdown on desktop and a bottom sheet on
 phones (built on `ComboboxList`), with a search box above seven options;
 picking the applied option again removes it. On phones the chips form one
-row under the search field that scrolls sideways (`scrollbar-none
-fade-end`). Once anything applies, "Filtreleri temizle" resets every facet
-and the search. The bar sees only these: where an advanced filter or a control
+row under the search field that scrolls sideways (`scrollbar-none`) and
+fades at its end while more stands there. Once anything applies, "Filtreleri
+temizle" resets every facet and the search. The bar sees only these: where an advanced filter or a control
 of your own narrows the list too, `filtered` shows the button for it and
 `onClear` clears everything at once.
 

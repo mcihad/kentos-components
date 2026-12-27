@@ -53,6 +53,8 @@ export type MapPaint = {
   /** Under lines and around points: white in light and dark, against any ground. */
   casing: string;
   text: string;
+  /** Words in the colour of the institution, which a dark ground needs lighter than its fills. */
+  brandText: string;
   halo: string;
   fontFamily: string;
   /** The small text size in pixels, never under 12. */
@@ -72,6 +74,7 @@ export function readMapPaint(element: HTMLElement): MapPaint {
     context: color("--text-muted"),
     casing: color("--media-fg"),
     text: color("--text-strong"),
+    brandText: color("--text-brand"),
     halo: color("--surface-card"),
     fontFamily: getComputedStyle(element).fontFamily,
     fontSize: Math.max(12, Math.round((Number.parseFloat(root.fontSize) || 16) * 0.8)),
@@ -174,26 +177,50 @@ function pointImage(
 const isPoint = ({ geometry }: MapShape) => geometry.type === "Point" || geometry.type === "MultiPoint";
 const isLine = ({ geometry }: MapShape) =>
   geometry.type === "LineString" || geometry.type === "MultiLineString";
+/** How many lines the shapes have together. */
+const lineCount = (shapes: readonly MapShape[]) =>
+  shapes.reduce(
+    (count, { geometry }) => count + (geometry.type === "MultiLineString" ? geometry.coordinates.length : 1),
+    0,
+  );
 
-/** The lines and areas of the map, which lie under its layers. */
-function groundStyles(paint: MapPaint, { shape }: Labelled, { marked }: { marked: boolean }): Style[] {
-  if (isPoint(shape)) return [];
-  const context = shape.tone === "context";
-  const line = isLine(shape);
+/** A stroke of the thing itself, on a light rim that lifts it off the streets. What is certain lies over what is not. */
+function ownStrokes(paint: MapPaint, { color, look }: MapShape, width: number, rim: number): Style[] {
+  const colour = toneOf(paint, color);
   const stroke = (color: string, width: number, zIndex: number, lineDash?: number[]) =>
     new Style({ stroke: new Stroke({ color, width, lineDash }), zIndex });
-  if (context) {
-    // What lies around the thing itself is only an outline of dashes.
-    const outline = stroke(marked ? paint.primary : paint.context, marked ? 2 : 1.25, 1, [5, 4]);
-    return [outline];
-  }
-  const width = line ? 4 : 2;
-  const colour = toneOf(paint, shape.color);
-  // What is certain lies over what is not.
-  const own = shape.look
-    ? stroke(withAlpha(colour, 0.5), width, 4, shape.look === "broken" ? [8, 6] : undefined)
-    : stroke(colour, width, 5);
-  return [stroke(withAlpha(paint.casing, 0.9), width + 2, 3), own];
+  return [
+    stroke(withAlpha(paint.casing, 0.9), width + 2 * rim, 3),
+    look
+      ? stroke(withAlpha(colour, 0.5), width, 4, look === "broken" ? [8, 6] : undefined)
+      : stroke(colour, width, 5),
+  ];
+}
+
+/** Whether a shape is a line that the map is about, and not one of its surroundings. */
+const isOwnLine = (shape: MapShape) => isLine(shape) && shape.tone !== "context";
+
+/** The areas of the map and what lies around them, which lie under its layers. */
+function groundStyles(paint: MapPaint, { shape }: Labelled, { marked }: { marked: boolean }): Style[] {
+  if (isPoint(shape) || isOwnLine(shape)) return [];
+  if (shape.tone !== "context") return ownStrokes(paint, shape, 2, 1);
+  // What lies around the thing itself is only an outline of dashes.
+  const [color, width] = marked ? [paint.primary, 2] : [paint.context, 1.25];
+  return [new Style({ stroke: new Stroke({ color, width, lineDash: [5, 4] }), zIndex: 1 })];
+}
+
+// As many lines are a network, and no street.
+const networkLines = 40;
+
+/** The lines that the map is about. From far away those of a whole network are thin, or they would flow into one another. */
+function lineStyles(
+  paint: MapPaint,
+  { shape }: Labelled,
+  { resolution, network }: { resolution: number; network: boolean },
+): Style[] {
+  if (!isOwnLine(shape)) return [];
+  if (!network || resolution < 3) return ownStrokes(paint, shape, 4, 1);
+  return resolution < 8 ? ownStrokes(paint, shape, 3, 0.5) : ownStrokes(paint, shape, 2.5, 0);
 }
 
 /** The points of the map and every label, which stand over its layers. */
@@ -222,7 +249,7 @@ function topStyles(
         text: new Text({
           text: shape.label,
           font: `${context ? 500 : 600} ${paint.fontSize}px ${paint.fontFamily}`,
-          fill: new Fill({ color: context ? paint.context : own }),
+          fill: new Fill({ color: context ? paint.context : shape.color ? paint.text : paint.brandText }),
           stroke: new Stroke({ color: paint.halo, width: 4 }),
           overflow: true,
           // Over the line of an area around others, and else beside a point or a line.
@@ -414,6 +441,15 @@ export function openMap(
     updateWhileInteracting: true,
     style: (feature) => groundStyles(paint, feature.get("labelled") as Labelled, looksOf(feature as Feature)),
   });
+  // Whether the lines that the map is about are so many that they are a network.
+  let isNetwork = false;
+  const lines = new VectorLayer({
+    source: features,
+    updateWhileAnimating: true,
+    updateWhileInteracting: true,
+    style: (feature, resolution) =>
+      lineStyles(paint, feature.get("labelled") as Labelled, { resolution, network: isNetwork }),
+  });
   const highest = new VectorLayer({
     source: features,
     zIndex: 100,
@@ -433,10 +469,19 @@ export function openMap(
     view,
     controls: [],
     interactions: interactions({ altShiftDragRotate: false, pinchRotate: false }),
-    layers: [ground, lowest, highest],
+    layers: [ground, lowest, lines, highest],
   });
-  /** The layers by their id, with what each of them drew last and the ids of its shapes. */
-  const drawn = new Map<string, { layer: VectorLayer; from: MapLayer; ids: ReadonlySet<string> }>();
+  /** The layers by their id, with what each of them drew last, the ids of its shapes, and whether it has points. */
+  const drawn = new Map<
+    string,
+    { layer: VectorLayer; from: MapLayer; ids: ReadonlySet<string>; hasPoints: boolean }
+  >();
+  /** The lines that the map is about lie over the lines and areas of the layers, and under their points, at which they end. */
+  const placeLines = () => {
+    const points = [...drawn.values()].filter(({ hasPoints }) => hasPoints);
+    lines.setZIndex(Math.min(80, ...points.map(({ layer }) => layer.getZIndex() ?? 0)) - 0.5);
+  };
+  placeLines();
   /** The chosen shape while nothing else draws it, such as one that a search found. */
   const alone = new VectorLayer({ source: new VectorSource<Feature>(), zIndex: 90, declutter: true });
   map.addLayer(alone);
@@ -548,7 +593,7 @@ export function openMap(
     const near = map
       .getFeaturesAtPixel(pixel, {
         hitTolerance,
-        layerFilter: (layer) => layer !== ground && !stills.has(layer),
+        layerFilter: (layer) => layer !== ground && layer !== lines && !stills.has(layer),
       })
       .map((feature) => feature as Feature)
       .filter(canChoose);
@@ -639,6 +684,7 @@ export function openMap(
   return {
     draw(next) {
       shapes = next;
+      isNetwork = lineCount(next.filter(isOwnLine)) > networkLines;
       delete target.dataset.drawn;
       point(null);
       features.clear();
@@ -692,9 +738,12 @@ export function openMap(
           held.clear(true);
           held.addFeatures(from.shapes.map((shape) => drawnOf(shape, from)));
         }
-        const ids = isSame ? before.ids : new Set(from.shapes.map(({ id }) => id));
-        drawn.set(from.id, { layer, from, ids });
+        const { ids, hasPoints } = isSame
+          ? before
+          : { ids: new Set(from.shapes.map(({ id }) => id)), hasPoints: from.shapes.some(isPoint) };
+        drawn.set(from.id, { layer, from, ids, hasPoints });
       });
+      placeLines();
       showChosen();
       const covered = next.some(({ hidden, shapes: held }) => !hidden && held.length > 0);
       if (covered !== isLayered) {

@@ -46,8 +46,12 @@ Behaviour:
   shape stands at its north edge, or at the top of the map when that edge is out
   of sight. Labels that would cover another one wait until
   somebody zooms in; a primary one comes first.
-- A layer lies over the areas and lines of `shapes`, and under their labels and
-  points. It holds thousands of shapes: a label is written only where its shape
+- A layer lies over the areas of `shapes`, and under their lines, points and
+  labels. The primary lines lie over the lines and areas of every layer, so the
+  way through a network stands out from its pipes, and under the points of the
+  layers, at which lines end. More than forty of them are a network of their own,
+  whose lines get thinner from far away.
+- A layer holds thousands of shapes: a label is written only where its shape
   has room for it, the name of a line runs along it, and points become dots far
   out. Give a layer the same array while nothing in it changes; another array
   draws that layer again and leaves the map where it is.
@@ -81,8 +85,9 @@ Behaviour:
   its `target` as soon as it has one. Another `base` leaves the map where the
   reader took it.
 - Wheel, drag, pinch and double click move it; with the focus on it, arrows move
-  and + and - zoom. No rotation. A finger on the map moves the map, not the page:
-  leave room beside it on a phone.
+  and + and - zoom. No rotation. The keys work after a press too, which draws no
+  focus ring around the map; the first key does. A finger on the map moves the
+  map, not the page: leave room beside it on a phone.
 - In dark mode the tiles of `openStreetMap` are inverted; another `base` is only
   dimmed, so aerial pictures stay true.
 - Tiles that fail leave the shapes and say so in one line.
@@ -90,10 +95,20 @@ Behaviour:
   test waits for before it takes a picture.
 
 A page that the map fills, here in a page of an `AppShell`: the map takes the
-height that the page has left, without a frame of its own.
+height that the page has left, without a frame of its own, and the search in
+`filters` keeps its room above it.
 
 ```tsx
-<PageWrapper title="Şebeke haritası" padded={false} bodyClassName="flex flex-col md:flex-row">
+<PageWrapper
+  title="Şebeke haritası"
+  filters={
+    <FilterBar facets={[]} values={{}} onValuesChange={noop} label="Haritada arama">
+      {search}
+    </FilterBar>
+  }
+  padded={false}
+  bodyClassName="flex flex-col md:flex-row"
+>
   <MapView
     label="Şebekelerin haritası"
     className="h-auto flex-1 rounded-none border-0"
