@@ -67,6 +67,21 @@ const colourAt = (map: Locator, { x, y }: { x: number; y: number }) =>
     { x, y },
   );
 
+/** How wide the widest blue line is from the top of the map to its bottom, because the card of a phone moves the map. */
+const widestBlue = (map: Locator, x: number) =>
+  map.locator('[data-slot="map-view-canvas"]').evaluate((element, x) => {
+    const canvas = element.querySelector<HTMLCanvasElement>(".ol-layer:not(.kit-map-tiles) canvas");
+    if (!canvas) throw new Error("the map has no drawing");
+    const scale = canvas.width / canvas.getBoundingClientRect().width;
+    const column = canvas.getContext("2d")?.getImageData(x * scale, 0, 1, canvas.height).data ?? [];
+    let [widest, width] = [0, 0];
+    for (let at = 0; at < column.length; at += 4) {
+      width = column[at + 2] - column[at] > 30 ? width + 1 : 0;
+      widest = Math.max(widest, width);
+    }
+    return widest / scale;
+  }, x);
+
 test("a network has a colour for each layer, and the answer about a chosen place is drawn", async ({
   page,
 }, info) => {
@@ -133,6 +148,17 @@ test("a network has a colour for each layer, and the answer about a chosen place
   // The size stays readable over it: the rim of its letters interrupts the line.
   const across = await along(1.5, [-12, -8, -4, 0, 4, 8, 12]);
   expect(Math.max(...across.map(({ red }) => red))).toBeGreaterThan(200);
+
+  // A pipe under the answer that somebody presses stands out from the others, twice as wide.
+  const { x: manhole } = await pixelOf(map, covered, [west - 0.0002 + 0.0016, top]);
+  // Between the manhole and the size of the pipe again.
+  const widthOfPipe = async () =>
+    Math.max(...(await Promise.all([4, 5, 6, 7].map((step) => widestBlue(map, manhole + step)))));
+  const before = await widthOfPipe();
+  await canvas.click({ position: await pixelOf(map, covered, [west - 0.0002 + 1.28 * 0.0016, top]) });
+  await expect(card).toContainText("Ø300 beton");
+  await expect.poll(widthOfPipe).toBeGreaterThan(before + 2);
+  await look("pipe");
   await card.getByRole("button", { name: "Kapat" }).click();
 
   // What the row has no room for stands in the menu at its end, where several change in a row.

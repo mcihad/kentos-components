@@ -357,8 +357,8 @@ function Network() {
       selected={selected}
       onSelectedChange={(shape) => {
         setSelected(shape);
-        // The answer was about the manhole before.
-        setAnswer([]);
+        // The answer was about the manhole before. It stays while somebody looks at a pipe under it.
+        if (shape?.geometry.type !== "LineString") setAnswer([]);
       }}
       details={(shape) => (
         <>
@@ -900,7 +900,7 @@ export function MapPage() {
 
       <Demo
         title="Şebeke ve bir sorunun cevabı"
-        description="Katmanların rengi ve işareti olur; kullanılmayan hat kesikli çizilir. Susuz hatlar altlarındaki mavi hattı örter. Bir bacaya basıp suyun nereden geldiğini sorun: cevap kalın çizgidir, kesin olmayan kısmı soluktur. Sığmayan katmanlar sondaki listede durur."
+        description="Katmanların rengi ve işareti olur; kullanılmayan hat kesikli çizilir. Susuz hatlar altlarındaki mavi hattı örter. Bir bacaya basıp suyun nereden geldiğini sorun: cevap kalın çizgidir, kesin olmayan kısmı soluktur. Cevabın altındaki bir hatta basılınca yeri daha da kalınlaşır. Sığmayan katmanlar sondaki listede durur."
         className="grid w-full grid-cols-1"
         code={`<MapView
   label="Şebekenin haritası"

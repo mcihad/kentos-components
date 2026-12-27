@@ -155,18 +155,21 @@ const tileClass = "ol-layer kit-map-tiles";
 const largest = <T>(parts: readonly T[], size: (part: T) => number): T | undefined =>
   parts.reduce<T | undefined>((best, part) => (best && size(best) >= size(part) ? best : part), undefined);
 
+/** The longest line of a drawing of lines. */
+const courseOf = (geometry: Geometry | undefined): LineString | undefined =>
+  geometry instanceof MultiLineString
+    ? largest(geometry.getLineStrings(), (part) => part.getLength())
+    : geometry instanceof LineString
+      ? geometry
+      : undefined;
+
 /** One place for the words of a shape, however many parts it has: inside its largest area, or halfway along its longest line. */
 function middleOf(geometry: Geometry | undefined): Point | undefined {
   if (geometry instanceof Polygon) return geometry.getInteriorPoint();
   if (geometry instanceof MultiPolygon) {
     return largest(geometry.getPolygons(), (part) => part.getArea())?.getInteriorPoint();
   }
-  const line =
-    geometry instanceof MultiLineString
-      ? largest(geometry.getLineStrings(), (part) => part.getLength())
-      : geometry instanceof LineString
-        ? geometry
-        : undefined;
+  const line = courseOf(geometry);
   return line && new Point(line.getCoordinateAt(0.5));
 }
 
@@ -315,10 +318,12 @@ function ownStrokes(paint: MapPaint, { color, look }: MapShape, width: number, r
   const stroke = (color: string, width: number, zIndex: number, lineDash?: number[]) =>
     new Style({ stroke: new Stroke({ color, width, lineDash }), zIndex });
   const under = withAlpha(paint.casing, 0.9);
+  // The round ends of the dashes would close the gaps of a wide line.
+  const dash = Math.max(1, width / 4);
   return isFaint(look)
     ? [
         stroke(under, width, 3),
-        stroke(withAlpha(colour, 0.5), width, 4, look === "broken" ? [8, 6] : undefined),
+        stroke(withAlpha(colour, 0.5), width, 4, look === "broken" ? [8 * dash, 6 * dash] : undefined),
       ]
     : [stroke(under, width + 2 * rim, 3), stroke(colour, width, 5)];
 }
@@ -338,15 +343,18 @@ function groundStyles(paint: MapPaint, { shape }: Labelled, { marked }: { marked
 // As many lines are a network, and no street.
 const networkLines = 40;
 
-/** The lines that the map is about. From far away those of a whole network are thin, or they would flow into one another. */
+/**
+ * The lines that the map is about. From far away those of a whole network are thin, or they would flow into one another. The
+ * chosen one is twice as wide.
+ */
 function lineStyles(
   paint: MapPaint,
-  { shape }: Labelled,
-  { resolution, network }: { resolution: number; network: boolean },
+  { shape }: { shape: MapShape },
+  { resolution, network, marked = false }: { resolution: number; network: boolean; marked?: boolean },
 ): Style[] {
   if (!isOwnLine(shape)) return [];
-  if (!network || resolution < 3) return ownStrokes(paint, shape, 4, 1);
-  return resolution < 8 ? ownStrokes(paint, shape, 3, 0.5) : ownStrokes(paint, shape, 2.5, 0);
+  const [width, rim] = !network || resolution < 3 ? [4, 1] : resolution < 8 ? [3, 0.5] : [2.5, 0];
+  return marked ? ownStrokes(paint, shape, width * 2, 1) : ownStrokes(paint, shape, width, rim);
 }
 
 /** The points of the map and every label, which stand over its layers. */
@@ -1051,6 +1059,16 @@ export function openMap(
     style: (feature, resolution) =>
       lineStyles(paint, feature.get("labelled") as Labelled, { resolution, network: isNetwork }),
   });
+  /** The chosen line where one that the map is about hides it, such as a pipe under the way of its water. It looks like that one. */
+  const stronger = new VectorLayer({
+    source: new VectorSource<Feature>(),
+    updateWhileAnimating: true,
+    updateWhileInteracting: true,
+    style: (feature, resolution) =>
+      sketching.isOn()
+        ? []
+        : lineStyles(paint, feature.get("drawn") as Drawn, { resolution, network: isNetwork, marked: true }),
+  });
   const highest = new VectorLayer({
     source: features,
     zIndex: 100,
@@ -1072,7 +1090,7 @@ export function openMap(
     // A finger never lies quite still, and what it presses is still pressed.
     moveTolerance: 4,
     interactions: interactions({ altShiftDragRotate: false, pinchRotate: false }),
-    layers: [ground, lowest, lines, highest],
+    layers: [ground, lowest, lines, stronger, highest],
   });
   /**
    * The layers by their id, with what each of them drew last, the ids of its shapes, and whether it has points. The labels of
@@ -1096,6 +1114,7 @@ export function openMap(
     const points = [...drawn.values()].filter(({ hasPoints }) => hasPoints);
     const place = Math.min(80, ...points.map(({ layer }) => layer.getZIndex() ?? 0)) - 0.5;
     lines.setZIndex(place);
+    stronger.setZIndex(place + 0.1);
     for (const { layer, labels } of drawn.values()) {
       labels.setZIndex(Math.max(place, layer.getZIndex() ?? 0) + 0.25);
     }
@@ -1144,15 +1163,37 @@ export function openMap(
   };
 
   dress(alone, {});
+  /**
+   * The line that the map is about and that hides another one: the same on the ground, if not to the last corner. One that
+   * only crosses it is near a single place of it.
+   */
+  const coverOf = (line: MapShape): MapShape | undefined => {
+    const course = courseOf(read(line));
+    if (!course) return undefined;
+    const places = [0.1, 0.5, 0.9].map((part) => course.getCoordinateAt(part));
+    const [west = 0, south = 0, east = 0, north = 0] = course.getExtent();
+    const reach = 0.5 / getPointResolution(view.getProjection(), 1, [west, south], "m");
+    const found = features
+      .getFeaturesInExtent([west - reach, south - reach, east + reach, north + reach])
+      .find((feature) => isOwnLine(shapeOf(feature)) && places.every((at) => distance(feature, at) < reach));
+    return found && shapeOf(found);
+  };
   const showChosen = () => {
     const id = chosen?.id;
+    const isAbout = shapes.some((shape) => shape.id === id);
+    const cover = chosen && !isAbout && isLine(chosen) ? coverOf(chosen) : undefined;
+    // It looks like the line that hides it. Where no layer has it, `alone` adds its label.
+    const seen = chosen && cover ? { ...chosen, color: cover.color, look: cover.look } : chosen;
+    const over = stronger.getSource() as VectorSource<Feature>;
+    over.clear(true);
+    if (seen && cover) over.addFeature(drawnOf(seen));
+    else over.changed();
     const isDrawn =
-      shapes.some((shape) => shape.id === id) ||
-      [...drawn.values()].some(({ from, ids }) => !from.hidden && id !== undefined && ids.has(id));
+      isAbout || [...drawn.values()].some(({ from, ids }) => !from.hidden && id !== undefined && ids.has(id));
     const held = alone.getSource() as VectorSource<Feature>;
     if (under && held.hasFeature(under)) under = null;
     held.clear(true);
-    if (chosen && !isDrawn) held.addFeature(drawnOf(chosen));
+    if (seen && !isDrawn) held.addFeature(drawnOf(seen));
     else held.changed();
   };
 
@@ -1160,6 +1201,7 @@ export function openMap(
   const dressAgain = () => {
     features.changed();
     alone.changed();
+    stronger.changed();
     for (const { layer } of drawn.values()) layer.changed();
   };
 
@@ -1553,6 +1595,7 @@ export function openMap(
     paint(next) {
       paint = next;
       features.changed();
+      stronger.changed();
       dress(alone, {});
       for (const { layer, labels, from } of drawn.values()) dress(layer, { solid: from.solid, labels });
       sketching.show();

@@ -85,6 +85,9 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   fades out, as a row of tabs does with `tabsFade`.
 - **`MapView`** hid itself on a phone under the card of a chosen shape when a
   `MapPanel` stood below it. The card lies over the panel now.
+- **`MapView`** hid the chosen line of a layer under a line of `shapes`, such as a
+  pipe under the way of its water. It stands out from that line now, in its colour
+  and twice as wide.
 - **`MapView`** stayed where a double press had taken it when the reader showed the
   shapes in the same moment and had asked their system for less motion.
 - **`MapView`** drew the ring of the focus around the whole map after a press

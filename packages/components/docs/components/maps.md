@@ -109,7 +109,8 @@ Behaviour:
   map, such as the points of a boundary that they press one by one. Take the map
   elsewhere with `target` then.
 - `selected` is drawn also while no layer holds it, so a search or an address can
-  choose a shape before its layer has come.
+  choose a shape before its layer has come. A line of a layer that lies under one
+  of `shapes`, such as a pipe under the way of its water, stands out from it.
 - A map in a box without a size, such as in a tab that is not open yet, goes to
   its `target` as soon as it has one. Another `base` leaves the map where the
   reader took it.
