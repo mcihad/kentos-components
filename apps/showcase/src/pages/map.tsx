@@ -19,13 +19,24 @@ import {
 import { RecordList, RecordRow } from "@kentos/components/common/record-list";
 import { WindowDialog, WindowDialogBody, WindowDialogHeader } from "@kentos/components/common/window-dialog";
 import { AppShell, AppShellHeader, AppShellMain } from "@kentos/components/layout/app-shell";
-import { PageWrapper } from "@kentos/components/layout/page";
+import { PageAction, PageActionMenu, PageWrapper } from "@kentos/components/layout/page";
 import { PageTabs } from "@kentos/components/layout/page-tabs";
 import { geometryExtent } from "@kentos/components/lib/map-shapes";
 import { metersAlong, metersBetween, metersText, nearestOnLine } from "@kentos/components/lib/map-sketch";
+import { useIsMobile } from "@kentos/components/lib/use-mobile";
 import { Button } from "@kentos/components/ui/button";
-import { InfoIcon, MapPinnedIcon, PlusIcon, RouteIcon, SplineIcon, WaypointsIcon } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
+import {
+  CircleDotIcon,
+  InfoIcon,
+  MapPinnedIcon,
+  PlusIcon,
+  RouteIcon,
+  SplineIcon,
+  WaypointsIcon,
+} from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Demo, Page } from "../demo";
 
 // Invented drawings in the middle of Ankara: no record of any land register.
@@ -373,6 +384,7 @@ function Drawing() {
   const places = steps.at(-1) ?? [];
   const [selected, setSelected] = useState<MapShape | null>(null);
   const [last, setLast] = useState<MapGeometry | null>(null);
+  const [network, setNetwork] = useState("");
   const begin = (next: Task | null) => {
     setTask(next);
     setSteps([next?.moved ? cornersOf(next.moved) : []]);
@@ -395,7 +407,10 @@ function Drawing() {
   );
   const [place] = places;
   const taken = task?.kind === "point" && place?.on?.geometry.type === "Point" ? place.on : undefined;
-  const isReady = task?.kind === "line" ? places.length > 1 : place !== undefined && !taken;
+  // Beside every main nothing on the map says to which network the valve belongs.
+  const asks = task?.kind === "point" && !from && place !== undefined && !place.on;
+  const isReady =
+    task?.kind === "line" ? places.length > 1 : place !== undefined && !taken && (!asks || network !== "");
   const save = () => {
     if (!task || !place || !isReady) return;
     const corners = places.map(({ at }) => [at[0], at[1]] as const);
@@ -516,7 +531,19 @@ function Drawing() {
                   {task.done}
                 </Button>
               }
-            />
+            >
+              {asks ? (
+                <Select value={network} onValueChange={setNetwork}>
+                  <SelectTrigger size="sm" className="w-full" aria-label="Şebeke">
+                    <SelectValue placeholder="Şebeke seçin" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="icme">İçme suyu şebekesi</SelectItem>
+                    <SelectItem value="kullanma">Kullanma suyu şebekesi</SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : null}
+            </MapSketchCard>
           ) : undefined
         }
       />
@@ -555,6 +582,8 @@ function InPage() {
   const before = useRef<MapPlace>(undefined);
   const street = streets.find(({ id }) => id === found);
   const stops = useMemo(() => (found ? toClean(found) : []), [found]);
+  // On a phone the panel and the card of a shape need the room of the floating button.
+  const isBusy = useIsMobile() && (street !== undefined || chosen !== null);
   const find = (id: string | null) => {
     setFound(id);
     setChosen(null);
@@ -581,8 +610,24 @@ function InPage() {
         <PageWrapper
           title="Şebeke haritası"
           description="Hatlar ve bacalar."
-          padded={false}
+          fills
           bodyClassName="flex flex-col md:flex-row"
+          actions={
+            <PageActionMenu icon={PlusIcon} label="Ekle" variant="default" hidden={isBusy}>
+              <PageAction
+                icon={SplineIcon}
+                label="Hat"
+                description="Yolu haritada çizilir"
+                onClick={() => toast("Hat çizimi açıldı")}
+              />
+              <PageAction
+                icon={CircleDotIcon}
+                label="Baca"
+                description="Yerine haritada basılır"
+                onClick={() => toast("Baca çizimi açıldı")}
+              />
+            </PageActionMenu>
+          }
           filters={
             <FilterBar facets={[]} values={{}} onValuesChange={() => undefined} label="Haritada arama">
               <Combobox
@@ -879,13 +924,20 @@ export function MapPage() {
 
       <Demo
         title="Sayfayı dolduran harita"
-        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, temizlenecek bacalar yandaki panoda haritadaki numaralarıyla durur ve satırına basılan baca haritada seçilir. Pano kapanınca harita eski yerine döner. Telefonda pano haritanın altındadır."
+        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, temizlenecek bacalar yandaki panoda haritadaki numaralarıyla durur ve satırına basılan baca haritada seçilir. Pano kapanınca harita eski yerine döner. Telefonda pano haritanın altındadır, Ekle düğmesi de haritanın üstünde, haritanın kendi düğmelerinin altında durur."
         className="block p-0 md:p-0"
         code={`<PageWrapper
   title="Şebeke haritası"
-  padded={false}
+  fills
   bodyClassName="flex flex-col md:flex-row"
   filters={<FilterBar …><Combobox placeholder="Sokak ara" … /></FilterBar>}
+  actions={
+    // On a phone the panel and the card of a shape need the room of the floating button.
+    <PageActionMenu icon={PlusIcon} label="Ekle" variant="default" hidden={isPhone && Boolean(street || chosen)}>
+      <PageAction icon={SplineIcon} label="Hat" onClick={drawPipe} />
+      <PageAction icon={CircleDotIcon} label="Baca" onClick={drawManhole} />
+    </PageActionMenu>
+  }
 >
   <MapView
     label="…"

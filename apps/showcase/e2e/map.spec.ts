@@ -334,7 +334,8 @@ test("somebody puts a point exactly on a line, and drags it along that line", as
   // Far from it, on nothing.
   await press(spot(0.25), [0, -60]);
   await expect(card).toContainText("Boş bir yerde duruyor");
-  await expect(add).toBeEnabled();
+  await expect(card.getByRole("combobox", { name: "Şebeke" })).toBeVisible();
+  await expect(add).toBeDisabled();
   // Another press takes the point there, and so does a drag, which leaves the map where it is.
   await press(spot(0.25), [0, 5]);
   await expect(card).toContainText(/ucundan 6\d,\d m uzakta/);
@@ -345,6 +346,98 @@ test("somebody puts a point exactly on a line, and drags it along that line", as
   const [x = 0, y = 0] = (await coordinates()) as number[];
   expect(y).toBe(mains);
   expect(Math.abs(x - (spot(0.4)[0] ?? 0))).toBeLessThan(0.00005);
+});
+
+test("the map moves so far that a place does not hide under the card that asks about it", async ({
+  page,
+}, info) => {
+  const { map, card, start, look } = await openDrawing(page, info.project.name);
+  await start("Vana ekle");
+  await expect(card).toBeVisible();
+  const topOf = () => card.evaluate((element) => (element as HTMLElement).offsetTop);
+  const [before, box] = [await topOf(), await map.boundingBox()];
+  if (!box) throw new Error("the map has no box");
+  // Right above the card, on nothing: the card asks for the network, and is higher from then on. On a phone it is as wide as
+  // the map, so it also covers a place at the right, where the buttons of the map stand without it.
+  const isPhone = info.project.name.startsWith("phone");
+  const y = before - 8;
+  /** The most blue around a place: the mark of a valve is blue, and nothing else is so far from the mains. */
+  const blueAt = async (x: number, height: number) => {
+    const steps = [-6, -3, 0, 3, 6].flatMap((right) => [-3, 0, 3].map((down) => [right, down] as const));
+    const found = await Promise.all(
+      steps.map(([right, down]) => colourAt(map, { x: x + right, y: height + down })),
+    );
+    return Math.max(...found.map(({ red, blue }) => blue - red));
+  };
+  for (const x of isPhone ? [120, box.width - 40] : [120]) {
+    if (isPhone) await page.touchscreen.tap(box.x + x, box.y + y);
+    else await page.mouse.click(box.x + x, box.y + y);
+    await expect(card.getByRole("combobox", { name: "Şebeke" })).toBeVisible();
+    const top = await topOf();
+    expect(y, "the card stands over the place of the press").toBeGreaterThan(top);
+    await expect.poll(() => blueAt(x, top - 24)).toBeGreaterThan(80);
+    await look(`soru-${x}`);
+    await card.getByRole("button", { name: "Vazgeç" }).click();
+    await start("Vana ekle");
+  }
+});
+
+test("a double press ends a line although the map moves under it, and a step elsewhere leaves the map in its place", async ({
+  page,
+}, info) => {
+  const { map, card, start, press, key, coordinates } = await openDrawing(page, info.project.name);
+  const isPhone = info.project.name.startsWith("phone");
+  await start("Hat çiz");
+  await expect(card).toBeVisible();
+  const [top, box] = [
+    await card.evaluate((element) => (element as HTMLElement).offsetTop),
+    await map.boundingBox(),
+  ];
+  if (!box) throw new Error("the map has no box");
+  const pressAt = async (x: number, y: number, times = 1) => {
+    if (!isPhone) return page.mouse.click(box.x + x, box.y + y, { clickCount: times });
+    for (let time = 0; time < times; time++) await page.touchscreen.tap(box.x + x, box.y + y);
+  };
+  await press(spot(0.4, 0.0004));
+  // Right above the card, from which the map takes the corner away between the two presses.
+  await pressAt(60, top - 6, 2);
+  await expect(card).toHaveCount(0);
+  expect(await coordinates()).toHaveLength(2);
+
+  // Somebody moves the map until the last corner lies under the card, and then takes the first one elsewhere.
+  await start("Hat çiz");
+  await pressAt(60, top - 148);
+  await pressAt(150, top - 88);
+  await expect(card).toContainText("2 köşe");
+  // A key moves the map by so many pixels.
+  await key("ArrowUp");
+  const first = [60, top - 148 + 128] as const;
+  const corner = async (x: number) => {
+    const { red, green, blue } = await colourAt(map, { x, y: first[1] });
+    return Math.min(red, green, blue);
+  };
+  await expect.poll(() => corner(first[0]), "the first corner stands above the card").toBeGreaterThan(235);
+  if (isPhone) {
+    const finger = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", ...right: number[]) =>
+      finger.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: right.map((aside) => ({ x: box.x + first[0] + aside, y: box.y + first[1] })),
+      });
+    await touch("touchStart", 0);
+    for (const aside of [15, 40, 60]) await touch("touchMove", aside);
+    await touch("touchEnd");
+  } else {
+    await page.mouse.move(box.x + first[0], box.y + first[1]);
+    await page.mouse.down();
+    await page.mouse.move(box.x + first[0] + 60, box.y + first[1], { steps: 4 });
+    await page.mouse.up();
+  }
+  await expect.poll(() => corner(first[0] + 60), "the corner stays where it was let go").toBeGreaterThan(235);
+  await expect.poll(() => corner(first[0])).toBeLessThan(235);
+  // The map would have moved by now, and the corner with it.
+  await key("Shift");
+  expect(await corner(first[0] + 60)).toBeGreaterThan(235);
 });
 
 test("a line goes on from press to press, from a point to a line, and ends on its last corner", async ({
@@ -657,6 +750,56 @@ test("a map fills its page to the edges, the row above it keeps its room, and a 
   await expect(search).toContainText("Sokak ara");
   // The map stands again exactly where it stood before the search.
   await expect.poll(isPipe).toBe(true);
+});
+
+test("on a phone the actions of a page that a map fills float over the map and cover none of its buttons", async ({
+  page,
+  isMobile,
+}, info) => {
+  test.skip(!isMobile, "a desktop shows them in the row above the map");
+  await openPage(page, "map");
+  const example = demo(page, "Sayfayı dolduran harita");
+  await example.scrollIntoViewIfNeeded();
+  await example.locator("[data-drawn]").waitFor();
+  const add = example.locator('[data-slot="page-fab"]').getByRole("button", { name: "Ekle" });
+  const places = async () => {
+    const parts = ["map-view-controls", "map-view-attribution"].map((slot) =>
+      example.locator(`[data-slot="${slot}"]`),
+    );
+    const boxes = await Promise.all([add, ...parts].map((part) => part.boundingBox()));
+    return boxes.map((box) => {
+      if (!box) throw new Error("no box");
+      return { top: box.y, bottom: box.y + box.height, right: box.x + box.width };
+    });
+  };
+  const [button, zoom, source] = await places();
+  if (!button || !zoom || !source) throw new Error("no place");
+  expect(button.right).toBeCloseTo(zoom.right, 0);
+  expect(button.top - zoom.bottom).toBeGreaterThanOrEqual(8);
+  // The line that names the source of the map stays readable.
+  expect(source.top - button.bottom).toBeGreaterThanOrEqual(8);
+  if (process.env.LOOK)
+    await example.screenshot({ path: `${process.env.LOOK}/action-${info.project.name}.png` });
+
+  await add.click();
+  const sheet = page.getByRole("dialog", { name: "Ekle" });
+  await expect(sheet.getByRole("button")).toHaveText([/^Hat/, /^Baca/, "Vazgeç"]);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  // The panel about a street needs the room of the button.
+  await example.getByRole("combobox", { name: "Haritada ara" }).click();
+  await page.getByRole("option", { name: "Kavak Sokak" }).click();
+  await expect(example.getByRole("complementary", { name: "Bulunan sokak" })).toBeVisible();
+  await expect(add).toHaveCount(0);
+  // Where a page keeps its button, it stands over the panel, which makes the room, and not over the map.
+  const room = await example.locator('[data-slot="page-body"]').evaluate((body) => {
+    body.style.setProperty("--page-fab-room", "104px");
+    const styleOf = (slot: string) =>
+      getComputedStyle(body.querySelector(`[data-slot="${slot}"]`) as HTMLElement);
+    return [styleOf("map-view-controls").bottom, styleOf("map-panel-body").paddingBottom];
+  });
+  expect(room).toEqual(["36px", "104px"]);
 });
 
 test("the coordinates of a drawing are saved as a closed ring", async ({ page }) => {

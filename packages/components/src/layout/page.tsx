@@ -98,6 +98,12 @@ import { useAppShell } from "./app-shell";
 
 type Icon = ComponentType<{ className?: string }>;
 
+const defaultActionsLabel = "İşlemler";
+
+// Over a body that fills the page the floating button stands in line with the buttons of a map, above the line of small text
+// at its edge.
+const fabPlace = (raised: boolean) => (raised ? "absolute right-3 bottom-9" : "absolute right-4 bottom-4");
+
 // Where an action is being rendered: header buttons (bar), the page toolbar
 // (strip), an icon group inside it or a joined toolbar (toolbar), a dropdown
 // (menu) or the phone sheet (sheet).
@@ -166,14 +172,15 @@ export function PageWrapper({
   breadcrumb,
   actions,
   filters,
-  actionsLabel = "İşlemler",
-  fabIcon = EllipsisIcon,
+  actionsLabel,
+  fabIcon,
   showHeader,
   showDescription,
   footer,
   showFooter = false,
   footerFixed = false,
-  padded = true,
+  fills = false,
+  padded: hasGutters = true,
   mobile,
   className,
   bodyClassName,
@@ -199,7 +206,10 @@ export function PageWrapper({
   actions?: ReactNode;
   /** Selects and toggles that filter the page; they stay visible on phones. */
   filters?: ReactNode;
-  /** Name of the floating button and title of the sheet on phones. */
+  /**
+   * Name of the floating button and title of the sheet on phones. Default: "İşlemler", or the name and the icon of a
+   * `PageActionMenu` that is the only action.
+   */
   actionsLabel?: string;
   fabIcon?: Icon;
   /**
@@ -220,12 +230,19 @@ export function PageWrapper({
   showFooter?: boolean;
   /** Keeps the footer at the bottom of the screen while the body scrolls. */
   footerFixed?: boolean;
-  /** Gutters around the body; false for edge-to-edge content (maps, tables). */
+  /** Gutters around the body; false for edge-to-edge content, such as a table. A body that `fills` its page never has any. */
   padded?: boolean;
+  /**
+   * The body reaches to the edges and to the bottom of the page, such as a map that is a page of its own. On phones the
+   * floating button then stands over it, without an empty band under it, and a `MapView` or a `MapPanel` in its corner makes
+   * room for the button. Any other body keeps `--page-fab-room` clear there: how high the button reaches, with a gap.
+   */
+  fills?: boolean;
   /** Forces the phone (true) or desktop (false) layout regardless of the viewport. */
   mobile?: boolean;
   bodyClassName?: string;
 }) {
+  const padded = hasGutters && !fills;
   const shell = useAppShell();
   const isMobile = useIsMobile(mobile ?? shell?.mobile);
   const mode = shell?.pageHeader ?? "page";
@@ -303,7 +320,7 @@ export function PageWrapper({
         ) : null}
         {slot && hasActions
           ? createPortal(
-              <PageToolbar label={actionsLabel} size="sm">
+              <PageToolbar label={actionsLabel ?? defaultActionsLabel} size="sm">
                 {actions}
               </PageToolbar>,
               slot,
@@ -319,7 +336,7 @@ export function PageWrapper({
             meta={stripMeta}
             filters={stripFilters}
             actions={stripActions}
-            actionsLabel={actionsLabel}
+            actionsLabel={actionsLabel ?? defaultActionsLabel}
             mobile={isMobile}
             flush={!padded}
           />
@@ -332,7 +349,12 @@ export function PageWrapper({
             // the edge, 24px clear of the row), plus the safe area its strip
             // rises above: without it an iPhone's button covered 10px of the
             // last row. It comes back at the end of the page to stand here.
-            fab && "pb-[calc(6rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]",
+            // Over a body that fills the page it stands without that room, and what lies in its corner, such as the zoom
+            // buttons of a map, stands above it: 36px below the button, its 56px, and a gap of 12px.
+            fab &&
+              (fills
+                ? "[--page-fab-room:calc(6.5rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]"
+                : "pb-[calc(6rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]"),
             // For what sticks to the lower edge in here (the buttons of a form, the bar of the
             // checked rows of a table), the screen ends where the fixed footer begins.
             fixedFooter && "[--page-safe-bottom:0px] [--shell-bottom:var(--page-bottom)]",
@@ -342,7 +364,13 @@ export function PageWrapper({
           {children}
         </PageBody>
         {fab ? (
-          <PageFab label={actionsLabel} icon={fabIcon} description={title} footerFixed={fixedFooter}>
+          <PageFab
+            label={actionsLabel}
+            icon={fabIcon}
+            description={title}
+            footerFixed={fixedFooter}
+            raised={fills}
+          >
             {actions}
           </PageFab>
         ) : null}
@@ -775,12 +803,15 @@ function PageFab({
   icon,
   description,
   footerFixed,
+  raised,
   children,
 }: {
-  label: string;
-  icon: Icon;
+  label?: string;
+  icon?: Icon;
   description?: string;
   footerFixed: boolean;
+  /** Over a body that fills the page, see fabPlace. */
+  raised: boolean;
   children: ReactNode;
 }) {
   const strip = useRef<HTMLDivElement>(null);
@@ -788,6 +819,8 @@ function PageFab({
   // which with the button hidden is only an empty band under the last row.
   const hidden = useHideOnScroll(strip, { showAtEnd: true });
   const single = soleAction(children);
+  const menu = soleMenu(children)?.props;
+  const name = label ?? menu?.label ?? defaultActionsLabel;
   return (
     <div
       ref={strip}
@@ -800,20 +833,24 @@ function PageFab({
       )}
     >
       {single ? (
-        <SingleActionFab action={single} hidden={hidden} />
+        <SingleActionFab action={single} hidden={hidden} raised={raised} />
       ) : (
         <ActionSheet>
           <ActionSheetTrigger asChild>
             <Fab
-              icon={icon}
-              label={label}
+              icon={icon ?? menu?.icon ?? EllipsisIcon}
+              label={name}
               extended
               hidden={hidden}
-              className="pointer-events-auto absolute right-4 bottom-4"
+              className={cn("pointer-events-auto", fabPlace(raised))}
             />
           </ActionSheetTrigger>
-          <ActionSheetContent title={label} description={description}>
-            <SurfaceContext.Provider value="sheet">{children}</SurfaceContext.Provider>
+          <ActionSheetContent title={name} description={description}>
+            <SurfaceContext.Provider value="sheet">
+              <DisabledContext.Provider value={menu?.disabled ?? false}>
+                {menu ? menu.children : children}
+              </DisabledContext.Provider>
+            </SurfaceContext.Provider>
           </ActionSheetContent>
         </ActionSheet>
       )}
@@ -834,9 +871,34 @@ export function soleAction(actions: ReactNode): ReactElement<PageActionProps> | 
     : null;
 }
 
+/**
+ * The page's only menu, when `actions` is exactly one PageActionMenu that says
+ * its name, such as "Ekle". On phones the floating button then has its icon and
+ * name, and the sheet its actions, without a group that says the name again.
+ * One with `hideLabel` holds what else there is: its name means nothing alone.
+ */
+export function soleMenu(actions: ReactNode): ReactElement<PageActionMenuProps> | null {
+  const items = flattenActions(actions).filter(isShown);
+  const [only] = items;
+  return items.length === 1 &&
+    isValidElement<PageActionMenuProps>(only) &&
+    only.type === PageActionMenu &&
+    !only.props.hideLabel
+    ? only
+    : null;
+}
+
 // The floating button runs a sole PageAction itself: its icon, label and
 // handler, or its link (asChild). While it is off, a tap says why.
-function SingleActionFab({ action, hidden }: { action: ReactElement<PageActionProps>; hidden: boolean }) {
+function SingleActionFab({
+  action,
+  hidden,
+  raised,
+}: {
+  action: ReactElement<PageActionProps>;
+  hidden: boolean;
+  raised: boolean;
+}) {
   const {
     icon,
     label,
@@ -849,7 +911,7 @@ function SingleActionFab({ action, hidden }: { action: ReactElement<PageActionPr
     className: _className,
     ...props
   } = action.props;
-  const place = "absolute right-4 bottom-4";
+  const place = fabPlace(raised);
   const boxed = props.disabled !== undefined;
   const button = (
     <Fab
@@ -1016,21 +1078,7 @@ export function PageAction({
   );
 }
 
-/**
- * Actions under one button: a dropdown in the header and the page toolbar
- * (use an ellipsis icon with hideLabel for "more"), a titled group in the
- * phone sheet.
- */
-export function PageActionMenu({
-  icon: MenuIcon,
-  label,
-  variant = "outline",
-  hideLabel = false,
-  align = "end",
-  disabled = false,
-  hidden = false,
-  children,
-}: {
+type PageActionMenuProps = {
   icon?: Icon;
   label: string;
   variant?: ButtonVariant;
@@ -1042,7 +1090,23 @@ export function PageActionMenu({
   hidden?: boolean;
   /** PageAction and PageActionSeparator elements. */
   children: ReactNode;
-}) {
+};
+
+/**
+ * Actions under one button: a dropdown in the header and the page toolbar
+ * (use an ellipsis icon with hideLabel for "more"), a titled group in the
+ * phone sheet. As the page's only action it is the floating button of a phone.
+ */
+export function PageActionMenu({
+  icon: MenuIcon,
+  label,
+  variant = "outline",
+  hideLabel = false,
+  align = "end",
+  disabled = false,
+  hidden = false,
+  children,
+}: PageActionMenuProps) {
   const surface = useContext(SurfaceContext);
   const iconsOnly = useContext(IconsContext);
   if (hidden) return null;

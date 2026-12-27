@@ -17,7 +17,7 @@ import { OverflowTip } from "./overflow-tip";
  * and under it on a phone, where it scrolls before it takes half of the screen
  * from the map.
  *
- *   <PageWrapper padded={false} bodyClassName="flex flex-col md:flex-row">
+ *   <PageWrapper fills bodyClassName="flex flex-col md:flex-row">
  *     <MapView className="h-auto min-h-0 flex-1 rounded-none border-0" … />
  *     <MapPanel label="Kapatılacak vanalar" icon={RouteIcon} title="Hat Ø150 PE" onClose={close}>
  *       <MapPanelSection title="Kapatılacak vanalar" count={2} trailing="Uzaklık">
@@ -113,7 +113,8 @@ export function MapPanel({
       </div>
       <div
         data-slot="map-panel-body"
-        className="relative flex min-h-0 flex-1 flex-col gap-(--section-gap) overflow-y-auto overscroll-contain px-(--card-p) pb-[calc(var(--card-p)+env(safe-area-inset-bottom))] *:shrink-0"
+        // Its last row scrolls out from under the floating button of a phone, where the page has one.
+        className="relative flex min-h-0 flex-1 flex-col gap-(--section-gap) overflow-y-auto overscroll-contain px-(--card-p) pb-[var(--page-fab-room,calc(var(--card-p)+env(safe-area-inset-bottom)))] *:shrink-0"
       >
         {children}
       </div>

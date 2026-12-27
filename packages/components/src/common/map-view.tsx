@@ -398,8 +398,9 @@ export function MapView({
 
   // The card must not hide what it is about, also once its content has come and it is higher, or the map is smaller.
   const [box, setBox] = useState<HTMLElement | null>(null);
+  const isSketching = sketch !== null;
   useEffect(() => {
-    if (!surface || !box || !target || !chosen) return;
+    if (!surface || !box || !target || !(chosen || isSketching)) return;
     // It speaks at once and at each new size. The place is the one without the way that the card slides in.
     const size = new ResizeObserver(() => {
       const { offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight } = box;
@@ -411,7 +412,7 @@ export function MapView({
       size.disconnect();
       surface.card(null);
     };
-  }, [surface, box, target, chosen]);
+  }, [surface, box, target, chosen, isSketching]);
 
   const said =
     card ??
@@ -444,6 +445,8 @@ export function MapView({
       data-slot="map-view"
       className={cn(
         "relative isolate h-80 min-w-0 overflow-hidden rounded-lg border bg-(--surface-muted)",
+        // On a phone the floating button of the page stands over the panel under the map, and not over the map.
+        "has-[+[data-slot=map-panel]]:[--page-fab-room:initial]",
         className,
       )}
       style={height ? { height, ...style } : style}
@@ -488,7 +491,8 @@ export function MapView({
             data-slot="map-view-controls"
             // The card of a chosen shape takes their place on a phone, where two fingers zoom.
             className={cn(
-              "absolute right-3 bottom-9 flex flex-col overflow-hidden",
+              // The floating button of a phone stands under them, see `fills` of PageWrapper.
+              "absolute right-3 bottom-(--page-fab-room,2.25rem) flex flex-col overflow-hidden",
               floating,
               said && "max-sm:hidden",
             )}
@@ -512,7 +516,7 @@ export function MapView({
             // Clear of the buttons.
             className={cn(
               "pointer-events-none absolute right-16 left-2 flex",
-              layers.length > 0 ? "bottom-9" : "top-2",
+              layers.length > 0 ? "bottom-(--page-fab-room,2.25rem)" : "top-2",
             )}
           >
             {noTiles ? (
@@ -565,7 +569,7 @@ export function MapView({
           onBlur={() => {
             inCard.current = null;
           }}
-          className="fade-in-0 slide-in-from-bottom-2 absolute inset-x-3 bottom-9 animate-in rounded-xl border bg-card p-3.5 shadow-(--shadow-lg) duration-(--duration-fast) motion-reduce:animate-none sm:right-auto sm:max-w-96 sm:min-w-72"
+          className="fade-in-0 slide-in-from-bottom-2 absolute inset-x-3 bottom-(--page-fab-room,2.25rem) animate-in rounded-xl border bg-card p-3.5 shadow-(--shadow-lg) duration-(--duration-fast) motion-reduce:animate-none sm:right-auto sm:max-w-96 sm:min-w-72"
         >
           {said}
         </div>

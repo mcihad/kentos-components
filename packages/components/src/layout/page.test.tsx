@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TooltipProvider } from "../ui/tooltip";
 import { AppShell, AppShellMain } from "./app-shell";
-import { PageAction, PageActionMenu, PageActionSeparator, PageWrapper, soleAction } from "./page";
+import { PageAction, PageActionMenu, PageActionSeparator, PageWrapper, soleAction, soleMenu } from "./page";
 
 const noop = () => {};
 
@@ -54,6 +54,41 @@ describe("soleAction", () => {
       ),
     ).toBeNull();
     expect(soleAction(null)).toBeNull();
+  });
+});
+
+describe("soleMenu", () => {
+  const menu = (props: Partial<ComponentProps<typeof PageActionMenu>> = {}) => (
+    <PageActionMenu label="Ekle" {...props}>
+      <PageAction label="Hat" onClick={noop} />
+      <PageAction label="Baca" onClick={noop} />
+    </PageActionMenu>
+  );
+
+  it("finds the menu that is left once the hidden actions are gone", () => {
+    expect(soleMenu(menu())?.props.label).toBe("Ekle");
+    expect(
+      soleMenu(
+        <>
+          <PageAction label="Sil" hidden onClick={noop} />
+          {menu()}
+        </>,
+      )?.props.label,
+    ).toBe("Ekle");
+  });
+
+  it("is null beside another action, and for a menu of the other actions", () => {
+    expect(
+      soleMenu(
+        <>
+          <PageAction label="Yazdır" onClick={noop} />
+          {menu()}
+        </>,
+      ),
+    ).toBeNull();
+    expect(soleMenu(menu({ label: "Diğer işlemler", hideLabel: true }))).toBeNull();
+    expect(soleMenu(menu({ hidden: true }))).toBeNull();
+    expect(soleMenu(<PageAction label="Ekle" onClick={noop} />)).toBeNull();
   });
 });
 
@@ -311,6 +346,46 @@ describe("PageWrapper header", () => {
     expect(bodyTag(desktop)).not.toContain(room);
     const noActions = render(usersPage({ actions: undefined }), { pageHeader: "bar", mobile: true });
     expect(pageTag(noActions)).not.toContain("overflow-y-clip");
+  });
+
+  it("on phones the floating button has the name of the only menu, unless the page names it", () => {
+    const menu = (
+      <PageActionMenu label="Sicil ekle">
+        <PageAction label="Kişi" onClick={noop} />
+        <PageAction label="Kuruluş" onClick={noop} />
+      </PageActionMenu>
+    );
+    const nameOf = (props: Partial<ComponentProps<typeof PageWrapper>>) =>
+      render(usersPage(props), { pageHeader: "bar", mobile: true }).match(
+        /data-slot="page-fab".*?<button[^>]*>.*?<\/svg>([^<]*)/s,
+      )?.[1];
+    expect(nameOf({ actions: menu })).toBe("Sicil ekle");
+    expect(nameOf({ actions: menu, actionsLabel: "Kayıt" })).toBe("Kayıt");
+    expect(
+      nameOf({
+        actions: (
+          <>
+            {menu}
+            <PageAction label="Yazdır" onClick={noop} />
+          </>
+        ),
+      }),
+    ).toBe("İşlemler");
+  });
+
+  it("over a body that fills the page the button takes no room of its own, and tells the body how much it covers", () => {
+    const fills = usersPage({ fills: true });
+    const phone = render(fills, { pageHeader: "bar", mobile: true });
+    const body = phone.match(/<div data-slot="page-body"[^>]*>/)?.[0] ?? "";
+    expect(body).toContain("--page-fab-room");
+    expect(body).not.toMatch(/pb-|px-/);
+    // Gutters would keep it from the edges.
+    const both = render(usersPage({ fills: true, padded: true }), { pageHeader: "bar", mobile: true });
+    expect(both.match(/<div data-slot="page-body"[^>]*>/)?.[0]).toBe(body);
+    // On a desktop the actions stand in the row, and nothing covers the body.
+    expect(render(fills, { pageHeader: "bar" })).not.toContain("--page-fab-room");
+    const noActions = usersPage({ fills: true, actions: undefined });
+    expect(render(noActions, { pageHeader: "bar", mobile: true })).not.toContain("--page-fab-room");
   });
 
   it("the filters narrow with their row instead of sliding under the menu; on phones their row scrolls", () => {

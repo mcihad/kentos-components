@@ -87,7 +87,8 @@ Behaviour:
   menu at its end.
 - A chosen shape does not hide under its own card: the map moves just so far that
   the shape stands above or beside it, until the reader moves the map or it goes
-  to another `target`.
+  to another `target`. It does the same for the last place of a `sketch`, such as
+  when its card gets a question and grows.
 - The button that closes the card floats beside the heading, and what follows has
   the whole width of the card. Start `details` with text, not with a grid or a
   flex row, which would keep clear of the button to its end.
@@ -117,7 +118,11 @@ Behaviour:
 
 A page that the map fills, here in a page of an `AppShell`: the map takes the
 height that the page has left, without a frame of its own, and the search in
-`filters` keeps its room above it.
+`filters` keeps its room above it. With `fills` the floating button of a phone
+stands over the map, and the buttons of the map and the card of a chosen shape
+stand above it. With a `MapPanel` under the map the button stands over the panel,
+whose last row scrolls out from under it. Hide the actions of a phone
+(`useIsMobile()`) while a card, a sketch, or a panel needs that room.
 
 ```tsx
 <PageWrapper
@@ -127,7 +132,13 @@ height that the page has left, without a frame of its own, and the search in
       {search}
     </FilterBar>
   }
-  padded={false}
+  actions={
+    <PageActionMenu icon={PlusIcon} label="Ekle" variant="default" hidden={isPhone && isBusy}>
+      <PageAction icon={SplineIcon} label="Hat" onClick={() => draw("pipe")} />
+      <PageAction icon={CircleDotIcon} label="Baca" onClick={() => draw("manhole")} />
+    </PageActionMenu>
+  }
+  fills
   bodyClassName="flex flex-col md:flex-row"
 >
   <MapView

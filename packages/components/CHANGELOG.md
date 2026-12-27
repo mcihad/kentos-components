@@ -29,6 +29,10 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   corners are dragged, pulled out, and taken away. The keys draw too. The application keeps
   the places, and says in `card`, a **`MapSketchCard`**, what they mean.
   `maxZoom` lets the reader come closer than the tiles of the ground.
+- **`PageWrapper`** with `fills`, for a body that reaches to the bottom of the
+  page, such as a map: the floating button of a phone stands over it instead of
+  over an empty band. A `MapView` moves its own buttons and its card above it, and
+  the last row of a `MapPanel` scrolls out from under it.
 - **`lib/map-sketch`** measures on the ground: `metersBetween`, `metersAlong`, and
   `nearestOnLine`, which says how far along a line a place lies.
 - **`MapPanel`** stands beside the map that fills a page, and under it on a
@@ -43,6 +47,9 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 
 ### Changed
 
+- **`PageWrapper`** names the floating button of a phone after a `PageActionMenu`
+  that is its only action, with its icon: "Ekle" instead of "İşlemler", and its
+  sheet begins with the actions. `actionsLabel` and `fabIcon` still decide.
 - **`MapView`** takes a press that slips by up to four pixels, as a finger does,
   which moved the map a little before instead of choosing a shape.
 - **`MapView`** gives a press to the nearest point or line instead of the one that

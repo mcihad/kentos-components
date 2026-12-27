@@ -117,8 +117,8 @@ export type MapSurface = {
   /** Marks the shape that somebody chose, and draws it itself while neither the shapes nor a layer do. */
   mark: (shape: MapShape | null) => void;
   /**
-   * Says what the card of the chosen shape covers. The map moves so far that the shape does not lie whole under it, until
-   * somebody moves the map or it goes elsewhere.
+   * Says what the card covers. The map moves so far that the chosen shape, or the last place of a sketch, does not lie whole
+   * under it, until somebody moves the map or it goes elsewhere.
    */
   card: (box: MapBox | null) => void;
   /** What somebody draws by hand. While there is a sketch, a press puts a place and chooses no shape. */
@@ -502,6 +502,9 @@ const isTouch = ({ originalEvent }: MapBrowserEvent) =>
 /** How near in pixels a press has to come to what attracts it. A finger covers more than the tip of a mouse. */
 const reachOf = (event: MapBrowserEvent) => (isTouch(event) ? 20 : 10);
 
+/** Two presses within so many milliseconds are a double one. */
+const doublePress = 400;
+
 /** What somebody holds of a sketch: one of its places, or one that comes in at an index. */
 type Held = { index: number; isNew: boolean; place: MapSketchPlace };
 
@@ -519,11 +522,12 @@ function sketchOn(
   }: {
     target: HTMLElement;
     paint: () => MapPaint;
-    /** The drawn shapes in a box of the map that somebody could press. */
-    near: (box: [number, number, number, number]) => readonly Feature[];
+    /** The drawn shapes in a box of the map that somebody could press, or `all` of them. */
+    near: (box: [number, number, number, number], all?: boolean) => readonly Feature[];
     /** Lights up the shape onto which the next place goes, and shows what a press does by the pointer. */
     light: (feature: Feature | null, cursor: string) => void;
-    onChange: (places: readonly MapSketchPlace[]) => void;
+    /** The places after a step, and whether it put the last one there. */
+    onChange: (places: readonly MapSketchPlace[], isNewLast: boolean) => void;
     onEnd: () => void;
     onCancel: () => void;
   },
@@ -658,14 +662,20 @@ function sketchOn(
       if (last && ahead) corner(ahead, 4.5);
     }
     if (!words || !where) return;
-    add(new Point(pointOf(where)), [
+    // The name of a point stands right above it, and the words of the sketch above that name.
+    const [x = 0, y = 0] = pointOf(where);
+    const reach = 4 * (view.getResolution() ?? 1);
+    const isNamed = near([x - reach, y - reach, x + reach, y + reach], true)
+      .map(shapeOf)
+      .some(({ geometry, label }) => geometry.type === "Point" && label !== undefined);
+    add(new Point([x, y]), [
       new Style({
         text: new Text({
           text: words,
           font: `600 ${look.fontSize}px ${look.fontFamily}`,
           fill: new Fill({ color: look.text }),
           stroke: new Stroke({ color: look.halo, width: 4 }),
-          offsetY: -look.fontSize - 8,
+          offsetY: -look.fontSize * (isNamed ? 2.25 : 1) - 8,
           overflow: true,
         }),
         zIndex: 4,
@@ -675,10 +685,11 @@ function sketchOn(
 
   const change = (places: readonly MapSketchPlace[]) => {
     if (!sketch) return;
+    const before = sketch.places;
     // The next press may come before the application has answered.
     sketch = { ...sketch, places };
     show();
-    onChange(places);
+    onChange(places, places.length >= before.length && places.at(-1) !== before.at(-1));
   };
   const far = (place: readonly [number, number], [x = 0, y = 0]: number[]) => {
     const [left = 0, top = 0] = map.getPixelFromCoordinate(fromLonLat([...place])) ?? [];
@@ -734,6 +745,31 @@ function sketchOn(
     const index = sketch.kind === "line" ? own(pixel, reach) : undefined;
     if (isLast(index)) onEnd();
     else if (index === undefined) change(withPlace(sketch, settle(pixel, reach).place));
+  };
+  /** The last press of a pointer, and the place that it put. */
+  let pressed: { pixel: number[]; when: number; put: MapSketchPlace | undefined } | null = null;
+  /**
+   * The second press of a double one means what the first one meant, also when the map has moved away under it: it finishes a
+   * line whose corner the first one put, and puts nothing itself.
+   */
+  const pointed = (pixel: number[], reach: number) => {
+    if (!sketch) return;
+    const [before, when, last] = [pressed, performance.now(), sketch.places.at(-1)];
+    const [x = 0, y = 0] = pixel;
+    const isSecond =
+      !sketch.whole &&
+      before !== null &&
+      when - before.when < doublePress &&
+      Math.hypot(x - (before.pixel[0] ?? 0), y - (before.pixel[1] ?? 0)) <= reach;
+    pressed = null;
+    if (isSecond) {
+      // The application may have taken the place of the first one back.
+      if (last && last.at.join() === before.put?.at.join() && isLast(sketch.places.length - 1)) onEnd();
+      return;
+    }
+    press(pixel, reach);
+    const now = sketch.places.at(-1);
+    pressed = { pixel, when, put: now === last ? undefined : now };
   };
   /** The pointer over a place where a press does nothing special. */
   const idle = () => (sketch && !sketch.whole ? "crosshair" : "");
@@ -877,8 +913,13 @@ function sketchOn(
 
   return {
     isOn: () => sketch !== null,
+    /** Where the last place lies. A line that is there already has none, because nobody put its corners one after another. */
+    last() {
+      const place = sketch?.whole ? undefined : sketch?.places.at(-1);
+      return place ? pointOf(place) : null;
+    },
     show,
-    press,
+    press: pointed,
     foresee(pixel: number[], reach: number) {
       if (byKeys) held = null;
       byKeys = false;
@@ -1187,14 +1228,20 @@ export function openMap(
   const sketching = sketchOn(map, {
     target,
     paint: () => paint,
-    near: (box) =>
+    near: (box, all = false) =>
       [
-        ...[...drawn.values()].filter(({ from }) => !from.hidden && !from.still).map(({ layer }) => layer),
+        ...[...drawn.values()]
+          .filter(({ from }) => !from.hidden && (all || !from.still))
+          .map(({ layer }) => layer),
         alone,
         lowest,
       ].flatMap((layer) => (layer.getSource() as VectorSource<Feature>).getFeaturesInExtent(box)),
     light: point,
-    onChange: options.onSketch,
+    onChange(places, isNewLast) {
+      // A step at another place leaves the map where the reader took it.
+      if (isNewLast) isFollowed = true;
+      options.onSketch(places);
+    },
     onEnd: options.onSketchEnd,
     onCancel: options.onSketchCancel,
   });
@@ -1221,24 +1268,31 @@ export function openMap(
     options.onPick(feature ? shapeOf(feature) : null);
   });
 
-  /** What the card of the chosen shape covers, and whether the map still keeps the shape out from under it. */
+  /** What the card covers, and whether the map still keeps what it is about out from under it. */
   let card: MapBox | null = null;
   let isFollowed = false;
+  /** What the card is about: the place that somebody put last, or the chosen shape. */
+  const subject = () => {
+    if (!sketching.isOn()) return chosen && read(chosen).getExtent();
+    const last = sketching.last();
+    return last && [...last, ...last];
+  };
   const uncover = () => {
+    const thing = subject();
     const resolution = view.getResolution();
     const center = view.getCenter();
     const size = map.getSize();
     // On its way somewhere it says so once it is there.
-    if (!chosen || !card || !isFollowed || !resolution || !center || !size || view.getAnimating()) return;
+    if (!thing || !card || !isFollowed || !resolution || !center || !size || view.getAnimating()) return;
     const [[width = 0, height = 0], [x = 0, y = 0]] = [size, center];
-    const [west = 0, south = 0, east = 0, north = 0] = read(chosen).getExtent();
+    const [west = 0, south = 0, east = 0, north = 0] = thing;
     const across = (at: number) => (at - x) / resolution + width / 2;
     const down = (at: number) => height / 2 - (at - y) / resolution;
     const way = wayFromUnder(
       [across(west), down(north), across(east), down(south)],
       card,
-      // The names of the layers stand at the top, and the buttons at the right.
-      [16, drawn.size > 0 ? 56 : 16, width - 64, height - 16],
+      // The names of the layers stand at the top, and the buttons at the right, unless the card reaches there instead of them.
+      [16, drawn.size > 0 ? 56 : 16, card[2] > width - 64 ? width - 16 : width - 64, height - 16],
     );
     if (!way) return;
     view.animate({
@@ -1398,6 +1452,7 @@ export function openMap(
       const isOther = (next !== null) !== sketching.isOn();
       sketching.set(next);
       if (isOther) dressAgain();
+      uncover();
     },
     open(place, start) {
       home = start;
