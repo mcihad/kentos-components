@@ -291,14 +291,14 @@ function Network() {
         setAnswer([]);
       }}
       details={(shape) => (
-        <div className="grid gap-3">
+        <>
           <p className="font-semibold">{shape.label ?? "Izgara"}</p>
           {shape.mark === "ring" ? (
-            <Button size="sm" className="justify-self-start" onClick={() => setAnswer(above(shape))}>
+            <Button size="sm" className="mt-3 w-full" onClick={() => setAnswer(above(shape))}>
               Nereden geliyor
             </Button>
           ) : null}
-        </div>
+        </>
       )}
     />
   );

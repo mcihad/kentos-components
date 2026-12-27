@@ -357,25 +357,41 @@ function layerStyles(paint: MapPaint, solid: boolean) {
       offsetY: -paint.fontSize + 1,
       overflow: true,
     });
-  return (drawn: Drawn, feature: Feature, resolution: number, lively: boolean): Style[] => {
-    const { shape, width, middle } = drawn;
-    const { plain, active, dot } = styled(drawn);
-    const kind = isPoint(shape) ? "point" : isLine(shape) ? "line" : "area";
-    const base = lively ? active[kind] : kind === "point" && resolution > pointResolution ? dot : plain[kind];
-    const { label } = shape;
-    if (!label) return base;
-    const words = label.length * paint.fontSize * 0.6;
-    const fits = kind === "point" ? resolution < 0.8 : width / resolution > words;
-    if (!fits) return base;
-    return [
-      ...base,
-      new Style({
-        geometry: kind === "area" ? middle : (feature.getGeometry() as Geometry),
-        // The number of a door stands on a plate, as on its wall, and covers its point.
-        text: kind === "point" ? number(label) : text(label, kind === "line"),
-        zIndex: 10,
-      }),
-    ];
+  const kindOf = (shape: MapShape) => (isPoint(shape) ? "point" : isLine(shape) ? "line" : "area");
+  return {
+    /** The shape without its label. */
+    own(drawn: Drawn, resolution: number, lively: boolean): Style[] {
+      const { plain, active, dot } = styled(drawn);
+      const kind = kindOf(drawn.shape);
+      if (lively) return active[kind];
+      return kind === "point" && resolution > pointResolution ? dot : plain[kind];
+    },
+    /** The label of the shape, where there is room for it. */
+    label({ shape, width, middle }: Drawn, feature: Feature, resolution: number): Style[] {
+      const { label } = shape;
+      if (!label) return [];
+      const kind = kindOf(shape);
+      const words = label.length * paint.fontSize * 0.6;
+      const fits = kind === "point" ? resolution < 0.8 : width / resolution > words;
+      if (!fits) return [];
+      return [
+        new Style({
+          geometry: kind === "area" ? middle : (feature.getGeometry() as Geometry),
+          // The number of a door stands on a plate, as on its wall, and covers its point.
+          text: kind === "point" ? number(label) : text(label, kind === "line"),
+          zIndex: 10,
+        }),
+      ];
+    },
+  };
+}
+
+/** The shapes of a layer, and over them the labels of its lines, which hold the same shapes. */
+function layerPair(): { layer: VectorLayer; labels: VectorLayer } {
+  const source = new VectorSource<Feature>();
+  return {
+    layer: new VectorLayer({ source, declutter: true }),
+    labels: new VectorLayer({ source, declutter: true }),
   };
 }
 
@@ -471,15 +487,31 @@ export function openMap(
     interactions: interactions({ altShiftDragRotate: false, pinchRotate: false }),
     layers: [ground, lowest, lines, highest],
   });
-  /** The layers by their id, with what each of them drew last, the ids of its shapes, and whether it has points. */
+  /**
+   * The layers by their id, with what each of them drew last, the ids of its shapes, and whether it has points. The labels of
+   * its lines are a layer of their own, because the lines that the map is about lie between the two.
+   */
   const drawn = new Map<
     string,
-    { layer: VectorLayer; from: MapLayer; ids: ReadonlySet<string>; hasPoints: boolean }
+    {
+      layer: VectorLayer;
+      labels: VectorLayer;
+      from: MapLayer;
+      ids: ReadonlySet<string>;
+      hasPoints: boolean;
+    }
   >();
-  /** The lines that the map is about lie over the lines and areas of the layers, and under their points, at which they end. */
+  /**
+   * The lines that the map is about lie over the lines and areas of the layers, and under their points, at which they end, and
+   * under the labels of the lines that they cover.
+   */
   const placeLines = () => {
     const points = [...drawn.values()].filter(({ hasPoints }) => hasPoints);
-    lines.setZIndex(Math.min(80, ...points.map(({ layer }) => layer.getZIndex() ?? 0)) - 0.5);
+    const place = Math.min(80, ...points.map(({ layer }) => layer.getZIndex() ?? 0)) - 0.5;
+    lines.setZIndex(place);
+    for (const { layer, labels } of drawn.values()) {
+      labels.setZIndex(Math.max(place, layer.getZIndex() ?? 0) + 0.25);
+    }
   };
   placeLines();
   /** The chosen shape while nothing else draws it, such as one that a search found. */
@@ -502,7 +534,10 @@ export function openMap(
     return new Feature({ geometry, drawn: { shape: own, width, looks: looksKey(own) } satisfies Drawn });
   };
 
-  const dress = (layer: VectorLayer, solid = false) => {
+  const dress = (
+    layer: VectorLayer,
+    { solid = false, labels }: { solid?: boolean; labels?: VectorLayer },
+  ) => {
     const style = layerStyles(paint, solid);
     layer.setStyle((feature, resolution) => {
       const shape = feature.get("drawn") as Drawn;
@@ -511,11 +546,17 @@ export function openMap(
       if (shape.middle === undefined && !isPoint(shape.shape) && !isLine(shape.shape)) {
         if (shape.width / resolution > 12) shape.middle = middleOf(geometry);
       }
-      return style(shape, feature as Feature, resolution, isLively(feature as Feature));
+      const own = style.own(shape, resolution, isLively(feature as Feature));
+      if (labels && isLine(shape.shape)) return own;
+      return [...own, ...style.label(shape, feature as Feature, resolution)];
+    });
+    labels?.setStyle((feature, resolution) => {
+      const shape = feature.get("drawn") as Drawn;
+      return isLine(shape.shape) ? style.label(shape, feature as Feature, resolution) : [];
     });
   };
 
-  dress(alone);
+  dress(alone, {});
   const showChosen = () => {
     const id = chosen?.id;
     const isDrawn =
@@ -710,23 +751,26 @@ export function openMap(
         home === null &&
         [...drawn.values()].every(({ from }) => from.shapes.length === 0);
       let changed = false;
-      for (const [id, { layer }] of drawn) {
+      for (const [id, { layer, labels }] of drawn) {
         if (next.some((candidate) => candidate.id === id)) continue;
-        map.removeLayer(layer);
-        layer.dispose();
-        stills.delete(layer);
+        for (const gone of [layer, labels]) {
+          map.removeLayer(gone);
+          gone.dispose();
+          stills.delete(gone);
+        }
         drawn.delete(id);
       }
       next.forEach((from, order) => {
         const before = drawn.get(from.id);
-        const layer =
-          before?.layer ?? new VectorLayer({ source: new VectorSource<Feature>(), declutter: true });
-        if (!before) map.addLayer(layer);
+        const { layer, labels } = before ?? layerPair();
         layer.setZIndex(order + 1);
-        layer.setVisible(!from.hidden);
-        if (from.still) stills.add(layer);
-        else stills.delete(layer);
-        if (!before || before.from.solid !== from.solid) dress(layer, from.solid);
+        for (const each of [layer, labels]) {
+          if (!before) map.addLayer(each);
+          each.setVisible(!from.hidden);
+          if (from.still) stills.add(each);
+          else stills.delete(each);
+        }
+        if (!before || before.from.solid !== from.solid) dress(layer, { solid: from.solid, labels });
         const isSame =
           before?.from.shapes === from.shapes &&
           before.from.color === from.color &&
@@ -741,7 +785,7 @@ export function openMap(
         const { ids, hasPoints } = isSame
           ? before
           : { ids: new Set(from.shapes.map(({ id }) => id)), hasPoints: from.shapes.some(isPoint) };
-        drawn.set(from.id, { layer, from, ids, hasPoints });
+        drawn.set(from.id, { layer, labels, from, ids, hasPoints });
       });
       placeLines();
       showChosen();
@@ -800,8 +844,8 @@ export function openMap(
     paint(next) {
       paint = next;
       features.changed();
-      dress(alone);
-      for (const { layer, from } of drawn.values()) dress(layer, from.solid);
+      dress(alone, {});
+      for (const { layer, labels, from } of drawn.values()) dress(layer, { solid: from.solid, labels });
     },
     resize() {
       if (pending) pending = show(pending, 0) ? null : pending;

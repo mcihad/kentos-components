@@ -105,6 +105,23 @@ test("a network has a colour for each layer, and the answer about a chosen place
   await card.getByRole("button", { name: "Kapat" }).click();
   await expect(card).toHaveCount(0);
 
+  // The size of a covered pipe stays readable over the answer: the rim of its letters interrupts the line.
+  await map.getByRole("button", { name: "Şebekenin tamamı" }).click();
+  await page.waitForTimeout(600);
+  const top = south - 0.00015 + 3 * 0.0011;
+  await canvas.click({ position: await pixelOf(map, town, [west - 0.0002 + 2 * 0.0016, top]) });
+  await expect(card).toContainText("KB24");
+  await card.getByRole("button", { name: "Nereden geliyor" }).click();
+  await page.waitForTimeout(600);
+  await look("label");
+  const covered = [west - 0.0002, top, west - 0.0002 + 2 * 0.0016, top];
+  const middle = await pixelOf(map, covered, [west - 0.0002 + 1.5 * 0.0016, top]);
+  const across = await Promise.all(
+    [-12, -8, -4, 0, 4, 8, 12].map((step) => colourAt(map, { ...middle, x: middle.x + step })),
+  );
+  expect(Math.max(...across.map(({ red }) => red))).toBeGreaterThan(200);
+  await card.getByRole("button", { name: "Kapat" }).click();
+
   // What the row has no room for stands in the menu at its end, where several change in a row.
   const more = map.getByRole("button", { name: /^Katmanlar: \+/ });
   if (!(await more.isVisible())) return;

@@ -2,7 +2,7 @@ import * as React from "react";
 import { cva } from "class-variance-authority";
 import { XIcon } from "lucide-react";
 import { Slot, Tabs as TabsPrimitive } from "radix-ui";
-import { TabsMenu, useTabsOverflow } from "../common/tabs-menu";
+import { TabsMenu, tabsFade, useTabsOverflow } from "../common/tabs-menu";
 import { holdPlace } from "../lib/hold-place";
 import { cn, switchedOff } from "../lib/utils";
 import { useKitWords } from "../lib/words";
@@ -200,16 +200,6 @@ function useTabsRow(variant: TabsVariant, horizontal: boolean) {
   return { viewport, list, indicator };
 }
 
-const faded = "1.5rem";
-
-function fadeMask(start: boolean, end: boolean): React.CSSProperties | undefined {
-  if (!start && !end) return undefined;
-  const mask = `linear-gradient(to right, ${start ? `transparent, black ${faded}` : "black"}, ${
-    end ? `black calc(100% - ${faded}), transparent` : "black"
-  })`;
-  return { maskImage: mask, WebkitMaskImage: mask };
-}
-
 // The icons of the tabs in a row, by their id, for the menu at its end.
 const RowIcons = React.createContext<React.RefObject<Map<string, Icon>> | null>(null);
 
@@ -302,7 +292,7 @@ function TabsRow({
           ref={viewport}
           data-slot="tabs-viewport"
           className="scrollbar-none relative -mx-(--ring-w) -my-(--ring-w) min-w-0 flex-1 scroll-px-(--ring-w) touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain px-(--ring-w) py-(--ring-w)"
-          style={fadeMask(start, end)}
+          style={tabsFade(start, end)}
         >
           <RowIcons.Provider value={icons}>{listNode}</RowIcons.Provider>
         </div>

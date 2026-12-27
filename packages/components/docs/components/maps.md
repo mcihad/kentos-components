@@ -49,8 +49,9 @@ Behaviour:
 - A layer lies over the areas of `shapes`, and under their lines, points and
   labels. The primary lines lie over the lines and areas of every layer, so the
   way through a network stands out from its pipes, and under the points of the
-  layers, at which lines end. More than forty of them are a network of their own,
-  whose lines get thinner from far away.
+  layers, at which lines end, and the labels of the lines that they cover. More
+  than forty of them are a network of their own, whose lines get thinner from far
+  away.
 - A layer holds thousands of shapes: a label is written only where its shape
   has room for it, the name of a line runs along it, and points become dots far
   out. Give a layer the same array while nothing in it changes; another array
@@ -71,7 +72,11 @@ Behaviour:
 - Only the colour tells the lines of two layers apart, so do not rely on it
   alone: give the lines labels, and let the card of a pressed one say what it is.
 - The names of the layers stand in one row at the top, each a switch with its
-  mark. What the row has no room for stands with the others in a menu at its end.
+  mark. What the row has no room for fades out, and stands with the others in a
+  menu at its end.
+- The button that closes the card floats beside the heading, and what follows has
+  the whole width of the card. Start `details` with text, not with a grid or a
+  flex row, which would keep clear of the button to its end.
 - The shape under the pointer and the pressed one get a thicker line, and an area
   of a `solid` layer a darker fill. The primary shape and those of a `still`
   layer cannot be pressed. A canvas has no keyboard way to a shape: offer the

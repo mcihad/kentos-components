@@ -50,7 +50,7 @@ use `Tabs` for state within a card or dialog.
 
 Types: `TabsVariant` (`default | line | pill`), `TabsBadgeVariant` (`default | primary | danger | warning | success | dot`).
 
-## `common/tabs-menu` — `TabsMenu`, `useTabsOverflow`, types `HiddenTab`, `TabsOverflow`
+## `common/tabs-menu` — `TabsMenu`, `useTabsOverflow`, `tabsFade`, types `HiddenTab`, `TabsOverflow`
 
 What a row of tabs has no room for, as a menu at its end: "+3" with a chevron,
 which lists the tabs that the row does not show whole (a dropdown on desktop, a
@@ -62,7 +62,7 @@ const strip = useRef<HTMLDivElement>(null);
 const { overflows, start, end, hidden } = useTabsOverflow(strip);
 
 <div className="flex min-w-0">
-  <div ref={strip} className="relative flex min-w-0 flex-1 overflow-x-auto">
+  <div ref={strip} className="relative flex min-w-0 flex-1 overflow-x-auto" style={tabsFade(start, end)}>
     {tabs.map((tab) => (
       <button key={tab.id} data-tab-id={tab.id} onClick={() => open(tab.id)}>
         {tab.label}
@@ -73,10 +73,11 @@ const { overflows, start, end, hidden } = useTabsOverflow(strip);
 </div>;
 ```
 
-| Name                              | Meaning                                                                                                                                                                                                                                                                      |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useTabsOverflow(strip, enabled)` | What the strip has no room for, as it scrolls, changes its size or gets other tabs: `overflows` (the menu stands there wherever the row is scrolled to, so no tab moves), `start` and `end` (which ends hide tabs, for a fade), `hidden`. `enabled={false}` measures nothing |
-| `TabsMenu`                        | `hidden`, `iconOf`, `onSelect(id)`, `label` ("Diğer sekmeler"), `className`                                                                                                                                                                                                  |
+| Name                              | Meaning                                                                                                                                                                                                                                                          |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useTabsOverflow(strip, enabled)` | What the strip has no room for, as it scrolls, changes its size or gets other tabs: `overflows` (the menu stands there wherever the row is scrolled to, so no tab moves), `start` and `end` (which ends hide tabs), `hidden`. `enabled={false}` measures nothing |
+| `tabsFade(start, end)`            | The style of the strip that fades it out at these ends, so no tab looks cut off                                                                                                                                                                                  |
+| `TabsMenu`                        | `hidden`, `iconOf`, `onSelect(id)`, `label` ("Diğer sekmeler"), `className`                                                                                                                                                                                      |
 
 Rules: the strip and the menu stand alone in their frame, and each tab carries
 `data-tab-id`. The menu names a tab by its text, or by the part of it marked

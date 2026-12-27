@@ -20,7 +20,7 @@ import { Skeleton } from "../ui/skeleton";
 import { ActionMenu } from "./action-menu";
 import { Spinner } from "./spinner";
 import { ErrorState } from "./states";
-import { useTabsOverflow } from "./tabs-menu";
+import { tabsFade, useTabsOverflow } from "./tabs-menu";
 
 /*
  * A few drawings on a street map: a building in its parcel, a street, a door,
@@ -439,19 +439,20 @@ export function MapView({
       {ready && chosen && details ? (
         <div
           data-slot="map-view-details"
-          className="fade-in-0 slide-in-from-bottom-2 absolute inset-x-3 bottom-9 flex animate-in items-start gap-2 rounded-xl border bg-card p-3.5 shadow-(--shadow-lg) duration-(--duration-fast) motion-reduce:animate-none sm:right-auto sm:max-w-96 sm:min-w-72"
+          className="fade-in-0 slide-in-from-bottom-2 absolute inset-x-3 bottom-9 animate-in rounded-xl border bg-card p-3.5 shadow-(--shadow-lg) duration-(--duration-fast) motion-reduce:animate-none sm:right-auto sm:max-w-96 sm:min-w-72"
         >
-          <div className="min-w-0 flex-1">{details(chosen)}</div>
+          {/* It floats, so only the heading beside it is shorter, and what follows has the whole width of the card. */}
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label={closeLabel}
             title={closeLabel}
             onClick={() => choose(null)}
-            className="-mt-1 -mr-1 shrink-0"
+            className="-mt-1 -mr-1 float-right ml-2"
           >
             <XIcon aria-hidden />
           </Button>
+          {details(chosen)}
         </div>
       ) : null}
       {ready || failed ? null : (
@@ -517,7 +518,7 @@ function Legend({
   onHiddenChange: ((id: string, hidden: boolean) => void) | undefined;
 }) {
   const strip = useRef<HTMLUListElement>(null);
-  const { overflows, hidden: unseen } = useTabsOverflow(strip);
+  const { overflows, start, end, hidden: unseen } = useTabsOverflow(strip);
   return (
     // The map moves under the finger between the switches.
     <div className="pointer-events-none absolute inset-x-2 top-2 flex items-center gap-0.5">
@@ -526,6 +527,7 @@ function Legend({
         data-slot="map-view-layers"
         aria-label={label}
         className="scrollbar-none relative flex min-w-0 gap-1.5 overflow-x-auto p-1"
+        style={tabsFade(start, end)}
       >
         {layers.map(({ id, label: name, hidden = false, loading = false, note, color, mark }) => (
           <li key={id} data-tab-id={id} className="pointer-events-auto shrink-0">

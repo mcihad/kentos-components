@@ -1,5 +1,5 @@
 import { ChevronDownIcon } from "lucide-react";
-import { type ComponentType, type RefObject, useLayoutEffect, useState } from "react";
+import { type ComponentType, type CSSProperties, type RefObject, useLayoutEffect, useState } from "react";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { ActionMenu } from "./action-menu";
@@ -10,9 +10,9 @@ import { ActionMenu } from "./action-menu";
  * and `PageTabs` have it by themselves; a row of tabs of your own takes the hook and the menu:
  *
  *   const strip = useRef<HTMLDivElement>(null);
- *   const { overflows, hidden } = useTabsOverflow(strip);
+ *   const { overflows, start, end, hidden } = useTabsOverflow(strip);
  *   <div className="flex min-w-0">                         // the frame: the strip and the menu, nothing else
- *     <div ref={strip} className="relative flex min-w-0 flex-1 overflow-x-auto">
+ *     <div ref={strip} className="relative flex min-w-0 flex-1 overflow-x-auto" style={tabsFade(start, end)}>
  *       {tabs.map((tab) => <button key={tab.id} data-tab-id={tab.id} …>{tab.label}</button>)}
  *     </div>
  *     {overflows ? <TabsMenu hidden={hidden} onSelect={open} /> : null}
@@ -73,6 +73,17 @@ function overflowOf(strip: HTMLElement, frame: HTMLElement): TabsOverflow {
       })
       .map(hiddenTab),
   };
+}
+
+const faded = "1.5rem";
+
+/** The style of the strip, so a tab that it does not show whole fades out instead of being cut off. */
+export function tabsFade(start: boolean, end: boolean): CSSProperties | undefined {
+  if (!start && !end) return undefined;
+  const mask = `linear-gradient(to right, ${start ? `transparent, black ${faded}` : "black"}, ${
+    end ? `black calc(100% - ${faded}), transparent` : "black"
+  })`;
+  return { maskImage: mask, WebkitMaskImage: mask };
 }
 
 /** Two looks at a row that say the same draw nothing again. */

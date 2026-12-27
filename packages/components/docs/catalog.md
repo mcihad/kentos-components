@@ -395,7 +395,7 @@ Shared conventions:
 ## Navigation and layout — [components/navigation.md](components/navigation.md)
 
 - `ui/tabs` Tabs…, TabsNav — page sections; link tabs. A row that does not fit scrolls and has a menu of the other tabs.
-- `common/tabs-menu` TabsMenu, useTabsOverflow — that menu, for a row of tabs of your own.
+- `common/tabs-menu` TabsMenu, useTabsOverflow, tabsFade — that menu, for a row of tabs of your own.
 - `ui/breadcrumb` Breadcrumb… — parent pages trail.
 - `common/site-menu` SiteMenu — a public site's top menu: panels of links on desktop, a sheet on phones.
 - `ui/navigation-menu` NavigationMenu… — the Radix parts behind it.

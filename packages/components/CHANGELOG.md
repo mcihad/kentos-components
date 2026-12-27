@@ -28,11 +28,16 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   another `base` leaves the map where the reader took it.
 - **`MapView`** draws the lines of `shapes` over those of the layers, so the way
   through a network stands out from its pipes. They were hidden under them. The
-  lines of a whole network, more than forty, are thin from far away, and the
-  labels of the shapes are light enough to read at night.
+  labels of the covered lines stay readable on top. The lines of a whole network,
+  more than forty, are thin from far away, and the labels of the shapes are light
+  enough to read at night.
 
 ### Fixed
 
+- **`MapView`** left a strip as wide as its close button empty beside the whole
+  card of a pressed shape, and cut off the name of a layer that its row does not
+  show whole. The buttons of a card are now as wide as the card, and the row
+  fades out, as a row of tabs does with `tabsFade`.
 - **`MapView`** drew the ring of the focus around the whole map after a press
   with the mouse. Now only the keyboard shows it.
 - **`PageWrapper`** with `padded={false}` left no room between the slim row and
