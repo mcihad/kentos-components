@@ -131,6 +131,8 @@ export type MapSurface = {
   go: (goal: MapExtent | MapPlace) => void;
   /** Shows the primary shapes: at once, or on the way of so many milliseconds. */
   focus: (duration?: number) => void;
+  /** It stands where the reader works now, so a new size does not take it to the shapes either. */
+  stay: () => void;
   /** Where the reader took the map by hand, for a map that follows in its place; null while it stands where the application put it. */
   left: () => MapPlace | null;
   /** One step closer (1) or farther (-1). */
@@ -1330,6 +1332,8 @@ export function openMap(
     const point = extent[0] === extent[2] && extent[1] === extent[3];
     // Room around the shapes, more on the right, where the buttons are; less in a small box.
     const room = (most: number, side: number, share: number) => Math.min(most, side * share);
+    // A double press may still be on its way closer, and would end there after a step without motion.
+    view.cancelAnimations();
     view.fit(transformExtent([...extent], "EPSG:4326", view.getProjection()), {
       padding: [room(48, height, 0.14), room(68, width, 0.21), room(48, height, 0.14), room(48, width, 0.12)],
       maxZoom: point ? Math.min(pointZoom, maxZoom) : maxZoom,
@@ -1493,6 +1497,10 @@ export function openMap(
     focus(duration) {
       isFollowed = false;
       focus(duration);
+    },
+    stay() {
+      // One that nobody has seen yet, such as in a closed tab, still opens on its shapes.
+      if (ground.getVisible()) moved = true;
     },
     left() {
       const center = view.getCenter();

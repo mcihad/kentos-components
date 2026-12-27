@@ -741,10 +741,55 @@ test("a map fills its page to the edges, the row above it keeps its room, and a 
   await expect(rows.nth(2)).toHaveAttribute("aria-current", "true");
   await rows.nth(1).click();
   await expect(card).toContainText(await rows.nth(1).innerText());
+  if (width < 768) {
+    // There the card lies over the panel, so the map stays in sight and its buttons stay.
+    await expect(view.getByRole("button", { name: "Yakınlaştır" })).toBeVisible();
+    const isOverPanel = async () => {
+      const [ground, over, under] = [
+        await boxOf("map-view"),
+        await boxOf("map-view-details"),
+        await boxOf("map-panel"),
+      ];
+      expect(over.y).toBeGreaterThan(ground.bottom);
+      expect(under.bottom - over.bottom).toBeCloseTo(12, 0);
+    };
+    await expect(isOverPanel).toPass();
+    // The panel may grow without a word to the map, such as once its content has come.
+    const { height: before } = await boxOf("map-panel");
+    await panel.evaluate((element, by) => element.style.setProperty("height", `${by}px`), before - 24);
+    await expect(async () => expect((await boxOf("map-panel")).height).toBeCloseTo(before - 24, 0)).toPass();
+    await expect(isOverPanel).toPass();
+    await panel.evaluate((element) => element.style.removeProperty("height"));
+  }
   await expect(panel.locator("[aria-current]")).toHaveCount(1);
   await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
   await card.getByRole("button", { name: "Kapat" }).click();
   await expect(panel.locator("[aria-current]")).toHaveCount(0);
+
+  // Somebody leaves out the last manhole on its card. The three that are left would take the map twice as close, but it stays
+  // where they work until the button shows them.
+  const showAll = view.getByRole("button", { name: "Çizime dön" });
+  const scale = view.locator('[data-slot="map-view-scale"]');
+  await showAll.click();
+  await page.waitForTimeout(500);
+  await canvas.click({ position: await inStreet(6) });
+  await expect(card).toContainText(await rows.nth(3).innerText());
+  const far = await scale.innerText();
+  await card.getByRole("button", { name: "Listeden çıkar" }).click();
+  await expect(rows).toHaveCount(3);
+  await page.waitForTimeout(500);
+  expect(await scale.innerText()).toBe(far);
+  await card.getByRole("button", { name: "Kapat" }).click();
+  await showAll.click();
+  await expect(scale).not.toHaveText(far);
+  await page.waitForTimeout(500);
+  // Another one takes its number in the order of the street.
+  const rest = [start, north, start + 3 * 0.0016, north];
+  await canvas.click({ position: await pixelOf(view, rest, [start + 0.0016, north]) });
+  await card.getByRole("button", { name: "Listeye ekle" }).click();
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
+  await card.getByRole("button", { name: "Kapat" }).click();
   await panel.getByRole("button", { name: "Sokağı kapat" }).click();
   await expect(panel).toHaveCount(0);
   await expect(search).toContainText("Sokak ara");

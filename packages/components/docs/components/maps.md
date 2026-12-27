@@ -18,6 +18,7 @@ shown and shipped as its own chunk (see [integration.md](../integration.md)).
 | `defaultPlace`                  | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                      |
 | `home`                          | `MapExtent` that a map without shapes opens on and comes back to                                                                |
 | `target`                        | `MapExtent` to go to, such as a street that a search found, or the `MapPlace` where it stood before; a new one goes there again |
+| `stays`                         | the map keeps its place when other `shapes` come, because the reader chooses them on it                                         |
 | `selected`, `onSelectedChange`  | the pressed shape of a layer or of the surroundings, when the application keeps it                                              |
 | `details`                       | `(shape) => ReactNode`: the card of the pressed shape                                                                           |
 | `sketch`                        | `MapSketch`: what somebody draws by hand now, `null` while nobody does, see [below](#drawing-by-hand)                           |
@@ -101,6 +102,9 @@ Behaviour:
 - Other content in `shapes` draws and focuses again; equal content in a new
   array, or no shapes any more, leaves the map where it is. A new size keeps the
   shapes in view until the reader has moved the map.
+- With `stays` other shapes leave it there too, for what the reader changes on the
+  map, such as the points of a boundary that they press one by one. Take the map
+  elsewhere with `target` then.
 - `selected` is drawn also while no layer holds it, so a search or an address can
   choose a shape before its layer has come.
 - A map in a box without a size, such as in a tab that is not open yet, goes to
@@ -121,7 +125,9 @@ height that the page has left, without a frame of its own, and the search in
 `filters` keeps its room above it. With `fills` the floating button of a phone
 stands over the map, and the buttons of the map and the card of a chosen shape
 stand above it. With a `MapPanel` under the map the button stands over the panel,
-whose last row scrolls out from under it. Hide the actions of a phone
+whose last row scrolls out from under it, and so does the card of a chosen shape,
+which leaves the map in sight. The panel stands directly after the map for this,
+with nothing between or around them. Hide the actions of a phone
 (`useIsMobile()`) while a card, a sketch, or a panel needs that room.
 
 ```tsx

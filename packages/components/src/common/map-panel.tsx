@@ -15,7 +15,7 @@ import { OverflowTip } from "./overflow-tip";
  * narrow: at the top what it is about, with its icon, and below it cards on the
  * ground of the page. At the right of the map and as high, whatever it says,
  * and under it on a phone, where it scrolls before it takes half of the screen
- * from the map.
+ * from the map, and where the card of a chosen shape lies over it.
  *
  *   <PageWrapper fills bodyClassName="flex flex-col md:flex-row">
  *     <MapView className="h-auto min-h-0 flex-1 rounded-none border-0" … />

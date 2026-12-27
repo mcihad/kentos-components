@@ -22,7 +22,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   `still` layer lies on the others without taking their press. `shapes` may be
   left out. The mark `bowtie` is the sign of a valve, and `number` a disc with
   the label in it, for the few points that a list beside the map names in an
-  order; a press on one chooses it.
+  order; a press on one chooses it. With `stays` the map keeps its place while the
+  reader chooses such points on it one by one.
 - **`MapView`** with a `sketch` lets somebody put a point or draw a line: a press
   near a line or a point goes exactly onto it, a place can be dragged, and the
   length stands at the end of the line. A `whole` line takes another course: its
@@ -73,6 +74,10 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   card of a pressed shape, and cut off the name of a layer that its row does not
   show whole. The buttons of a card are now as wide as the card, and the row
   fades out, as a row of tabs does with `tabsFade`.
+- **`MapView`** hid itself on a phone under the card of a chosen shape when a
+  `MapPanel` stood below it. The card lies over the panel now.
+- **`MapView`** stayed where a double press had taken it when the reader showed the
+  shapes in the same moment and had asked their system for less motion.
 - **`MapView`** drew the ring of the focus around the whole map after a press
   with the mouse. Now only the keyboard shows it.
 - **`PageWrapper`** with `padded={false}` left no room between the slim row and

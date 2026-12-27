@@ -554,23 +554,21 @@ function Drawing() {
   );
 }
 
-/** The manholes of a street that somebody has to clean, by the numbers that they have on the map and beside it. */
-const toClean = (street: string) => {
-  const row = manholes.filter((_, at) => streets[Math.floor(at / columns)]?.id === street);
-  return [0, 2, 3, 6].flatMap((column, at) => {
-    const manhole = row[column];
-    return manhole
-      ? [
-          {
-            shape: { ...manhole, label: `${at + 1}`, mark: "number" } satisfies MapShape,
-            name: manhole.label,
-            distance: column * 137,
-            note: at === 2 ? "Kapağı asfaltın altında" : undefined,
-          },
-        ]
-      : [];
-  });
-};
+/** The manholes of a street, from its beginning on. */
+const manholesIn = (street: string | null) =>
+  manholes.filter((_, at) => streets[Math.floor(at / columns)]?.id === street);
+
+/** Those that somebody has to clean, by the numbers that they have on the map and beside it. */
+const toClean = (street: string | null, marked: readonly string[]) =>
+  manholesIn(street)
+    .map((manhole, column) => ({ manhole, column }))
+    .filter(({ manhole }) => marked.includes(manhole.id))
+    .map(({ manhole, column }, at) => ({
+      shape: { ...manhole, label: `${at + 1}`, mark: "number" } satisfies MapShape,
+      name: manhole.label,
+      distance: column * 137,
+      note: column === 3 ? "Kapağı asfaltın altında" : undefined,
+    }));
 
 /** A page that a map fills to its edges, under the row of its search, which takes the map to a street and tells about it. */
 function InPage() {
@@ -581,11 +579,14 @@ function InPage() {
   const now = useRef<MapPlace>(undefined);
   const before = useRef<MapPlace>(undefined);
   const street = streets.find(({ id }) => id === found);
-  const stops = useMemo(() => (found ? toClean(found) : []), [found]);
+  /** The manholes to clean, which somebody adds and leaves out on the map. */
+  const [marked, setMarked] = useState<readonly string[]>([]);
+  const stops = useMemo(() => toClean(found, marked), [found, marked]);
   // On a phone the panel and the card of a shape need the room of the floating button.
   const isBusy = useIsMobile() && (street !== undefined || chosen !== null);
   const find = (id: string | null) => {
     setFound(id);
+    setMarked([0, 2, 3, 6].flatMap((column) => manholesIn(id)[column]?.id ?? []));
     setChosen(null);
     const next = streets.find((one) => one.id === id);
     if (next) {
@@ -647,6 +648,7 @@ function InPage() {
             className="h-auto min-h-0 flex-1 rounded-none border-0"
             home={town}
             target={target}
+            stays
             onMove={({ place }) => {
               now.current = place;
             }}
@@ -658,7 +660,23 @@ function InPage() {
             selected={chosen}
             onSelectedChange={setChosen}
             details={({ id, label }) => (
-              <p className="font-semibold">{stops.find(({ shape }) => shape.id === id)?.name ?? label}</p>
+              <>
+                <p className="font-semibold">{manholes.find((one) => one.id === id)?.label ?? label}</p>
+                {manholesIn(found).some((one) => one.id === id) ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-3 w-full"
+                    onClick={() =>
+                      setMarked((before) =>
+                        before.includes(id) ? before.filter((one) => one !== id) : [...before, id],
+                      )
+                    }
+                  >
+                    {marked.includes(id) ? "Listeden çıkar" : "Listeye ekle"}
+                  </Button>
+                ) : null}
+              </>
             )}
           />
           {street ? (
@@ -924,7 +942,7 @@ export function MapPage() {
 
       <Demo
         title="Sayfayı dolduran harita"
-        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, temizlenecek bacalar yandaki panoda haritadaki numaralarıyla durur ve satırına basılan baca haritada seçilir. Pano kapanınca harita eski yerine döner. Telefonda pano haritanın altındadır, Ekle düğmesi de haritanın üstünde, haritanın kendi düğmelerinin altında durur."
+        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, temizlenecek bacalar yandaki panoda haritadaki numaralarıyla durur ve satırına basılan baca haritada seçilir. Haritada bir bacaya basıp listeye ekleyin ya da çıkarın: harita yerinde kalır. Pano kapanınca harita eski yerine döner. Telefonda pano haritanın altındadır, Ekle düğmesi de haritanın üstünde, haritanın kendi düğmelerinin altında durur."
         className="block p-0 md:p-0"
         code={`<PageWrapper
   title="Şebeke haritası"
@@ -944,6 +962,7 @@ export function MapPage() {
     className="h-auto min-h-0 flex-1 rounded-none border-0"
     home={town}
     target={target /* the extent of the street, and the place before the search once the panel closes */}
+    stays // somebody adds a manhole to the list on its card, and goes on where they are
     onMove={({ place }) => { now.current = place; }}
     layers={layers}
     shapes={stops /* { …, label: "1", mark: "number" } */}

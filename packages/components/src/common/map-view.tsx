@@ -139,6 +139,16 @@ function useLook(library: Library | null, box: HTMLElement | null) {
 const noShapes: readonly MapShape[] = [];
 const noLayers: readonly MapLayer[] = [];
 
+/**
+ * Half of a phone is left for the map over its panel, so the card lies over the panel there, by the height that this tells it.
+ * It is told straight at the element: a panel may come and go without a render of the map.
+ */
+function layOverPanel(card: HTMLElement, canvas: HTMLElement) {
+  const next = canvas.parentElement?.nextElementSibling;
+  const height = next instanceof HTMLElement && next.dataset.slot === "map-panel" ? next.offsetHeight : 0;
+  card.style.setProperty("--map-panel-h", `${height}px`);
+}
+
 /** One or a few drawings on a street map, and in layers what lies in them. `label` names the map for screen readers. */
 export function MapView({
   label,
@@ -148,6 +158,7 @@ export function MapView({
   defaultPlace,
   home,
   target: goal,
+  stays = false,
   onMove,
   selected,
   onSelectedChange,
@@ -188,6 +199,11 @@ export function MapView({
    * Another array or object goes there again.
    */
   target?: MapExtent | MapPlace;
+  /**
+   * Other `shapes` come from what the reader does on the map, such as the points of a boundary that they choose there one by
+   * one, so it stays where they work instead of going to the new ones. The button that shows the shapes still goes there.
+   */
+  stays?: boolean;
   /** What the map shows, after each move and when it opens. */
   onMove?: (window: MapWindow) => void;
   /** The chosen shape, when the application keeps it. It is drawn even while no layer holds it. */
@@ -282,6 +298,8 @@ export function MapView({
   const start = useRef({ place: defaultPlace, home, goal, past: undefined as typeof goal });
   start.current.home = home;
   start.current.goal = goal;
+  const isStaying = useRef(stays);
+  isStaying.current = stays;
   const look = useLook(library, target);
   const lookRef = useRef(look);
   lookRef.current = look;
@@ -363,8 +381,9 @@ export function MapView({
         if (opened.current !== on) {
           opened.current = on;
           on.open(start.current.place, start.current.home ?? null);
-          // Without shapes it stays where the reader is.
-        } else if (drawn.length > 0) on.focus();
+        } else if (isStaying.current) on.stay();
+        // Without shapes it stays where the reader is.
+        else if (drawn.length > 0) on.focus();
       }),
     [attempt, drawn],
   );
@@ -396,21 +415,27 @@ export function MapView({
     target.focus({ preventScroll: true });
   });
 
-  // The card must not hide what it is about, also once its content has come and it is higher, or the map is smaller.
+  // The card stands in its place before anybody sees it.
   const [box, setBox] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (box && target) layOverPanel(box, target);
+  }, [box, target]);
+
+  // The card must not hide what it is about, also once its content has come and it is higher, or the map is smaller.
   const isSketching = sketch !== null;
   useEffect(() => {
-    if (!surface || !box || !target || !(chosen || isSketching)) return;
-    // It speaks at once and at each new size. The place is the one without the way that the card slides in.
+    if (!box || !target) return;
+    // It speaks at once and at each new size. A panel that comes, goes, or grows takes room from the map, or gives some to the
+    // part around both. The place is the one without the way that the card slides in.
     const size = new ResizeObserver(() => {
+      layOverPanel(box, target);
       const { offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight } = box;
-      surface.card([left, top, left + offsetWidth, top + offsetHeight]);
+      if (chosen || isSketching) surface?.card([left, top, left + offsetWidth, top + offsetHeight]);
     });
-    size.observe(box);
-    size.observe(target);
+    for (const part of [box, target, target.parentElement?.parentElement]) if (part) size.observe(part);
     return () => {
       size.disconnect();
-      surface.card(null);
+      surface?.card(null);
     };
   }, [surface, box, target, chosen, isSketching]);
 
@@ -444,9 +469,10 @@ export function MapView({
     <div
       data-slot="map-view"
       className={cn(
-        "relative isolate h-80 min-w-0 overflow-hidden rounded-lg border bg-(--surface-muted)",
-        // On a phone the floating button of the page stands over the panel under the map, and not over the map.
-        "has-[+[data-slot=map-panel]]:[--page-fab-room:initial]",
+        "group/map-view relative isolate h-80 min-w-0 overflow-hidden rounded-lg border bg-(--surface-muted)",
+        // On a phone the floating button of the page stands over the panel under the map, and not over the map. So does the
+        // card of a chosen shape, which the map lets out.
+        "has-[+[data-slot=map-panel]]:[--page-fab-room:initial] max-md:has-[+[data-slot=map-panel]]:z-10 max-md:has-[+[data-slot=map-panel]]:overflow-visible",
         className,
       )}
       style={height ? { height, ...style } : style}
@@ -473,7 +499,7 @@ export function MapView({
           onKeyDown={({ currentTarget }) => currentTarget.removeAttribute("data-pointer-focus")}
           onBlur={({ currentTarget }) => currentTarget.removeAttribute("data-pointer-focus")}
           className={cn(
-            "peer absolute inset-0 cursor-grab touch-none outline-none active:cursor-grabbing",
+            "peer absolute inset-0 cursor-grab touch-none overflow-hidden rounded-[inherit] outline-none active:cursor-grabbing",
             // The shapes keep their colours in the high contrast themes of Windows.
             "forced-color-adjust-none",
             // At night the tiles are turned dark; hues are turned back, so water stays blue. Other ground, such as
@@ -489,12 +515,13 @@ export function MapView({
           {/* One piece: a frame around three buttons, divided by hairlines. */}
           <div
             data-slot="map-view-controls"
-            // The card of a chosen shape takes their place on a phone, where two fingers zoom.
+            // The card of a chosen shape takes their place on a phone, where two fingers zoom, unless it lies over a panel.
             className={cn(
               // The floating button of a phone stands under them, see `fills` of PageWrapper.
               "absolute right-3 bottom-(--page-fab-room,2.25rem) flex flex-col overflow-hidden",
               floating,
               said && "max-sm:hidden",
+              said && "max-md:group-has-[+[data-slot=map-panel]]/map-view:flex",
             )}
           >
             {controls.map(({ name, icon: Icon, run }) => (
@@ -569,7 +596,10 @@ export function MapView({
           onBlur={() => {
             inCard.current = null;
           }}
-          className="fade-in-0 slide-in-from-bottom-2 absolute inset-x-3 bottom-(--page-fab-room,2.25rem) animate-in rounded-xl border bg-card p-3.5 shadow-(--shadow-lg) duration-(--duration-fast) motion-reduce:animate-none sm:right-auto sm:max-w-96 sm:min-w-72"
+          className={cn(
+            "fade-in-0 slide-in-from-bottom-2 absolute inset-x-3 bottom-(--page-fab-room,2.25rem) animate-in rounded-xl border bg-card p-3.5 shadow-(--shadow-lg) duration-(--duration-fast) motion-reduce:animate-none sm:right-auto sm:max-w-96 sm:min-w-72",
+            "max-md:group-has-[+[data-slot=map-panel]]/map-view:bottom-[calc(0.75rem+env(safe-area-inset-bottom)-var(--map-panel-h,0px))]",
+          )}
         >
           {said}
         </div>
