@@ -70,6 +70,12 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 
 ### Fixed
 
+- **`NumberInput`** read "1.250" as 1,25 and emptied itself at "1.250,5". It reads
+  a number as Turkish texts write it now, as a `RangeInput` does (`readNumber`):
+  dots before groups of three digits stand between thousands, and any other dot is
+  a decimal point, as in "2.5" and "0.250", which `readNumber` read as 250. It also
+  read "3x5" as 35, and says now that this is no number.
+- **`NumberInput`** without its buttons drew its unit at the very edge of the field.
 - **`MapView`** lost the focus with the card of a shape when somebody closed the
   card with its button. The focus goes on at the map now, and not at the top of
   the page.

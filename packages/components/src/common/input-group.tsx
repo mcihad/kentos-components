@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { readNumber } from "../lib/range";
 import {
   ariaShortcut,
   formatShortcut,
@@ -439,18 +440,10 @@ export function PasswordInput({
 
 const trNumber = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 6, useGrouping: false });
 
-// Accepts Turkish (1,5) and plain (1.5) decimals.
-function parse(text: string): number | null {
-  const t = text.trim().replace(/\s/g, "").replace(",", ".");
-  if (t === "" || t === "-") return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-}
-
 /**
- * A number field with − / + buttons, arrow keys (Shift for ×10), Turkish
- * decimal commas, clamping to min/max when the field is left, and optional
- * text around the value (prefix "₺", suffix "gün").
+ * A number field with − / + buttons, arrow keys (Shift for ×10), numbers as
+ * people write them ("1.250,5"), clamping to min/max when the field is left,
+ * and optional text around the value (prefix "₺", suffix "gün").
  */
 export function NumberInput({
   value,
@@ -522,11 +515,11 @@ export function NumberInput({
         }}
         onChange={(e) => {
           setText(e.target.value);
-          onValueChange(parse(e.target.value));
+          onValueChange(readNumber(e.target.value));
         }}
         onBlur={() => {
           editing.current = false;
-          commit(parse(text));
+          commit(readNumber(text));
         }}
         onKeyDown={onKey}
         className="tabular"
@@ -534,7 +527,7 @@ export function NumberInput({
       />
       {suffix || steppers ? (
         <InputGroupAddon align="end" className="gap-0.5">
-          {suffix ? <span className={cn(steppers && "pr-1")}>{suffix}</span> : null}
+          {suffix ? <span className={steppers ? "pr-1" : "pr-1.5"}>{suffix}</span> : null}
           {steppers ? (
             <>
               <InputGroupButton

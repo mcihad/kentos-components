@@ -45,12 +45,28 @@ describe("numbers as people write them", () => {
     expect(readNumber("₺ 1.250.000")).toBe(1_250_000);
     expect(readNumber("1250,5")).toBe(1250.5);
     expect(readNumber("1.250,5 m²")).toBe(1250.5);
+    expect(readNumber("1 250,5")).toBe(1250.5);
     expect(readNumber("2.5")).toBe(2.5);
-    expect(readNumber("-40")).toBe(-40);
+    // Nobody writes thousands with a zero in front.
+    expect(readNumber("0.250")).toBe(0.25);
+    expect(readNumber("TL. 5")).toBe(5);
+    expect(readNumber("TL.5")).toBe(5);
+    expect(readNumber(".5")).toBe(0.5);
+  });
+
+  it("reads a minus, also a typographic one and one before the sign of the money", () => {
+    for (const t of ["-40", "- 40", "−40", "–40", "-₺40", "₺ -40"]) expect(readNumber(t), t).toBe(-40);
+    expect(readNumber("-1.250,5")).toBe(-1250.5);
   });
 
   it("gives null for nothing and for nonsense", () => {
-    for (const t of ["", "  ", "-", "abc", "1-2"]) expect(readNumber(t)).toBeNull();
+    for (const t of ["", "  ", "-", "abc", ",", "1-2", "3x5", "1.25E+01", "1.2.3", "1,250.5", "40-"])
+      expect(readNumber(t), t).toBeNull();
+  });
+
+  it("reads what is typed so far", () => {
+    const typed = ["1", "1.", "1.2", "1.25", "1.250", "1.250,", "1.250,5"];
+    expect(typed.map(readNumber)).toEqual([1, 1, 1.2, 1.25, 1250, 1250, 1250.5]);
   });
 
   it("reads back what it writes", () => {

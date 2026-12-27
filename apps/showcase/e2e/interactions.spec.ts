@@ -471,6 +471,24 @@ test.describe("InlineEdit", () => {
   });
 });
 
+test.describe("NumberInput", () => {
+  test("reads thousands and decimals as people write them", async ({ page }) => {
+    await openPage(page, "number-input");
+    const card = demo(page, "Sayı alanı");
+    const amount = card.getByRole("spinbutton", { name: "Tutar" });
+    for (const [typed, value, shown] of [
+      ["1.250", "1250", "1250"],
+      ["1.250,5", "1250.5", "1250,5"],
+      ["2.5", "2.5", "2,5"],
+    ] as const) {
+      await amount.fill(typed);
+      await expect(card.getByText(`Değer: ${value}`, { exact: true })).toBeVisible();
+      await amount.blur();
+      await expect(amount).toHaveValue(shown);
+    }
+  });
+});
+
 test.describe("Combobox", () => {
   test("typing narrows the list and Enter picks the option", async ({ page, isMobile }) => {
     await openPage(page, "combobox");

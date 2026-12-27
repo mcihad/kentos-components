@@ -52,15 +52,23 @@ export function writeNumber(n: number | null): string {
   return n === null ? "" : written.format(n);
 }
 
-/** Reads a number as people write it: "1.250", "1250,5", "₺ 1.250.000", "2.5". Null when there is none. */
+// Dots before groups of three are thousands, unless a zero stands before them; any other is a decimal point.
+const inThousands = /^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d*)?$/;
+const plain = /^(?:\d+[.,]?\d*|[.,]\d+)$/;
+
+/**
+ * Reads a number as people write it: "1.250", "1250,5", "₺ 1.250.000", "2.5", "0.250". Null when there is none, and
+ * when something else stands between its digits, such as in "3x5", or its commas stand between thousands.
+ */
 export function readNumber(text: string): number | null {
-  let t = text.replace(/[^\d.,-]/g, "");
-  if (t.includes(",")) t = t.replaceAll(".", "").replace(",", ".");
-  // Dots before groups of three are thousands; any other is a decimal point.
-  else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replaceAll(".", "");
-  if (!/\d/.test(t)) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
+  // Its unit may stand on either side, and a minus on either side of the unit: "-₺40". The dot of "TL. 5" is not its own.
+  const found = /^(\D*?)((?:(?<!\p{L})[.,])?\d[\d.,\s]*)(?!\s*[-−–])\D*$/u.exec(text);
+  const [, before = "", digits = ""] = found ?? [];
+  const t = digits.replace(/\s/g, "");
+  const whole = inThousands.test(t) ? t.replaceAll(".", "") : t;
+  if (!plain.test(whole)) return null;
+  const n = Number(whole.replace(",", "."));
+  return /[-−–]/.test(before) ? -n : n;
 }
 
 /** A stretch of a scale, `[start, end]`. */
