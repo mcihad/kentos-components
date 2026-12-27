@@ -1,9 +1,8 @@
 import { Combobox } from "@kentos/components/common/combobox";
 import { CoordinateImport, type CoordinateImportValue } from "@kentos/components/common/coordinate-import";
 import { CoordinateMenu } from "@kentos/components/common/coordinate-menu";
-import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { FilterBar } from "@kentos/components/common/filter-bar";
-import { MapPanel } from "@kentos/components/common/map-panel";
+import { MapPanel, MapPanelSection } from "@kentos/components/common/map-panel";
 import { MapSign } from "@kentos/components/common/map-sign";
 import {
   type MapBase,
@@ -14,13 +13,14 @@ import {
   type MapShape,
   MapView,
 } from "@kentos/components/common/map-view";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
 import { WindowDialog, WindowDialogBody, WindowDialogHeader } from "@kentos/components/common/window-dialog";
 import { AppShell, AppShellHeader, AppShellMain } from "@kentos/components/layout/app-shell";
 import { PageWrapper } from "@kentos/components/layout/page";
 import { PageTabs } from "@kentos/components/layout/page-tabs";
 import { geometryExtent } from "@kentos/components/lib/map-shapes";
 import { Button } from "@kentos/components/ui/button";
-import { MapPinnedIcon, RouteIcon } from "lucide-react";
+import { InfoIcon, MapPinnedIcon, RouteIcon, WaypointsIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Demo, Page } from "../demo";
 
@@ -223,6 +223,8 @@ const valves = mains.flatMap(({ geometry }, at): MapShape[] =>
       ]
     : [],
 );
+/** The mains that have no water while the third valve is closed. */
+const dry = mains.slice(4).map((main): MapShape => ({ ...main, id: `k${main.id}`, look: "bold" }));
 const outfalls: MapShape[] = [
   { id: "d1", label: "Dere", geometry: { type: "Point", coordinates: spot(columns - 1, 0, -0.0006) } },
 ];
@@ -274,6 +276,14 @@ function Network() {
           shapes: mains,
           color: "blue" as const,
           mark: "line" as const,
+        },
+        {
+          id: "susuz",
+          label: "Susuz hatlar",
+          shapes: dry,
+          color: "red" as const,
+          mark: "line" as const,
+          still: true,
         },
         {
           id: "vana",
@@ -337,16 +347,37 @@ function Network() {
   );
 }
 
+/** The manholes of a street that somebody has to clean, by the numbers that they have on the map and beside it. */
+const toClean = (street: string) => {
+  const row = manholes.filter((_, at) => streets[Math.floor(at / columns)]?.id === street);
+  return [0, 2, 3, 6].flatMap((column, at) => {
+    const manhole = row[column];
+    return manhole
+      ? [
+          {
+            shape: { ...manhole, label: `${at + 1}`, mark: "number" } satisfies MapShape,
+            name: manhole.label,
+            distance: column * 137,
+            note: at === 2 ? "Kapağı asfaltın altında" : undefined,
+          },
+        ]
+      : [];
+  });
+};
+
 /** A page that a map fills to its edges, under the row of its search, which takes the map to a street and tells about it. */
 function InPage() {
   const [found, setFound] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<MapShape | null>(null);
   const [target, setTarget] = useState<MapExtent | MapPlace>();
   /** Where the map stands, and where it stood before the search. */
   const now = useRef<MapPlace>(undefined);
   const before = useRef<MapPlace>(undefined);
   const street = streets.find(({ id }) => id === found);
+  const stops = useMemo(() => (found ? toClean(found) : []), [found]);
   const find = (id: string | null) => {
     setFound(id);
+    setChosen(null);
     const next = streets.find((one) => one.id === id);
     if (next) {
       before.current ??= now.current;
@@ -357,7 +388,7 @@ function InPage() {
     }
   };
   return (
-    <AppShell height="36rem" pageHeader="tabs" sidebarShortcut={null}>
+    <AppShell height="clamp(36rem, 92dvh, 46rem)" pageHeader="tabs" sidebarShortcut={null}>
       <AppShellHeader>
         <PageTabs
           label="Açık sayfalar"
@@ -394,35 +425,75 @@ function InPage() {
             onMove={({ place }) => {
               now.current = place;
             }}
-            shapes={street ? [{ ...street, tone: "context" }] : []}
+            shapes={street ? [{ ...street, tone: "context" }, ...stops.map(({ shape }) => shape)] : []}
             layers={[
               { id: "atiksu", label: "Atık su", shapes: sewers, color: "amber", mark: "line" },
               { id: "baca", label: "Bacalar", shapes: manholes, color: "amber", mark: "ring" },
             ]}
-            details={(shape) => <p className="font-semibold">{shape.label}</p>}
+            selected={chosen}
+            onSelectedChange={setChosen}
+            details={({ id, label }) => (
+              <p className="font-semibold">{stops.find(({ shape }) => shape.id === id)?.name ?? label}</p>
+            )}
           />
           {street ? (
             <MapPanel
               label="Bulunan sokak"
+              icon={WaypointsIcon}
               title={street.label}
-              description="Sokaktaki şebeke"
+              description="Atık su şebekesi · Örnek Mahallesi"
               closeLabel="Sokağı kapat"
               onClose={() => find(null)}
             >
-              <DescriptionList layout="inline" divided>
-                <DescriptionItem label="Atık su hattı">6</DescriptionItem>
-                <DescriptionItem label="Baca">7</DescriptionItem>
-              </DescriptionList>
-              <ul className="grid gap-2 text-muted-foreground text-xs">
-                <li className="flex gap-2">
-                  <MapSign mark="line" color="amber" look="broken" className="mt-0.5 size-3.5" />
-                  Kesikli çizilen hat kullanılmıyor.
-                </li>
-                <li className="flex gap-2">
-                  <MapSign mark="ring" color="amber" className="mt-0.5 size-3.5" />
-                  Halka, bacanın yeridir.
-                </li>
-              </ul>
+              <MapPanelSection title="Temizlenecek bacalar" count={stops.length} trailing="Uzaklık">
+                <RecordList flush dense>
+                  {stops.map(({ shape, name, distance, note }) => (
+                    <RecordRow
+                      key={shape.id}
+                      leading={<MapSign mark="number" label={shape.label} />}
+                      title={name}
+                      description={note}
+                      trailing={`${distance} m`}
+                      selected={chosen?.id === shape.id}
+                      onSelect={() => setChosen(shape)}
+                    />
+                  ))}
+                </RecordList>
+              </MapPanelSection>
+              <MapPanelSection title="Sokaktaki şebeke">
+                <RecordList flush dense>
+                  <RecordRow
+                    leading={<MapSign mark="line" color="amber" className="size-3.5" />}
+                    title="Atık su hattı"
+                    trailing="6 hat (822 m)"
+                  />
+                  <RecordRow
+                    leading={<MapSign mark="ring" color="amber" className="size-3.5" />}
+                    title="Baca"
+                    trailing="7"
+                  />
+                </RecordList>
+              </MapPanelSection>
+              <MapPanelSection title="Dikkat edilecekler">
+                <RecordList flush dense>
+                  <RecordRow
+                    leading={<MapSign mark="line" color="amber" look="broken" className="size-3.5" />}
+                    title={
+                      <span className="font-normal text-muted-foreground">
+                        Kesikli çizilen hat kullanılmıyor, bacaları yine de dolu olabilir.
+                      </span>
+                    }
+                  />
+                  <RecordRow
+                    leading={<InfoIcon aria-hidden className="size-4 text-muted-foreground" />}
+                    title={
+                      <span className="font-normal text-muted-foreground">
+                        Uzaklıklar sokağın başından ölçüldü.
+                      </span>
+                    }
+                  />
+                </RecordList>
+              </MapPanelSection>
             </MapPanel>
           ) : null}
         </PageWrapper>
@@ -574,7 +645,7 @@ export function MapPage() {
 
       <Demo
         title="Şebeke ve bir sorunun cevabı"
-        description="Katmanların rengi ve işareti olur; kullanılmayan hat kesikli çizilir. Bir bacaya basıp suyun nereden geldiğini sorun: cevap kalın çizgidir, kesin olmayan kısmı soluktur. Sığmayan katmanlar sondaki listede durur."
+        description="Katmanların rengi ve işareti olur; kullanılmayan hat kesikli çizilir. Susuz hatlar altlarındaki mavi hattı örter. Bir bacaya basıp suyun nereden geldiğini sorun: cevap kalın çizgidir, kesin olmayan kısmı soluktur. Sığmayan katmanlar sondaki listede durur."
         className="grid w-full grid-cols-1"
         code={`<MapView
   label="Şebekenin haritası"
@@ -582,6 +653,7 @@ export function MapPage() {
   shapes={answer /* { … }, { …, look: "pale" } */}
   layers={[
     { id: "atiksu", label: "Atık su hatları", shapes: sewers, color: "amber", mark: "line" },
+    { id: "susuz", label: "Susuz hatlar", shapes: dry /* { …, look: "bold" } */, color: "red", mark: "line", still: true },
     { id: "vana", label: "Vanalar", shapes: valves, color: "blue", mark: "bowtie" },
     { id: "baca", label: "Atık su bacaları", shapes: manholes, color: "amber", mark: "ring" },
     …
@@ -596,7 +668,7 @@ export function MapPage() {
 
       <Demo
         title="Sayfayı dolduran harita"
-        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, bilgileri de yandaki panoda durur; pano kapanınca harita eski yerine döner. Telefonda pano haritanın altındadır."
+        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, temizlenecek bacalar yandaki panoda haritadaki numaralarıyla durur ve satırına basılan baca haritada seçilir. Pano kapanınca harita eski yerine döner. Telefonda pano haritanın altındadır."
         className="block p-0 md:p-0"
         code={`<PageWrapper
   title="Şebeke haritası"
@@ -611,14 +683,32 @@ export function MapPage() {
     target={target /* the extent of the street, and the place before the search once the panel closes */}
     onMove={({ place }) => { now.current = place; }}
     layers={layers}
+    shapes={stops /* { …, label: "1", mark: "number" } */}
+    selected={chosen}
+    onSelectedChange={setChosen}
   />
   {street ? (
-    <MapPanel label="Bulunan sokak" title={street.label} description="Sokaktaki şebeke" onClose={close}>
-      <DescriptionList layout="inline" divided>…</DescriptionList>
-      <p className="flex gap-2 text-muted-foreground text-xs">
-        <MapSign mark="line" color="amber" look="broken" className="mt-0.5 size-3.5" />
-        Kesikli çizilen hat kullanılmıyor.
-      </p>
+    <MapPanel
+      label="Bulunan sokak"
+      icon={WaypointsIcon}
+      title={street.label}
+      description="Atık su şebekesi · Örnek Mahallesi"
+      onClose={close}
+    >
+      <MapPanelSection title="Temizlenecek bacalar" count={stops.length} trailing="Uzaklık">
+        <RecordList flush dense>
+          {stops.map(({ shape, name, distance }) => (
+            <RecordRow
+              leading={<MapSign mark="number" label={shape.label} />}
+              title={name}
+              trailing={\`\${distance} m\`}
+              selected={chosen?.id === shape.id}
+              onSelect={() => setChosen(shape)}
+            />
+          ))}
+        </RecordList>
+      </MapPanelSection>
+      …
     </MapPanel>
   ) : null}
 </PageWrapper>`}

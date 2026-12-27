@@ -18,9 +18,10 @@ export type MapGeometry =
 
 /**
  * What stands for a layer in the legend and for each of its points on the map. A line stands only in the legend, and a
- * bowtie is the sign of a valve on technical drawings.
+ * bowtie is the sign of a valve on technical drawings. A number is only for the few things that the map is about, `shapes`:
+ * a disc with the label of the point in it, as beside its name in a list.
  */
-export type MapMark = "dot" | "ring" | "square" | "diamond" | "triangle" | "bowtie" | "line";
+export type MapMark = "dot" | "ring" | "square" | "diamond" | "triangle" | "bowtie" | "number" | "line";
 
 /** One drawing on the map. */
 export type MapShape = {
@@ -34,9 +35,15 @@ export type MapShape = {
   color?: TagColor;
   /** How its point looks. Without it as those of its layer, and else a dot. */
   mark?: MapMark;
-  /** `pale` for what is not certain, and `broken`, which is paler too, for what is no longer in use. */
-  look?: "pale" | "broken";
+  /**
+   * `pale` for what is not certain, and `broken`, which is paler too, for what is no longer in use. `bold` is a line of a
+   * layer that hides the one under it, such as a pipe that an answer marks.
+   */
+  look?: "pale" | "broken" | "bold";
 };
+
+/** Whether something with this look is drawn paler than its colour. */
+export const isFaint = (look: MapShape["look"]): boolean => look === "pale" || look === "broken";
 
 /**
  * Many shapes of one kind under one name, such as the parcels of a neighborhood: drawn thinner than the shapes of the
@@ -124,6 +131,39 @@ export function focusExtent(shapes: readonly MapShape[]): MapExtent | null {
 /** Whether one box lies in another. */
 export function holds(outer: MapExtent, inner: MapExtent): boolean {
   return outer[0] <= inner[0] && outer[1] <= inner[1] && outer[2] >= inner[2] && outer[3] >= inner[3];
+}
+
+/** A box on the screen, in pixels from the corner of the map: left, top, right, bottom. */
+export type MapBox = readonly [left: number, top: number, right: number, bottom: number];
+
+// The mark of a point is as large around its place, and beside a box it needs a little more than that.
+const markRoom = 12;
+const besideRoom = 24;
+
+/**
+ * How far everything on a map has to move, to the right and down, so that a thing on it no longer lies whole under a box, such
+ * as its own card: the shorter way, up or to the right, that stays in the `free` part of the map. Null when some of it can be
+ * seen already, when it is out of sight anyway, and when there is no room beside the box.
+ */
+export function wayFromUnder(
+  thing: MapBox,
+  cover: MapBox,
+  free: MapBox,
+): [right: number, down: number] | null {
+  const [left, top, right, bottom] = thing;
+  const isInSight = right >= free[0] && bottom >= free[1] && left <= free[2] && top <= free[3];
+  const isCovered =
+    Math.max(left, free[0]) > cover[0] - markRoom &&
+    Math.max(top, free[1]) > cover[1] - markRoom &&
+    Math.min(right, free[2]) < cover[2] + markRoom &&
+    Math.min(bottom, free[3]) < cover[3] + markRoom;
+  if (!isInSight || !isCovered) return null;
+  const up = Math.min(bottom, free[3]) + besideRoom - cover[1];
+  const aside = cover[2] + besideRoom - Math.max(left, free[0]);
+  const fitsAbove = cover[1] - besideRoom >= free[1];
+  const fitsBeside = cover[2] + besideRoom <= free[2];
+  if (fitsAbove && (up <= aside || !fitsBeside)) return [0, -up];
+  return fitsBeside ? [aside, 0] : null;
 }
 
 /** A box with room on every side, as a share of its own size: 0.5 makes it twice as wide and high. */

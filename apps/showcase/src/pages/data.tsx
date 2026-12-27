@@ -21,7 +21,8 @@ import { Button } from "@kentos/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@kentos/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Switch } from "@kentos/components/ui/switch";
-import { DatabaseIcon, GlobeIcon, TriangleAlertIcon } from "lucide-react";
+import { DatabaseIcon, GlobeIcon, StoreIcon, TriangleAlertIcon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
 
@@ -52,6 +53,48 @@ const people: AvatarPerson[] = [
   { name: "Elif Şahin" },
   { name: "Burak Çelik" },
 ];
+
+const branches = [
+  { id: "merkez", name: "Merkez Şube", distance: "350 m", address: "Çınar Sokak No: 12" },
+  {
+    id: "sanayi",
+    name: "Sanayi Şubesi",
+    distance: "1,2 km",
+    address: "Demirciler Caddesi No: 48",
+    note: "Saat 18.00’de kapanıyor",
+  },
+  { id: "gar", name: "Gar Şubesi", distance: "2,6 km", address: "İstasyon Meydanı No: 3" },
+];
+
+/** Low rows that only choose something, and beside them what is chosen. */
+function Nearby() {
+  const [chosen, setChosen] = useState(branches[0]?.id);
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>En yakın şubeler</CardTitle>
+        </CardHeader>
+        <CardContent flush>
+          <RecordList flush dense aria-label="En yakın şubeler">
+            {branches.map(({ id, name, distance, note }) => (
+              <RecordRow
+                key={id}
+                leading={<StoreIcon className="size-4 text-muted-foreground" />}
+                title={name}
+                trailing={distance}
+                description={note}
+                selected={id === chosen}
+                onSelect={() => setChosen(id)}
+              />
+            ))}
+          </RecordList>
+        </CardContent>
+      </Card>
+      <p className="text-muted-foreground text-sm">{branches.find(({ id }) => id === chosen)?.address}</p>
+    </>
+  );
+}
 
 /** Numbers, tables, charts, avatars and copyable values. */
 export function DataPage() {
@@ -295,6 +338,24 @@ const { ref, scrolls } = useScrolls();
             </RecordList>
           </CardContent>
         </Card>
+      </Demo>
+
+      <Demo
+        title="Birini seçen dar satırlar"
+        description="Haritanın yanındaki pano gibi dar bir yer için: dense satırları alçaltır, trailing sayıyı satırın sonuna yazar. onSelect satırın tamamını tek bir düğme yapar; seçilen satır renkli durur. Telefonda satır parmağa göre yüksektir."
+        className="grid w-full max-w-sm gap-3"
+        code={`<RecordList flush dense aria-label="En yakın şubeler">
+  <RecordRow
+    leading={<StoreIcon className="size-4 text-muted-foreground" />}
+    title="Merkez Şube"
+    trailing="350 m"
+    selected={chosen === "merkez"}
+    onSelect={() => setChosen("merkez")}
+  />
+  …
+</RecordList>`}
+      >
+        <Nearby />
       </Demo>
 
       <Demo

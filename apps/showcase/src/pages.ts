@@ -756,7 +756,7 @@ const sections: Section[] = [
           whole(
             "map",
             "Harita",
-            "MapView, MapPanel, MapSign, CoordinateMenu, CoordinateImport, openStreetMap, harita, pano, konum, çizim, katman, koordinat, NCN, KML, GeoJSON, OpenStreetMap",
+            "MapView, MapPanel, MapPanelSection, MapSign, CoordinateMenu, CoordinateImport, openStreetMap, harita, pano, konum, çizim, katman, numara, koordinat, NCN, KML, GeoJSON, OpenStreetMap",
             MapPage,
           ),
           part("avatar", "Avatar", "Kişinin resmi ya da baş harfleri.", "Avatar", DataPage, ["Avatar"]),
@@ -903,9 +903,9 @@ const sections: Section[] = [
             "record-list",
             "Kayıt satırları",
             "Birkaç kaydı, adı, açıklaması ve işlemleriyle satır satır gösterir.",
-            "RecordList, RecordRow, liste, satır, üye, anahtar, oturum",
+            "RecordList, RecordRow, liste, satır, üye, anahtar, oturum, seçim, uzaklık",
             DataPage,
-            ["Kayıt satırları", "Kaydı açan satırlar"],
+            ["Kayıt satırları", "Kaydı açan satırlar", "Birini seçen dar satırlar"],
           ),
           part(
             "pagination",

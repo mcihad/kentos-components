@@ -33,6 +33,8 @@ import { tokenColors, withAlpha } from "./chart-theme";
 import {
   focusExtent,
   geometryExtent,
+  isFaint,
+  type MapBox,
   type MapExtent,
   type MapLayer,
   type MapMark,
@@ -41,12 +43,15 @@ import {
   type MapWindow,
   northEdge,
   surrounds,
+  wayFromUnder,
 } from "./map-shapes";
 import { type TagColor, tagColors } from "./tag-color";
 
 /** The appearance as a map needs it: resolved colours and type. */
 export type MapPaint = {
   primary: string;
+  /** Letters on the primary colour. */
+  onPrimary: string;
   /** The colours that shapes and layers name. */
   tones: Readonly<Record<TagColor, string>>;
   context: string;
@@ -67,6 +72,7 @@ export function readMapPaint(element: HTMLElement): MapPaint {
   const root = getComputedStyle(element.ownerDocument.documentElement);
   const paint: MapPaint = {
     primary: color("--primary"),
+    onPrimary: color("--primary-foreground"),
     tones: Object.fromEntries(tagColors.map((name) => [name, color(`--tag-${name}`)])) as Record<
       TagColor,
       string
@@ -94,6 +100,11 @@ export type MapSurface = {
   layers: (layers: readonly MapLayer[]) => void;
   /** Marks the shape that somebody chose, and draws it itself while neither the shapes nor a layer do. */
   mark: (shape: MapShape | null) => void;
+  /**
+   * Says what the card of the chosen shape covers. The map moves so far that the shape does not lie whole under it, until
+   * somebody moves the map or it goes elsewhere.
+   */
+  card: (box: MapBox | null) => void;
   /** The first look: at a place, or else at the shapes, and without any at `home`. */
   open: (place: MapPlace | undefined, home: MapExtent | null) => void;
   /** What a map without shapes shows and comes back to, once the application knows it. */
@@ -140,15 +151,57 @@ function middleOf(geometry: Geometry | undefined): Point | undefined {
 
 /**
  * `middle` is the place of the label of a line or an area, and `edge` that of an area `around` others: the parcel of a
- * building, or a neighborhood whose streets the layers show.
+ * building, or a neighborhood whose streets the layers show. `rank` is highest for the first shape.
  */
-type Labelled = { shape: MapShape; around: boolean; middle?: Point; edge?: Point };
+type Labelled = { shape: MapShape; rank: number; around: boolean; middle?: Point; edge?: Point };
 
 /** A mark that tells its thing apart from the round ones, also from far away. */
 const isCornered = (mark: MapMark | undefined) =>
   mark === "square" || mark === "diamond" || mark === "triangle" || mark === "bowtie";
 
 const toneOf = (paint: MapPaint, name: TagColor | undefined) => (name ? paint.tones[name] : paint.primary);
+
+/** One of several things that the map is about, each with its number in a disc: a list beside the map has the same discs. */
+const isNumbered = (shape: MapShape): shape is MapShape & { label: string } =>
+  shape.mark === "number" && isPoint(shape) && !!shape.label;
+
+/** Where valves or stops stand close together, a disc hides those after it whole, with their numbers. */
+function numberStyles(
+  paint: MapPaint,
+  { label, color, look }: MapShape & { label: string },
+  { colour, zIndex, marked }: { colour: string; zIndex: number; marked: boolean },
+): Style[] {
+  // White digits need more contrast than a colour of the map has, so a disc in one of them is light with dark digits.
+  const filled = !color && !isFaint(look);
+  const disc = (radius: number, fill: string, rim: string) =>
+    new Style({
+      image: new CircleStyle({
+        radius,
+        fill: new Fill({ color: fill }),
+        stroke: new Stroke({ color: rim, width: 2 }),
+        // Always drawn, and no label over it.
+        declutterMode: "obstacle",
+      }),
+      zIndex,
+    });
+  const radius = Math.round(paint.fontSize * 0.8) + (marked ? 1 : 0);
+  return [
+    ...(marked ? [disc(radius + 4, paint.casing, colour)] : []),
+    filled ? disc(radius, colour, paint.casing) : disc(radius, paint.halo, colour),
+    new Style({
+      text: new Text({
+        text: label,
+        font: `700 ${label.length > 2 ? paint.fontSize - 4 : paint.fontSize - 1}px ${paint.fontFamily}`,
+        fill: new Fill({ color: filled ? paint.onPrimary : paint.text }),
+        // The middle of a digit is a little above that of its line.
+        offsetY: 1,
+        overflow: true,
+        declutterMode: "obstacle",
+      }),
+      zIndex,
+    }),
+  ];
+}
 
 /**
  * What a point with a mark is drawn with, the lowest first. A ring is hollow, so a line ends at it, and a mark with corners
@@ -207,17 +260,21 @@ const lineCount = (shapes: readonly MapShape[]) =>
     0,
   );
 
-/** A stroke of the thing itself, on a light rim that lifts it off the streets. What is certain lies over what is not. */
+/**
+ * A stroke of the thing itself. What is certain lies over what is not, on a light rim that lifts it off the streets. A pale
+ * one has no rim, which would make it the brightest line of a dark map.
+ */
 function ownStrokes(paint: MapPaint, { color, look }: MapShape, width: number, rim: number): Style[] {
   const colour = toneOf(paint, color);
   const stroke = (color: string, width: number, zIndex: number, lineDash?: number[]) =>
     new Style({ stroke: new Stroke({ color, width, lineDash }), zIndex });
-  return [
-    stroke(withAlpha(paint.casing, 0.9), width + 2 * rim, 3),
-    look
-      ? stroke(withAlpha(colour, 0.5), width, 4, look === "broken" ? [8, 6] : undefined)
-      : stroke(colour, width, 5),
-  ];
+  const under = withAlpha(paint.casing, 0.9);
+  return isFaint(look)
+    ? [
+        stroke(under, width, 3),
+        stroke(withAlpha(colour, 0.5), width, 4, look === "broken" ? [8, 6] : undefined),
+      ]
+    : [stroke(under, width + 2 * rim, 3), stroke(colour, width, 5)];
 }
 
 /** Whether a shape is a line that the map is about, and not one of its surroundings. */
@@ -249,14 +306,18 @@ function lineStyles(
 /** The points of the map and every label, which stand over its layers. */
 function topStyles(
   paint: MapPaint,
-  { shape, around, middle, edge: north }: Labelled,
+  { shape, rank, around, middle, edge: north }: Labelled,
   inSight: (edge: Point) => Point,
   { marked, layered }: { marked: boolean; layered: boolean },
 ): Style[] {
   const edge = around || layered ? north : undefined;
   const context = shape.tone === "context";
   const own = toneOf(paint, shape.color);
-  const colour = context && !marked ? paint.context : shape.look ? withAlpha(own, 0.5) : own;
+  const colour = context && !marked ? paint.context : isFaint(shape.look) ? withAlpha(own, 0.5) : own;
+  // The images of one zIndex lie under all of its texts, so each disc has its own, over the labels of the other shapes. The
+  // chosen one lies over them all.
+  if (isNumbered(shape))
+    return numberStyles(paint, shape, { colour, marked, zIndex: marked ? 1000 : 20 + rank });
   const list: Style[] = [];
   if (isPoint(shape)) {
     const radius = (context ? 4 : 7) + (marked ? 2 : 0);
@@ -311,7 +372,7 @@ function layerStyles(paint: MapPaint, solid: boolean) {
   const stylesOf = ({ color, mark, look }: MapShape) => {
     const colour = toneOf(paint, color);
     // What is not certain, or no longer in use, is paler, and a colour of its own needs less help to be seen than ours.
-    const strength = look ? 0.45 : 1;
+    const strength = isFaint(look) ? 0.45 : 1;
     const dash = look === "broken" ? [5, 4] : undefined;
     const area = (line: number, width: number, fill: number, zIndex: number) =>
       new Style({
@@ -332,7 +393,8 @@ function layerStyles(paint: MapPaint, solid: boolean) {
     return {
       plain: {
         area: [solid ? area(0.7, 1, 0.2, 1) : area(0.6, 1.25, 0, 1)],
-        line: [line(color ? 0.85 : 0.45, 2, 2)],
+        // A line as wide as the one under it would mix its colour with that one at the edges.
+        line: [look === "bold" ? line(1, 3, 2) : line(color ? 0.85 : 0.45, 2, 2)],
         point: point(4, 3),
       },
       active: {
@@ -628,7 +690,8 @@ export function openMap(
     if (shapes.length > 0 || drawn.size > 0) target.dataset.drawn = "";
   });
 
-  const canChoose = (feature: Feature) => shapeOf(feature).tone !== "primary";
+  // The map is about its primary shapes, so nobody has to choose them, unless they are several with their numbers.
+  const canChoose = (feature: Feature) => shapeOf(feature).tone !== "primary" || isNumbered(shapeOf(feature));
   /** The layers whose shapes nobody can press. */
   const stills = new Set<unknown>();
   /** The area around a place, of the highest layer that has one: an area without a fill has nothing to press in its middle. */
@@ -693,9 +756,37 @@ export function openMap(
     options.onPick(feature ? shapeOf(feature) : null);
   });
 
+  /** What the card of the chosen shape covers, and whether the map still keeps the shape out from under it. */
+  let card: MapBox | null = null;
+  let isFollowed = false;
+  const uncover = () => {
+    const resolution = view.getResolution();
+    const center = view.getCenter();
+    const size = map.getSize();
+    // On its way somewhere it says so once it is there.
+    if (!chosen || !card || !isFollowed || !resolution || !center || !size || view.getAnimating()) return;
+    const [[width = 0, height = 0], [x = 0, y = 0]] = [size, center];
+    const [west = 0, south = 0, east = 0, north = 0] = read(chosen).getExtent();
+    const across = (at: number) => (at - x) / resolution + width / 2;
+    const down = (at: number) => height / 2 - (at - y) / resolution;
+    const way = wayFromUnder(
+      [across(west), down(north), across(east), down(south)],
+      card,
+      // The names of the layers stand at the top, and the buttons at the right.
+      [16, drawn.size > 0 ? 56 : 16, width - 64, height - 16],
+    );
+    if (!way) return;
+    view.animate({
+      center: [x - way[0] * resolution, y + way[1] * resolution],
+      duration: still() ? 0 : 200,
+    });
+  };
+  map.on("moveend", uncover);
+
   const taken = () => {
     moved = true;
     byHand = true;
+    isFollowed = false;
   };
   map.on("pointerdrag", taken);
   map.on("dblclick", taken);
@@ -721,7 +812,7 @@ export function openMap(
     // Room around the shapes, more on the right, where the buttons are; less in a small box.
     const room = (most: number, side: number, share: number) => Math.min(most, side * share);
     view.fit(transformExtent([...extent], "EPSG:4326", view.getProjection()), {
-      padding: [room(48, height, 0.14), room(68, width, 0.18), room(48, height, 0.14), room(48, width, 0.12)],
+      padding: [room(48, height, 0.14), room(68, width, 0.21), room(48, height, 0.14), room(48, width, 0.12)],
       maxZoom: point ? Math.min(pointZoom, maxZoom) : maxZoom,
       duration: still() ? 0 : duration,
     });
@@ -754,10 +845,11 @@ export function openMap(
       point(null);
       features.clear();
       features.addFeatures(
-        next.map((shape) => {
+        next.map((shape, order) => {
           const geometry = read(shape);
           const top = northEdge(shape.geometry);
           const labelled: Labelled = {
+            rank: next.length - order,
             around: shape.tone === "context" && surrounds(shape, next),
             shape: { ...shape, tone: shape.tone ?? "primary" },
             middle: middleOf(geometry),
@@ -824,10 +916,16 @@ export function openMap(
       if (opens && !moved) focus();
     },
     mark(shape) {
+      if (shape?.id !== chosen?.id) isFollowed = shape !== null;
       chosen = shape;
+      uncover();
       showChosen();
       features.changed();
       for (const { layer } of drawn.values()) layer.changed();
+    },
+    card(box) {
+      card = box;
+      uncover();
     },
     open(place, start) {
       home = start;
@@ -851,6 +949,7 @@ export function openMap(
     go(goal) {
       moved = true;
       byHand = false;
+      isFollowed = false;
       if (!("center" in goal)) {
         pending = show(goal, 350) ? null : goal;
         return;
@@ -864,7 +963,10 @@ export function openMap(
       });
       ground.setVisible(true);
     },
-    focus,
+    focus(duration) {
+      isFollowed = false;
+      focus(duration);
+    },
     left() {
       const center = view.getCenter();
       return byHand && center ? placeOf(center) : null;

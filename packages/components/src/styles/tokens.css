@@ -1285,6 +1285,11 @@
     letter-spacing: var(--tracking-tight);
     text-wrap: pretty;
   }
+  /* The box of a tight line ends a hair before its last letter, so a title that is cut off to one line lost the end of an
+     "r" or an "ı". */
+  :where(h1, h2, h3, h4, h5, h6)[class*="truncate"] {
+    padding-inline-end: 1px;
+  }
   code,
   kbd,
   pre,

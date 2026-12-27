@@ -44,7 +44,7 @@ async function pixelOf(map: Locator, [west, south, east, north]: number[], [x, y
   const up = 1 / Math.cos((39.92 * Math.PI) / 180);
   const [top, right, left] = [
     Math.min(48, height * 0.14),
-    Math.min(68, width * 0.18),
+    Math.min(68, width * 0.21),
     Math.min(48, width * 0.12),
   ];
   const scale = Math.min((width - left - right) / (east - west), (height - 2 * top) / ((north - south) * up));
@@ -82,9 +82,21 @@ test("a network has a colour for each layer, and the answer about a chosen place
   await expect(legend.getByRole("switch", { name: "Atık su hatları" })).toBeChecked();
   await look("open");
 
-  // The third manhole of the third row, whose box and streets the demo invents.
+  // The box and the streets that the demo invents.
   const [west, south] = [32.8512, 39.9196];
   const town = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
+  // A main without water is as red as its tag, #d6464d, with nothing at its edges of the blue one in the same place.
+  const main = await pixelOf(map, town, [
+    west - 0.0002 + 4.15 * 0.0016 - 0.00008,
+    south - 0.00015 + 0.0011 - 0.00008,
+  ]);
+  const over = await Promise.all(
+    [-3, -2, -1, 0, 1, 2, 3].map((step) => colourAt(map, { x: main.x, y: main.y + step })),
+  );
+  expect(Math.max(...over.map(({ red, blue }) => red - blue))).toBeGreaterThan(130);
+  expect(Math.max(...over.map(({ red, blue }) => blue - red))).toBeLessThanOrEqual(0);
+
+  // The third manhole of the third row.
   const place = await pixelOf(map, town, [west - 0.0002 + 2 * 0.0016, south - 0.00015 + 2 * 0.0011]);
   const canvas = map.locator('[data-slot="map-view-canvas"]');
   // On a phone the mark of a grating covers the manhole, and still the nearest place is chosen.
@@ -166,6 +178,41 @@ test("a press on the map draws no ring around it, and a key does", async ({ page
   expect(await ring()).not.toBe("none");
 });
 
+test("the map moves so far that a chosen shape does not hide under its card", async ({ page }, info) => {
+  await openPage(page, "map");
+  const map = demo(page, "Şebeke ve bir sorunun cevabı").locator('[data-slot="map-view"]');
+  await map.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await map.locator("[data-drawn]").waitFor();
+  const canvas = map.locator('[data-slot="map-view-canvas"]');
+  /** Whether the pipe that goes to the east from a manhole begins at a place, and whether the ring of a chosen one lies around it. */
+  const isAt = async ({ x, y }: { x: number; y: number }) => {
+    // A thin line may lie a pixel above or below its computed place.
+    const steps = Array.from({ length: 21 }, (_, at) => at - 10);
+    const across = await Promise.all(
+      steps.map((step) => Promise.all([-1, 0, 1].map((down) => colourAt(map, { x: x + step, y: y + down })))),
+    );
+    const amber = steps.filter((_, at) => across[at]?.some(({ red, blue }) => red - blue > 60));
+    return { pipe: amber.some((step) => step > 0), ring: amber.some((step) => step < -3) };
+  };
+  // The first manhole of the southern street, in the corner where the card stands.
+  const [west, south] = [32.8512, 39.9196];
+  const town = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
+  const manhole = await pixelOf(map, town, [west - 0.0002, south - 0.00015]);
+  if (info.project.name.startsWith("phone")) {
+    // The map is higher there, so the street stands above the card until somebody moves it down.
+    await canvas.press("ArrowUp");
+    manhole.y += 128;
+  }
+  await expect.poll(() => isAt(manhole)).toEqual({ pipe: true, ring: false });
+  await canvas.click({ position: manhole });
+  const card = map.locator('[data-slot="map-view-details"]');
+  await expect(card).toBeVisible();
+  const top = await card.evaluate((element) => (element as HTMLElement).offsetTop);
+  expect(manhole.y, "the card stands over the place of the press").toBeGreaterThan(top);
+  await expect.poll(() => isAt({ x: manhole.x, y: top - 24 })).toEqual({ pipe: true, ring: true });
+  if (process.env.LOOK) await map.screenshot({ path: `${process.env.LOOK}/kart-${info.project.name}.png` });
+});
+
 test("a map fills its page to the edges, the row above it keeps its room, and a panel stands beside it", async ({
   page,
 }, info) => {
@@ -178,14 +225,15 @@ test("a map fills its page to the edges, the row above it keeps its room, and a 
     if (!box) throw new Error(`no box: ${slot}`);
     return { ...box, right: box.x + box.width, bottom: box.y + box.height };
   };
-  // Where it opens: a pipe between two streets, away from its label.
+  // Where it opens: a pipe of the northern street, between its label and the next manhole.
   const view = example.locator('[data-slot="map-view"]');
   const [west, south] = [32.8512, 39.9196];
   const town = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
-  const pipe = await pixelOf(view, town, [west - 0.0002 + 6 * 0.0016, south - 0.00015 + 2.2 * 0.0011]);
+  const pipe = await pixelOf(view, town, [west - 0.0002 + 3.88 * 0.0016, south - 0.00015 + 3 * 0.0011]);
+  // The thin line runs to the east, and may lie a pixel beside its computed place.
   const isPipe = async () => {
-    const { red, blue } = await colourAt(view, pipe);
-    return red - blue > 60;
+    const across = await Promise.all([-1, 0, 1].map((step) => colourAt(view, { ...pipe, y: pipe.y + step })));
+    return across.some(({ red, blue }) => red - blue > 60);
   };
   expect(await isPipe()).toBe(true);
   const [whole, filters, map] = [await boxOf("page"), await boxOf("filter-bar"), await boxOf("map-view")];
@@ -218,14 +266,58 @@ test("a map fills its page to the edges, the row above it keeps its room, and a 
   }
   if (process.env.LOOK)
     await example.screenshot({ path: `${process.env.LOOK}/panel-${info.project.name}.png` });
+  // A long text scrolls under the head of the panel, which stays. It never makes the map higher, which would then end below
+  // the window.
+  const body = panel.locator('[data-slot="map-panel-body"]');
+  const name = panel.getByRole("heading", { name: "Kavak Sokak" });
+  const top = (await name.boundingBox())?.y;
+  const scrolls = await body.evaluate((element) => {
+    const text = document.createElement("div");
+    text.style.height = "80rem";
+    element.append(text);
+    element.scrollTop = 400;
+    const { clientHeight, scrollHeight, scrollTop } = element;
+    return { clientHeight, scrollHeight, scrollTop };
+  });
+  expect(scrolls.scrollHeight).toBeGreaterThan(scrolls.clientHeight + 300);
+  expect(scrolls.scrollTop).toBe(400);
+  expect((await name.boundingBox())?.y).toBe(top);
+  expect((await boxOf("page")).height).toBeCloseTo(whole.height, 0);
+  const { width = 0, height = 0 } = page.viewportSize() ?? {};
+  const full = await boxOf("map-panel");
+  if (width < 768) expect(full.height).toBeLessThanOrEqual(Math.ceil(height * 0.45));
+  else {
+    expect(full.height).toBeCloseTo(left.height, 0);
+    expect((await boxOf("map-view")).height).toBeCloseTo(left.height, 0);
+  }
+  await body.evaluate((element) => element.lastElementChild?.remove());
   // The found street lies exactly on the pipes in it, and a press between two manholes still means the pipe.
   const [north, start] = [south - 0.00015 + 3 * 0.0011, west - 0.0002];
-  await view.locator('[data-slot="map-view-canvas"]').click({
-    position: await pixelOf(view, [start, north, start + 6 * 0.0016, north], [start + 2.5 * 0.0016, north]),
-  });
+  const inStreet = (column: number) =>
+    pixelOf(view, [start, north, start + 6 * 0.0016, north], [start + column * 0.0016, north]);
+  const canvas = view.locator('[data-slot="map-view-canvas"]');
+  // On a phone the bar of the showcase stands over the top of the example.
+  await view.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await canvas.click({ position: await inStreet(2.5) });
   const card = view.locator('[data-slot="map-view-details"]');
   await expect(card).toContainText("Ø300 beton");
   await card.getByRole("button", { name: "Kapat" }).click();
+
+  // The numbers of the list stand on the map, and either of the two chooses in the other.
+  const rows = panel.getByRole("listitem").getByRole("button");
+  await expect(rows).toHaveCount(4);
+  const { red, green, blue } = await colourAt(view, { ...(await inStreet(3)), y: (await inStreet(3)).y + 7 });
+  expect(blue, "the disc has the primary colour").toBeGreaterThan(Math.max(red, green) + 40);
+  await canvas.click({ position: await inStreet(3) });
+  const third = await rows.nth(2).innerText();
+  await expect(card).toContainText(third);
+  await expect(rows.nth(2)).toHaveAttribute("aria-current", "true");
+  await rows.nth(1).click();
+  await expect(card).toContainText(await rows.nth(1).innerText());
+  await expect(panel.locator("[aria-current]")).toHaveCount(1);
+  await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
+  await card.getByRole("button", { name: "Kapat" }).click();
+  await expect(panel.locator("[aria-current]")).toHaveCount(0);
   await panel.getByRole("button", { name: "Sokağı kapat" }).click();
   await expect(panel).toHaveCount(0);
   await expect(search).toContainText("Sokak ara");

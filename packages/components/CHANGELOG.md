@@ -14,16 +14,24 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 - **`ModuleGroup`** puts a heading and a sentence above a `ModuleGrid`, for a
   page that gets its modules from a server page by page.
 - **`MapView`** has colours: a shape or a layer takes a `color` of the tags, a
-  `mark` for its points and a `look`, `pale` or `broken`. For a map that is a
+  `mark` for its points and a `look`: `pale`, `broken`, or `bold` for a line that
+  hides the one under it in another layer. For a map that is a
   page of its own, the application keeps where it stands (`defaultPlace`,
   `home`, `target`, and `place` in `onMove`, which `target` takes too, to go back
   to exactly there) and what is chosen (`selected`, `onSelectedChange`), and a
   `still` layer lies on the others without taking their press. `shapes` may be
-  left out. The mark `bowtie` is the sign of a valve.
+  left out. The mark `bowtie` is the sign of a valve, and `number` a disc with
+  the label in it, for the few points that a list beside the map names in an
+  order; a press on one chooses it.
 - **`MapPanel`** stands beside the map that fills a page, and under it on a
-  phone: a title with a button that closes it, and a body that scrolls.
-- **`MapSign`** draws the sign of a layer or a shape, also pale or broken, for the
-  words beside a map that speak of it.
+  phone. It looks like a page that became narrow: an icon, a name, and a button
+  that closes it, and a body of cards, `MapPanelSection`, that scrolls and never
+  makes the map higher.
+- **`MapSign`** draws the sign of a layer or a shape, also pale or broken or with
+  its number, for the words beside a map that speak of it.
+- **`RecordList`** with `dense` has low rows for a narrow place. A `RecordRow`
+  takes a number at the end of the line of its title (`trailing`), and with
+  `onSelect` and `selected` the whole row is one button that chooses the record.
 
 ### Changed
 
@@ -31,7 +39,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   lies on top, to a line of a layer before one of the surroundings, and lets a
   finger miss a thin line by twelve pixels. The names of the layers stay in one
   row, with a menu for those that it has no room for, and another `base` leaves
-  the map where the reader took it.
+  the map where the reader took it. A pressed shape does not hide under its own
+  card: the map moves just so far that it stands beside it.
 - **`MapView`** draws the lines of `shapes` over those of the layers, so the way
   through a network stands out from its pipes. They were hidden under them. The
   labels of the covered lines stay readable on top. The lines of a whole network,
@@ -50,6 +59,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   the body, so the search over a map touched it.
 - **`FilterBar`** faded its last filter on a phone also when nothing more stood
   behind it.
+- A title that is cut off to one line lost the end of its last letter, such as an
+  "r" or an "ı". It keeps a pixel for it now.
 
 ## 0.5.0 — 2026-12-25
 

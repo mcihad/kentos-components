@@ -324,18 +324,26 @@ line up.
 | `title`       | required; the record's name                                                        |
 | `leading`     | an avatar or icon, level with the title                                            |
 | `badge`       | beside the title: a status, a type                                                 |
+| `trailing`    | a number at the end of the line of the title: how many, how far                    |
 | `description` | muted text under the title                                                         |
 | `actions`     | buttons, a switch, a select at the end; under the text where the row is too narrow |
 | `children`    | more about the record under the row (an `Alert`)                                   |
 | `renderLink`  | makes the whole row one link: `(props) => <Link to={…} {...props} />`              |
+| `onSelect`    | makes the whole row one button that chooses the record                             |
+| `selected`    | it is the chosen one: a tint, a bar at its start, and `aria-current`               |
 
 `renderLink` is for a row that opens its record: a press anywhere on it follows
 the link, also into a new tab, and an arrow at its end shows that. The link is
 one stop of the Tab key and is named by the `title`, which holds no link of its
 own then. Buttons, switches and other links on the row keep their own use.
+`onSelect` is for a row that only chooses its record, such as the place that the
+map beside the list then shows.
 
 `RecordList flush` drops the list's own frame, for a list that fills a titled
-card edge to edge; its rows line up with the card's title.
+card edge to edge; its rows line up with the card's title. `dense` makes the rows
+hardly higher than a control, for a narrow place such as a `MapPanel`: a small
+sign in a column of its own, a name, a number at the end. On a phone they stay as
+high as a finger needs.
 
 Rules: one line about a record, not a paragraph; past about ten records, or
 when people compare values, use `DataTable`.

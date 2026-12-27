@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   focusExtent,
   geometryExtent,
+  isFaint,
   type MapShape,
   northEdge,
   sameShapes,
   scaleBar,
   surrounds,
+  wayFromUnder,
 } from "./map-shapes";
 
 const square: MapShape = {
@@ -129,5 +131,39 @@ describe("surrounds", () => {
 
   it("surrounds nothing while no shape is primary", () => {
     expect(surrounds(around, [around, { ...door, tone: "context" }])).toBe(false);
+  });
+});
+
+describe("wayFromUnder", () => {
+  // The card at the lower left of a map of 600 by 400 pixels, whose legend takes the top.
+  const card = [12, 230, 312, 364] as const;
+  const free = [16, 56, 584, 384] as const;
+  const at = (x: number, y: number) => [x, y, x, y] as const;
+
+  it("is the shorter way out from under a card", () => {
+    expect(wayFromUnder(at(100, 250), card, free)).toEqual([0, -44]);
+    expect(wayFromUnder(at(300, 350), card, free)).toEqual([36, 0]);
+    // The disc of a point beside the card is half under it.
+    expect(wayFromUnder(at(100, 222), card, free)).toEqual([0, -16]);
+  });
+
+  it("leaves what can be seen, whole or in part, and what is out of sight", () => {
+    expect(wayFromUnder(at(100, 200), card, free)).toBeNull();
+    expect(wayFromUnder([100, 100, 200, 300], card, free)).toBeNull();
+    expect(wayFromUnder([0, 0, 600, 400], card, free)).toBeNull();
+    expect(wayFromUnder(at(100, 900), card, free)).toBeNull();
+  });
+
+  it("goes up under a card as wide as the map, and nowhere when there is no room above it either", () => {
+    const wide = [12, 130, 348, 274] as const;
+    expect(wayFromUnder(at(180, 200), wide, [16, 56, 344, 294])).toEqual([0, -94]);
+    expect(wayFromUnder(at(180, 200), [12, 70, 348, 274], [16, 56, 344, 294])).toBeNull();
+  });
+});
+
+describe("isFaint", () => {
+  it("is what nobody is sure of or uses any more, and not a line that hides another one", () => {
+    expect([isFaint("pale"), isFaint("broken")]).toEqual([true, true]);
+    expect([isFaint("bold"), isFaint(undefined)]).toEqual([false, false]);
   });
 });

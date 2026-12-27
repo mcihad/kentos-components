@@ -319,6 +319,23 @@ export function MapView({
   }, [attempt, goal]);
   useEffect(() => attempt((on) => on.mark(chosen)), [attempt, chosen]);
 
+  // The card must not hide what it is about, also once its content has come and it is higher, or the map is smaller.
+  const [card, setCard] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!surface || !card || !target || !chosen) return;
+    // It speaks at once and at each new size. The place is the one without the way that the card slides in.
+    const size = new ResizeObserver(() => {
+      const { offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight } = card;
+      surface.card([left, top, left + offsetWidth, top + offsetHeight]);
+    });
+    size.observe(card);
+    size.observe(target);
+    return () => {
+      size.disconnect();
+      surface.card(null);
+    };
+  }, [surface, card, target, chosen]);
+
   const scale = scaleBar(metersPerPixel);
   const ready = surface !== null && !failed;
   const controls = [
@@ -441,6 +458,7 @@ export function MapView({
       ) : null}
       {ready && chosen && details ? (
         <div
+          ref={setCard}
           data-slot="map-view-details"
           className="fade-in-0 slide-in-from-bottom-2 absolute inset-x-3 bottom-9 animate-in rounded-xl border bg-card p-3.5 shadow-(--shadow-lg) duration-(--duration-fast) motion-reduce:animate-none sm:right-auto sm:max-w-96 sm:min-w-72"
         >

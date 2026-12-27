@@ -66,24 +66,32 @@ Behaviour:
   dark. `mark` tells two kinds of points in one colour apart: a `ring` for
   where lines end, a `bowtie` for a valve, whose sign it is on technical
   drawings, and a `square`, `diamond` or `triangle`. All but the round ones stay
-  as large from far away, so they are for what is rare. `look` is `pale` for what is not
-  certain and `broken` for what is no longer in use. A shape without them has
-  those of its layer, also in `onSelectedChange` and `details`. A shape that the
+  as large from far away, so they are for what is rare. A `number` is for a few
+  points of `shapes` that a list beside the map names in an order: a disc with
+  the `label` in it, the first of them on top. It is filled only in the primary
+  colour: in one of `color`, or `pale`, it is light with dark digits, which
+  anybody can read. `look` is `pale` for what is not
+  certain, `broken` for what is no longer in use, and `bold` for a line that hides
+  the one under it in another layer: two thin ones would mix their colours. A
+  shape without them has those of its layer, also in `onSelectedChange` and `details`. A shape that the
   application chooses itself in `selected` names its own.
 - Only the colour tells the lines of two layers apart, so do not rely on it
   alone: give the lines labels, and let the card of a pressed one say what it is.
 - The names of the layers stand in one row at the top, each a switch with its
   mark. What the row has no room for fades out, and stands with the others in a
   menu at its end.
+- A chosen shape does not hide under its own card: the map moves just so far that
+  the shape stands above or beside it, until the reader moves the map or it goes
+  to another `target`.
 - The button that closes the card floats beside the heading, and what follows has
   the whole width of the card. Start `details` with text, not with a grid or a
   flex row, which would keep clear of the button to its end.
 - The shape under the pointer and the pressed one get a thicker line, and an area
   of a `solid` layer a darker fill. A press takes the nearest point, then the
   nearest line, one of a layer before one of the surroundings, so a found street
-  does not cover the pipes in it, and then the area. The primary shape and those
-  of a `still` layer cannot be pressed. A canvas has no keyboard way to a shape: offer the
-  same records in a list beside the map.
+  does not cover the pipes in it, and then the area. The primary shapes, except
+  those with a `number`, and those of a `still` layer cannot be pressed. A canvas
+  has no keyboard way to a shape: offer the same records in a list beside the map.
 - Other content in `shapes` draws and focuses again; equal content in a new
   array, or no shapes any more, leaves the map where it is. A new size keeps the
   shapes in view until the reader has moved the map.
@@ -129,8 +137,27 @@ height that the page has left, without a frame of its own, and the search in
     details={(shape) => <PartCard id={shape.id} />}
   />
   {question ? (
-    <MapPanel label="Suyun yolu" title="KB4" description="Baca" onClose={() => ask(null)}>
-      {numbers}
+    <MapPanel
+      label="Kapatılacak vanalar"
+      icon={SplineIcon}
+      title="Hat Ø150 PE"
+      description="İçme suyu şebekesi"
+      onClose={() => ask(null)}
+    >
+      <MapPanelSection title="Kapatılacak vanalar" count={valves.length} trailing="Uzaklık">
+        <RecordList flush dense>
+          {valves.map((valve, at) => (
+            <RecordRow
+              key={valve.id}
+              leading={<MapSign mark="number" label={`${at + 1}`} />}
+              title={valve.name}
+              trailing={valve.distance}
+              selected={selected?.id === valve.id}
+              onSelect={() => choose(valve)}
+            />
+          ))}
+        </RecordList>
+      </MapPanelSection>
     </MapPanel>
   ) : null}
 </PageWrapper>;
@@ -142,24 +169,36 @@ and it needs the `Referer` (no `no-referrer` for it in a Content Security or
 Referrer Policy). A Content Security Policy also needs the tile host in
 `img-src`.
 
-## `common/map-panel` — `MapPanel`
+## `common/map-panel` — `MapPanel`, `MapPanelSection`
 
 What a page says beside the `MapView` that fills it, such as the numbers of the
-answer that the map draws: 20rem wide at its right, and under it on a phone, at
-most 45 % of the screen high, where it scrolls. It stands after the map in a body
-that is `flex flex-col md:flex-row`, as in the example above. For what one
-pressed shape is, use `details` of the map.
+answer that the map draws. It looks like the page of a record that became narrow:
+at the top what it is about, and below it cards on the ground of the page. It is
+22rem wide (24rem on a wide screen) at the right of the map and as high, and
+under it on a phone, at most 45 % of the screen high. Its body scrolls, and
+leaves the map its size. It stands after the map in a body that is
+`flex flex-col md:flex-row`, as in the example above. For what one pressed shape
+is, use `details` of the map.
 
-| Prop          | Notes                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------- |
-| `label`       | required; what the panel is for, for screen readers: "Suyun yolu"                     |
-| `title`       | required; the thing that it is about now, in one line: text, or the way to its record |
-| `description` | a quiet line under the title                                                          |
-| `onClose`     | required; the button at the right of the title                                        |
-| `closeLabel`  | "Kapat"                                                                               |
+| Prop          | Notes                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `label`       | required; what the panel is for, for screen readers: "Kapatılacak vanalar"             |
+| `icon`        | the kind of the thing, in a tile before its name, as at the top of its page            |
+| `title`       | required; the thing that it is about now, in one line: text, or the way to its record  |
+| `description` | a quiet line under the title                                                           |
+| `loading`     | the name is on its way: its place stands, and only screen readers hear the `title`     |
+| `controls`    | what changes the whole content, such as a `Segmented`; it stays while the body scrolls |
+| `onClose`     | required; the button at the right of the title                                         |
+| `closeLabel`  | "Kapat"                                                                                |
 
-The body is a column with room between its parts: a `DescriptionList` in
-`layout="inline"`, a `Segmented`, a list.
+`MapPanelSection` is one part of the body as a card: `title` in one line, `count`
+after it, `chip` such as a `LegalChip` with `inline`, `trailing` with a word for
+the numbers at the ends of the rows ("Uzaklık"), and from edge to edge what stands
+below, mostly a `RecordList` with `flush` and `dense`.
+
+Rules: everything in the body stands in a `MapPanelSection` or is an `Alert` or a
+state such as `ErrorState`, never loose text; a number stands in `trailing` of
+its row; an `Alert` above the cards says what somebody has to know first.
 
 ## `common/map-sign` — `MapSign`
 
@@ -168,18 +207,16 @@ that speak of it. The legend of `MapView` uses it. It is hidden from screen
 readers, so the words name what it shows: "kırmızı üçgenler", "soluk çizilen
 hatlar".
 
-| Prop    | Notes                                                                                   |
-| ------- | --------------------------------------------------------------------------------------- |
-| `mark`  | a `MapMark`: `dot` (default), `line`, `ring`, `square`, `diamond`, `triangle`, `bowtie` |
-| `color` | a name of [`lib/tag-color`](feedback.md); without it the primary colour, as in `shapes` |
-| `look`  | `pale` or `broken`, as on the map                                                       |
-| `muted` | quiet and hollow, such as for a layer that is off                                       |
+| Prop    | Notes                                                                                             |
+| ------- | ------------------------------------------------------------------------------------------------- |
+| `mark`  | a `MapMark`: `dot` (default), `line`, `ring`, `square`, `diamond`, `triangle`, `bowtie`, `number` |
+| `label` | what stands in the disc of a `number`, as the `label` of its shape                                |
+| `color` | a name of [`lib/tag-color`](feedback.md); without it the primary colour, as in `shapes`           |
+| `look`  | as on the map: `pale` or `broken`                                                                 |
+| `muted` | quiet and hollow, such as for a layer that is off                                                 |
 
 ```tsx
-<p className="flex gap-2 text-muted-foreground text-xs">
-  <MapSign mark="line" look="pale" className="mt-0.5 size-3.5" />
-  Soluk çizilen hatların akış yönü doğrulanmadı.
-</p>;
+<RecordRow leading={<MapSign mark="number" label="1" />} title="Vana Ø150" trailing="12 m" />;
 ```
 
 ## `common/coordinate-menu` — `CoordinateMenu`
@@ -258,13 +295,15 @@ ring ends where it returns to its first point, and the next point begins another
 a hole, or a part of its own. The parts of a line are not marked in a file of
 points, so they come back as one line.
 
-## `lib/map-shapes` — `geometryPositions`, `geometryExtent`, `focusExtent`, `sameShapes`, `surrounds`, `holds`, `widened`, `northEdge`, `scaleBar`, types `MapPosition`, `MapExtent`, `MapGeometry`, `MapShape`, `MapLayer`, `MapMark`, `MapPlace`, `MapWindow`
+## `lib/map-shapes` — `geometryPositions`, `geometryExtent`, `focusExtent`, `sameShapes`, `surrounds`, `holds`, `widened`, `wayFromUnder`, `northEdge`, `scaleBar`, `isFaint`, types `MapPosition`, `MapExtent`, `MapBox`, `MapGeometry`, `MapShape`, `MapLayer`, `MapMark`, `MapPlace`, `MapWindow`
 
 The types of the shapes and the plain arithmetic around them, without a map
 library: the box around geometries (`[west, south, east, north]`), what a map
 opens on, equality by content, whether an area surrounds another shape and where
 its label then stands, whether a box lies in another (`holds`), a box with room
-around it (`widened`), and the round distance of the scale bar.
+around it (`widened`), how far a map moves so that a shape does not lie under a
+card (`wayFromUnder`), the round distance of the scale bar, and whether a `look`
+is paler than the colour of its shape (`isFaint`).
 
 ```ts
 geometryExtent([{ type: "Point", coordinates: [32.85, 39.92] }]); // [32.85, 39.92, 32.85, 39.92]

@@ -20,7 +20,21 @@ describe("RecordRow", () => {
   it("is a plain row without one", () => {
     const html = row({});
     expect(html).not.toContain("<a ");
+    expect(html).not.toContain("<button");
     expect(html).not.toContain("lucide-chevron-right");
     expect(html).not.toContain("hover:");
+  });
+
+  it("is one button that chooses the record, without the arrow of a page, and says which one is chosen", () => {
+    const html = row({ onSelect: () => {}, trailing: "12 m" });
+    expect(html).toMatch(/<button type="button" data-row-open=""[^>]*>Kurumsal site<\/button>/);
+    expect(html).not.toContain("aria-current");
+    expect(html).not.toContain("lucide-chevron-right");
+    expect(row({ onSelect: () => {}, selected: true })).toMatch(/<button [^>]*aria-current="true"/);
+  });
+
+  it("has a number at the end of the line of its title, also a zero", () => {
+    expect(row({ trailing: 0 })).toMatch(/data-slot="record-row-trailing"[^>]*>0<\/span>/);
+    expect(row({})).not.toContain("record-row-trailing");
   });
 });

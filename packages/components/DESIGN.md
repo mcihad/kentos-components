@@ -144,6 +144,10 @@ and `compact` density.
   as a day, is a quiet band with a line below it (`bg-(--surface-sunken)`,
   `text-xs`, muted); in a list without a frame, the same words with a line
   beside them.
+- **Beside a map.** A `MapPanel` is a page that became narrow, not a column of
+  text: the icon and the name of the thing at the top, then `MapPanelSection`s
+  with dense rows, each number at the end of its row. What the map numbers has
+  the same disc there, and a press on a row chooses it on the map.
 - **One frame.** A part that fills a card from edge to edge has no frame of
   its own: `flush` on a `DataTable` or a `RecordList`. Where two frames meet,
   the line is doubled and the corners do not match. A card with coloured

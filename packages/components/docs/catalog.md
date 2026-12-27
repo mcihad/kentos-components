@@ -99,7 +99,7 @@ Shared conventions:
 | Show a QR code to scan             | `QrCode` (dark on light in either theme; `uqr` as an optional peer)                           |
 | Show a PDF                         | `PdfViewer` (pdf.js loads on first use, as its own chunk)                                     |
 | Where something is, on a map       | `MapView` (GeoJSON on OpenStreetMap, with layers; OpenLayers loads on first use)              |
-| Numbers beside a map as a page     | `MapPanel` (under the map on a phone), with `MapSign` for what the map draws                  |
+| Numbers beside a map as a page     | `MapPanel` with `MapPanelSection`s of dense `RecordList`s, and `MapSign` for their signs      |
 | Coordinates as a file, or from one | `CoordinateMenu` (TXT, NCN, CSV, GSI, SDR, KML, KMZ, GeoJSON), `CoordinateImport`             |
 | Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                                                |
 
@@ -409,8 +409,8 @@ Shared conventions:
 ## Maps — [components/maps.md](components/maps.md)
 
 - `common/map-view` MapView, openStreetMap — GeoJSON drawings on a street map, with zoom, "back to the drawing", layers of thousands of shapes with their colours and marks and a legend, and a card for a pressed one; in a card, a dialog or a whole page; OpenLayers loads lazily.
-- `common/map-panel` MapPanel — what a page says beside the map that fills it, such as the numbers of an answer; under the map on a phone.
-- `common/map-sign` MapSign — the sign of a layer or a shape as the map draws it, for the words beside the map.
+- `common/map-panel` MapPanel, MapPanelSection — what a page says beside the map that fills it, such as the numbers of an answer: what it is about at the top, and cards below it; under the map on a phone.
+- `common/map-sign` MapSign — the sign of a layer or a shape as the map draws it, also a disc with a number, for the words beside the map.
 - `common/coordinate-menu` CoordinateMenu — "Koordinatları indir": the corners of a drawing as TXT, NCN, CSV, GSI, SDR, KML, KMZ or GeoJSON.
 - `common/coordinate-import` CoordinateImport, drawingOf — reads such a file, lists its points and draws them.
 - `lib/coordinate-file` coordinateFile, coordinateText, coordinatePoints, coordinateFileName, coordinateFormats — the files, without a button.
@@ -435,7 +435,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/data-table` DataTable, DataColumn, treeRows — sortable records table: frozen first column and fixed header for wide tables, tree rows (`getSubRows`), a current row, checked rows with a bar for bulk actions (`checkable`, `bulkActions`), totals (`total` of a column); one-line cells, whole under the pointer; download in the footer; a native-style list with a sort sheet on phones.
 - `common/table-export` TableExport, TableExportProvider — "Dışa aktar": the records on the screen or all of them as an Excel, OpenOffice, CSV or text file.
 - `common/overflow-tip` OverflowTip — the whole of the texts that "…" cuts, in one tooltip for a table or list.
-- `common/record-list` RecordList, RecordRow — a few records as rows: leading picture, title, badge, a line, actions at the end; `renderLink` makes a row one link.
+- `common/record-list` RecordList, RecordRow — a few records as rows: leading picture, title, badge, a line, actions or a number at the end; `renderLink` makes a row one link, `onSelect` one button that chooses it; `dense` for a narrow place.
 - `common/pagination` Pagination, pageWindow — pages and page size.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.
 - `ui/avatar` Avatar… — picture/initials, status, groups.
