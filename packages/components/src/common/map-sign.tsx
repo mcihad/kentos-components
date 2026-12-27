@@ -108,6 +108,11 @@ export function MapSign({
             <path d="M6 2 10.5 10h-9z" />
           ) : bowtie ? (
             <path d="M1 2.5 6 6l5-3.5v7L6 6 1 9.5z" />
+          ) : mark === "gauge" ? (
+            <>
+              <circle cx="6" cy="6" r="4.75" strokeWidth="1.5" />
+              <path d="M6 6 8.4 3.6" strokeWidth="1.75" stroke={hollow ? undefined : "var(--surface-card)"} />
+            </>
           ) : (
             <circle cx="6" cy="6" r="4.5" />
           )}

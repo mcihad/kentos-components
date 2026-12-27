@@ -175,9 +175,11 @@ function middleOf(geometry: Geometry | undefined): Point | undefined {
  */
 type Labelled = { shape: MapShape; rank: number; around: boolean; middle?: Point; edge?: Point };
 
-/** A mark that tells its thing apart from the round ones, also from far away. */
 const isCornered = (mark: MapMark | undefined) =>
   mark === "square" || mark === "diamond" || mark === "triangle" || mark === "bowtie";
+
+/** A mark that tells its thing apart from the plain round ones, also from far away. */
+const isOwnSign = (mark: MapMark | undefined) => isCornered(mark) || mark === "gauge";
 
 const toneOf = (paint: MapPaint, name: TagColor | undefined) => (name ? paint.tones[name] : paint.primary);
 
@@ -225,7 +227,7 @@ function numberStyles(
 
 /**
  * What a point with a mark is drawn with, the lowest first. A ring is hollow, so a line ends at it, and a mark with corners
- * reaches a little farther out.
+ * or a hand reaches a little farther out.
  */
 function pointImages(
   mark: MapMark | undefined,
@@ -252,6 +254,29 @@ function pointImages(
           }),
       );
     return [...halves(rim, new Stroke({ color: rim, width: 2 * width })), ...halves(colour)];
+  }
+  if (mark === "gauge") {
+    // A disc with room for its hand, which goes from the middle up to the right. It covers a valve that stands there whole.
+    const disc = radius * 1.75;
+    const hand = disc * 0.4;
+    const angle = Math.PI / 4;
+    return [
+      new CircleStyle({
+        fill: new Fill({ color: colour }),
+        stroke: width > 0 ? new Stroke({ color: rim, width }) : undefined,
+        declutterMode,
+        radius: disc,
+      }),
+      new RegularShape({
+        stroke: new Stroke({ color: rim, width: disc * 0.3, lineCap: "round", lineJoin: "round" }),
+        declutterMode,
+        // Two corners make a line, turned about its own middle.
+        points: 2,
+        radius: hand,
+        angle,
+        displacement: [hand * Math.sin(angle), hand * Math.cos(angle)],
+      }),
+    ];
   }
   const hollow = mark === "ring";
   const look = {
@@ -381,7 +406,7 @@ type Drawn = { shape: MapShape; width: number; looks: string; middle?: Point };
 
 const looksKey = ({ color, mark, look }: MapShape) => `${color ?? ""}/${mark ?? ""}/${look ?? ""}`;
 
-// Farther out than this the points of a layer are dots without a rim. A mark with corners stays, for what is rare.
+// Farther out than this the points of a layer are dots without a rim. A sign of its own stays, for what is rare.
 const pointResolution = 1.5;
 
 /**
@@ -422,7 +447,7 @@ function layerStyles(paint: MapPaint, solid: boolean) {
         line: [line(1, 4, 5)],
         point: point(6, 6),
       },
-      dot: isCornered(mark)
+      dot: isOwnSign(mark)
         ? point(4, 3)
         : pointImages("dot", 1.5, withAlpha(colour, strength), paint.casing, 0, "none").map(
             (image) => new Style({ image, zIndex: 3 }),

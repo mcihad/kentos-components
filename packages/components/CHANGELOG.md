@@ -20,10 +20,11 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   `home`, `target`, and `place` in `onMove`, which `target` takes too, to go back
   to exactly there) and what is chosen (`selected`, `onSelectedChange`), and a
   `still` layer lies on the others without taking their press. `shapes` may be
-  left out. The mark `bowtie` is the sign of a valve, and `number` a disc with
-  the label in it, for the few points that a list beside the map names in an
-  order; a press on one chooses it. With `stays` the map keeps its place while the
-  reader chooses such points on it one by one.
+  left out. The mark `bowtie` is the sign of a valve, `gauge` that of a place
+  where something is measured, and `number` a disc with the label in it, for the
+  few points that a list beside the map names in an order; a press on one chooses
+  it. With `stays` the map keeps its place while the reader chooses such points on
+  it one by one.
 - **`MapView`** with a `sketch` lets somebody put a point or draw a line: a press
   near a line or a point goes exactly onto it, a place can be dragged, and the
   length stands at the end of the line. A `whole` line takes another course: its

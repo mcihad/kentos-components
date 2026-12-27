@@ -238,6 +238,10 @@ const valves = mains.flatMap(({ geometry }, at): MapShape[] =>
       ]
     : [],
 );
+/** What flows into the quarter is measured at its first valve. */
+const meters: MapShape[] = valves
+  .slice(0, 1)
+  .map(({ geometry }) => ({ id: "o1", label: "Mahalle girişi", geometry }));
 /** The mains that have no water while the third valve is closed. */
 const dry = mains.slice(4).map((main): MapShape => ({ ...main, id: `k${main.id}`, look: "bold" }));
 const outfalls: MapShape[] = [
@@ -327,6 +331,13 @@ function Network() {
           shapes: outfalls,
           color: "amber" as const,
           mark: "triangle" as const,
+        },
+        {
+          id: "olcum",
+          label: "Ölçüm noktaları",
+          shapes: meters,
+          color: "blue" as const,
+          mark: "gauge" as const,
         },
       ].map((layer) => ({ ...layer, hidden: hidden.includes(layer.id) })),
     [hidden],

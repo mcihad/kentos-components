@@ -18,10 +18,12 @@ export type MapGeometry =
 
 /**
  * What stands for a layer in the legend and for each of its points on the map. A line stands only in the legend, and a
- * bowtie is the sign of a valve on technical drawings. A number is only for the few things that the map is about, `shapes`:
- * a disc with the label of the point in it, as beside its name in a list.
+ * bowtie is the sign of a valve on technical drawings. A gauge, a disc with a hand, stands where something is measured. A
+ * number is only for the few things that the map is about, `shapes`: a disc with the label of the point in it, as beside its
+ * name in a list.
  */
-export type MapMark = "dot" | "ring" | "square" | "diamond" | "triangle" | "bowtie" | "number" | "line";
+export type MapMark =
+  "dot" | "ring" | "square" | "diamond" | "triangle" | "bowtie" | "gauge" | "number" | "line";
 
 /** One drawing on the map. */
 export type MapShape = {

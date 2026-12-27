@@ -71,16 +71,17 @@ Behaviour:
 - `color` is a name of [`lib/tag-color`](feedback.md), the same in light and
   dark. `mark` tells two kinds of points in one colour apart: a `ring` for
   where lines end, a `bowtie` for a valve, whose sign it is on technical
-  drawings, and a `square`, `diamond` or `triangle`. All but the round ones stay
-  as large from far away, so they are for what is rare. A `number` is for a few
-  points of `shapes` that a list beside the map names in an order: a disc with
-  the `label` in it, the first of them on top. It is filled only in the primary
-  colour: in one of `color`, or `pale`, it is light with dark digits, which
-  anybody can read. `look` is `pale` for what is not
-  certain, `broken` for what is no longer in use, and `bold` for a line that hides
-  the one under it in another layer: two thin ones would mix their colours. A
-  shape without them has those of its layer, also in `onSelectedChange` and `details`. A shape that the
-  application chooses itself in `selected` names its own.
+  drawings, a `gauge` where something is measured, and a `square`, `diamond` or
+  `triangle`. All but the `dot` and the `ring` stay as large from far away, so
+  they are for what is rare. A `number` is for a few points of `shapes` that a
+  list beside the map names in an order: a disc with the `label` in it, the
+  first of them on top. It is filled only in the primary colour: in one of
+  `color`, or `pale`, it is light with dark digits, which anybody can read.
+  `look` is `pale` for what is not certain, `broken` for what is no longer in
+  use, and `bold` for a line that hides the one under it in another layer: two
+  thin ones would mix their colours. A shape without them has those of its layer,
+  also in `onSelectedChange` and `details`. A shape that the application chooses
+  itself in `selected` names its own.
 - Only the colour tells the lines of two layers apart, so do not rely on it
   alone: give the lines labels, and let the card of a pressed one say what it is.
 - The names of the layers stand in one row at the top, each a switch with its
@@ -318,13 +319,13 @@ that speak of it. The legend of `MapView` uses it. It is hidden from screen
 readers, so the words name what it shows: "kırmızı üçgenler", "soluk çizilen
 hatlar".
 
-| Prop    | Notes                                                                                             |
-| ------- | ------------------------------------------------------------------------------------------------- |
-| `mark`  | a `MapMark`: `dot` (default), `line`, `ring`, `square`, `diamond`, `triangle`, `bowtie`, `number` |
-| `label` | what stands in the disc of a `number`, as the `label` of its shape                                |
-| `color` | a name of [`lib/tag-color`](feedback.md); without it the primary colour, as in `shapes`           |
-| `look`  | as on the map: `pale` or `broken`                                                                 |
-| `muted` | quiet and hollow, such as for a layer that is off                                                 |
+| Prop    | Notes                                                                                                      |
+| ------- | ---------------------------------------------------------------------------------------------------------- |
+| `mark`  | a `MapMark`: `dot` (default), `line`, `ring`, `square`, `diamond`, `triangle`, `bowtie`, `gauge`, `number` |
+| `label` | what stands in the disc of a `number`, as the `label` of its shape                                         |
+| `color` | a name of [`lib/tag-color`](feedback.md); without it the primary colour, as in `shapes`                    |
+| `look`  | as on the map: `pale` or `broken`                                                                          |
+| `muted` | quiet and hollow, such as for a layer that is off                                                          |
 
 ```tsx
 <RecordRow leading={<MapSign mark="number" label="1" />} title="Vana Ø150" trailing="12 m" />;
