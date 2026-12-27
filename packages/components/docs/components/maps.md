@@ -116,7 +116,7 @@ height that the page has left, without a frame of its own, and the search in
 >
   <MapView
     label="Şebekelerin haritası"
-    className="h-auto flex-1 rounded-none border-0"
+    className="h-auto min-h-0 flex-1 rounded-none border-0"
     layers={[{ id: "hat", label: "Atık su hatları", shapes: pipes, color: "amber", mark: "line" }]}
     shapes={answer}
     defaultPlace={place}
@@ -125,6 +125,11 @@ height that the page has left, without a frame of its own, and the search in
     onSelectedChange={setSelected}
     details={(shape) => <PartCard id={shape.id} />}
   />
+  {question ? (
+    <MapPanel label="Suyun yolu" title="KB4" description="Baca" onClose={() => ask(null)}>
+      {numbers}
+    </MapPanel>
+  ) : null}
 </PageWrapper>;
 ```
 
@@ -133,6 +138,46 @@ OpenStreetMap is for [modest use](https://operations.osmfoundation.org/policies/
 and it needs the `Referer` (no `no-referrer` for it in a Content Security or
 Referrer Policy). A Content Security Policy also needs the tile host in
 `img-src`.
+
+## `common/map-panel` — `MapPanel`
+
+What a page says beside the `MapView` that fills it, such as the numbers of the
+answer that the map draws: 20rem wide at its right, and under it on a phone, at
+most 45 % of the screen high, where it scrolls. It stands after the map in a body
+that is `flex flex-col md:flex-row`, as in the example above. For what one
+pressed shape is, use `details` of the map.
+
+| Prop          | Notes                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `label`       | required; what the panel is for, for screen readers: "Suyun yolu"                     |
+| `title`       | required; the thing that it is about now, in one line: text, or the way to its record |
+| `description` | a quiet line under the title                                                          |
+| `onClose`     | required; the button at the right of the title                                        |
+| `closeLabel`  | "Kapat"                                                                               |
+
+The body is a column with room between its parts: a `DescriptionList` in
+`layout="inline"`, a `Segmented`, a list.
+
+## `common/map-sign` — `MapSign`
+
+The sign of a layer or a shape as the map draws it, for the words beside the map
+that speak of it. The legend of `MapView` uses it. It is hidden from screen
+readers, so the words name what it shows: "kırmızı üçgenler", "soluk çizilen
+hatlar".
+
+| Prop    | Notes                                                                                   |
+| ------- | --------------------------------------------------------------------------------------- |
+| `mark`  | a `MapMark`: `dot` (default), `line`, `ring`, `square`, `diamond`, `triangle`           |
+| `color` | a name of [`lib/tag-color`](feedback.md); without it the primary colour, as in `shapes` |
+| `look`  | `pale` or `broken`, as on the map                                                       |
+| `muted` | quiet and hollow, such as for a layer that is off                                       |
+
+```tsx
+<p className="flex gap-2 text-muted-foreground text-xs">
+  <MapSign mark="line" look="pale" className="mt-0.5 size-3.5" />
+  Soluk çizilen hatların akış yönü doğrulanmadı.
+</p>;
+```
 
 ## `common/coordinate-menu` — `CoordinateMenu`
 

@@ -756,7 +756,7 @@ const sections: Section[] = [
           whole(
             "map",
             "Harita",
-            "MapView, CoordinateMenu, CoordinateImport, openStreetMap, harita, konum, çizim, katman, koordinat, NCN, KML, GeoJSON, OpenStreetMap",
+            "MapView, MapPanel, MapSign, CoordinateMenu, CoordinateImport, openStreetMap, harita, pano, konum, çizim, katman, koordinat, NCN, KML, GeoJSON, OpenStreetMap",
             MapPage,
           ),
           part("avatar", "Avatar", "Kişinin resmi ya da baş harfleri.", "Avatar", DataPage, ["Avatar"]),

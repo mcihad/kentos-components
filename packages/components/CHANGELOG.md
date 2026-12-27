@@ -19,6 +19,10 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   `home`, `target`, and `place` in `onMove`) and what is chosen (`selected`,
   `onSelectedChange`), and a `still` layer lies on the others without taking
   their press. `shapes` may be left out.
+- **`MapPanel`** stands beside the map that fills a page, and under it on a
+  phone: a title with a button that closes it, and a body that scrolls.
+- **`MapSign`** draws the sign of a layer or a shape, also pale or broken, for the
+  words beside a map that speak of it.
 
 ### Changed
 
@@ -31,6 +35,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   labels of the covered lines stay readable on top. The lines of a whole network,
   more than forty, are thin from far away, and the labels of the shapes are light
   enough to read at night.
+- **`MapView`** leaves more room at the right of the shapes that it opens on, so
+  its buttons do not lie on the name of a point there.
 
 ### Fixed
 

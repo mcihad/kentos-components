@@ -44,7 +44,7 @@ async function pixelOf(map: Locator, [west, south, east, north]: number[], [x, y
   const up = 1 / Math.cos((39.92 * Math.PI) / 180);
   const [top, right, left] = [
     Math.min(48, height * 0.14),
-    Math.min(68, width * 0.18),
+    Math.min(84, width * 0.24),
     Math.min(48, width * 0.12),
   ];
   const scale = Math.min((width - left - right) / (east - west), (height - 2 * top) / ((north - south) * up));
@@ -97,15 +97,10 @@ test("a network has a colour for each layer, and the answer about a chosen place
   await expect(card).toContainText("KB17");
   await page.waitForTimeout(600);
   await look("answer");
-  // It lies over the pipes: near a manhole, where no label stands, the line is blue and not brown.
-  const row = south - 0.00015 + 2 * 0.0011;
-  const line = [west - 0.0002, row, west - 0.0002 + 2 * 0.0016, row];
-  const sure = await colourAt(map, await pixelOf(map, line, [west - 0.0002 + 1.15 * 0.0016, row]));
-  expect(sure.blue).toBeGreaterThan(sure.red + 30);
   await card.getByRole("button", { name: "Kapat" }).click();
   await expect(card).toHaveCount(0);
 
-  // The size of a covered pipe stays readable over the answer: the rim of its letters interrupts the line.
+  // Another street, where no drain lies beside the sewer.
   await map.getByRole("button", { name: "Şebekenin tamamı" }).click();
   await page.waitForTimeout(600);
   const top = south - 0.00015 + 3 * 0.0011;
@@ -115,10 +110,16 @@ test("a network has a colour for each layer, and the answer about a chosen place
   await page.waitForTimeout(600);
   await look("label");
   const covered = [west - 0.0002, top, west - 0.0002 + 2 * 0.0016, top];
-  const middle = await pixelOf(map, covered, [west - 0.0002 + 1.5 * 0.0016, top]);
-  const across = await Promise.all(
-    [-12, -8, -4, 0, 4, 8, 12].map((step) => colourAt(map, { ...middle, x: middle.x + step })),
-  );
+  const along = async (part: number, steps: readonly number[]) => {
+    const { x, y } = await pixelOf(map, covered, [west - 0.0002 + part * 0.0016, top]);
+    return await Promise.all(steps.map((step) => colourAt(map, { x: x + step, y })));
+  };
+  // The answer lies over the pipes: between a manhole and the size of the pipe, a few pixels on a phone, it is blue and not
+  // brown.
+  const blue = (await along(1, [3, 4, 5, 6, 7])).map((colour) => colour.blue - colour.red);
+  expect(Math.max(...blue)).toBeGreaterThan(30);
+  // The size stays readable over it: the rim of its letters interrupts the line.
+  const across = await along(1.5, [-12, -8, -4, 0, 4, 8, 12]);
   expect(Math.max(...across.map(({ red }) => red))).toBeGreaterThan(200);
   await card.getByRole("button", { name: "Kapat" }).click();
 
@@ -152,7 +153,9 @@ test("a press on the map draws no ring around it, and a key does", async ({ page
   expect(await ring()).not.toBe("none");
 });
 
-test("a map fills its page to the edges, and the row above it keeps its room", async ({ page }) => {
+test("a map fills its page to the edges, the row above it keeps its room, and a panel stands beside it", async ({
+  page,
+}, info) => {
   await openPage(page, "map");
   const example = demo(page, "Sayfayı dolduran harita");
   await example.scrollIntoViewIfNeeded();
@@ -175,6 +178,26 @@ test("a map fills its page to the edges, and the row above it keeps its room", a
   await search.click();
   await page.getByRole("option", { name: "Kavak Sokak" }).click();
   await expect(search).toContainText("Kavak Sokak");
+
+  // The panel about it stands beside the map on a wide screen, and under it on a phone, and the map keeps more than half.
+  const panel = example.getByRole("complementary", { name: "Bulunan sokak" });
+  await expect(panel).toContainText("Kavak Sokak");
+  const [left, about] = [await boxOf("map-view"), await boxOf("map-panel")];
+  expect(about.right).toBeCloseTo(whole.right, 0);
+  expect(about.bottom).toBeCloseTo(whole.bottom, 0);
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    expect(left.right).toBeCloseTo(whole.right, 0);
+    expect(about.y).toBeCloseTo(left.bottom, 0);
+  } else {
+    expect(left.bottom).toBeCloseTo(whole.bottom, 0);
+    expect(about.x).toBeCloseTo(left.right, 0);
+    expect(left.width).toBeGreaterThan(about.width);
+  }
+  if (process.env.LOOK)
+    await example.screenshot({ path: `${process.env.LOOK}/panel-${info.project.name}.png` });
+  await panel.getByRole("button", { name: "Sokağı kapat" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(search).toContainText("Sokak ara");
 });
 
 test("the coordinates of a drawing are saved as a closed ring", async ({ page }) => {

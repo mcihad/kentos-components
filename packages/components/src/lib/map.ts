@@ -694,10 +694,10 @@ export function openMap(
     // Without room nothing can be fitted; `resize` comes back to it.
     if (!width || !height) return false;
     const point = extent[0] === extent[2] && extent[1] === extent[3];
-    // Room around the shapes, more on the right, where the buttons are; less in a small box.
+    // Room around the shapes, more on the right, where the buttons would lie on the name of a point; less in a small box.
     const room = (most: number, side: number, share: number) => Math.min(most, side * share);
     view.fit(transformExtent([...extent], "EPSG:4326", view.getProjection()), {
-      padding: [room(48, height, 0.14), room(68, width, 0.18), room(48, height, 0.14), room(48, width, 0.12)],
+      padding: [room(48, height, 0.14), room(84, width, 0.24), room(48, height, 0.14), room(48, width, 0.12)],
       maxZoom: point ? Math.min(pointZoom, maxZoom) : maxZoom,
       duration: still() ? 0 : duration,
     });

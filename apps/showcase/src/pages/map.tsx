@@ -1,7 +1,10 @@
 import { Combobox } from "@kentos/components/common/combobox";
 import { CoordinateImport, type CoordinateImportValue } from "@kentos/components/common/coordinate-import";
 import { CoordinateMenu } from "@kentos/components/common/coordinate-menu";
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { FilterBar } from "@kentos/components/common/filter-bar";
+import { MapPanel } from "@kentos/components/common/map-panel";
+import { MapSign } from "@kentos/components/common/map-sign";
 import {
   type MapBase,
   type MapExtent,
@@ -304,12 +307,13 @@ function Network() {
   );
 }
 
-/** A page that a map fills to its edges, under the row of its search, which takes the map to a street. */
+/** A page that a map fills to its edges, under the row of its search, which takes the map to a street and tells about it. */
 function InPage() {
   const [found, setFound] = useState<string | null>(null);
   const [target, setTarget] = useState<MapExtent>();
+  const street = streets.find(({ id }) => id === found);
   return (
-    <AppShell height="30rem" pageHeader="tabs" sidebarShortcut={null}>
+    <AppShell height="36rem" pageHeader="tabs" sidebarShortcut={null}>
       <AppShellHeader>
         <PageTabs
           label="Açık sayfalar"
@@ -323,7 +327,7 @@ function InPage() {
           title="Şebeke haritası"
           description="Hatlar ve bacalar."
           padded={false}
-          bodyClassName="flex flex-col"
+          bodyClassName="flex flex-col md:flex-row"
           filters={
             <FilterBar facets={[]} values={{}} onValuesChange={() => undefined} label="Haritada arama">
               <Combobox
@@ -334,8 +338,8 @@ function InPage() {
                 clearable
                 onValueChange={(id) => {
                   setFound(id);
-                  const street = streets.find((one) => one.id === id);
-                  if (street) setTarget(geometryExtent([street.geometry]) ?? undefined);
+                  const next = streets.find((one) => one.id === id);
+                  if (next) setTarget(geometryExtent([next.geometry]) ?? undefined);
                 }}
                 className="md:w-80"
               />
@@ -344,17 +348,39 @@ function InPage() {
         >
           <MapView
             label="Sayfadaki harita"
-            className="h-auto flex-1 rounded-none border-0"
+            className="h-auto min-h-0 flex-1 rounded-none border-0"
             home={town}
             target={target}
-            shapes={streets
-              .filter(({ id }) => id === found)
-              .map((street) => ({ ...street, tone: "context" }))}
+            shapes={street ? [{ ...street, tone: "context" }] : []}
             layers={[
               { id: "atiksu", label: "Atık su", shapes: sewers, color: "amber", mark: "line" },
               { id: "baca", label: "Bacalar", shapes: manholes, color: "amber", mark: "ring" },
             ]}
           />
+          {street ? (
+            <MapPanel
+              label="Bulunan sokak"
+              title={street.label}
+              description="Sokaktaki şebeke"
+              closeLabel="Sokağı kapat"
+              onClose={() => setFound(null)}
+            >
+              <DescriptionList layout="inline" divided>
+                <DescriptionItem label="Atık su hattı">6</DescriptionItem>
+                <DescriptionItem label="Baca">7</DescriptionItem>
+              </DescriptionList>
+              <ul className="grid gap-2 text-muted-foreground text-xs">
+                <li className="flex gap-2">
+                  <MapSign mark="line" color="amber" look="broken" className="mt-0.5 size-3.5" />
+                  Kesikli çizilen hat kullanılmıyor.
+                </li>
+                <li className="flex gap-2">
+                  <MapSign mark="ring" color="amber" className="mt-0.5 size-3.5" />
+                  Halka, bacanın yeridir.
+                </li>
+              </ul>
+            </MapPanel>
+          ) : null}
         </PageWrapper>
       </AppShellMain>
     </AppShell>
@@ -525,15 +551,24 @@ export function MapPage() {
 
       <Demo
         title="Sayfayı dolduran harita"
-        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bulunan sokağa gidilir."
+        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, bilgileri de yandaki panoda durur. Telefonda pano haritanın altındadır."
         className="block p-0 md:p-0"
         code={`<PageWrapper
   title="Şebeke haritası"
   padded={false}
-  bodyClassName="flex flex-col"
+  bodyClassName="flex flex-col md:flex-row"
   filters={<FilterBar …><Combobox placeholder="Sokak ara" … /></FilterBar>}
 >
-  <MapView label="…" className="h-auto flex-1 rounded-none border-0" home={town} target={target} layers={layers} />
+  <MapView label="…" className="h-auto min-h-0 flex-1 rounded-none border-0" home={town} target={target} layers={layers} />
+  {street ? (
+    <MapPanel label="Bulunan sokak" title={street.label} description="Sokaktaki şebeke" onClose={close}>
+      <DescriptionList layout="inline" divided>…</DescriptionList>
+      <p className="flex gap-2 text-muted-foreground text-xs">
+        <MapSign mark="line" color="amber" look="broken" className="mt-0.5 size-3.5" />
+        Kesikli çizilen hat kullanılmıyor.
+      </p>
+    </MapPanel>
+  ) : null}
 </PageWrapper>`}
       >
         <div className="isolate">

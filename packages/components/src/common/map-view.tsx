@@ -12,12 +12,12 @@ import {
   sameShapes,
   scaleBar,
 } from "../lib/map-shapes";
-import type { TagColor } from "../lib/tag-color";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
 import { ActionMenu } from "./action-menu";
+import { MapSign } from "./map-sign";
 import { Spinner } from "./spinner";
 import { ErrorState } from "./states";
 import { tabsFade, useTabsOverflow } from "./tabs-menu";
@@ -470,40 +470,6 @@ export function MapView({
 /** The frame of what floats on the map: the ground shows through it a little. */
 const floating = "rounded-lg bg-card shadow-(--shadow-md)";
 
-/** What a layer looks like on the map: its mark in its colour, and quiet once it is switched off. */
-function LayerSign({ mark = "dot", color, off }: { mark?: MapMark; color?: TagColor; off: boolean }) {
-  const line = mark === "line";
-  const hollow = off || mark === "ring";
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 12 12"
-      fill={hollow || line ? "none" : "currentColor"}
-      stroke="currentColor"
-      strokeWidth={line ? 2.5 : 2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={cn(
-        "size-2.5 shrink-0 forced-color-adjust-none",
-        off ? "text-muted-foreground" : color ? undefined : "text-primary",
-      )}
-      style={off || !color ? undefined : { color: `var(--tag-${color})` }}
-    >
-      {line ? (
-        <path d="M2 10 10 2" />
-      ) : mark === "square" ? (
-        <path d="M2 2h8v8H2z" />
-      ) : mark === "diamond" ? (
-        <path d="M6 1.5 10.5 6 6 10.5 1.5 6z" />
-      ) : mark === "triangle" ? (
-        <path d="M6 2 10.5 10h-9z" />
-      ) : (
-        <circle cx="6" cy="6" r="4.5" />
-      )}
-    </svg>
-  );
-}
-
 /**
  * The names of the layers, each a switch, in one row over the map. Those that do not fit stand in a menu at its end, with
  * the others, as the tabs of a row do.
@@ -544,7 +510,7 @@ function Legend({
                   : "bg-card font-medium text-foreground enabled:pointer-fine:hover:bg-(--surface-hover)",
               )}
             >
-              <LayerSign mark={mark} color={color} off={hidden} />
+              <MapSign mark={mark} color={color} muted={hidden} />
               {name}
               {loading ? (
                 <Spinner className="size-3.5" />
@@ -561,7 +527,7 @@ function Legend({
           entries={layers.map(({ id, label: name, hidden = false, color, mark }) => ({
             type: "checkbox",
             label: name,
-            icon: () => <LayerSign mark={mark} color={color} off={hidden} />,
+            icon: () => <MapSign mark={mark} color={color} muted={hidden} />,
             checked: !hidden,
             disabled: !onHiddenChange,
             onCheckedChange: (shown) => onHiddenChange?.(id, !shown),

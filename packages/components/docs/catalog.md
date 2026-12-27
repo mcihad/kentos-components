@@ -99,6 +99,7 @@ Shared conventions:
 | Show a QR code to scan             | `QrCode` (dark on light in either theme; `uqr` as an optional peer)                           |
 | Show a PDF                         | `PdfViewer` (pdf.js loads on first use, as its own chunk)                                     |
 | Where something is, on a map       | `MapView` (GeoJSON on OpenStreetMap, with layers; OpenLayers loads on first use)              |
+| Numbers beside a map as a page     | `MapPanel` (under the map on a phone), with `MapSign` for what the map draws                  |
 | Coordinates as a file, or from one | `CoordinateMenu` (TXT, NCN, CSV, GSI, SDR, KML, KMZ, GeoJSON), `CoordinateImport`             |
 | Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                                                |
 
@@ -408,6 +409,8 @@ Shared conventions:
 ## Maps — [components/maps.md](components/maps.md)
 
 - `common/map-view` MapView, openStreetMap — GeoJSON drawings on a street map, with zoom, "back to the drawing", layers of thousands of shapes with their colours and marks and a legend, and a card for a pressed one; in a card, a dialog or a whole page; OpenLayers loads lazily.
+- `common/map-panel` MapPanel — what a page says beside the map that fills it, such as the numbers of an answer; under the map on a phone.
+- `common/map-sign` MapSign — the sign of a layer or a shape as the map draws it, for the words beside the map.
 - `common/coordinate-menu` CoordinateMenu — "Koordinatları indir": the corners of a drawing as TXT, NCN, CSV, GSI, SDR, KML, KMZ or GeoJSON.
 - `common/coordinate-import` CoordinateImport, drawingOf — reads such a file, lists its points and draws them.
 - `lib/coordinate-file` coordinateFile, coordinateText, coordinatePoints, coordinateFileName, coordinateFormats — the files, without a button.
