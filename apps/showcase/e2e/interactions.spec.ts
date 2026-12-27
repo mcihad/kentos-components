@@ -1693,6 +1693,22 @@ test.describe("Layers", () => {
     await expect(drawer.getByText("Panelin formu 0 kez gönderildi.")).toBeVisible();
   });
 
+  test("a list of options stands above the window that holds it", async ({ page, isMobile }) => {
+    await openPage(page, "advanced-filter");
+    await press(demo(page, "Gelişmiş filtre").getByRole("button", { name: /^Gelişmiş filtre/ }), isMobile);
+    const panel = page.getByRole("dialog", { name: "Gelişmiş filtre" });
+    await press(panel.getByRole("combobox", { name: "Alan" }), isMobile);
+    const list = page.getByRole("listbox");
+    await expect(list).toBeVisible();
+    // The window below takes no press while the list is open, so a press finds the list also where nobody can see it.
+    await page.addStyleTag({ content: "* { pointer-events: auto !important; }" });
+    const onTop = await list.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+    expect(onTop).toBe(true);
+  });
+
   test("a toast stands above a dialog, takes a press, and leaves the dialog open", async ({
     page,
     isMobile,

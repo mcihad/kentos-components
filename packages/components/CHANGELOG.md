@@ -61,6 +61,12 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   behind it.
 - A title that is cut off to one line lost the end of its last letter, such as an
   "r" or an "ı". It keeps a pixel for it now.
+- **`Select`** on a phone, in a window or a panel, opened its sheet behind that
+  window with `radix-ui` 1.9: it took the taps, but nobody saw it.
+- **`Select`** pushed the rows of a long list down when it began to scroll,
+  because the button that scrolls it took its room from them, so a quick tap could
+  land on the next row. On a computer the buttons lie on the rows now; the sheet
+  of a phone has none, like that of a `Combobox`.
 
 ## 0.5.0 — 2026-12-25
 

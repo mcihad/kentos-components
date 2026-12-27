@@ -150,6 +150,95 @@ test("a person who has scrolled down stays there when a shorter tab opens", asyn
   expect((await boxOf(row)).y).toBeCloseTo(before.y, 0);
 });
 
+/** So low that a list of ten options does not fit. */
+const lowWindow = async (page: Page) =>
+  page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 240 });
+
+const longLists = {
+  "a list of options": async (page: Page) => {
+    await openPage(page, "advanced-filter");
+    await demo(page, "Gelişmiş filtre")
+      .getByRole("button", { name: /^Gelişmiş filtre/ })
+      .click();
+    const panel = page.getByRole("dialog", { name: "Gelişmiş filtre" });
+    await resting(panel);
+    await lowWindow(page);
+    await panel.getByRole("combobox", { name: "Alan" }).click();
+  },
+  "a list of groups": async (page: Page) => {
+    await openPage(page, "select");
+    await lowWindow(page);
+    await demo(page, "Seçim kutusu").getByRole("combobox", { name: "Şehir" }).click();
+  },
+};
+
+for (const [name, open] of Object.entries(longLists))
+  test(`the rows of ${name} stand still when it begins to scroll and when it comes to its end`, async ({
+    page,
+    isMobile,
+  }) => {
+    await open(page);
+    await resting(page.getByRole("listbox"));
+    const rows = page.locator("[data-radix-select-viewport]");
+    // What stands above and below the rows in the frame of the list. If it changes, every row moves, and a press that began
+    // on one of them ends on its neighbour.
+    const around = await rows.evaluate(async (list) => {
+      const frame = list.parentElement as HTMLElement;
+      const scrollTo = async (place: number) => {
+        list.scrollTop = place;
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      };
+      // On a computer the frame first grows with the rows, until it is as high as the window.
+      await scrollTo(list.scrollHeight);
+      const end = list.scrollHeight - list.clientHeight;
+      const seen: { scrolled: number; above: number; below: number }[] = [];
+      for (const place of [0, 1, end / 2, end, end / 2, 0]) {
+        await scrollTo(place);
+        const [inner, outer] = [list.getBoundingClientRect(), frame.getBoundingClientRect()];
+        seen.push({
+          scrolled: Math.round(list.scrollTop),
+          above: Math.round(inner.top - outer.top),
+          below: Math.round(outer.bottom - inner.bottom),
+        });
+      }
+      return seen;
+    });
+    // Also one pixel at a time, with the focus on the first row.
+    expect(around[1]?.scrolled, "a small step").toBe(1);
+    expect(Math.max(...around.map(({ scrolled }) => scrolled)), "the list scrolls").toBeGreaterThan(20);
+    expect(new Set(around.map(({ above }) => above)).size, "above the rows").toBe(1);
+    expect(new Set(around.map(({ below }) => below)).size, "below the rows").toBe(1);
+    if (isMobile) return;
+    // The same from the end, with the focus on the last row.
+    await page.keyboard.press("End");
+    const leftOfEnd = await rows.evaluate(async (list) => {
+      const end = list.scrollHeight - list.clientHeight;
+      for (const place of [end, end - 1]) {
+        list.scrollTop = place;
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      }
+      return Math.round(end - list.scrollTop);
+    });
+    expect(leftOfEnd, "a small step back from the end").toBe(1);
+    // The keyboard goes from row to row, and none of them hides under a button that scrolls the list.
+    const options = page.getByRole("option");
+    const count = await options.count();
+    const keys = [...Array(count - 1).fill("ArrowDown"), ...Array(count - 1).fill("ArrowUp")] as string[];
+    await page.keyboard.press("Home");
+    for (const key of keys) {
+      await page.keyboard.press(key);
+      const hidden = await page.evaluate(async () => {
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+        const row = document.activeElement?.getBoundingClientRect() ?? new DOMRect();
+        return [...document.querySelectorAll('[data-slot^="select-scroll-"]')].some((button) => {
+          const { top, bottom } = button.getBoundingClientRect();
+          return top < row.bottom - 1 && bottom > row.top + 1;
+        });
+      });
+      expect(hidden, `${key} to ${await page.locator(":focus").innerText()}`).toBe(false);
+    }
+  });
+
 test("the page is as wide with its scroll bar as without it, also behind a window", async ({
   page,
   isMobile,

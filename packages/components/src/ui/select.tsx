@@ -71,29 +71,30 @@ function SelectContent({
     // styles/tokens.css ([data-select-sheet]). The portal takes one child, and
     // a closed list leaves it, so the backdrop shows only while the sheet is
     // in the wrapper; a tap on it is outside the list and closes it.
+    // The portal is in the page as long as the select, so it can stand before
+    // the window that holds the trigger: one step higher keeps it above that.
     return (
       <SelectPrimitive.Portal container={container}>
         <div className="group/select-sheet contents">
           <div
             aria-hidden
-            className="fixed inset-0 z-50 hidden animate-in bg-(--surface-overlay) duration-200 fade-in-0 group-has-[[data-select-sheet]]/select-sheet:block"
+            className="fixed inset-0 z-60 hidden animate-in bg-(--surface-overlay) duration-200 fade-in-0 group-has-[[data-select-sheet]]/select-sheet:block"
           />
           <SelectPrimitive.Content
           data-slot="select-content"
           data-select-sheet=""
           className={cn(
-            "relative z-50 flex max-h-[min(70svh,32rem)] w-full flex-col overflow-hidden rounded-t-2xl border border-b-0 bg-(--surface-card) pb-[env(safe-area-inset-bottom)] text-popover-foreground shadow-(--shadow-xl) duration-(--duration-sheet) ease-(--ease-sheet) data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom",
+            "relative z-60 flex max-h-[min(70svh,32rem)] w-full flex-col overflow-hidden rounded-t-2xl border border-b-0 bg-(--surface-card) pb-[env(safe-area-inset-bottom)] text-popover-foreground shadow-(--shadow-xl) duration-(--duration-sheet) ease-(--ease-sheet) data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom",
             className
           )}
           position="popper"
           {...props}
         >
           <div aria-hidden className="mx-auto mt-2.5 mb-1 h-1.5 w-10 shrink-0 rounded-full bg-(--border-strong)" />
-          <SelectScrollUpButton />
+          {/* Without scroll buttons, as in the sheet of a Combobox: a finger scrolls the rows themselves. */}
           <SelectPrimitive.Viewport className="overscroll-contain p-2">
             {children}
           </SelectPrimitive.Viewport>
-          <SelectScrollDownButton />
           </SelectPrimitive.Content>
         </div>
       </SelectPrimitive.Portal>
@@ -116,9 +117,12 @@ function SelectContent({
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
           className={cn(
-            "p-1",
+            // The keyboard brings a row out from under a scroll button. The first and the last row, also of a group, lie
+            // under none, and with this room Radix would keep the list at its end, because it shows the row with the focus whole.
+            "p-1 [&_[data-slot=select-item]]:scroll-my-6",
+            "[&>:first-child,&>:first-child>:first-child]:scroll-mt-0! [&>:last-child,&>:last-child>:last-child]:scroll-mb-0!",
             position === "popper" &&
-              "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)] scroll-my-1"
+              "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
           )}
         >
           {children}
@@ -182,6 +186,11 @@ function SelectSeparator({
   )
 }
 
+// The scroll buttons lie on the rows and take no room from them. In the flow
+// they would push every row down when the list begins to scroll, and a press that
+// began on one row would end on its neighbour and choose nothing.
+const scrollButton = "absolute inset-x-0 z-10 flex cursor-default items-center justify-center bg-popover py-1"
+
 function SelectScrollUpButton({
   className,
   ...props
@@ -189,10 +198,7 @@ function SelectScrollUpButton({
   return (
     <SelectPrimitive.ScrollUpButton
       data-slot="select-scroll-up-button"
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className
-      )}
+      className={cn(scrollButton, "top-0", className)}
       {...props}
     >
       <ChevronUpIcon className="size-4" />
@@ -207,10 +213,7 @@ function SelectScrollDownButton({
   return (
     <SelectPrimitive.ScrollDownButton
       data-slot="select-scroll-down-button"
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className
-      )}
+      className={cn(scrollButton, "bottom-0", className)}
       {...props}
     >
       <ChevronDownIcon className="size-4" />

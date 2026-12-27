@@ -263,9 +263,12 @@ right after its text in one element: `<span>Tutar<RequiredMark /></span>`.
 ```
 
 `SelectTrigger` takes `size="sm" | "default"`. Item values must be non-empty strings.
+Options that belong together stand in a `SelectGroup` under its `SelectLabel`.
 Below `md` `SelectContent` opens as a bottom sheet (40px rows over a dimmed
-backdrop); `sheet` forces it (`true`) or the floating list (`false`). For
-long or searchable lists use `Combobox`.
+backdrop); `sheet` forces it (`true`) or the floating list (`false`). A list that
+does not fit scrolls: under the pointer or the wheel at the buttons of its ends on
+a computer, under the finger in the sheet. For long or searchable lists use
+`Combobox`.
 
 ## `ui/checkbox` — `Checkbox`; `ui/switch` — `Switch`
 

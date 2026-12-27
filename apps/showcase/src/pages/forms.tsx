@@ -12,7 +12,15 @@ import { Checkbox } from "@kentos/components/ui/checkbox";
 import { Input } from "@kentos/components/ui/input";
 import { Label } from "@kentos/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@kentos/components/ui/radio-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@kentos/components/ui/select";
 import { Switch } from "@kentos/components/ui/switch";
 import { Textarea } from "@kentos/components/ui/textarea";
 import { Toggle } from "@kentos/components/ui/toggle";
@@ -31,6 +39,13 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Demo, Page } from "../demo";
+
+/** The cities of a list with headings. */
+const regions = [
+  ["Marmara", ["Balıkesir", "Bursa", "Çanakkale", "Edirne"]],
+  ["Ege", ["Aydın", "İzmir", "Manisa", "Muğla"]],
+  ["Akdeniz", ["Antalya", "Hatay", "Mersin"]],
+] as const;
 
 // A sample signature so the pad shows one without anybody drawing: a looped
 // capital, a wavy name, an underline and a dot. Each stroke is x, y pairs as
@@ -102,7 +117,7 @@ export function FormsPage() {
       </Demo>
       <Demo
         title="Seçim kutusu"
-        description="Kısa seçenek listeleri için. Telefonda liste alttan açılan bir sayfa olur; uzun ya da aranabilir listeler için Combobox kullanın."
+        description="Kısa seçenek listeleri için. SelectGroup ve SelectLabel seçenekleri başlıklar altında toplar. Telefonda liste alttan açılan bir sayfa olur; uzun ya da aranabilir listeler için Combobox kullanın."
         className="grid w-full max-w-xl gap-(--form-gap)"
         code={`<Field label="Ortam" htmlFor="ortam">
 <Select defaultValue="production">
@@ -110,6 +125,18 @@ export function FormsPage() {
   <SelectContent>
     <SelectItem value="production">production</SelectItem>
     <SelectItem value="staging">staging</SelectItem>
+  </SelectContent>
+</Select>
+</Field>
+<Field label="Şehir" htmlFor="sehir">
+<Select>
+  <SelectTrigger id="sehir" className="w-full"><SelectValue placeholder="Şehir seçin" /></SelectTrigger>
+  <SelectContent>
+    <SelectGroup>
+      <SelectLabel>Marmara</SelectLabel>
+      <SelectItem value="bursa">Bursa</SelectItem>
+      <SelectItem value="edirne">Edirne</SelectItem>
+    </SelectGroup>
   </SelectContent>
 </Select>
 </Field>`}
@@ -123,6 +150,25 @@ export function FormsPage() {
               <SelectItem value="production">production</SelectItem>
               <SelectItem value="staging">staging</SelectItem>
               <SelectItem value="development">development</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Şehir" htmlFor="sehir">
+          <Select>
+            <SelectTrigger id="sehir" className="w-full">
+              <SelectValue placeholder="Şehir seçin" />
+            </SelectTrigger>
+            <SelectContent>
+              {regions.map(([region, cities]) => (
+                <SelectGroup key={region}>
+                  <SelectLabel>{region}</SelectLabel>
+                  {cities.map((city) => (
+                    <SelectItem key={city} value={city}>
+                      {city}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
             </SelectContent>
           </Select>
         </Field>
