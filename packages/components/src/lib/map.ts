@@ -146,32 +146,55 @@ type Labelled = { shape: MapShape; around: boolean; middle?: Point; edge?: Point
 
 /** A mark that tells its thing apart from the round ones, also from far away. */
 const isCornered = (mark: MapMark | undefined) =>
-  mark === "square" || mark === "diamond" || mark === "triangle";
+  mark === "square" || mark === "diamond" || mark === "triangle" || mark === "bowtie";
 
 const toneOf = (paint: MapPaint, name: TagColor | undefined) => (name ? paint.tones[name] : paint.primary);
 
-/** The points of a mark. A ring is hollow, so a line ends at it, and a mark with corners reaches a little farther out. */
-function pointImage(
+/**
+ * What a point with a mark is drawn with, the lowest first. A ring is hollow, so a line ends at it, and a mark with corners
+ * reaches a little farther out.
+ */
+function pointImages(
   mark: MapMark | undefined,
   radius: number,
   colour: string,
   rim: string,
   width: number,
   declutterMode: "obstacle" | "none",
-) {
+): (CircleStyle | RegularShape)[] {
+  if (mark === "bowtie") {
+    // Two triangles whose tips meet in the point, over the rim of both, which would part the tips if it lay on them.
+    const reach = radius * 1.1;
+    const halves = (fill: string, stroke?: Stroke) =>
+      [-1, 1].map(
+        (side) =>
+          new RegularShape({
+            fill: new Fill({ color: fill }),
+            stroke,
+            declutterMode,
+            points: 3,
+            radius: reach,
+            angle: (-side * Math.PI) / 2,
+            displacement: [side * reach, 0],
+          }),
+      );
+    return [...halves(rim, new Stroke({ color: rim, width: 2 * width })), ...halves(colour)];
+  }
   const hollow = mark === "ring";
   const look = {
     fill: new Fill({ color: hollow ? rim : colour }),
     stroke: width > 0 ? new Stroke({ color: hollow ? colour : rim, width }) : undefined,
     declutterMode,
   };
-  if (!isCornered(mark)) return new CircleStyle({ ...look, radius });
-  return new RegularShape({
-    ...look,
-    points: mark === "triangle" ? 3 : 4,
-    radius: radius * 1.3,
-    angle: mark === "square" ? Math.PI / 4 : 0,
-  });
+  if (!isCornered(mark)) return [new CircleStyle({ ...look, radius })];
+  return [
+    new RegularShape({
+      ...look,
+      points: mark === "triangle" ? 3 : 4,
+      radius: radius * 1.3,
+      angle: mark === "square" ? Math.PI / 4 : 0,
+    }),
+  ];
 }
 
 const isPoint = ({ geometry }: MapShape) => geometry.type === "Point" || geometry.type === "MultiPoint";
@@ -238,8 +261,8 @@ function topStyles(
   if (isPoint(shape)) {
     const radius = (context ? 4 : 7) + (marked ? 2 : 0);
     // Always drawn, and no label over it.
-    const image = pointImage(shape.mark, radius, colour, paint.casing, context ? 2 : 3, "obstacle");
-    list.push(new Style({ image, zIndex: context ? 1 : 3 }));
+    const images = pointImages(shape.mark, radius, colour, paint.casing, context ? 2 : 3, "obstacle");
+    list.push(...images.map((image) => new Style({ image, zIndex: context ? 1 : 3 })));
   }
   if (shape.label) {
     list.push(
@@ -303,29 +326,25 @@ function layerStyles(paint: MapPaint, solid: boolean) {
         zIndex,
       });
     const point = (radius: number, zIndex: number) =>
-      new Style({
-        image: pointImage(mark, radius, withAlpha(colour, strength), paint.casing, 1.5, "none"),
-        zIndex,
-      });
+      pointImages(mark, radius, withAlpha(colour, strength), paint.casing, 1.5, "none").map(
+        (image) => new Style({ image, zIndex }),
+      );
     return {
       plain: {
         area: [solid ? area(0.7, 1, 0.2, 1) : area(0.6, 1.25, 0, 1)],
         line: [line(color ? 0.85 : 0.45, 2, 2)],
-        point: [point(4, 3)],
+        point: point(4, 3),
       },
       active: {
         area: [area(1, 2.5, solid ? 0.4 : 0, 5)],
         line: [line(1, 4, 5)],
-        point: [point(6, 6)],
+        point: point(6, 6),
       },
       dot: isCornered(mark)
-        ? [point(4, 3)]
-        : [
-            new Style({
-              image: pointImage("dot", 1.5, withAlpha(colour, strength), paint.casing, 0, "none"),
-              zIndex: 3,
-            }),
-          ],
+        ? point(4, 3)
+        : pointImages("dot", 1.5, withAlpha(colour, strength), paint.casing, 0, "none").map(
+            (image) => new Style({ image, zIndex: 3 }),
+          ),
     };
   };
   const made = new Map<string, ReturnType<typeof stylesOf>>();

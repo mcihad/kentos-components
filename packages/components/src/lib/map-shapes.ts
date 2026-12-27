@@ -16,8 +16,11 @@ export type MapGeometry =
   | { type: "Polygon"; coordinates: readonly (readonly MapPosition[])[] }
   | { type: "MultiPolygon"; coordinates: readonly (readonly (readonly MapPosition[])[])[] };
 
-/** What stands for a layer in the legend and for each of its points on the map. A line stands only in the legend. */
-export type MapMark = "dot" | "ring" | "square" | "diamond" | "triangle" | "line";
+/**
+ * What stands for a layer in the legend and for each of its points on the map. A line stands only in the legend, and a
+ * bowtie is the sign of a valve on technical drawings.
+ */
+export type MapMark = "dot" | "ring" | "square" | "diamond" | "triangle" | "bowtie" | "line";
 
 /** One drawing on the map. */
 export type MapShape = {

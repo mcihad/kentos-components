@@ -19,7 +19,7 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   `home`, `target`, and `place` in `onMove`, which `target` takes too, to go back
   to exactly there) and what is chosen (`selected`, `onSelectedChange`), and a
   `still` layer lies on the others without taking their press. `shapes` may be
-  left out.
+  left out. The mark `bowtie` is the sign of a valve.
 - **`MapPanel`** stands beside the map that fills a page, and under it on a
   phone: a title with a button that closes it, and a body that scrolls.
 - **`MapSign`** draws the sign of a layer or a shape, also pale or broken, for the

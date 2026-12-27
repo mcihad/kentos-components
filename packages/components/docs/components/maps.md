@@ -64,8 +64,9 @@ Behaviour:
   that the title beside the map names.
 - `color` is a name of [`lib/tag-color`](feedback.md), the same in light and
   dark. `mark` tells two kinds of points in one colour apart: a `ring` for
-  where lines end, and a `square`, `diamond` or `triangle`, which stay as large
-  from far away, so they are for what is rare. `look` is `pale` for what is not
+  where lines end, a `bowtie` for a valve, whose sign it is on technical
+  drawings, and a `square`, `diamond` or `triangle`. All but the round ones stay
+  as large from far away, so they are for what is rare. `look` is `pale` for what is not
   certain and `broken` for what is no longer in use. A shape without them has
   those of its layer, also in `onSelectedChange` and `details`. A shape that the
   application chooses itself in `selected` names its own.
@@ -169,7 +170,7 @@ hatlar".
 
 | Prop    | Notes                                                                                   |
 | ------- | --------------------------------------------------------------------------------------- |
-| `mark`  | a `MapMark`: `dot` (default), `line`, `ring`, `square`, `diamond`, `triangle`           |
+| `mark`  | a `MapMark`: `dot` (default), `line`, `ring`, `square`, `diamond`, `triangle`, `bowtie` |
 | `color` | a name of [`lib/tag-color`](feedback.md); without it the primary colour, as in `shapes` |
 | `look`  | `pale` or `broken`, as on the map                                                       |
 | `muted` | quiet and hollow, such as for a layer that is off                                       |

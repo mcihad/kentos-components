@@ -165,8 +165,8 @@ function Neighborhood() {
   );
 }
 
-// An invented network under the streets of that neighborhood: a sewer that falls to the east and then to the south, and
-// beside it a drain for the rain.
+// An invented network under the streets of that neighborhood: a sewer that falls to the east and then to the south, beside
+// it a drain for the rain, and in the second street a water main with its valves.
 const columns = 7;
 const rows = 4;
 const spot = (column: number, row: number, aside = 0): [number, number] => [
@@ -207,6 +207,21 @@ const gratings = drains.map(
       coordinates: spot(at % (columns - 1), at < columns - 1 ? 0 : 2, 0.00006),
     },
   }),
+);
+const mains = Array.from(
+  { length: columns - 1 },
+  (_, at): MapShape => pipe(`s${at}`, spot(at, 1, -0.00008), spot(at + 1, 1, -0.00008), "Ø200 PE"),
+);
+const valves = mains.flatMap(({ geometry }, at): MapShape[] =>
+  at % 2 === 0 && geometry.type === "LineString"
+    ? [
+        {
+          id: `v${at}`,
+          label: `V${at / 2 + 1}`,
+          geometry: { type: "Point", coordinates: geometry.coordinates[1] },
+        },
+      ]
+    : [],
 );
 const outfalls: MapShape[] = [
   { id: "d1", label: "Dere", geometry: { type: "Point", coordinates: spot(columns - 1, 0, -0.0006) } },
@@ -252,6 +267,20 @@ function Network() {
           shapes: drains,
           color: "green" as const,
           mark: "line" as const,
+        },
+        {
+          id: "su",
+          label: "İçme suyu hatları",
+          shapes: mains,
+          color: "blue" as const,
+          mark: "line" as const,
+        },
+        {
+          id: "vana",
+          label: "Vanalar",
+          shapes: valves,
+          color: "blue" as const,
+          mark: "bowtie" as const,
         },
         {
           id: "baca",
@@ -553,6 +582,7 @@ export function MapPage() {
   shapes={answer /* { … }, { …, look: "pale" } */}
   layers={[
     { id: "atiksu", label: "Atık su hatları", shapes: sewers, color: "amber", mark: "line" },
+    { id: "vana", label: "Vanalar", shapes: valves, color: "blue", mark: "bowtie" },
     { id: "baca", label: "Atık su bacaları", shapes: manholes, color: "amber", mark: "ring" },
     …
   ]}

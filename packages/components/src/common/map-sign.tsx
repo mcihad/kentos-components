@@ -30,6 +30,7 @@ export function MapSign({
   muted?: boolean;
 }) {
   const line = mark === "line";
+  const bowtie = mark === "bowtie";
   const hollow = muted || mark === "ring";
   return (
     <svg
@@ -38,7 +39,7 @@ export function MapSign({
       viewBox="0 0 12 12"
       fill={hollow || line ? "none" : "currentColor"}
       stroke="currentColor"
-      strokeWidth={line ? 2.5 : 2}
+      strokeWidth={line ? 2.5 : bowtie ? 1.25 : 2}
       strokeLinecap={look === "broken" ? "butt" : "round"}
       strokeLinejoin="round"
       className={cn(
@@ -69,6 +70,8 @@ export function MapSign({
             <path d="M6 1.5 10.5 6 6 10.5 1.5 6z" />
           ) : mark === "triangle" ? (
             <path d="M6 2 10.5 10h-9z" />
+          ) : bowtie ? (
+            <path d="M1 2.5 6 6l5-3.5v7L6 6 1 9.5z" />
           ) : (
             <circle cx="6" cy="6" r="4.5" />
           )}
