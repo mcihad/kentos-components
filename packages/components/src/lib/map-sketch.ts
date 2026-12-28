@@ -27,6 +27,13 @@ export type MapSketch = {
    * it between two corners makes another one there, and a press on a corner between the ends takes that one away.
    */
   whole?: boolean;
+  /**
+   * The corners of the line are points that the map shows already, such as those that somebody measured, and whoever draws
+   * picks them: only what `joins` accepts becomes a corner. A press takes a point in, where the line passes it or else at the
+   * end, and a second one takes it out again. Pulling the line, or one of its corners, onto a point takes that one in there.
+   * So a line that is there already changes in the same way, and `whole` says nothing beside this.
+   */
+  picks?: boolean;
   /** Whether a place near this shape goes exactly onto it. Without it no shape attracts. */
   joins?: (shape: MapShape) => boolean;
   /** Where a point stood that comes to another place now. The lines that it joins and that end there follow it. */
@@ -236,3 +243,31 @@ export const withCorner = (
 /** The places without one of them. */
 export const withoutPlace = (places: readonly MapSketchPlace[], index: number): readonly MapSketchPlace[] =>
   places.filter((_, at) => at !== index);
+
+/**
+ * Before which corner a point comes into a line: where the line passes it within `reach` metres, such as one that somebody
+ * left out, and else after the last one, from which the line goes on to it.
+ */
+export function cornerBeside(
+  places: readonly MapSketchPlace[],
+  point: readonly [number, number],
+  reach: number,
+): number {
+  const passed = nearestOnLine(
+    places.map(({ at }) => at),
+    point,
+  );
+  const isBeside =
+    passed !== null && passed.distance <= reach && passed.along > 0 && passed.along < passed.length;
+  return isBeside ? passed.next : places.length;
+}
+
+/** Whether two corners lie on one point: up to five centimetres apart, because their coordinates may be rounded. */
+export const isOnePoint = (one: MapSketchPlace, other: MapSketchPlace): boolean =>
+  metersBetween(one.at, other.at) <= 0.05;
+
+/** The places of a line that passes each point once: the corner at an index says where it passes its point from now on. */
+export const withoutTwins = (places: readonly MapSketchPlace[], index: number): readonly MapSketchPlace[] => {
+  const newest = places[index];
+  return places.filter((place, at) => at === index || !newest || !isOnePoint(place, newest));
+};

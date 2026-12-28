@@ -409,8 +409,29 @@ function Network() {
   );
 }
 
-/** What somebody draws on the water mains of that neighborhood: something new, or a shape that takes another place. */
-type Task = { title: string; done: string; kind: MapSketch["kind"]; moved?: MapShape };
+/** Points that somebody measured along a new water main, the first of them on the main from which it leaves. */
+const surveyed = [
+  [0.08, 0],
+  [0.27, 0.0002],
+  [0.46, 0.0002],
+  [0.65, 0.00022],
+  [0.84, 0.00012],
+  [0.46, -0.00015],
+].map(([share = 0, beside = 0], at): MapShape => {
+  const [x, y] = spot(1, 1, -0.00008);
+  return {
+    id: `o${at + 1}`,
+    label: `${at + 1}`,
+    look: "bold",
+    geometry: { type: "Point", coordinates: [x + share * 0.0032, y + beside] },
+  };
+});
+
+/**
+ * What somebody draws on the water mains of that neighborhood: something new, by hand or from the points of a survey, or a shape
+ * that takes another place.
+ */
+type Task = { title: string; done: string; kind: MapSketch["kind"]; picks?: boolean; moved?: MapShape };
 
 const cornersOf = ({ geometry }: MapShape): readonly MapSketchPlace[] =>
   geometry.type === "LineString" ? geometry.coordinates.map(([x, y]) => ({ at: [x, y] })) : [];
@@ -446,6 +467,7 @@ function Drawing() {
         // The old course of a line must not hold its corners back.
         joins: ({ id }) => task.kind === "point" || id !== task.moved?.id,
         whole: task.kind === "line" && task.moved !== undefined,
+        picks: task.picks,
         from: from && [from[0], from[1]],
         direction: "assumed",
         color: "blue",
@@ -501,6 +523,11 @@ function Drawing() {
   const status = () => {
     if (task?.kind === "line") {
       const length = `${places.length} köşe, ${metersText(metersAlong(places.map(({ at }) => at)))}.`;
+      if (task.picks) {
+        return places.length > 1
+          ? `${length} Noktaya bir daha basınca çizgiden çıkar.`
+          : "Ölçülen noktalara sırayla basın.";
+      }
       if (task.moved) {
         return steps.length > 1
           ? length
@@ -530,6 +557,13 @@ function Drawing() {
           <SplineIcon aria-hidden />
           Hat çiz
         </Button>
+        <Button
+          variant="outline"
+          onClick={() => begin({ title: "Noktaları birleştir", done: "Bitir", kind: "line", picks: true })}
+        >
+          <WaypointsIcon aria-hidden />
+          Noktaları birleştir
+        </Button>
       </div>
       <MapView
         label="Çizim yapılan harita"
@@ -539,6 +573,9 @@ function Drawing() {
         layers={[
           { id: "hat", label: "İçme suyu hatları", shapes: pipes, color: "blue", mark: "line" },
           { id: "vana", label: "Vanalar", shapes: points, color: "blue", mark: "bowtie" },
+          ...(task?.picks
+            ? [{ id: "olculen", label: "Ölçülen noktalar", shapes: surveyed, color: "purple" as const }]
+            : []),
         ]}
         selected={selected}
         onSelectedChange={setSelected}
@@ -959,7 +996,7 @@ export function MapPage() {
 
       <Demo
         title="Haritada çizim"
-        description="Vana ekleyin ya da hat çizin: her basış bir yer koyar, yakındaki hatta ya da noktaya tam oturur, uzunluk çizginin ucunda yazar, oklar hattın yönünü gösterir. Konan yer sürüklenebilir. Bir vanaya basıp “Taşı” deyin: ucu orada olan hatlar onunla gelir. Bir hatta basıp “Güzergâhı düzelt” deyin: köşeleri sürüklenir, çizgi çekilince yeni köşe olur. Klavyeyle: haritaya odaklanın, oklarla gezin, Enter ortadaki yeri koyar, Geri tuşu son yeri alır, Esc bırakır."
+        description="Vana ekleyin ya da hat çizin: her basış bir yer koyar, yakındaki hatta ya da noktaya tam oturur, uzunluk çizginin ucunda yazar, oklar hattın yönünü gösterir. Konan yer sürüklenebilir. Bir vanaya basıp “Taşı” deyin: ucu orada olan hatlar onunla gelir. Bir hatta basıp “Güzergâhı düzelt” deyin: köşeleri sürüklenir, çizgi çekilince yeni köşe olur. “Noktaları birleştir” ölçülmüş noktalardan hat çizer: basılan nokta çizgiye girer, bir daha basılınca çıkar, çizgi bir noktaya çekilince o nokta araya girer. Klavyeyle: haritaya odaklanın, oklarla gezin, Enter ortadaki yeri koyar, Geri tuşu son yeri alır, Esc bırakır."
         className="grid w-full grid-cols-1 gap-3"
         code={`<MapView
   maxZoom={22}
@@ -968,6 +1005,7 @@ export function MapPage() {
     kind: "point", // or "line"
     places, // [{ at: [32.85, 39.92], on: shape }]
     joins: (shape) => isInNetwork(shape.id),
+    picks: false, // true for a line through points that the map shows already
     from: moved && [32.85, 39.92],
     direction: "assumed", // arrows on a line, from its first corner to its last
     mark: "bowtie",

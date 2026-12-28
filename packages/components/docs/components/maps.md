@@ -137,7 +137,9 @@ Behaviour:
   dimmed, so aerial pictures stay true.
 - Tiles that fail leave the shapes and say so in one line.
 - The canvas has `data-drawn` once the shapes and their ground are on it, which a
-  test waits for before it takes a picture.
+  test waits for before it takes a picture. It says where the map stands,
+  `32.854,39.921,17.5`: the longitude and the latitude of the middle, and the zoom.
+  With them a test finds the place that it presses.
 
 A page that the map fills, here in a page of an `AppShell`: the map takes the
 height that the page has left, without a frame of its own, and the search in
@@ -215,6 +217,7 @@ field, and begins with none.
 | `kind`          | `point`: one place, which the next press takes elsewhere; `line`: a corner for each press                |
 | `places`        | `MapSketchPlace[]`: `at` (longitude, latitude) and `on`, the shape onto which it went                    |
 | `whole`         | the line has both of its ends, such as one that only takes another course: a press never goes on with it |
+| `picks`         | the corners are points that the map shows already: only what `joins` accepts becomes one, see below      |
 | `joins`         | `(shape) => boolean`: whether a place near this shape goes exactly onto it; without it none attracts     |
 | `from`          | where a point stood that comes to another place now                                                      |
 | `direction`     | as in `shapes`: an arrow on each stretch of the line says which way it runs, from its first place on     |
@@ -253,6 +256,9 @@ const sketch = useMemo(() => ({ kind: "point", places, joins, mark: "bowtie" }) 
 - A place can be dragged, and the map stays. `onSketchChange` comes once, at the
   end. A point with `from` can be taken from there too: the lines that `joins`
   accepts and that end at `from` follow it in dashes.
+- What somebody draws lies over the lines and areas of the map, and under its labels
+  and the points of the layers that come after those, which all stay readable. Only
+  its corners and its length lie over them.
 - The length of a line stands at its end, and at a point with `from` how far it
   went. A second press on the last corner is `onSketchEnd`; the button of the
   card does the same for those who do not know it.
@@ -260,6 +266,14 @@ const sketch = useMemo(() => ({ kind: "point", places, joins, mark: "bowtie" }) 
   at the line between two of them makes another one, and a press on one between
   the ends takes it away. Leave the shape itself out of `joins`, or its old course
   holds the corners back.
+- With `picks` somebody draws a line through points that the map shows already, such
+  as those of a survey in a layer of their own. A press takes a point in, where
+  the line passes it or else at the end, and a second press takes it out again.
+  Pulling the line, or one of its corners, onto a point takes that one in there.
+  On a line that `joins` accepts lies only an end of it, and between its ends it
+  passes over that one. Anywhere else a press or a pull does nothing, and no press
+  ends the line, so only the button of the card does. `whole` says nothing beside
+  it: a line that is there already changes in the same way.
 - For `onUndo` of the card, keep the `places` of every step: the last one may have
   put a corner, dragged it, or taken it away.
 - With the focus on the map, the arrows move it under the next place in its
@@ -267,7 +281,8 @@ const sketch = useMemo(() => ({ kind: "point", places, joins, mark: "bowtie" }) 
   last place back, and Escape is `onSketchCancel`. Enter also stops a map that still
   moves, so the place stands where the middle was. In a `whole` line Enter takes
   hold of the corner or the line in the middle and lets it go again, and Backspace
-  takes away the corner that is held, or else the one in the middle.
+  takes away the corner that is held, or else the one in the middle. With `picks`
+  Enter takes the point in the middle in, or out again.
 - Escape during a drag only takes that drag back, and a window around the map
   stays open while somebody draws. Two fingers zoom the map and take no place
   along.
@@ -440,7 +455,7 @@ card (`wayFromUnder`), and the round distance of the scale bar.
 geometryExtent([{ type: "Point", coordinates: [32.85, 39.92] }]); // [32.85, 39.92, 32.85, 39.92]
 ```
 
-## `lib/map-sketch` — `metersBetween`, `bearingBetween`, `metersAlong`, `metersText`, `nearestOnLine`, `attracted`, `cornersNextTo`, `withPlace`, `withMovedPlace`, `withCorner`, `withoutPlace`, types `MapSketch`, `MapSketchPlace`, `NearestOnLine`
+## `lib/map-sketch` — `metersBetween`, `bearingBetween`, `metersAlong`, `metersText`, `nearestOnLine`, `attracted`, `cornersNextTo`, `withPlace`, `withMovedPlace`, `withCorner`, `withoutPlace`, `cornerBeside`, `isOnePoint`, `withoutTwins`, types `MapSketch`, `MapSketchPlace`, `NearestOnLine`
 
 What somebody draws by hand, and its arithmetic on the ground, without a map
 library: the metres between two places or along a line, exact to millimetres

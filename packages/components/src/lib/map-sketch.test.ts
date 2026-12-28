@@ -3,7 +3,9 @@ import type { MapShape } from "./map-shapes";
 import {
   attracted,
   bearingBetween,
+  cornerBeside,
   cornersNextTo,
+  isOnePoint,
   metersAlong,
   metersBetween,
   metersText,
@@ -11,6 +13,7 @@ import {
   withCorner,
   withMovedPlace,
   withoutPlace,
+  withoutTwins,
   withPlace,
 } from "./map-sketch";
 
@@ -155,5 +158,40 @@ describe("the places of a sketch", () => {
 
   it("changes only the place that somebody took elsewhere", () => {
     expect(withMovedPlace([first, second], 0, { at: at(1, 1) })).toEqual([{ at: at(1, 1) }, second]);
+  });
+});
+
+describe("a line whose corners somebody picks", () => {
+  const places = [at(0, 0), at(100, 0), at(100, 50)].map((place) => ({ at: place }));
+
+  it("goes on to a point, and takes one in that it passes", () => {
+    const into = (x: number, y: number, reach = 3) => cornerBeside(places, at(x, y), reach);
+    expect(cornerBeside([], at(0, 0), 3)).toBe(0);
+    expect(cornerBeside(places.slice(0, 1), at(1, 0), 3)).toBe(1);
+    // Beside the first stretch, beside the second one, and too far from both.
+    expect([into(40, 2), into(102, 25), into(40, 4), into(40, 4, 5)]).toEqual([1, 2, 3, 1]);
+    // Right behind the last corner, and before the first one, the line does not pass anything.
+    expect([into(100, 52), into(-2, 0)]).toEqual([3, 3]);
+  });
+
+  it("passes each point once, where it passed it last", () => {
+    const order = [at(0, 0), at(20, 0), at(10, 0), at(20, 0.02), at(30, 0)].map((place) => ({ at: place }));
+    const kept = (index: number) => withoutTwins(order, index).map((place) => order.indexOf(place));
+    expect([kept(3), kept(1), kept(0)]).toEqual([
+      [0, 2, 3, 4],
+      [0, 1, 2, 4],
+      [0, 1, 2, 3, 4],
+    ]);
+    expect(withoutTwins(order, 9)).toEqual(order);
+  });
+
+  it("knows a corner on its point although one of the two was rounded", () => {
+    const [corner, rounded, neighbour] = [at(10, 0), at(10.03, 0.02), at(10.1, 0)].map((place) => ({
+      at: place,
+    }));
+    expect([rounded, neighbour].map((other) => corner && other && isOnePoint(corner, other))).toEqual([
+      true,
+      false,
+    ]);
   });
 });

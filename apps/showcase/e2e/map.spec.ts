@@ -15,6 +15,8 @@ async function openMap(page: Page) {
 
 test("the legend switches a layer, and a pressed shape says what it is", async ({ page }) => {
   const map = await openMap(page);
+  // The middle and the zoom, for a test that has to find a place on the canvas.
+  await expect(map.locator("[data-drawn]")).toHaveAttribute("data-drawn", /^32\.\d+,39\.\d+,1\d(\.\d+)?$/);
   const legend = map.getByRole("list", { name: "Katmanlar" });
   const parcels = legend.getByRole("switch", { name: "Parseller" });
   await expect(parcels).toBeChecked();
@@ -313,6 +315,11 @@ async function openDrawing(page: Page, project: string) {
       if (hasFinger) await page.touchscreen.tap(x, y);
       else await page.mouse.click(x, y);
     },
+    /** Rests the mouse on a place. */
+    async hover(place: number[]) {
+      const { x, y } = await onPage(place);
+      await page.mouse.move(x, y);
+    },
     /** Drags one place to another, or to so many pixels beside it, on a map that has moved by `moved` pixels since it opened. */
     async drag(
       from: number[],
@@ -531,6 +538,67 @@ test("a line goes on from press to press, from a point to a line, and ends on it
   expect(line).toHaveLength(3);
   expect(line[0]).toEqual([east - 0.0002 + 0.0016 - 0.00008, mains]);
   expect(line[2]?.[1]).toBe(mains);
+});
+
+test("a line goes through the points that somebody picks", async ({ page }, info) => {
+  const { map, card, start, press, hover, drag, coordinates, look } = await openDrawing(
+    page,
+    info.project.name,
+  );
+  await start("Noktaları birleştir");
+  await expect(card).toContainText("Ölçülen noktalara sırayla basın.");
+  const [one, two, three, four, six] = [
+    spot(0.08),
+    spot(0.27, 0.0002),
+    spot(0.46, 0.0002),
+    spot(0.65, 0.00022),
+    spot(0.46, -0.00015),
+  ];
+  for (const point of [one, two, four]) await press(point, [2, -2]);
+  await expect(card).toContainText("3 köşe");
+  // Beside all of them nothing happens, and the point that the line passes comes in between.
+  await press(spot(0.7, -0.00025));
+  await expect(card).toContainText("3 köşe");
+  await press(three, [0, 2]);
+  await expect(card).toContainText("4 köşe");
+  await look("noktalar");
+  // An end may lie on a main, and a second press takes a corner out.
+  await press(spot(0.95));
+  await expect(card).toContainText("5 köşe");
+  await press(two);
+  await expect(card).toContainText("4 köşe");
+  // The main runs on there, so it is nearer to this press than the corner, which the press means.
+  await press(spot(0.95), [4, 3]);
+  await expect(card).toContainText("3 köşe");
+  let passed = [one, three, four];
+  // A pull of the line onto a point takes that one in. A finger between two of these points would mean one of them.
+  if (!info.project.name.startsWith("phone")) {
+    await hover(spot(0.555, 0.00021));
+    await expect(map.locator("[data-drawn]")).toHaveCSS("cursor", "move");
+    const between = spot(0.27, 0.0001);
+    await drag(between, spot(0.6, -0.0001), [0, 0]);
+    await expect(card).toContainText("3 köşe");
+    await drag(between, six, [2, 2]);
+    await expect(card).toContainText("4 köşe");
+    // Between its ends the line only crosses a main, and takes no corner there.
+    await press(spot(0.46));
+    await expect(card).toContainText("4 köşe");
+    passed = [one, six, three, four];
+  }
+  // The last point is no end: a double press takes it out, and that is all.
+  await press(four);
+  await press(four);
+  await expect(card).toContainText(`${passed.length - 1} köşe`);
+  await card.getByRole("button", { name: "Geri al" }).click();
+  await look("noktalar-sonra");
+  await card.getByRole("button", { name: "Bitir" }).click();
+  await expect(card).toHaveCount(0);
+  const line = (await coordinates()) as number[][];
+  expect(line).toHaveLength(passed.length);
+  for (const [at, point] of passed.entries()) {
+    expect(Math.abs((line[at]?.[0] ?? 0) - (point[0] ?? 0))).toBeLessThan(0.0000001);
+    expect(Math.abs((line[at]?.[1] ?? 0) - (point[1] ?? 0))).toBeLessThan(0.0000001);
+  }
 });
 
 test("a point that moves takes the ends of its lines along", async ({ page }, info) => {

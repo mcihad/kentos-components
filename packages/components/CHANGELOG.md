@@ -42,7 +42,9 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 - **`MapView`** with a `sketch` lets somebody put a point or draw a line: a press
   near a line or a point goes exactly onto it, a place can be dragged, and the
   length stands at the end of the line. A `whole` line takes another course: its
-  corners are dragged, pulled out, and taken away. The keys draw too. The application keeps
+  corners are dragged, pulled out, and taken away. With `picks` its corners are points that
+  the map shows already, such as those of a survey: a press takes one in, and another press
+  takes it out again. The keys draw too. The application keeps
   the places, and says in `card`, a **`MapSketchCard`**, what they mean.
   `maxZoom` lets the reader come closer than the tiles of the ground.
 - **`PageWrapper`** with `fills`, for a body that reaches to the bottom of the

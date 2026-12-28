@@ -11,6 +11,7 @@ import GeoJSON from "ol/format/GeoJSON";
 import type Geometry from "ol/geom/Geometry";
 import LineString from "ol/geom/LineString";
 import MultiLineString from "ol/geom/MultiLineString";
+import MultiPoint from "ol/geom/MultiPoint";
 import MultiPolygon from "ol/geom/MultiPolygon";
 import Point from "ol/geom/Point";
 import Polygon from "ol/geom/Polygon";
@@ -62,7 +63,9 @@ import {
 } from "./map-shapes";
 import {
   attracted,
+  cornerBeside,
   cornersNextTo,
+  isOnePoint,
   type MapSketch,
   type MapSketchPlace,
   metersAlong,
@@ -72,6 +75,7 @@ import {
   withCorner,
   withMovedPlace,
   withoutPlace,
+  withoutTwins,
   withPlace,
 } from "./map-sketch";
 import { type TagColor, tagColors } from "./tag-color";
@@ -779,11 +783,15 @@ const doublePress = 400;
 /** What somebody holds of a sketch: one of its places, or one that comes in at an index. */
 type Held = { index: number; isNew: boolean; place: MapSketchPlace };
 
-/** The drawing by hand on an open map: it draws the sketch over everything else, and gives each change of it back. */
+/**
+ * The drawing by hand on an open map, which gives each change of the sketch back. Its corners and its length lie over everything
+ * else, and its line under the points and the names of the map, which stay readable.
+ */
 function sketchOn(
   map: OlMap,
   {
     target,
+    course,
     paint,
     near,
     light,
@@ -792,6 +800,8 @@ function sketchOn(
     onCancel,
   }: {
     target: HTMLElement;
+    /** Where the line and its arrows are drawn. */
+    course: VectorSource<Feature>;
     paint: () => MapPaint;
     /** The drawn shapes in a box of the map that somebody could press, or `all` of them. */
     near: (box: [number, number, number, number], all?: boolean) => readonly Feature[];
@@ -806,7 +816,7 @@ function sketchOn(
   const view = map.getView();
   let sketch: MapSketch | null = null;
   /** Where a press would put the next place, while the pointer is over the map or somebody uses the keys. */
-  let next: MapSketchPlace | null = null;
+  let next: Held | null = null;
   /** The place that somebody takes elsewhere now, or a corner that they pull out of the line. */
   let held: Held | null = null;
   /** Whether somebody draws with the keys, and the next place is the middle of the map. */
@@ -844,8 +854,12 @@ function sketchOn(
   /** So many pixels around a place, in metres on the ground. */
   const metersOf = (pixels: number, coordinate: number[]) =>
     pixels * getPointResolution(view.getProjection(), view.getResolution() ?? 1, coordinate, "m");
-  /** Where a place at a pixel goes: onto what attracts it, or where it is. */
-  const settle = (pixel: number[], reach: number): { place: MapSketchPlace; feature: Feature | null } => {
+  /** Where a place at a pixel goes: onto what attracts it, which may have to be a point, or where it is. */
+  const settle = (
+    pixel: number[],
+    reach: number,
+    pointsOnly = false,
+  ): { place: MapSketchPlace; feature: Feature | null } => {
     const coordinate = map.getCoordinateFromPixel(pixel);
     const at = toLonLat(coordinate) as [number, number];
     const resolution = view.getResolution() ?? 1;
@@ -854,9 +868,10 @@ function sketchOn(
     // What the point leaves behind, or takes along, would only hold it back.
     const others = [...found.keys()].filter(
       (shape) =>
-        !from ||
-        (cornersNextTo(from, [shape]).length === 0 &&
-          !(shape.geometry.type === "Point" && metersBetween(shape.geometry.coordinates, from) < 0.15)),
+        (!pointsOnly || isPoint(shape)) &&
+        (!from ||
+          (cornersNextTo(from, [shape]).length === 0 &&
+            !(shape.geometry.type === "Point" && metersBetween(shape.geometry.coordinates, from) < 0.15))),
     );
     const place = attracted(at, others, metersOf(reach, coordinate));
     return { place: place ?? { at }, feature: (place?.on && found.get(place.on)) ?? null };
@@ -865,34 +880,31 @@ function sketchOn(
   const placesNow = (): readonly MapSketchPlace[] => {
     const places = sketch?.places ?? [];
     if (!held) return places;
-    return (held.isNew ? withCorner : withMovedPlace)(places, held.index, held.place);
+    const now = (held.isNew ? withCorner : withMovedPlace)(places, held.index, held.place);
+    return sketch?.picks ? withoutTwins(now, held.index) : now;
   };
 
   const show = () => {
     const source = layer.getSource() as VectorSource<Feature>;
     source.clear(true);
+    course.clear(true);
     if (!sketch) return;
-    const { kind, from, mark, color, whole, direction } = sketch;
+    const { kind, from, mark, color, direction } = sketch;
     const look = paint();
     if (arrows?.of !== look) arrows = { of: look, arrow: arrowsOf(look) };
     const { arrow } = arrows;
     const colour = toneOf(look, color);
-    const add = (geometry: Geometry, styles: Style[]) => {
+    const add = (geometry: Geometry, styles: Style[], to = source) => {
       const feature = new Feature(geometry);
       feature.setStyle(styles);
-      source.addFeature(feature);
+      to.addFeature(feature);
     };
-    const line = (places: readonly number[][], sure: boolean) =>
-      add(new LineString([...places]), [
-        new Style({
-          stroke: new Stroke({ color: withAlpha(look.casing, 0.9), width: sure ? 6 : 4 }),
-          zIndex: 1,
-        }),
-        new Style({
-          stroke: new Stroke({ color: colour, width: sure ? 4 : 2, lineDash: sure ? undefined : [6, 6] }),
-          zIndex: 2,
-        }),
-      ]);
+    const line = (places: readonly number[][], sure: boolean) => {
+      const casing = new Stroke({ color: withAlpha(look.casing, 0.9), width: sure ? 6 : 4 });
+      const stroke = new Stroke({ color: colour, width: sure ? 4 : 2, lineDash: sure ? undefined : [6, 6] });
+      const styles = [new Style({ stroke: casing, zIndex: 1 }), new Style({ stroke, zIndex: 2 })];
+      add(new LineString([...places]), styles, course);
+    };
     /** The way that the line runs, on each stretch of it that has room for an arrow between its corners. */
     const ways = (places: readonly number[][]) => {
       const { size } = sketchArrow;
@@ -905,38 +917,45 @@ function sketchOn(
             arrow(flowArrowAt(run, run.length / 2, size * resolution), { color, direction }, size, 3),
           ),
       );
-      source.addFeature(feature);
+      course.addFeature(feature);
     };
-    // One that went onto something is filled, and one that stands alone is hollow.
-    const corner = (place: MapSketchPlace, radius: number) =>
-      add(new Point(pointOf(place)), [
-        new Style({
-          image: new CircleStyle({
-            radius,
-            fill: new Fill({ color: place.on ? colour : look.casing }),
-            stroke: new Stroke({ color: place.on ? look.casing : colour, width: 2.5 }),
+    // Those that went onto something are filled, and those that stand alone are hollow. A line may have hundreds, and each step
+    // of the pointer draws them again, so all that look alike are one drawing.
+    const corners = (places: readonly MapSketchPlace[], radius: number) => {
+      for (const isOn of [false, true]) {
+        const alike = places.filter(({ on }) => (on !== undefined) === isOn);
+        if (alike.length === 0) continue;
+        add(new MultiPoint(alike.map(pointOf)), [
+          new Style({
+            image: new CircleStyle({
+              radius,
+              fill: new Fill({ color: isOn ? colour : look.casing }),
+              stroke: new Stroke({ color: isOn ? look.casing : colour, width: 2.5 }),
+            }),
+            zIndex: 3,
           }),
-          zIndex: 3,
-        }),
-      ]);
+        ]);
+      }
+    };
     const places = placesNow();
     const last = places.at(-1);
-    const ahead = held ? null : next;
+    const ahead = held ? undefined : next?.place;
+    // The next place ends the line, and does not only come in between its corners.
+    const goesOn = ahead !== undefined && next?.index === places.length;
     let words: string | undefined;
     let where: MapSketchPlace | undefined;
     if (kind === "line") {
       if (places.length > 1) line(places.map(pointOf), true);
-      if (last && ahead && !whole) line([pointOf(last), pointOf(ahead)], false);
-      const measured = ahead && !whole ? [...places, ahead] : places;
+      if (last && goesOn) line([pointOf(last), pointOf(ahead)], false);
+      const measured = goesOn ? [...places, ahead] : places;
       if (direction && measured.length > 1) ways(measured.map(pointOf));
-      places.forEach((place, at) => {
-        corner(place, at === places.length - 1 ? 6 : 5);
-      });
-      if (ahead) corner(ahead, 4.5);
+      corners(places.slice(0, -1), 5);
+      corners(places.slice(-1), 6);
+      if (ahead) corners([ahead], 4.5);
       where = held?.place ?? measured.at(-1);
       if (measured.length > 1) words = metersText(metersAlong(measured.map(({ at }) => at)));
     } else {
-      where = last ?? ahead ?? undefined;
+      where = last ?? ahead;
       if (where && from) {
         for (const other of following(from)) line([fromLonLat([...other]), pointOf(where)], false);
         words = metersText(metersBetween(from, where.at));
@@ -949,7 +968,7 @@ function sketchOn(
           images.map((image) => new Style({ image, zIndex: 3 })),
         );
       }
-      if (last && ahead) corner(ahead, 4.5);
+      if (last && ahead) corners([ahead], 4.5);
     }
     if (!words || !where) return;
     // The name of a point stands right above it, and the words of the sketch above that name.
@@ -1000,10 +1019,32 @@ function sketchOn(
     index !== undefined &&
     index > 0 &&
     index === sketch.places.length - 1;
-  /** What somebody takes hold of at a pixel: a place, where a point stood, or a new corner in a whole line. */
+  /**
+   * What a press does to a line whose corners somebody picks: it takes one of them out, or a point in. Of two side by side it
+   * means the nearer one, and beside all of them nothing. Only an end of the line lies on another line, so where that runs
+   * through a corner, or crosses the line, the press does not mean it.
+   */
+  const picked = (
+    pixel: number[],
+    reach: number,
+  ): { out: number } | { feature: Feature | null; into: Held } | null => {
+    const places = sketch?.places ?? [];
+    const { place, feature } = settle(pixel, reach);
+    const isOnPoint = place.on !== undefined && isPoint(place.on);
+    const index = own(pixel, reach);
+    const corner = index === undefined ? undefined : places[index];
+    const isNearer =
+      corner && isOnPoint && !isOnePoint(corner, place) && far(place.at, pixel) < far(corner.at, pixel);
+    if (index !== undefined && corner && !isNearer) return { out: index };
+    if (!place.on) return null;
+    const into = cornerBeside(places, place.at, metersOf(reach, pointOf(place)));
+    if (!isOnPoint && into < places.length) return null;
+    return { feature, into: { index: into, isNew: true, place } };
+  };
+  /** What somebody takes hold of at a pixel: a place, where a point stood, or a new corner in a line that takes some in. */
   const grip = (pixel: number[], reach: number): Held | null => {
     if (!sketch) return null;
-    const { kind, places, from, whole } = sketch;
+    const { kind, places, from, whole, picks } = sketch;
     const index = own(pixel, reach);
     const place = index === undefined ? undefined : places[index];
     if (index !== undefined && place) return { index, isNew: false, place };
@@ -1011,7 +1052,7 @@ function sketchOn(
       const stands = from && places.length === 0 && far(from, pixel) <= reach;
       return stands ? { index: 0, isNew: true, place: { at: from } } : null;
     }
-    if (!whole) return null;
+    if (!whole && !picks) return null;
     const coordinate = map.getCoordinateFromPixel(pixel);
     const passed = nearestOnLine(
       places.map(({ at }) => at),
@@ -1031,6 +1072,14 @@ function sketchOn(
   const press = (pixel: number[], reach: number) => {
     if (!sketch) return;
     if (sketch.whole) return pressWhole(sketch, grip(pixel, reach));
+    if (sketch.picks) {
+      const on = picked(pixel, reach);
+      if (!on) return;
+      const { places } = sketch;
+      return change(
+        "out" in on ? withoutPlace(places, on.out) : withCorner(places, on.into.index, on.into.place),
+      );
+    }
     // The second press on the last corner says that the line is finished, and one on another corner says nothing.
     const index = sketch.kind === "line" ? own(pixel, reach) : undefined;
     if (isLast(index)) onEnd();
@@ -1053,8 +1102,9 @@ function sketchOn(
       Math.hypot(x - (before.pixel[0] ?? 0), y - (before.pixel[1] ?? 0)) <= reach;
     pressed = null;
     if (isSecond) {
-      // The application may have taken the place of the first one back.
-      if (last && last.at.join() === before.put?.at.join() && isLast(sketch.places.length - 1)) onEnd();
+      // The application may have taken the place of the first one back. A line whose corners somebody picks has no last one.
+      const isEnd = last && last.at.join() === before.put?.at.join() && isLast(sketch.places.length - 1);
+      if (isEnd && !sketch.picks) onEnd();
       return;
     }
     press(pixel, reach);
@@ -1062,20 +1112,25 @@ function sketchOn(
     pressed = { pixel, when, put: now === last ? undefined : now };
   };
   /** The pointer over a place where a press does nothing special. */
-  const idle = () => (sketch && !sketch.whole ? "crosshair" : "");
+  const idle = () => (sketch && !sketch.whole && !sketch.picks ? "crosshair" : "");
   /** What a press at a pixel would do, as the pointer goes over the map. */
   const foresee = (pixel: number[], reach: number) => {
     if (!sketch) return;
-    const on = grip(pixel, reach);
+    const { places, whole, picks } = sketch;
+    const pick = picks ? picked(pixel, reach) : null;
+    const on = pick ? null : grip(pixel, reach);
     next = null;
-    if (on) {
-      // The corner that a pull makes in a whole line shows before.
-      if (sketch.whole && on.isNew) next = on.place;
-      light(null, isLast(on.index) ? "pointer" : "move");
-    } else if (sketch.whole) light(null, idle());
+    if (pick) {
+      if ("into" in pick) next = pick.into;
+      light("into" in pick ? pick.feature : null, "pointer");
+    } else if (on) {
+      // The corner that a pull makes in a line shows before.
+      if ((whole || picks) && on.isNew) next = on;
+      light(null, !on.isNew && isLast(on.index) ? "pointer" : "move");
+    } else if (whole || picks) light(null, idle());
     else {
       const { place, feature } = settle(pixel, reach);
-      next = place;
+      next = { index: places.length, isNew: true, place };
       light(feature, idle());
     }
     show();
@@ -1093,17 +1148,22 @@ function sketchOn(
   };
   /** Takes what somebody holds to a pixel. */
   const carry = (what: Held, pixel: number[], reach: number) => {
-    const { place, feature } = settle(pixel, reach);
+    const last = (sketch?.places.length ?? 0) - (what.isNew ? 0 : 1);
+    const isBetween = what.index > 0 && what.index < last;
+    const { place, feature } = settle(pixel, reach, sketch?.picks && isBetween);
     held = { ...what, place };
     light(feature, "move");
     show();
   };
   const drop = () => {
     const places = placesNow();
+    // Beside all of the points nothing comes into a line whose corners somebody picks.
+    const isNothing = sketch?.picks && !held?.place.on;
     held = null;
     next = null;
     light(null, idle());
-    change(places);
+    if (isNothing) show();
+    else change(places);
   };
 
   // A place comes along with the pointer, and the map stays where it is.
@@ -1121,7 +1181,10 @@ function sketchOn(
         held = null;
         // The right button of a mouse opens a menu, and takes nothing along.
         const isMain = (event.originalEvent as PointerEvent).button === 0;
-        taken = isMain ? grip(event.pixel, reachOf(event)) : null;
+        const reach = reachOf(event);
+        // A point beside the line waits for its press, and does not take the line along.
+        const pick = sketch?.picks ? picked(event.pixel, reach) : null;
+        taken = isMain && !(pick && "into" in pick) ? grip(event.pixel, reach) : null;
         return taken !== null;
       },
       handleDragEvent(event) {
@@ -1218,8 +1281,9 @@ function sketchOn(
     leave() {
       if (sketch && !byKeys && !taken) byHand();
     },
-    set(to: MapSketch | null) {
-      const isOther = to?.kind !== sketch?.kind || to?.whole !== sketch?.whole;
+    set(given: MapSketch | null) {
+      const to = given?.picks ? { ...given, whole: false } : given;
+      const isOther = to?.kind !== sketch?.kind || to?.whole !== sketch?.whole || to?.picks !== sketch?.picks;
       sketch = to;
       if (!isOther) return show();
       next = null;
@@ -1323,6 +1387,13 @@ export function openMap(
         ? []
         : lineStyles(paint, feature.get("drawn") as Drawn, { resolution, network: isNetwork, marked: true }),
   });
+  /** The line that somebody draws. */
+  const course = new VectorSource<Feature>();
+  const drawing = new VectorLayer({
+    source: course,
+    updateWhileAnimating: true,
+    updateWhileInteracting: true,
+  });
   const highest = new VectorLayer({
     source: features,
     zIndex: 100,
@@ -1345,7 +1416,7 @@ export function openMap(
     // A finger never lies quite still, and what it presses is still pressed.
     moveTolerance: 4,
     interactions: interactions({ altShiftDragRotate: false, pinchRotate: false }),
-    layers: [ground, lowest, lines, stronger, flow.layer, highest],
+    layers: [ground, lowest, lines, stronger, drawing, flow.layer, highest],
   });
   /**
    * The layers by their id, with what each of them drew last, the ids of its shapes, and whether it has points. The labels of
@@ -1362,21 +1433,22 @@ export function openMap(
     }
   >();
   /**
-   * The lines that the map is about lie over the lines and areas of the layers, and under their points, at which they end, and
-   * under the labels of the lines that they cover. Their arrows also lie over the points of what steps back behind them, which
-   * would hide them otherwise.
+   * The lines that the map is about, and the one that somebody draws, lie over the lines and areas of the layers, and under
+   * their points, at which they end, and under the labels of the lines that they cover. Their arrows also lie over the points
+   * of what steps back behind them, which would hide them otherwise.
    */
   const placeLines = () => {
+    const levelOf = ({ layer }: { layer: VectorLayer }) => layer.getZIndex() ?? 0;
     const points = [...drawn.values()].filter(({ hasPoints }) => hasPoints);
-    const under = (those: typeof points) =>
-      Math.min(80, ...those.map(({ layer }) => layer.getZIndex() ?? 0)) - 0.5;
+    const others = [...drawn.values()].filter(({ hasPoints }) => !hasPoints);
+    const under = (those: typeof points) => Math.min(80, ...those.map(levelOf)) - 0.5;
     const place = under(points);
     lines.setZIndex(place);
     stronger.setZIndex(place + 0.1);
+    // An application may list points before lines, and a line that somebody draws must not vanish under those.
+    drawing.setZIndex(Math.max(place, ...others.map(levelOf)) + 0.2);
     flow.layer.setZIndex(under(points.filter(({ from }) => !from.quiet)) + 0.2);
-    for (const { layer, labels } of drawn.values()) {
-      labels.setZIndex(Math.max(place, layer.getZIndex() ?? 0) + 0.25);
-    }
+    for (const from of drawn.values()) from.labels.setZIndex(Math.max(place, levelOf(from)) + 0.25);
   };
   placeLines();
   /** The chosen shape while nothing else draws it, such as one that a search found. */
@@ -1500,9 +1572,13 @@ export function openMap(
   map.on("moveend", report);
   // The labels of the surroundings come back into sight once the map stands still.
   map.on("moveend", () => features.changed());
-  // Says to whoever takes a picture that the shapes and their ground are on the canvas.
+  // Says to whoever takes a picture that the shapes and their ground are on the canvas, and to a test where the map stands,
+  // because no place on a canvas has an element.
   map.on("rendercomplete", () => {
-    if (shapes.length > 0 || drawn.size > 0) target.dataset.drawn = "";
+    const middle = view.getCenter();
+    if (!middle || (shapes.length === 0 && drawn.size === 0)) return;
+    const { center, zoom } = placeOf(middle);
+    target.dataset.drawn = [...center, zoom].join(",");
   });
 
   // The map is about its primary shapes, so nobody has to choose them, unless they are several with their numbers.
@@ -1568,6 +1644,7 @@ export function openMap(
   };
   const sketching = sketchOn(map, {
     target,
+    course,
     paint: () => paint,
     near: (box, all = false) =>
       [
