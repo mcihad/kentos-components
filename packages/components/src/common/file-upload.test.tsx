@@ -306,12 +306,32 @@ describe("FileUpload", () => {
     expect(html).toContain("En fazla 4 dosya ekleyebilirsiniz.");
   });
 
-  it("single-file mode invites a replacement and takes one file", () => {
-    const html = renderToStaticMarkup(
-      <FileUpload value={items.slice(0, 1)} onValueChange={() => {}} multiple={false} />,
-    );
-    expect(html).toContain("Dosyayı değiştirin");
+  it("puts a single file where the box was, with a button for another one", () => {
+    const one = (value: FileUploadItem[]) =>
+      renderToStaticMarkup(
+        <FileUpload id="ek" aria-invalid="true" value={value} onValueChange={() => {}} multiple={false} />,
+      );
+    expect(one([])).toContain("Dosya seçin");
+    const html = one(items.slice(0, 1));
+    expect(html).not.toContain("Dosya seçin");
+    expect(html).toContain("Değiştir");
     expect(html).not.toMatch(/<input[^>]*multiple/);
+    // The label of the field leads to the button, which says so when the file is wrong.
+    const trigger = html.match(/<button[^>]*data-slot="file-upload-trigger"[^>]*>/)?.[0];
+    expect(trigger).toContain('id="ek"');
+    expect(trigger).toContain('aria-invalid="true"');
+    expect(html.match(/data-slot="file-upload-list"/g)).toHaveLength(1);
+    // Somebody who hears the button hears which file it would replace.
+    const nameId = html.match(/<p id="([^"]*-name)" title="/)?.[1];
+    expect(trigger).toMatch(new RegExp(`aria-describedby="[^"]*-choice ${nameId}"`));
+  });
+
+  it("still lists every file that a field for a single one was given", () => {
+    const html = renderToStaticMarkup(
+      <FileUpload value={items.slice(0, 2)} onValueChange={() => {}} multiple={false} />,
+    );
+    expect(html).toContain("Dosya seçin");
+    expect(html.match(/data-slot="file-upload-item"/g)).toHaveLength(2);
   });
 
   it("passes the field wiring to the tap box and the rest to the root", () => {

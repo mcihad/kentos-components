@@ -49,6 +49,10 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 
 ### Changed
 
+- **`FileUpload`** with `multiple={false}` puts the chosen file where its box was,
+  with a button for another one, "Değiştir": the field is one row high instead of
+  a box and a row below it. The label `replace` is the text of that button, which
+  was the text of the box, "Dosyayı değiştirin".
 - **`PageWrapper`** names the floating button of a phone after a `PageActionMenu`
   that is its only action, with its icon: "Ekle" instead of "İşlemler", and its
   sheet begins with the actions. `actionsLabel` and `fabIcon` still decide.
@@ -70,6 +74,11 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 
 ### Fixed
 
+- **`WindowDialogBody`** kept what sticks to its lower edge, such as the bar of the
+  checked rows of a `DataTable`, 16px above that edge, and rows showed below it. On a
+  phone with a home bar that bar no longer keeps clear of it a second time.
+- **`FileUpload`** lost the focus when somebody removed a file with the keyboard: it
+  goes to the box now.
 - **`NumberInput`** read "1.250" as 1,25 and emptied itself at "1.250,5". It reads
   a number as Turkish texts write it now, as a `RangeInput` does (`readNumber`):
   dots before groups of three digits stand between thousands, and any other dot is

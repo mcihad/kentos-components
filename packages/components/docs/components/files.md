@@ -109,17 +109,17 @@ const [files, setFiles] = useState<FileUploadItem[]>([]);
 | `value`, `onValueChange`            | `FileUploadItem[]`, `(items) => void`                       | controlled; `defaultValue` for uncontrolled. Status and progress changes also arrive through `onValueChange`                 |
 | `accept`                            | `string`                                                    | the input's syntax: `".pdf,.jpg"`, `"image/*"`, `"application/pdf"`                                                          |
 | `maxSize`, `maxFiles`               | bytes, count                                                | files over the size and past the count are rejected with a sentence; `maxFiles` counts files already attached                |
-| `multiple`                          | default `true`                                              | `false`: one file, a new pick replaces it                                                                                    |
+| `multiple`                          | default `true`                                              | `false`: one file, which stands where the box was, with "Değiştir" for another one                                           |
 | `onUpload`                          | `(item, { onProgress, signal }) => Promise<string \| void>` | optional. Resolve with the stored address (kept in `item.url`); throw an `Error` with a Turkish message to show it           |
 | `onRetry`                           | `(item) => void`                                            | for uploads you run yourself (no `onUpload`): giving it shows "Yeniden dene" on failed files                                 |
 | `concurrency`                       | default `3`                                                 | uploads at once; the rest show "Bekliyor"                                                                                    |
 | `camera`                            | `boolean`                                                   | "Fotoğraf çek" button (`capture="environment"`); on desktop it opens the normal chooser                                      |
 | `previewable`                       | default `true`                                              | tapping an image thumbnail opens `ImageViewer` on all attached pictures                                                      |
 | `onReject`                          | `(rejected: FileRejection<File>[]) => void`                 | for logging or custom messages; the sentences also show under the box                                                        |
-| `hint`                              | `ReactNode`                                                 | replaces the generated line ("PDF, JPG · her dosya en fazla 10 MB · en fazla 5 dosya")                                       |
+| `hint`                              | `ReactNode`                                                 | replaces the generated line of the box ("PDF, JPG · her dosya en fazla 10 MB · en fazla 5 dosya")                            |
 | `labels`                            | `Partial<FileUploadLabels>`                                 | every Turkish text; `rejectType(name, allowed)`, `rejectSize(name, limit)`, `rejectCount(max)` build the rejection sentences |
-| `id`, `aria-label`, `aria-invalid`… | go to the tap box                                           | so `Field`'s label points at it; `className` and other native props go to the root                                           |
-| `disabled`                          | `boolean`                                                   | box, camera, retry and remove are off                                                                                        |
+| `id`, `aria-label`, `aria-invalid`… | go to the tap box, or to "Değiştir"                         | so `Field`'s label points at it; `className` and other native props go to the root                                           |
+| `disabled`                          | `boolean`                                                   | box, camera, replace, retry and remove are off                                                                               |
 
 The texts come as one `labels` object rather than flat `*Label` props,
 because the box has more than fifteen of them. `FileUploadLabels` keys: `choose`, `drop`, `dragging`, `replace`, `camera`,
@@ -163,6 +163,13 @@ pointer. Rows have a 40px thumbnail and a 40px remove button (cancel while
 uploading); the retry button is 36px. Desktop: dropping files on the box works
 with a visible drag-over state; the box is a button, so Enter and Space open the
 chooser.
+
+With `multiple={false}` the chosen file stands where the box was, so the field is
+one row high: "Değiştir" (`replace`, only its icon where the field is narrow), or
+a file dropped on the row, puts another one in its place, and removing it brings
+the box back. The label of a `Field` leads to whichever stands there, and the
+focus stays in the field. The hint goes with the box: what still counts once a
+file is chosen is the `hint` of the `Field`.
 
 Rules: do not store the `File`s in long-lived global state without removing
 them on submit; `maxSize` and `accept` are for the user's convenience, check

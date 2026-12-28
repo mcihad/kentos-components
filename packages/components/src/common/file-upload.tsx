@@ -22,6 +22,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -95,7 +96,7 @@ export type FileUploadLabels = {
   /** Appended to `choose` where files can be dragged in (fine pointers). */
   drop: string;
   dragging: string;
-  /** Replaces `choose` in single-file mode while a file is attached. */
+  /** The button beside a single file that puts another one in its place. */
   replace: string;
   camera: string;
   retry: string;
@@ -122,7 +123,7 @@ const labelsIn = (say: KitSay): FileUploadLabels => ({
   choose: say("Dosya seçin"),
   drop: say("ya da sürükleyip bırakın"),
   dragging: say("Dosyaları bırakın"),
-  replace: say("Dosyayı değiştirin"),
+  replace: say("Değiştir"),
   camera: say("Fotoğraf çek"),
   retry: say("Yeniden dene"),
   pending: say("Bekliyor"),
@@ -425,6 +426,9 @@ function FileRow({
   labels,
   disabled,
   canRetry,
+  dragging = false,
+  replace,
+  nameId,
   onRemove,
   onRetry,
   onOpen,
@@ -435,6 +439,12 @@ function FileRow({
   labels: FileUploadLabels;
   disabled: boolean;
   canRetry: boolean;
+  /** A file hangs over a single one, which takes its place. */
+  dragging?: boolean;
+  /** The button that takes another file instead of a single one. */
+  replace?: ReactNode;
+  /** Of the name, which describes that button. */
+  nameId?: string;
   onRemove: () => void;
   onRetry: () => void;
   onOpen: () => void;
@@ -445,8 +455,21 @@ function FileRow({
   const [stem, extension] = splitFileName(item.name);
   const progress = Math.round(Math.min(100, Math.max(0, item.progress ?? 0)));
   const uploading = item.status === "uploading";
+  const state =
+    item.status === "pending" ? (
+      <span>{labels.pending}</span>
+    ) : uploading ? (
+      <span className="tabular">{labels.uploading(progress)}</span>
+    ) : item.status === "done" ? (
+      <span className="inline-flex items-center gap-1 text-(--status-success-fg)">
+        <CircleCheckIcon aria-hidden className="size-3.5" />
+        {labels.done}
+      </span>
+    ) : null;
   const tile = cn(
     "relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-md bg-(--surface-muted) text-muted-foreground",
+    // In a very narrow field the name of the file needs the room beside the two buttons.
+    replace && "@max-[15rem]/file:hidden",
   );
   const picture = src ? (
     <img
@@ -467,8 +490,11 @@ function FileRow({
       data-slot="file-upload-item"
       data-status={item.status}
       className={cn(
-        "flex items-start gap-3 rounded-lg border bg-card p-2.5",
+        "@container/file flex items-start gap-3 rounded-lg border bg-card p-2.5",
+        // A single file is the field: softly red as the box, with the state on its button.
+        "has-[[aria-invalid=true]]:border-(--input-border-invalid) has-[[aria-invalid=true]]:bg-(--input-bg-invalid)",
         item.status === "error" && "border-(--status-danger-border)",
+        dragging && "border-primary bg-(--surface-brand-subtle)",
       )}
     >
       {src && previewable ? (
@@ -491,33 +517,24 @@ function FileRow({
       )}
 
       <div className="min-w-0 flex-1">
-        <p title={item.name} className="flex min-w-0 font-medium text-sm text-strong">
+        <p id={nameId} title={item.name} className="flex min-w-0 font-medium text-sm text-strong">
           <span className="truncate">{stem}</span>
           <span className="shrink-0">{extension}</span>
         </p>
         <p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
-          <span className="tabular">{formatBytes(item.size)}</span>
-          {item.status === "pending" ? (
+          {dragging ? (
+            labels.dragging
+          ) : (
             <>
-              <span aria-hidden>·</span>
-              <span>{labels.pending}</span>
+              <span className="tabular">{formatBytes(item.size)}</span>
+              {state ? (
+                <>
+                  <span aria-hidden>·</span>
+                  {state}
+                </>
+              ) : null}
             </>
-          ) : null}
-          {uploading ? (
-            <>
-              <span aria-hidden>·</span>
-              <span className="tabular">{labels.uploading(progress)}</span>
-            </>
-          ) : null}
-          {item.status === "done" ? (
-            <>
-              <span aria-hidden>·</span>
-              <span className="inline-flex items-center gap-1 text-(--status-success-fg)">
-                <CircleCheckIcon aria-hidden className="size-3.5" />
-                {labels.done}
-              </span>
-            </>
-          ) : null}
+          )}
         </p>
         {uploading ? (
           <Progress
@@ -549,17 +566,21 @@ function FileRow({
         ) : null}
       </div>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        disabled={disabled}
-        aria-label={uploading ? labels.cancel(item.name) : labels.remove(item.name)}
-        onClick={onRemove}
-        className="shrink-0 text-muted-foreground"
-      >
-        <XIcon />
-      </Button>
+      {/* As high as the picture beside it, so the buttons stand in its middle. */}
+      <div className="flex min-h-10 shrink-0 items-center gap-1">
+        {replace}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={disabled}
+          aria-label={uploading ? labels.cancel(item.name) : labels.remove(item.name)}
+          onClick={onRemove}
+          className="shrink-0 text-muted-foreground"
+        >
+          <XIcon />
+        </Button>
+      </div>
     </li>
   );
 }
@@ -629,7 +650,7 @@ export function FileUpload({
   disabled?: boolean;
   /** Called with the files that were turned away (type, size, count). */
   onReject?: (rejected: FileRejection<File>[]) => void;
-  /** The line under "Dosya seçin"; defaults to the types and limits. */
+  /** The line under "Dosya seçin", which goes with the box; defaults to the types and limits. */
   hint?: ReactNode;
   labels?: Partial<FileUploadLabels>;
 }) {
@@ -651,6 +672,7 @@ export function FileUpload({
   const baseId = useId();
   const choiceId = `${baseId}-choice`;
   const hintId = `${baseId}-hint`;
+  const nameId = `${baseId}-name`;
   const [dragging, setDragging] = useState(false);
   const [notes, setNotes] = useState<string[]>([]);
   const [announcement, setAnnouncement] = useState("");
@@ -763,6 +785,23 @@ export function FileUpload({
   }, [items, labelsRef]);
 
   const full = multiple && maxFiles !== undefined && items.length >= maxFiles;
+  // A single file stands where the box was, which nothing else goes into, with the button for another one beside it.
+  const only = !multiple && items.length === 1 ? items[0] : undefined;
+
+  // What somebody pressed goes with the box or with the file, and their focus with it: it stays in the field, on what
+  // opens the chooser there now. Only the change that they made counts, not one that comes later from elsewhere.
+  const trigger = useRef<HTMLButtonElement>(null);
+  const wasInside = useRef(false);
+  const noteFocus = () => {
+    const field = trigger.current?.closest('[data-slot="file-upload"]');
+    wasInside.current = field?.contains(document.activeElement) ?? false;
+  };
+  useLayoutEffect(() => {
+    if (wasInside.current && document.activeElement === document.body) {
+      trigger.current?.focus({ preventScroll: true });
+    }
+    wasInside.current = false;
+  });
 
   const add = (files: File[]) => {
     if (disabled || files.length === 0) return;
@@ -783,6 +822,7 @@ export function FileUpload({
         .join(" "),
     );
     if (accepted.length === 0) return;
+    noteFocus();
     const created = accepted.map(createFileUploadItem);
     commit(multiple ? [...current, ...created] : created);
   };
@@ -798,6 +838,7 @@ export function FileUpload({
     controllers.current.get(item.id)?.abort();
     controllers.current.delete(item.id);
     setNotes([]);
+    noteFocus();
     setAnnouncement(labels.removed(item.name));
     commit(itemsRef.current.filter((other) => other.id !== item.id));
   };
@@ -815,6 +856,38 @@ export function FileUpload({
       ? labels.rejectCount(maxFiles)
       : (hint ?? describeFileLimits({ accept, maxSize, maxFiles, multiple }));
   const nativeMultiple = multiple && (maxFiles === undefined || maxFiles > 1);
+  // What opens the chooser takes what a `Field` hands down.
+  const wiring = {
+    ref: trigger,
+    type: "button",
+    id,
+    disabled,
+    "aria-label": ariaLabel,
+    "aria-labelledby": ariaLabelledby,
+    "aria-invalid": ariaInvalid,
+    "data-slot": "file-upload-trigger",
+  } as const;
+  const describedBy = (besideId: string | false) =>
+    idRefs(
+      // A label (or aria-label) takes over the button's name: keep "Dosya seçin" as its description.
+      (ariaLabel || ariaLabelledby || id) && choiceId,
+      besideId,
+      ariaDescribedby,
+    );
+  const rowOf = (item: FileUploadItem) => ({
+    item,
+    preview: previews[item.id] ?? (fileKind(item) === "image" ? item.url : undefined),
+    previewable,
+    labels,
+    disabled,
+    canRetry: Boolean(onUpload || onRetry),
+    onRemove: () => remove(item),
+    onRetry: () => (onUpload ? start(item) : onRetry?.(item)),
+    onOpen: () => {
+      const at = pictures.findIndex((p) => p.id === item.id);
+      if (at >= 0) setViewer({ open: true, index: at });
+    },
+  });
 
   return (
     <div
@@ -851,55 +924,74 @@ export function FileUpload({
         }}
         className="grid"
       >
-        <button
-          type="button"
-          id={id}
-          disabled={disabled}
-          // Full is aria-disabled, not disabled: adding the last file by keyboard keeps the focus here.
-          aria-disabled={full || undefined}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabelledby}
-          aria-invalid={ariaInvalid}
-          aria-describedby={idRefs(
-            // A label (or aria-label) takes over the button's name: keep "Dosya seçin" as its description.
-            (ariaLabel || ariaLabelledby || id) && choiceId,
-            hintText && hintId,
-            ariaDescribedby,
-          )}
-          data-slot="file-upload-trigger"
-          data-placeholder={items.length ? undefined : ""}
-          data-dragging={dragging ? "" : undefined}
-          onClick={() => {
-            if (!full) input.current?.click();
-          }}
-          className={cn(
-            "group/drop flex min-h-28 w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-(--border-strong) bg-(--surface-sunken) px-4 py-5 text-center outline-none transition-colors duration-(--duration-fast) md:min-h-32",
-            "hover:border-primary hover:bg-(--surface-hover) focus-visible:border-primary focus-visible:shadow-(--focus-shadow)",
-            "data-[dragging]:border-primary data-[dragging]:bg-(--surface-brand-subtle)",
-            "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
-            "disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-(--border-strong) disabled:hover:bg-(--surface-sunken)",
-            "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:border-(--border-strong) aria-disabled:hover:bg-(--surface-sunken)",
-          )}
-        >
-          <UploadIcon
-            aria-hidden
-            className="size-6 text-muted-foreground transition-colors duration-(--duration-fast) group-data-[dragging]/drop:text-primary"
-          />
-          <span id={choiceId} className="font-medium text-sm text-strong">
-            {dragging ? labels.dragging : !multiple && items.length > 0 ? labels.replace : labels.choose}
-            {dragging ? null : (
-              <span className="hidden font-normal text-muted-foreground pointer-fine:inline">
-                {" "}
-                {labels.drop}
-              </span>
+        {only ? (
+          <ul
+            data-slot="file-upload-list"
+            aria-label={labels.list}
+            className="grid grid-cols-[minmax(0,1fr)]"
+          >
+            <FileRow
+              key={only.id}
+              {...rowOf(only)}
+              dragging={dragging}
+              nameId={nameId}
+              replace={
+                <Button
+                  {...wiring}
+                  variant="outline"
+                  aria-describedby={describedBy(nameId)}
+                  onClick={() => input.current?.click()}
+                  // The row around it is red when the file is wrong.
+                  className="shrink-0 aria-invalid:border-(--border-default) @max-sm/file:w-(--control-h-md) @max-sm/file:min-w-10 @max-sm/file:px-0"
+                >
+                  <UploadIcon />
+                  <span id={choiceId} className="@max-sm/file:sr-only">
+                    {labels.replace}
+                  </span>
+                </Button>
+              }
+            />
+          </ul>
+        ) : (
+          <button
+            {...wiring}
+            // Full is aria-disabled, not disabled: adding the last file by keyboard keeps the focus here.
+            aria-disabled={full || undefined}
+            aria-describedby={describedBy(Boolean(hintText) && hintId)}
+            data-placeholder={items.length ? undefined : ""}
+            data-dragging={dragging ? "" : undefined}
+            onClick={() => {
+              if (!full) input.current?.click();
+            }}
+            className={cn(
+              "group/drop flex min-h-28 w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-(--border-strong) bg-(--surface-sunken) px-4 py-5 text-center outline-none transition-colors duration-(--duration-fast) md:min-h-32",
+              "hover:border-primary hover:bg-(--surface-hover) focus-visible:border-primary focus-visible:shadow-(--focus-shadow)",
+              "data-[dragging]:border-primary data-[dragging]:bg-(--surface-brand-subtle)",
+              "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
+              "disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-(--border-strong) disabled:hover:bg-(--surface-sunken)",
+              "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:border-(--border-strong) aria-disabled:hover:bg-(--surface-sunken)",
             )}
-          </span>
-          {hintText ? (
-            <span id={hintId} className="max-w-prose text-muted-foreground text-xs leading-relaxed">
-              {hintText}
+          >
+            <UploadIcon
+              aria-hidden
+              className="size-6 text-muted-foreground transition-colors duration-(--duration-fast) group-data-[dragging]/drop:text-primary"
+            />
+            <span id={choiceId} className="font-medium text-sm text-strong">
+              {dragging ? labels.dragging : labels.choose}
+              {dragging ? null : (
+                <span className="hidden font-normal text-muted-foreground pointer-fine:inline">
+                  {" "}
+                  {labels.drop}
+                </span>
+              )}
             </span>
-          ) : null}
-        </button>
+            {hintText ? (
+              <span id={hintId} className="max-w-prose text-muted-foreground text-xs leading-relaxed">
+                {hintText}
+              </span>
+            ) : null}
+          </button>
+        )}
       </div>
 
       {camera ? (
@@ -955,28 +1047,14 @@ export function FileUpload({
         </ul>
       ) : null}
 
-      {items.length > 0 ? (
+      {items.length > 0 && !only ? (
         <ul
           data-slot="file-upload-list"
           aria-label={labels.list}
           className="grid grid-cols-[minmax(0,1fr)] gap-2"
         >
           {items.map((item) => (
-            <FileRow
-              key={item.id}
-              item={item}
-              preview={previews[item.id] ?? (fileKind(item) === "image" ? item.url : undefined)}
-              previewable={previewable}
-              labels={labels}
-              disabled={disabled}
-              canRetry={Boolean(onUpload || onRetry)}
-              onRemove={() => remove(item)}
-              onRetry={() => (onUpload ? start(item) : onRetry?.(item))}
-              onOpen={() => {
-                const at = pictures.findIndex((p) => p.id === item.id);
-                if (at >= 0) setViewer({ open: true, index: at });
-              }}
-            />
+            <FileRow key={item.id} {...rowOf(item)} />
           ))}
         </ul>
       ) : null}

@@ -217,6 +217,44 @@ test.describe("FileUpload", () => {
     await expect(rows.filter({ hasText: "Park-alani.png" })).toBeVisible();
     await expect(upload.getByText("Dosyaları bırakın")).toBeHidden();
   });
+
+  test("removing a file of a list with the keyboard leads the focus back to the box", async ({ page }) => {
+    await openPage(page, "file-upload");
+    const upload = field(page);
+    const rows = upload.locator('[data-slot="file-upload-item"]');
+    await expect(rows).toHaveCount(2);
+    await upload
+      .getByRole("button", { name: /dosyasını kaldır$/ })
+      .first()
+      .press("Enter");
+    await expect(rows).toHaveCount(1);
+    await expect(upload.locator('[data-slot="file-upload-trigger"]')).toBeFocused();
+  });
+
+  test("a single file stands where the box was, and the focus stays in the field", async ({ page }) => {
+    await openPage(page, "file-upload");
+    const upload = demo(page, "Kamera ve tek dosya").locator('[data-slot="file-upload"]').nth(1);
+    const trigger = upload.locator('[data-slot="file-upload-trigger"]');
+    const rows = upload.locator('[data-slot="file-upload-item"]');
+    await expect(rows).toHaveCount(1);
+    const { height } = await boxOf(upload);
+
+    await upload.getByRole("button", { name: /dosyasını kaldır$/ }).press("Enter");
+    await expect(rows).toHaveCount(0);
+    await expect(trigger).toContainText("Dosya seçin");
+    await expect(trigger).toBeFocused();
+    expect((await boxOf(upload)).height).toBeGreaterThan(height + 40);
+
+    for (const name of ["Vesikalik.png", "Vesikalik-yeni.png"]) {
+      const asked = page.waitForEvent("filechooser");
+      await trigger.press("Enter");
+      await (await asked).setFiles({ name, mimeType: "image/png", buffer: png });
+      await expect(rows).toHaveCount(1);
+      await expect(rows).toContainText(name.replace(".png", ""));
+      await expect(trigger).toContainText("Değiştir");
+      await expect(trigger).toBeFocused();
+    }
+  });
 });
 
 test.describe("TimePicker on a phone", () => {
@@ -2253,6 +2291,30 @@ test.describe("Window dialog", () => {
     const first = await boxOf(dialog.getByRole("textbox", { name: "Mahalle" }));
     const second = await boxOf(dialog.getByRole("textbox", { name: "Ada", exact: true }));
     near(second.x, first.x);
+  });
+
+  test("what sticks to the lower edge reaches it, so nothing shows below", async ({ page, isMobile }) => {
+    const dialog = await openWindow(page, isMobile);
+    const body = dialog.locator('[data-slot="window-dialog-body"]');
+    // As the bar of the checked rows of a long table does, also where a window gives its content the whole room.
+    const below = await body.evaluate((frame) => {
+      const long = document.createElement("div");
+      long.style.height = "300vh";
+      const bar = document.createElement("div");
+      bar.style.cssText = "position: sticky; bottom: var(--shell-bottom, 0px); height: 40px";
+      const table = document.createElement("div");
+      table.append(long, bar);
+      frame.append(table);
+      const gap = () => {
+        table.scrollIntoView();
+        return frame.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom;
+      };
+      const gaps = [gap()];
+      frame.classList.add("p-0");
+      frame.style.padding = "0";
+      return [...gaps, gap()];
+    });
+    for (const gap of below) expect(Math.abs(gap)).toBeLessThan(1);
   });
 
   test("full screen keeps a gap to the edges and gives the window back where it was", async ({

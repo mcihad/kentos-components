@@ -272,7 +272,7 @@ export function FilesPage() {
 
       <Demo
         title="Kamera ve tek dosya"
-        description="Solda saha fotoğrafları: “Fotoğraf çek” telefonda arka kamerayı açar (masaüstünde dosya seçiciyi açar). Sağda tek dosya kipi: yeni seçilen dosya eskisinin yerine geçer, kutu “Dosyayı değiştirin” der. Telefonda iki örnek alt alta dizilir."
+        description="Solda saha fotoğrafları: “Fotoğraf çek” telefonda arka kamerayı açar (masaüstünde dosya seçiciyi açar). Sağda tek dosya kipi: seçilen dosya kutunun yerine geçer, “Değiştir” ya da üstüne bırakılan dosya onun yerini alır. Telefonda iki örnek alt alta dizilir."
         className="grid w-full gap-6 md:grid-cols-2 md:items-start"
         code={`<FileUpload
   value={field}
