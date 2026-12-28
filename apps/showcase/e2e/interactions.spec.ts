@@ -255,6 +255,17 @@ test.describe("FileUpload", () => {
       await expect(trigger).toBeFocused();
     }
   });
+
+  test("a compact box is as high as the file that comes into its place", async ({ page }) => {
+    await openPage(page, "file-upload");
+    const upload = demo(page, "Kamera ve tek dosya").locator('[data-slot="file-upload"]').nth(2);
+    const { height } = await boxOf(upload);
+    const asked = page.waitForEvent("filechooser");
+    await upload.locator('[data-slot="file-upload-trigger"]').press("Enter");
+    await (await asked).setFiles({ name: "Kroki.pdf", mimeType: "application/pdf", buffer: png });
+    await expect(upload.locator('[data-slot="file-upload-item"]')).toHaveCount(1);
+    expect((await boxOf(upload)).height).toBe(height);
+  });
 });
 
 test.describe("TimePicker on a phone", () => {

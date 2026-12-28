@@ -61,6 +61,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 - **`RecordList`** with `dense` has low rows for a narrow place. A `RecordRow`
   takes a number at the end of the line of its title (`trailing`), and with
   `onSelect` and `selected` the whole row is one button that chooses the record.
+- **`FileUpload`** with `compact` has a box as low as the row of a file, for one file
+  among other fields: nothing below it moves when somebody picks it.
 
 ### Changed
 

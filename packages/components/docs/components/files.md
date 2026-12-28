@@ -110,6 +110,7 @@ const [files, setFiles] = useState<FileUploadItem[]>([]);
 | `accept`                            | `string`                                                    | the input's syntax: `".pdf,.jpg"`, `"image/*"`, `"application/pdf"`                                                          |
 | `maxSize`, `maxFiles`               | bytes, count                                                | files over the size and past the count are rejected with a sentence; `maxFiles` counts files already attached                |
 | `multiple`                          | default `true`                                              | `false`: one file, which stands where the box was, with "Değiştir" for another one                                           |
+| `compact`                           | `boolean`                                                   | the box is only as high as the row of a file, see below                                                                      |
 | `onUpload`                          | `(item, { onProgress, signal }) => Promise<string \| void>` | optional. Resolve with the stored address (kept in `item.url`); throw an `Error` with a Turkish message to show it           |
 | `onRetry`                           | `(item) => void`                                            | for uploads you run yourself (no `onUpload`): giving it shows "Yeniden dene" on failed files                                 |
 | `concurrency`                       | default `3`                                                 | uploads at once; the rest show "Bekliyor"                                                                                    |
@@ -163,6 +164,11 @@ pointer. Rows have a 40px thumbnail and a 40px remove button (cancel while
 uploading); the retry button is 36px. Desktop: dropping files on the box works
 with a visible drag-over state; the box is a button, so Enter and Space open the
 chooser.
+
+With `compact` the box is only as high as the row of a file, with its icon at the
+start, and in a narrow field without the words about dropping. Take it for one file
+among other fields, so nothing below moves when somebody picks it, as long as the
+hint has one line.
 
 With `multiple={false}` the chosen file stands where the box was, so the field is
 one row high: "Değiştir" (`replace`, only its icon where the field is narrow), or

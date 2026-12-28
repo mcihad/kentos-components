@@ -600,6 +600,7 @@ export function FileUpload({
   maxSize,
   maxFiles,
   multiple = true,
+  compact = false,
   onUpload,
   onRetry,
   concurrency = 3,
@@ -629,6 +630,8 @@ export function FileUpload({
   maxFiles?: number;
   /** false: one file; picking another replaces it. */
   multiple?: boolean;
+  /** The box is only as high as the row of a file, so nothing below a field for one file moves when somebody picks it. */
+  compact?: boolean;
   /**
    * Sends one file. Report progress with `onProgress(0–100)`, stop when
    * `signal` aborts, resolve with the stored address (optional); throw an
@@ -964,7 +967,10 @@ export function FileUpload({
               if (!full) input.current?.click();
             }}
             className={cn(
-              "group/drop flex min-h-28 w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-(--border-strong) bg-(--surface-sunken) px-4 py-5 text-center outline-none transition-colors duration-(--duration-fast) md:min-h-32",
+              "group/drop flex w-full min-w-0 items-center rounded-lg border-2 border-dashed border-(--border-strong) bg-(--surface-sunken) outline-none transition-colors duration-(--duration-fast)",
+              compact
+                ? "@container/drop min-h-15.5 gap-3 px-2.5 py-1.5 text-start"
+                : "min-h-28 flex-col justify-center gap-1.5 px-4 py-5 text-center md:min-h-32",
               "hover:border-primary hover:bg-(--surface-hover) focus-visible:border-primary focus-visible:shadow-(--focus-shadow)",
               "data-[dragging]:border-primary data-[dragging]:bg-(--surface-brand-subtle)",
               "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
@@ -974,22 +980,34 @@ export function FileUpload({
           >
             <UploadIcon
               aria-hidden
-              className="size-6 text-muted-foreground transition-colors duration-(--duration-fast) group-data-[dragging]/drop:text-primary"
-            />
-            <span id={choiceId} className="font-medium text-sm text-strong">
-              {dragging ? labels.dragging : labels.choose}
-              {dragging ? null : (
-                <span className="hidden font-normal text-muted-foreground pointer-fine:inline">
-                  {" "}
-                  {labels.drop}
-                </span>
+              className={cn(
+                "shrink-0 text-muted-foreground transition-colors duration-(--duration-fast) group-data-[dragging]/drop:text-primary",
+                // In the middle of where the picture of a file stands.
+                compact ? "mx-2.5 size-5" : "size-6",
               )}
-            </span>
-            {hintText ? (
-              <span id={hintId} className="max-w-prose text-muted-foreground text-xs leading-relaxed">
-                {hintText}
+            />
+            <span className={compact ? "grid min-w-0" : "contents"}>
+              <span id={choiceId} className="font-medium text-sm text-strong">
+                {dragging ? labels.dragging : labels.choose}
+                {dragging ? null : (
+                  <span
+                    className={cn(
+                      "hidden font-normal text-muted-foreground",
+                      // A second line would make the low box higher than the row of a file.
+                      compact ? "@xs/drop:pointer-fine:inline" : "pointer-fine:inline",
+                    )}
+                  >
+                    {" "}
+                    {labels.drop}
+                  </span>
+                )}
               </span>
-            ) : null}
+              {hintText ? (
+                <span id={hintId} className="max-w-prose text-muted-foreground text-xs leading-relaxed">
+                  {hintText}
+                </span>
+              ) : null}
+            </span>
           </button>
         )}
       </div>

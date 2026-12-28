@@ -175,6 +175,7 @@ export function FilesPage() {
       url: samplePhoto(5),
     },
   ]);
+  const [plan, setPlan] = useState<FileUploadItem[]>([]);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
@@ -272,7 +273,7 @@ export function FilesPage() {
 
       <Demo
         title="Kamera ve tek dosya"
-        description="Solda saha fotoğrafları: “Fotoğraf çek” telefonda arka kamerayı açar (masaüstünde dosya seçiciyi açar). Sağda tek dosya kipi: seçilen dosya kutunun yerine geçer, “Değiştir” ya da üstüne bırakılan dosya onun yerini alır. Telefonda iki örnek alt alta dizilir."
+        description="Solda saha fotoğrafları: “Fotoğraf çek” telefonda arka kamerayı açar (masaüstünde dosya seçiciyi açar). Sağda tek dosya kipi: seçilen dosya kutunun yerine geçer, “Değiştir” ya da üstüne bırakılan dosya onun yerini alır. compact ile kutu dosya satırı kadar alçaktır, dosya seçilince altındaki alanlar kaymaz. Telefonda örnekler alt alta dizilir."
         className="grid w-full gap-6 md:grid-cols-2 md:items-start"
         code={`<FileUpload
   value={field}
@@ -289,7 +290,9 @@ export function FilesPage() {
   multiple={false}
   accept="image/*"
   maxSize={5 * 1024 * 1024}
-/>`}
+/>
+
+<FileUpload value={plan} onValueChange={setPlan} multiple={false} compact accept=".pdf,.dxf" />`}
       >
         <Field label="Saha fotoğrafları" htmlFor="files-field">
           <FileUpload
@@ -302,16 +305,29 @@ export function FilesPage() {
             camera
           />
         </Field>
-        <Field label="Vesikalık fotoğraf" htmlFor="files-portrait">
-          <FileUpload
-            id="files-portrait"
-            value={portrait}
-            onValueChange={setPortrait}
-            multiple={false}
-            accept="image/*"
-            maxSize={5 * MB}
-          />
-        </Field>
+        <div className="grid gap-(--form-gap)">
+          <Field label="Vesikalık fotoğraf" htmlFor="files-portrait">
+            <FileUpload
+              id="files-portrait"
+              value={portrait}
+              onValueChange={setPortrait}
+              multiple={false}
+              accept="image/*"
+              maxSize={5 * MB}
+            />
+          </Field>
+          <Field label="Kroki" htmlFor="files-plan">
+            <FileUpload
+              id="files-plan"
+              value={plan}
+              onValueChange={setPlan}
+              multiple={false}
+              compact
+              accept=".pdf,.dxf"
+              maxSize={20 * MB}
+            />
+          </Field>
+        </div>
       </Demo>
 
       <Demo
