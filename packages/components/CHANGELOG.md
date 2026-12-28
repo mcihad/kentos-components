@@ -14,8 +14,9 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 - **`ModuleGroup`** puts a heading and a sentence above a `ModuleGrid`, for a
   page that gets its modules from a server page by page.
 - **`MapView`** has colours: a shape or a layer takes a `color` of the tags, a
-  `mark` for its points and a `look`: `pale`, `broken`, or `bold` for a line that
-  hides the one under it in another layer. For a map that is a
+  `mark` for its points and a `look`: `bold` for the answer to a question, which
+  stands out from everything else, and `broken` for what is no longer in use.
+  A `quiet` layer steps back while the map shows such an answer. For a map that is a
   page of its own, the application keeps where it stands (`defaultPlace`,
   `home`, `target`, and `place` in `onMove`, which `target` takes too, to go back
   to exactly there) and what is chosen (`selected`, `onSelectedChange`), and a
@@ -25,6 +26,11 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   few points that a list beside the map names in an order; a press on one chooses
   it. With `stays` the map keeps its place while the reader chooses such points on
   it one by one.
+- **`MapView`** shows which way a line runs, such as the water in a sewer: a
+  shape with `direction` has arrows, filled where the way is `known` and hollow
+  where it is `assumed`. Those of `shapes` glide for five seconds after they came.
+  A `sketch` with `direction` has them while somebody draws, and `MapSign` for the
+  words beside the map, there turned the same way with `bearing`.
 - **`MapView`** with a `sketch` lets somebody put a point or draw a line: a press
   near a line or a point goes exactly onto it, a place can be dragged, and the
   length stands at the end of the line. A `whole` line takes another course: its
@@ -35,14 +41,15 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   page, such as a map: the floating button of a phone stands over it instead of
   over an empty band. A `MapView` moves its own buttons and its card above it, and
   the last row of a `MapPanel` scrolls out from under it.
-- **`lib/map-sketch`** measures on the ground: `metersBetween`, `metersAlong`, and
-  `nearestOnLine`, which says how far along a line a place lies.
+- **`lib/map-sketch`** measures on the ground: `metersBetween`, `metersAlong`,
+  `nearestOnLine`, which says how far along a line a place lies, and
+  `bearingBetween`, which way another place lies.
 - **`MapPanel`** stands beside the map that fills a page, and under it on a
   phone. It looks like a page that became narrow: an icon, a name, and a button
   that closes it, and a body of cards, `MapPanelSection`, that scrolls and never
   makes the map higher.
-- **`MapSign`** draws the sign of a layer or a shape, also pale or broken or with
-  its number, for the words beside a map that speak of it.
+- **`MapSign`** draws the sign of a layer or a shape, also broken or with its
+  number, for the words beside a map that speak of it.
 - **`RecordList`** with `dense` has low rows for a narrow place. A `RecordRow`
   takes a number at the end of the line of its title (`trailing`), and with
   `onSelect` and `selected` the whole row is one button that chooses the record.
@@ -70,7 +77,12 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   through a network stands out from its pipes. They were hidden under them. The
   labels of the covered lines stay readable on top. The lines of a whole network,
   more than forty, are thin from far away, and the labels of the shapes are light
-  enough to read at night.
+  enough to read at night. The label of a line stands beside it, never on it.
+- **`MapView`** draws a line of a layer that has a `color` in its full colour and 3
+  pixels wide instead of 2, and 2.5 from farther away. The chosen one and a `bold`
+  one are wider too, and the gaps of a `broken` one grow with its width.
+- **`MapView`** leaves more room around its shapes at the top, where the names of
+  the layers stand, and at the bottom, for the label of the lowest point.
 
 ### Fixed
 

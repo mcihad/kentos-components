@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   focusExtent,
   geometryExtent,
-  isFaint,
   type MapShape,
   northEdge,
   sameShapes,
@@ -92,7 +91,8 @@ describe("sameShapes", () => {
     expect(sameShapes([door], [{ ...door, tone: "context" }])).toBe(false);
     expect(sameShapes([door], [{ ...door, color: "blue" }])).toBe(false);
     expect(sameShapes([door], [{ ...door, mark: "ring" }])).toBe(false);
-    expect(sameShapes([door], [{ ...door, look: "pale" }])).toBe(false);
+    expect(sameShapes([door], [{ ...door, look: "bold" }])).toBe(false);
+    expect(sameShapes([door], [{ ...door, direction: "known" }])).toBe(false);
     expect(sameShapes([square, door], [door, square])).toBe(false);
     expect(sameShapes([door], [])).toBe(false);
   });
@@ -158,12 +158,5 @@ describe("wayFromUnder", () => {
     const wide = [12, 130, 348, 274] as const;
     expect(wayFromUnder(at(180, 200), wide, [16, 56, 344, 294])).toEqual([0, -94]);
     expect(wayFromUnder(at(180, 200), [12, 70, 348, 274], [16, 56, 344, 294])).toBeNull();
-  });
-});
-
-describe("isFaint", () => {
-  it("is what nobody is sure of or uses any more, and not a line that hides another one", () => {
-    expect([isFaint("pale"), isFaint("broken")]).toEqual([true, true]);
-    expect([isFaint("bold"), isFaint(undefined)]).toEqual([false, false]);
   });
 });

@@ -22,7 +22,13 @@ import { AppShell, AppShellHeader, AppShellMain } from "@kentos/components/layou
 import { PageAction, PageActionMenu, PageWrapper } from "@kentos/components/layout/page";
 import { PageTabs } from "@kentos/components/layout/page-tabs";
 import { geometryExtent } from "@kentos/components/lib/map-shapes";
-import { metersAlong, metersBetween, metersText, nearestOnLine } from "@kentos/components/lib/map-sketch";
+import {
+  bearingBetween,
+  metersAlong,
+  metersBetween,
+  metersText,
+  nearestOnLine,
+} from "@kentos/components/lib/map-sketch";
 import { useIsMobile } from "@kentos/components/lib/use-mobile";
 import { Button } from "@kentos/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
@@ -196,23 +202,32 @@ const manholes = Array.from({ length: columns * rows }, (_, at): MapShape => {
     geometry: { type: "Point", coordinates: spot(column, row) },
   };
 });
-const pipe = (id: string, from: [number, number], to: [number, number], label: string): MapShape => ({
-  id,
-  label,
-  geometry: { type: "LineString", coordinates: [from, to] },
-});
+const pipe = (
+  id: string,
+  from: [number, number],
+  to: [number, number],
+  label: string,
+  direction?: MapShape["direction"],
+): MapShape => ({ id, label, direction, geometry: { type: "LineString", coordinates: [from, to] } });
+/** Which way the water of a pipe runs, for its sign in the card. */
+function bearingOf({ geometry }: MapShape): number | undefined {
+  const [from, to] = geometry.type === "LineString" ? geometry.coordinates : [];
+  return from && to ? bearingBetween(from, to) : undefined;
+}
+/** Nobody has measured yet which way the water of the first sewers runs. */
+const wayIn = (column: number): MapShape["direction"] => (column < 1 ? "assumed" : "known");
 const sewers = manholes.flatMap(({ id }, at): MapShape[] => {
   const [column, row] = [at % columns, Math.floor(at / columns)];
   if (column < columns - 1) {
-    const own = pipe(`h${id}`, spot(column, row), spot(column + 1, row), "Ø300 beton");
-    // One that was left in the ground.
-    return column === 0 && row === 1 ? [{ ...own, look: "broken" }] : [own];
+    const own = pipe(`h${id}`, spot(column, row), spot(column + 1, row), "Ø300 beton", wayIn(column));
+    // One that was left in the ground, in which nothing runs.
+    return column === 0 && row === 1 ? [{ ...own, direction: undefined, look: "broken" }] : [own];
   }
-  return row > 0 ? [pipe(`h${id}`, spot(column, row), spot(column, row - 1), "Ø1000 beton")] : [];
+  return row > 0 ? [pipe(`h${id}`, spot(column, row), spot(column, row - 1), "Ø1000 beton", "known")] : [];
 });
 const drains = Array.from({ length: (columns - 1) * 2 }, (_, at): MapShape => {
   const [column, row] = [at % (columns - 1), at < columns - 1 ? 0 : 2];
-  return pipe(`y${at}`, spot(column, row, 0.00006), spot(column + 1, row, 0.00006), "Ø600 koruge");
+  return pipe(`y${at}`, spot(column, row, 0.00006), spot(column + 1, row, 0.00006), "Ø600 koruge", "known");
 });
 const gratings = drains.map(
   ({ id }, at): MapShape => ({
@@ -248,7 +263,7 @@ const dry = mains.slice(4).map((main): MapShape => ({ ...main, id: `k${main.id}`
 const outfalls: MapShape[] = [
   { id: "d1", label: "Dere", geometry: { type: "Point", coordinates: spot(columns - 1, 0, -0.0006) } },
 ];
-/** Where the water of a manhole comes from: what is sure, and beyond it what nobody looked at. */
+/** Where the water of a manhole comes from, the widest lines of the map, and the manhole itself. */
 function above({ geometry }: MapShape): MapShape[] {
   if (geometry.type !== "Point") return [];
   const [x, y] = geometry.coordinates;
@@ -256,14 +271,22 @@ function above({ geometry }: MapShape): MapShape[] {
   const line = row.flatMap(({ geometry: own }) =>
     own.type === "Point" && own.coordinates[0] <= x ? [own.coordinates] : [],
   );
-  const half = Math.floor(line.length / 2);
+  const ways = [
+    { direction: "assumed" as const, coordinates: line.slice(0, 2) },
+    { direction: "known" as const, coordinates: line.slice(1) },
+  ];
   return [
-    {
-      id: "belirsiz",
-      look: "pale",
-      geometry: { type: "LineString", coordinates: line.slice(0, half + 1) },
-    },
-    { id: "kesin", geometry: { type: "LineString", coordinates: line.slice(half) } },
+    { id: "yer", label: "Su buraya geliyor", geometry },
+    ...ways
+      .filter(({ coordinates }) => coordinates.length > 1)
+      .map(
+        ({ direction, coordinates }): MapShape => ({
+          id: direction,
+          look: "bold",
+          direction,
+          geometry: { type: "LineString", coordinates },
+        }),
+      ),
   ];
 }
 const town: MapExtent = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
@@ -340,8 +363,8 @@ function Network() {
           color: "blue" as const,
           mark: "gauge" as const,
         },
-      ].map((layer) => ({ ...layer, hidden: hidden.includes(layer.id) })),
-    [hidden],
+      ].map((layer) => ({ ...layer, hidden: hidden.includes(layer.id), quiet: answer.length > 0 })),
+    [hidden, answer],
   );
   return (
     <MapView
@@ -363,6 +386,18 @@ function Network() {
       details={(shape) => (
         <>
           <p className="font-semibold">{shape.label ?? "Izgara"}</p>
+          {shape.direction ? (
+            <p className="mt-1 flex items-center gap-1.5 text-sm">
+              <MapSign
+                mark="line"
+                color={shape.color}
+                direction={shape.direction}
+                bearing={bearingOf(shape)}
+                className="size-4"
+              />
+              {shape.direction === "known" ? "Su bu yöne akıyor" : "Su bu yöne akıyor (doğrulanmadı)"}
+            </p>
+          ) : null}
           {shape.mark === "ring" ? (
             <Button size="sm" className="mt-3 w-full" onClick={() => setAnswer(above(shape))}>
               Nereden geliyor
@@ -412,6 +447,7 @@ function Drawing() {
         joins: ({ id }) => task.kind === "point" || id !== task.moved?.id,
         whole: task.kind === "line" && task.moved !== undefined,
         from: from && [from[0], from[1]],
+        direction: "assumed",
         color: "blue",
         mark: "bowtie",
       },
@@ -900,14 +936,14 @@ export function MapPage() {
 
       <Demo
         title="Şebeke ve bir sorunun cevabı"
-        description="Katmanların rengi ve işareti olur; kullanılmayan hat kesikli çizilir. Susuz hatlar altlarındaki mavi hattı örter. Bir bacaya basıp suyun nereden geldiğini sorun: cevap kalın çizgidir, kesin olmayan kısmı soluktur. Cevabın altındaki bir hatta basılınca yeri daha da kalınlaşır. Sığmayan katmanlar sondaki listede durur."
+        description="Katmanların rengi ve işareti olur; kullanılmayan hat kesikli çizilir. Hattın ucundaki ok suyun aktığı yönü gösterir: dolu ok bilinen yön, içi boş ok ölçülmemiş yöndür. Susuz hatlar altlarındaki mavi hattı örter. Bir bacaya basıp suyun nereden geldiğini sorun: cevap haritanın en kalın çizgisidir, okları bir süre akar, diğer katmanlar geri çekilir. Cevabın altındaki bir hatta basılınca yeri daha da kalınlaşır. Sığmayan katmanlar sondaki listede durur."
         className="grid w-full grid-cols-1"
         code={`<MapView
   label="Şebekenin haritası"
   home={town}
-  shapes={answer /* { … }, { …, look: "pale" } */}
+  shapes={answer /* { …, look: "bold", direction: "known" }, { …, direction: "assumed" } */}
   layers={[
-    { id: "atiksu", label: "Atık su hatları", shapes: sewers, color: "amber", mark: "line" },
+    { id: "atiksu", label: "Atık su hatları", shapes: sewers, color: "amber", mark: "line", quiet: answer.length > 0 },
     { id: "susuz", label: "Susuz hatlar", shapes: dry /* { …, look: "bold" } */, color: "red", mark: "line", still: true },
     { id: "vana", label: "Vanalar", shapes: valves, color: "blue", mark: "bowtie" },
     { id: "baca", label: "Atık su bacaları", shapes: manholes, color: "amber", mark: "ring" },
@@ -923,7 +959,7 @@ export function MapPage() {
 
       <Demo
         title="Haritada çizim"
-        description="Vana ekleyin ya da hat çizin: her basış bir yer koyar, yakındaki hatta ya da noktaya tam oturur, uzunluk çizginin ucunda yazar. Konan yer sürüklenebilir. Bir vanaya basıp “Taşı” deyin: ucu orada olan hatlar onunla gelir. Bir hatta basıp “Güzergâhı düzelt” deyin: köşeleri sürüklenir, çizgi çekilince yeni köşe olur. Klavyeyle: haritaya odaklanın, oklarla gezin, Enter ortadaki yeri koyar, Geri tuşu son yeri alır, Esc bırakır."
+        description="Vana ekleyin ya da hat çizin: her basış bir yer koyar, yakındaki hatta ya da noktaya tam oturur, uzunluk çizginin ucunda yazar, oklar hattın yönünü gösterir. Konan yer sürüklenebilir. Bir vanaya basıp “Taşı” deyin: ucu orada olan hatlar onunla gelir. Bir hatta basıp “Güzergâhı düzelt” deyin: köşeleri sürüklenir, çizgi çekilince yeni köşe olur. Klavyeyle: haritaya odaklanın, oklarla gezin, Enter ortadaki yeri koyar, Geri tuşu son yeri alır, Esc bırakır."
         className="grid w-full grid-cols-1 gap-3"
         code={`<MapView
   maxZoom={22}
@@ -933,6 +969,7 @@ export function MapPage() {
     places, // [{ at: [32.85, 39.92], on: shape }]
     joins: (shape) => isInNetwork(shape.id),
     from: moved && [32.85, 39.92],
+    direction: "assumed", // arrows on a line, from its first corner to its last
     mark: "bowtie",
   }}
   onSketchChange={setPlaces}

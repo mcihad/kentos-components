@@ -31,6 +31,11 @@ export type MapSketch = {
   joins?: (shape: MapShape) => boolean;
   /** Where a point stood that comes to another place now. The lines that it joins and that end there follow it. */
   from?: readonly [number, number];
+  /**
+   * The line runs one way, from its first place to its last, as in a shape: an arrow in the middle of each stretch between two
+   * corners shows it while somebody draws.
+   */
+  direction?: MapShape["direction"];
   /** Its colour, by the names of `lib/tag-color`; without it the primary colour. */
   color?: TagColor;
   /** How a point looks (default `dot`). */
@@ -55,6 +60,13 @@ function degreeAt(latitude: number): readonly [east: number, north: number] {
 export function metersBetween([x1, y1]: Place, [x2, y2]: Place): number {
   const [east, north] = degreeAt((y1 + y2) / 2);
   return Math.hypot((x2 - x1) * east, (y2 - y1) * north);
+}
+
+/** Which way another place lies from one, in degrees from the north as on a compass: 90 is the east, and 270 the west. */
+export function bearingBetween([x1, y1]: Place, [x2, y2]: Place): number {
+  const [east, north] = degreeAt((y1 + y2) / 2);
+  const angle = Math.atan2((x2 - x1) * east, (y2 - y1) * north);
+  return ((angle * 180) / Math.PI + 360) % 360;
 }
 
 /** How long a line is on the ground, in metres. */

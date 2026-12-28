@@ -42,15 +42,17 @@ async function pixelOf(map: Locator, [west, south, east, north]: number[], [x, y
   const { width, height } = box;
   // Mercator: near one place a degree to the north is longer by this.
   const up = 1 / Math.cos((39.92 * Math.PI) / 180);
-  const [top, right, left] = [
-    Math.min(48, height * 0.14),
+  const [top, right, bottom, left] = [
+    Math.min(72, height * 0.2),
     Math.min(68, width * 0.21),
+    Math.min(72, height * 0.18),
     Math.min(48, width * 0.12),
   ];
-  const scale = Math.min((width - left - right) / (east - west), (height - 2 * top) / ((north - south) * up));
+  const [across, down] = [width - left - right, height - top - bottom];
+  const scale = Math.min(across / (east - west), down / ((north - south) * up));
   return {
-    x: left + (width - left - right) / 2 + (x - (west + east) / 2) * scale,
-    y: height / 2 - (y - (south + north) / 2) * up * scale,
+    x: left + across / 2 + (x - (west + east) / 2) * scale,
+    y: top + down / 2 - (y - (south + north) / 2) * up * scale,
   };
 }
 
@@ -66,6 +68,18 @@ const colourAt = (map: Locator, { x, y }: { x: number; y: number }) =>
     },
     { x, y },
   );
+
+/** How many pixels the arrows cover that run along the lines of `shapes`, on a canvas of their own over these lines. */
+const arrowPixels = (map: Locator) =>
+  map.locator('[data-slot="map-view-canvas"]').evaluate((element) => {
+    const canvas = element.querySelector<HTMLCanvasElement>(".ol-layers > div:not([class]) > canvas");
+    const { data } = canvas?.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height) ?? {
+      data: [],
+    };
+    let count = 0;
+    for (let at = 3; at < data.length; at += 4) if ((data[at] ?? 0) > 0) count++;
+    return count;
+  });
 
 /** How wide the widest blue line is from the top of the map to its bottom, because the card of a phone moves the map. */
 const widestBlue = (map: Locator, x: number) =>
@@ -120,9 +134,15 @@ test("a network has a colour for each layer, and the answer about a chosen place
   await expect(card).toContainText("KB17");
   await look("chosen");
   // The answer is what the map shows now, and the chosen place stays chosen: the application keeps it.
+  expect(await arrowPixels(map)).toBe(0);
   await card.getByRole("button", { name: "Nereden geliyor" }).click();
   await expect(card).toContainText("KB17");
   await page.waitForTimeout(600);
+  // Arrows say which way the water runs. They stand still for somebody who wants less motion, as in these tests.
+  const arrows = await arrowPixels(map);
+  expect(arrows).toBeGreaterThan(60);
+  await page.waitForTimeout(200);
+  expect(await arrowPixels(map)).toBe(arrows);
   await look("answer");
   await card.getByRole("button", { name: "Kapat" }).click();
   await expect(card).toHaveCount(0);
@@ -145,9 +165,13 @@ test("a network has a colour for each layer, and the answer about a chosen place
   // brown.
   const blue = (await along(1, [3, 4, 5, 6, 7])).map((colour) => colour.blue - colour.red);
   expect(Math.max(...blue)).toBeGreaterThan(30);
-  // The size stays readable over it: the rim of its letters interrupts the line.
+  // A manhole on the way lies over the line, but still under the arrows, which it would hide on a canvas above theirs: a ring
+  // that is white inside, and a small dot on a phone.
+  const [middle] = await along(1, [0]);
+  expect((middle?.blue ?? 255) - (middle?.red ?? 0)).toBeLessThan(30);
+  // The pipes below it have stepped back with their sizes, so nothing interrupts the line.
   const across = await along(1.5, [-12, -8, -4, 0, 4, 8, 12]);
-  expect(Math.max(...across.map(({ red }) => red))).toBeGreaterThan(200);
+  expect(Math.max(...across.map(({ red }) => red))).toBeLessThan(100);
 
   // A pipe under the answer that somebody presses stands out from the others, twice as wide.
   const { x: manhole } = await pixelOf(map, covered, [west - 0.0002 + 0.0016, top]);
@@ -691,11 +715,11 @@ test("a map fills its page to the edges, the row above it keeps its room, and a 
     if (!box) throw new Error(`no box: ${slot}`);
     return { ...box, right: box.x + box.width, bottom: box.y + box.height };
   };
-  // Where it opens: a pipe of the northern street, between its label and the next manhole.
+  // Where it opens: a pipe of the northern street, between a manhole and its label. At its end stands its arrow.
   const view = example.locator('[data-slot="map-view"]');
   const [west, south] = [32.8512, 39.9196];
   const town = [west - 0.0006, south - 0.0008, west + 0.0098, south + 0.0036];
-  const pipe = await pixelOf(view, town, [west - 0.0002 + 3.88 * 0.0016, south - 0.00015 + 3 * 0.0011]);
+  const pipe = await pixelOf(view, town, [west - 0.0002 + 3.12 * 0.0016, south - 0.00015 + 3 * 0.0011]);
   // The thin line runs to the east, and may lie a pixel beside its computed place.
   const isPipe = async () => {
     const across = await Promise.all([-1, 0, 1].map((step) => colourAt(view, { ...pipe, y: pipe.y + step })));

@@ -17,15 +17,17 @@ import Polygon from "ol/geom/Polygon";
 import DoubleClickZoom from "ol/interaction/DoubleClickZoom";
 import { defaults as interactions } from "ol/interaction/defaults";
 import PointerInteraction from "ol/interaction/Pointer";
+import Layer from "ol/layer/Layer";
 import TileLayer from "ol/layer/Tile";
 import VectorLayer from "ol/layer/Vector";
-import OlMap from "ol/Map";
+import OlMap, { type FrameState } from "ol/Map";
 import type MapBrowserEvent from "ol/MapBrowserEvent";
 import { fromLonLat, getPointResolution, toLonLat, transformExtent } from "ol/proj";
 import VectorSource from "ol/source/Vector";
 import XYZ from "ol/source/XYZ";
 import CircleStyle from "ol/style/Circle";
 import Fill from "ol/style/Fill";
+import Icon from "ol/style/Icon";
 import RegularShape from "ol/style/RegularShape";
 import Stroke from "ol/style/Stroke";
 import Style from "ol/style/Style";
@@ -34,9 +36,19 @@ import { getUid } from "ol/util";
 import View from "ol/View";
 import { tokenColors, withAlpha } from "./chart-theme";
 import {
+  arrowImage,
+  type FlowArrow,
+  type FlowRun,
+  flowArrowAt,
+  flowArrowAtEnd,
+  flowArrows,
+  flowRuns,
+  flowShift,
+  flowTime,
+} from "./map-flow";
+import {
   focusExtent,
   geometryExtent,
-  isFaint,
   type MapBox,
   type MapExtent,
   type MapLayer,
@@ -173,11 +185,29 @@ function middleOf(geometry: Geometry | undefined): Point | undefined {
   return line && new Point(line.getCoordinateAt(0.5));
 }
 
+/** Which way a line runs halfway along it, in radians. */
+function angleOf(geometry: Geometry): number {
+  const line = courseOf(geometry);
+  const [[x = 0, y = 0], [toX = 0, toY = 0]] = [
+    line?.getCoordinateAt(0.45) ?? [],
+    line?.getCoordinateAt(0.55) ?? [],
+  ];
+  return Math.atan2(toY - y, toX - x);
+}
+
 /**
  * `middle` is the place of the label of a line or an area, and `edge` that of an area `around` others: the parcel of a
- * building, or a neighborhood whose streets the layers show. `rank` is highest for the first shape.
+ * building, or a neighborhood whose streets the layers show. `angle` is that of a line at its label, and `rank` is highest for
+ * the first shape.
  */
-type Labelled = { shape: MapShape; rank: number; around: boolean; middle?: Point; edge?: Point };
+type Labelled = {
+  shape: MapShape;
+  rank: number;
+  around: boolean;
+  middle?: Point;
+  edge?: Point;
+  angle?: number;
+};
 
 const isCornered = (mark: MapMark | undefined) =>
   mark === "square" || mark === "diamond" || mark === "triangle" || mark === "bowtie";
@@ -194,11 +224,11 @@ const isNumbered = (shape: MapShape): shape is MapShape & { label: string } =>
 /** Where valves or stops stand close together, a disc hides those after it whole, with their numbers. */
 function numberStyles(
   paint: MapPaint,
-  { label, color, look }: MapShape & { label: string },
+  { label, color }: MapShape & { label: string },
   { colour, zIndex, marked }: { colour: string; zIndex: number; marked: boolean },
 ): Style[] {
   // White digits need more contrast than a colour of the map has, so a disc in one of them is light with dark digits.
-  const filled = !color && !isFaint(look);
+  const filled = !color;
   const disc = (radius: number, fill: string, rim: string) =>
     new Style({
       image: new CircleStyle({
@@ -310,8 +340,8 @@ const lineCount = (shapes: readonly MapShape[]) =>
   );
 
 /**
- * A stroke of the thing itself. What is certain lies over what is not, on a light rim that lifts it off the streets. A pale
- * one has no rim, which would make it the brightest line of a dark map.
+ * A stroke of the thing itself, on a light rim that lifts it off the streets. One that is no longer in use has no rim, which
+ * would make it the brightest line of a dark map, and lies under the others.
  */
 function ownStrokes(paint: MapPaint, { color, look }: MapShape, width: number, rim: number): Style[] {
   const colour = toneOf(paint, color);
@@ -320,11 +350,8 @@ function ownStrokes(paint: MapPaint, { color, look }: MapShape, width: number, r
   const under = withAlpha(paint.casing, 0.9);
   // The round ends of the dashes would close the gaps of a wide line.
   const dash = Math.max(1, width / 4);
-  return isFaint(look)
-    ? [
-        stroke(under, width, 3),
-        stroke(withAlpha(colour, 0.5), width, 4, look === "broken" ? [8 * dash, 6 * dash] : undefined),
-      ]
+  return look === "broken"
+    ? [stroke(under, width, 3), stroke(withAlpha(colour, 0.5), width, 4, [8 * dash, 6 * dash])]
     : [stroke(under, width + 2 * rim, 3), stroke(colour, width, 5)];
 }
 
@@ -344,30 +371,186 @@ function groundStyles(paint: MapPaint, { shape }: Labelled, { marked }: { marked
 const networkLines = 40;
 
 /**
- * The lines that the map is about. From far away those of a whole network are thin, or they would flow into one another. The
- * chosen one is twice as wide.
+ * How wide the lines that the map is about are, and their rims. From far away those of a whole network are thinner, or they
+ * would flow into one another.
  */
+function widthOf({ look }: MapShape, resolution: number, network: boolean): [width: number, rim: number] {
+  const isBold = look === "bold";
+  if (!network || resolution < 3) return isBold ? [7, 1.5] : [4, 1];
+  if (resolution < 8) return isBold ? [5, 1] : [3, 0.5];
+  return isBold ? [resolution < 16 ? 3.5 : 2.5, 0.75] : [2.5, 0];
+}
+
+/** The lines that the map is about. The chosen one is wider. */
 function lineStyles(
   paint: MapPaint,
   { shape }: { shape: MapShape },
   { resolution, network, marked = false }: { resolution: number; network: boolean; marked?: boolean },
 ): Style[] {
   if (!isOwnLine(shape)) return [];
-  const [width, rim] = !network || resolution < 3 ? [4, 1] : resolution < 8 ? [3, 0.5] : [2.5, 0];
-  return marked ? ownStrokes(paint, shape, width * 2, 1) : ownStrokes(paint, shape, width, rim);
+  const [width, rim] = widthOf(shape, resolution, network);
+  return marked ? ownStrokes(paint, shape, width + 5, 1) : ownStrokes(paint, shape, width, rim);
+}
+
+/** The pictures of arrows are sharp also when they are turned. */
+const arrowRatio = () => Math.max(2, window.devicePixelRatio);
+
+/** The arrows of these colours, each picture and each way that one points made once. */
+function arrowsOf(paint: MapPaint) {
+  const made = new Map<string, Icon>();
+  const steps = 72;
+  return (
+    { x, y, angle }: FlowArrow,
+    { color, direction }: Pick<MapShape, "color" | "direction">,
+    size: number,
+    zIndex: number,
+  ) => {
+    const turn = Math.round((angle / (2 * Math.PI)) * steps) % steps;
+    const key = `${color}/${direction}/${size}/${turn}`;
+    const look = { size, colour: toneOf(paint, color), rim: paint.casing, filled: direction === "known" };
+    const image =
+      made.get(key) ??
+      new Icon({
+        img: arrowImage(look, arrowRatio()),
+        scale: 1 / arrowRatio(),
+        rotation: (-turn / steps) * 2 * Math.PI,
+        declutterMode: "none",
+      });
+    made.set(key, image);
+    return new Style({ geometry: new Point([x, y]), image, zIndex });
+  };
+}
+
+/**
+ * The arrows on the lines that the map is about: a canvas of their own over these lines, so that nothing else is drawn again
+ * while they glide.
+ */
+function flowOn(paint: () => MapPaint) {
+  const canvas = document.createElement("canvas");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+  // The layers above would draw into a bare canvas, and each frame of the arrows would wipe them away.
+  const box = document.createElement("div");
+  box.style.cssText = "position:absolute;inset:0;pointer-events:none";
+  box.append(canvas);
+  type Flow = { run: FlowRun; shape: MapShape };
+  let flows: readonly Flow[] = [];
+  let seen: FrameState | null = null;
+  /** When they began to glide, and the next frame of that. */
+  let since = Number.NEGATIVE_INFINITY;
+  let next = 0;
+  const pictures = new Map<string, HTMLCanvasElement>();
+  const pictureOf = ({ color, direction }: MapShape, size: number) => {
+    // The map may stand on another screen now.
+    const key = `${color}/${direction}/${size}/${arrowRatio()}`;
+    const known = pictures.get(key);
+    if (known) return known;
+    const { casing } = paint();
+    const look = { size, colour: toneOf(paint(), color), rim: casing, filled: direction === "known" };
+    const picture = arrowImage(look, arrowRatio());
+    pictures.set(key, picture);
+    return picture;
+  };
+  const show = () => {
+    const context = canvas.getContext("2d");
+    if (!seen?.extent || !context) return;
+    const { size, pixelRatio, viewState, extent } = seen;
+    const { resolution, center } = viewState;
+    const [width = 0, height = 0] = size;
+    const [across, down] = [Math.round(width * pixelRatio), Math.round(height * pixelRatio)];
+    if (canvas.width !== across || canvas.height !== down) [canvas.width, canvas.height] = [across, down];
+    else {
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.clearRect(0, 0, across, down);
+    }
+    // From far away only the long ways have arrows: on every side street they would lie over one another.
+    const [arrow, least] = resolution < 3 ? [15, 40] : resolution < 8 ? [12, 60] : [10, 90];
+    const shift = flowShift(performance.now() - since);
+    const [x = 0, y = 0] = center;
+    const [west = 0, south = 0, east = 0, north = 0] = extent;
+    const aside = arrow * resolution;
+    for (const { run, shape } of flows) {
+      const picture = pictureOf(shape, arrow);
+      const side = picture.width / arrowRatio();
+      for (const { x: atX, y: atY, angle, strength } of flowArrows(run, {
+        spacing: 6 * arrow * resolution,
+        size: arrow * resolution,
+        least: least * resolution,
+        shift,
+        box: [west - aside, south - aside, east + aside, north + aside],
+      })) {
+        const [cos, sin] = [Math.cos(angle) * pixelRatio, -Math.sin(angle) * pixelRatio];
+        const left = ((atX - x) / resolution + width / 2) * pixelRatio;
+        const top = (height / 2 - (atY - y) / resolution) * pixelRatio;
+        context.globalAlpha = strength;
+        context.setTransform(cos, sin, -sin, cos, left, top);
+        context.drawImage(picture, -side / 2, -side / 2, side, side);
+      }
+    }
+    context.globalAlpha = 1;
+  };
+  const glide = () => {
+    show();
+    next = performance.now() - since < flowTime ? requestAnimationFrame(glide) : 0;
+  };
+  const layer = new Layer({
+    visible: false,
+    render: (frame) => {
+      seen = frame;
+      show();
+      return box;
+    },
+  });
+  return {
+    layer,
+    /** Puts the arrows of these lines in place of the others, and lets them glide a little. */
+    draw(shapes: readonly (readonly [MapShape, Geometry])[]) {
+      flows = shapes.flatMap(([shape, geometry]) => {
+        const lines =
+          geometry instanceof MultiLineString
+            ? geometry.getCoordinates()
+            : geometry instanceof LineString
+              ? [geometry.getCoordinates()]
+              : [];
+        return shape.direction ? flowRuns(lines).map((run) => ({ run, shape })) : [];
+      });
+      layer.setVisible(flows.length > 0);
+      cancelAnimationFrame(next);
+      if (flows.length === 0 || still()) return;
+      since = performance.now();
+      next = requestAnimationFrame(glide);
+    },
+    /** The colours are others now. */
+    paint() {
+      pictures.clear();
+      layer.changed();
+    },
+    destroy: () => cancelAnimationFrame(next),
+  };
+}
+
+/** How wide words are about, in pixels: measuring them would take longer than drawing them. */
+const widthOfWords = (paint: MapPaint, words: string) => words.length * paint.fontSize * 0.6;
+
+/** How far from the middle of a line its label stands, so that none of its words lies on it: above it, or right of a steep one. */
+function besideLine(paint: MapPaint, label: string, angle: number): { offsetX: number; offsetY: number } {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const isSteep = Math.abs(cos) < 0.2;
+  const side = (isSteep ? -sin : cos) < 0 ? -1 : 1;
+  const away = (widthOfWords(paint, label) * Math.abs(sin) + paint.fontSize * Math.abs(cos)) / 2 + 10;
+  return { offsetX: -sin * side * away, offsetY: -cos * side * away };
 }
 
 /** The points of the map and every label, which stand over its layers. */
 function topStyles(
   paint: MapPaint,
-  { shape, rank, around, middle, edge: north }: Labelled,
+  { shape, rank, around, middle, edge: north, angle = 0 }: Labelled,
   inSight: (edge: Point) => Point,
   { marked, layered }: { marked: boolean; layered: boolean },
 ): Style[] {
   const edge = around || layered ? north : undefined;
   const context = shape.tone === "context";
   const own = toneOf(paint, shape.color);
-  const colour = context && !marked ? paint.context : isFaint(shape.look) ? withAlpha(own, 0.5) : own;
+  const colour = context && !marked ? paint.context : shape.look === "broken" ? withAlpha(own, 0.5) : own;
   // The images of one zIndex lie under all of its texts, so each disc has its own, over the labels of the other shapes. The
   // chosen one lies over them all.
   if (isNumbered(shape))
@@ -391,13 +574,9 @@ function topStyles(
           stroke: new Stroke({ color: paint.halo, width: 4 }),
           overflow: true,
           // Over the line of an area around others, and else beside a point or a line.
-          offsetY: isPoint(shape)
-            ? paint.fontSize + 12
-            : isLine(shape)
-              ? -paint.fontSize
-              : edge
-                ? -paint.fontSize + 2
-                : 0,
+          ...(isLine(shape)
+            ? besideLine(paint, shape.label, angle)
+            : { offsetY: isPoint(shape) ? paint.fontSize + 12 : edge ? -paint.fontSize + 2 : 0 }),
           declutterMode: context ? "declutter" : "obstacle",
         }),
         zIndex: context ? 10 : 11,
@@ -409,66 +588,103 @@ function topStyles(
 
 /**
  * A shape of a layer as it is drawn, with the colour and the mark of its layer: its size on the ground, what it looks like,
- * and where its label stands once it has one.
+ * where its label stands once it has one, and the way that its line runs once it shows it.
  */
-type Drawn = { shape: MapShape; width: number; looks: string; middle?: Point };
+type Drawn = { shape: MapShape; width: number; looks: string; middle?: Point; run?: FlowRun };
 
 const looksKey = ({ color, mark, look }: MapShape) => `${color ?? ""}/${mark ?? ""}/${look ?? ""}`;
 
-// Farther out than this the points of a layer are dots without a rim. A sign of its own stays, for what is rare.
-const pointResolution = 1.5;
+/**
+ * From farther away a layer gets simpler in steps: its lines are thinner, or those of a town would flow into one another, and
+ * its points are dots without a rim. A sign of its own stays, for what is rare.
+ */
+const stepOf = (resolution: number) => (resolution <= 1.5 ? 0 : resolution < 8 ? 1 : 2);
+type Step = ReturnType<typeof stepOf>;
+
+/** How wide a line of a layer is at each step: one of many, one in a colour of its own, such as a pipe, and one that hides it. */
+const layerLines = { plain: [2, 2, 2], coloured: [3, 2.5, 2.5], bold: [5, 4, 2.5] } as const;
+
+// The label of a long line comes again after so many pixels.
+const labelSpacing = 500;
+// An arrow in a layer, how far before the end of its line it stands, and the room that it takes from the label.
+const layerArrow = { size: 11, gap: 13, room: 24 };
+// An arrow on a line that somebody draws, and how long a stretch between two corners is that has one.
+const sketchArrow = { size: 15, least: 36 };
 
 /**
  * How the shapes of one layer look. A layer may have thousands, and they are drawn again for each frame of a move, so
  * its few styles are made once for each colour, mark, and look, and a label only where its shape has room for it.
  */
-function layerStyles(paint: MapPaint, solid: boolean) {
-  const stylesOf = ({ color, mark, look }: MapShape) => {
+function layerStyles(paint: MapPaint, { solid = false, quiet = false }: Pick<MapLayer, "solid" | "quiet">) {
+  const arrow = arrowsOf(paint);
+  const stylesOf = ({ color, mark, look }: MapShape, step: Step) => {
     const colour = toneOf(paint, color);
-    // What is not certain, or no longer in use, is paler, and a colour of its own needs less help to be seen than ours.
-    const strength = isFaint(look) ? 0.45 : 1;
-    const dash = look === "broken" ? [5, 4] : undefined;
+    const isBold = look === "bold";
+    // What is no longer in use is paler, and a colour of its own needs less help to be seen than ours.
+    const strength = (look === "broken" ? 0.45 : 1) * (quiet ? 0.5 : 1);
+    const wide = layerLines[isBold ? "bold" : color ? "coloured" : "plain"][step];
+    // The round ends of the dashes would close the gaps of a wide line.
+    const dashOf = (width: number) => (look === "broken" ? [2.5 * width, 2 * width] : undefined);
+    // The middle of a ring hides the line under it. In a layer that steps back it is as the surface around the map: white dots
+    // would be the brightest thing on a dark ground.
+    const rim = !quiet ? paint.casing : mark === "ring" ? paint.halo : withAlpha(paint.casing, 0.5);
     const area = (line: number, width: number, fill: number, zIndex: number) =>
       new Style({
-        stroke: new Stroke({ color: withAlpha(colour, line * strength), width, lineDash: dash }),
+        stroke: new Stroke({ color: withAlpha(colour, line * strength), width, lineDash: dashOf(2) }),
         // Without a fill the ground shows through as it is; `within` finds the area under the pointer.
         fill: fill > 0 ? new Fill({ color: withAlpha(colour, fill * strength) }) : undefined,
         zIndex,
       });
     const line = (alpha: number, width: number, zIndex: number) =>
       new Style({
-        stroke: new Stroke({ color: withAlpha(colour, alpha * strength), width, lineDash: dash }),
+        stroke: new Stroke({ color: withAlpha(colour, alpha * strength), width, lineDash: dashOf(width) }),
         zIndex,
       });
     const point = (radius: number, zIndex: number) =>
-      pointImages(mark, radius, withAlpha(colour, strength), paint.casing, 1.5, "none").map(
-        (image) => new Style({ image, zIndex }),
-      );
+      // No label of a lower layer stands at a large point, such as the name that the point itself has already.
+      pointImages(
+        mark,
+        radius,
+        withAlpha(colour, strength),
+        rim,
+        isBold ? 3 : 1.5,
+        isBold ? "obstacle" : "none",
+      ).map((image) => new Style({ image, zIndex }));
+    const own = isBold ? 7 : 4;
+    const isDot = step > 0 && !isBold && !isOwnSign(mark);
     return {
       plain: {
         area: [solid ? area(0.7, 1, 0.2, 1) : area(0.6, 1.25, 0, 1)],
-        // A line as wide as the one under it would mix its colour with that one at the edges.
-        line: [look === "bold" ? line(1, 3, 2) : line(color ? 0.85 : 0.45, 2, 2)],
-        point: point(4, 3),
+        line: isBold
+          ? [
+              new Style({
+                stroke: new Stroke({ color: withAlpha(paint.casing, 0.9), width: wide + 2 }),
+                zIndex: 1,
+              }),
+              line(1, wide, 2),
+            ]
+          : quiet
+            ? [line(color ? 0.85 : 0.45, 1.5, 2)]
+            : [line(color ? 1 : 0.45, wide, 2)],
+        point: isDot
+          ? pointImages("dot", 1.5, withAlpha(colour, strength), rim, 0, "none").map(
+              (image) => new Style({ image, zIndex: 3 }),
+            )
+          : point(own, 3),
       },
       active: {
         area: [area(1, 2.5, solid ? 0.4 : 0, 5)],
-        line: [line(1, 4, 5)],
-        point: point(6, 6),
+        line: [line(1, wide + (isBold ? 3 : 2.5), 5)],
+        point: point(own + 2, 6),
       },
-      dot: isOwnSign(mark)
-        ? point(4, 3)
-        : pointImages("dot", 1.5, withAlpha(colour, strength), paint.casing, 0, "none").map(
-            (image) => new Style({ image, zIndex: 3 }),
-          ),
     };
   };
-  const made = new Map<string, ReturnType<typeof stylesOf>>();
-  const styled = ({ shape, looks }: Drawn) => {
-    const known = made.get(looks);
+  const made = [0, 1, 2].map(() => new Map<string, ReturnType<typeof stylesOf>>());
+  const styled = ({ shape, looks }: Drawn, step: Step) => {
+    const known = made[step]?.get(looks);
     if (known) return known;
-    const styles = stylesOf(shape);
-    made.set(looks, styles);
+    const styles = stylesOf(shape, step);
+    made[step]?.set(looks, styles);
     return styles;
   };
   const text = (label: string, along: boolean) =>
@@ -479,41 +695,60 @@ function layerStyles(paint: MapPaint, solid: boolean) {
       stroke: new Stroke({ color: paint.halo, width: along ? 5 : 3 }),
       // The name of a street runs along it, and comes again on a long one.
       placement: along ? "line" : "point",
-      repeat: along ? 500 : undefined,
+      repeat: along ? labelSpacing : undefined,
       overflow: !along,
     });
-  /** The number of a door above its point, plain words without a plate. */
-  const number = (label: string) =>
+  /** The number of a door above its point, plain words without a plate. That of a large point stands below it. */
+  const number = (label: string, isBold: boolean) =>
     new Text({
       text: label,
       font: `600 ${paint.fontSize}px ${paint.fontFamily}`,
       fill: new Fill({ color: paint.text }),
-      stroke: new Stroke({ color: paint.halo, width: 2.5 }),
-      offsetY: -paint.fontSize + 1,
+      stroke: new Stroke({ color: paint.halo, width: isBold ? 4 : 2.5 }),
+      offsetY: isBold ? paint.fontSize + 12 : -paint.fontSize + 1,
       overflow: true,
     });
   const kindOf = (shape: MapShape) => (isPoint(shape) ? "point" : isLine(shape) ? "line" : "area");
   return {
     /** The shape without its label. */
     own(drawn: Drawn, resolution: number, lively: boolean): Style[] {
-      const { plain, active, dot } = styled(drawn);
-      const kind = kindOf(drawn.shape);
-      if (lively) return active[kind];
-      return kind === "point" && resolution > pointResolution ? dot : plain[kind];
+      return styled(drawn, stepOf(resolution))[lively ? "active" : "plain"][kindOf(drawn.shape)];
+    },
+    /** The arrows of a line that runs one way, where it has room for them: at its end, and between the labels of a long one. */
+    arrows(drawn: Drawn, feature: Feature, resolution: number, lively: boolean): Style[] {
+      const { shape, width } = drawn;
+      const { size, gap } = layerArrow;
+      // Most are too short from far away, and only the others are measured.
+      if (!shape.direction || quiet || width / resolution < size) return [];
+      if (!drawn.run) {
+        const course = courseOf(feature.getGeometry());
+        drawn.run = course && flowRuns([course.getCoordinates()])[0];
+      }
+      const { run } = drawn;
+      if (!run || run.length / resolution < 2 * gap) return [];
+      const label = (1.4 * paint.fontSize + size) * resolution;
+      const arrows = [flowArrowAtEnd(run, { size: size * resolution, gap: gap * resolution, label })];
+      const step = labelSpacing * resolution;
+      for (let along = step; along < run.length - step / 4; along += step) {
+        arrows.push(flowArrowAt(run, along, size * resolution));
+      }
+      return arrows.map((place) => arrow(place, shape, size, lively ? 5 : 2));
     },
     /** The label of the shape, where there is room for it. */
     label({ shape, width, middle }: Drawn, feature: Feature, resolution: number): Style[] {
-      const { label } = shape;
-      if (!label) return [];
+      const { label, look, direction } = shape;
       const kind = kindOf(shape);
-      const words = label.length * paint.fontSize * 0.6;
-      const fits = kind === "point" ? resolution < 0.8 : width / resolution > words;
+      if (!label || (quiet && kind === "line")) return [];
+      const words = widthOfWords(paint, label) + (direction ? 2 * layerArrow.room : 0);
+      // What stepped back says its names only to somebody who comes close to it.
+      const near = quiet ? 0.3 : 0.8;
+      const fits = kind === "point" ? look === "bold" || resolution < near : width / resolution > words;
       if (!fits) return [];
       return [
         new Style({
           geometry: kind === "area" ? middle : (feature.getGeometry() as Geometry),
           // The number of a door stands on a plate, as on its wall, and covers its point.
-          text: kind === "point" ? number(label) : text(label, kind === "line"),
+          text: kind === "point" ? number(label, look === "bold") : text(label, kind === "line"),
           zIndex: 10,
         }),
       ];
@@ -576,6 +811,8 @@ function sketchOn(
   let held: Held | null = null;
   /** Whether somebody draws with the keys, and the next place is the middle of the map. */
   let byKeys = false;
+  /** The arrows in the colours of now, because each step draws the sketch again. */
+  let arrows: { of: MapPaint; arrow: ReturnType<typeof arrowsOf> } | null = null;
 
   const layer = new VectorLayer({
     source: new VectorSource<Feature>(),
@@ -635,8 +872,10 @@ function sketchOn(
     const source = layer.getSource() as VectorSource<Feature>;
     source.clear(true);
     if (!sketch) return;
-    const { kind, from, mark, color, whole } = sketch;
+    const { kind, from, mark, color, whole, direction } = sketch;
     const look = paint();
+    if (arrows?.of !== look) arrows = { of: look, arrow: arrowsOf(look) };
+    const { arrow } = arrows;
     const colour = toneOf(look, color);
     const add = (geometry: Geometry, styles: Style[]) => {
       const feature = new Feature(geometry);
@@ -654,6 +893,20 @@ function sketchOn(
           zIndex: 2,
         }),
       ]);
+    /** The way that the line runs, on each stretch of it that has room for an arrow between its corners. */
+    const ways = (places: readonly number[][]) => {
+      const { size } = sketchArrow;
+      const stretches = places.slice(1).flatMap((to, at) => flowRuns([[places[at] ?? [], to]]));
+      const feature = new Feature(new LineString([...places]));
+      feature.setStyle((_, resolution) =>
+        stretches
+          .filter(({ length }) => length / resolution >= sketchArrow.least)
+          .map((run) =>
+            arrow(flowArrowAt(run, run.length / 2, size * resolution), { color, direction }, size, 3),
+          ),
+      );
+      source.addFeature(feature);
+    };
     // One that went onto something is filled, and one that stands alone is hollow.
     const corner = (place: MapSketchPlace, radius: number) =>
       add(new Point(pointOf(place)), [
@@ -674,11 +927,12 @@ function sketchOn(
     if (kind === "line") {
       if (places.length > 1) line(places.map(pointOf), true);
       if (last && ahead && !whole) line([pointOf(last), pointOf(ahead)], false);
+      const measured = ahead && !whole ? [...places, ahead] : places;
+      if (direction && measured.length > 1) ways(measured.map(pointOf));
       places.forEach((place, at) => {
         corner(place, at === places.length - 1 ? 6 : 5);
       });
       if (ahead) corner(ahead, 4.5);
-      const measured = ahead && !whole ? [...places, ahead] : places;
       where = held?.place ?? measured.at(-1);
       if (measured.length > 1) words = metersText(metersAlong(measured.map(({ at }) => at)));
     } else {
@@ -1083,6 +1337,7 @@ export function openMap(
         looksOf(feature as Feature),
       ),
   });
+  const flow = flowOn(() => paint);
   const map = new OlMap({
     target,
     view,
@@ -1090,7 +1345,7 @@ export function openMap(
     // A finger never lies quite still, and what it presses is still pressed.
     moveTolerance: 4,
     interactions: interactions({ altShiftDragRotate: false, pinchRotate: false }),
-    layers: [ground, lowest, lines, stronger, highest],
+    layers: [ground, lowest, lines, stronger, flow.layer, highest],
   });
   /**
    * The layers by their id, with what each of them drew last, the ids of its shapes, and whether it has points. The labels of
@@ -1108,13 +1363,17 @@ export function openMap(
   >();
   /**
    * The lines that the map is about lie over the lines and areas of the layers, and under their points, at which they end, and
-   * under the labels of the lines that they cover.
+   * under the labels of the lines that they cover. Their arrows also lie over the points of what steps back behind them, which
+   * would hide them otherwise.
    */
   const placeLines = () => {
     const points = [...drawn.values()].filter(({ hasPoints }) => hasPoints);
-    const place = Math.min(80, ...points.map(({ layer }) => layer.getZIndex() ?? 0)) - 0.5;
+    const under = (those: typeof points) =>
+      Math.min(80, ...those.map(({ layer }) => layer.getZIndex() ?? 0)) - 0.5;
+    const place = under(points);
     lines.setZIndex(place);
     stronger.setZIndex(place + 0.1);
+    flow.layer.setZIndex(under(points.filter(({ from }) => !from.quiet)) + 0.2);
     for (const { layer, labels } of drawn.values()) {
       labels.setZIndex(Math.max(place, layer.getZIndex() ?? 0) + 0.25);
     }
@@ -1140,11 +1399,8 @@ export function openMap(
     return new Feature({ geometry, drawn: { shape: own, width, looks: looksKey(own) } satisfies Drawn });
   };
 
-  const dress = (
-    layer: VectorLayer,
-    { solid = false, labels }: { solid?: boolean; labels?: VectorLayer },
-  ) => {
-    const style = layerStyles(paint, solid);
+  const dress = (layer: VectorLayer, from: Pick<MapLayer, "solid" | "quiet">, labels?: VectorLayer) => {
+    const style = layerStyles(paint, from);
     layer.setStyle((feature, resolution) => {
       const shape = feature.get("drawn") as Drawn;
       const geometry = feature.getGeometry() as Geometry;
@@ -1152,7 +1408,11 @@ export function openMap(
       if (shape.middle === undefined && !isPoint(shape.shape) && !isLine(shape.shape)) {
         if (shape.width / resolution > 12) shape.middle = middleOf(geometry);
       }
-      const own = style.own(shape, resolution, isLively(feature as Feature));
+      const lively = isLively(feature as Feature);
+      const own = [
+        ...style.own(shape, resolution, lively),
+        ...style.arrows(shape, feature as Feature, resolution, lively),
+      ];
       if (labels && isLine(shape.shape)) return own;
       return [...own, ...style.label(shape, feature as Feature, resolution)];
     });
@@ -1409,12 +1669,18 @@ export function openMap(
     // Without room nothing can be fitted; `resize` comes back to it.
     if (!width || !height) return false;
     const point = extent[0] === extent[2] && extent[1] === extent[3];
-    // Room around the shapes, more on the right, where the buttons are; less in a small box.
+    // Room around the shapes, less in a small box: more on the right, where the buttons are, at the top under the names of the
+    // layers, and at the bottom, where the label of a point stands over the names of the makers of the map.
     const room = (most: number, side: number, share: number) => Math.min(most, side * share);
     // A double press may still be on its way closer, and would end there after a step without motion.
     view.cancelAnimations();
     view.fit(transformExtent([...extent], "EPSG:4326", view.getProjection()), {
-      padding: [room(48, height, 0.14), room(68, width, 0.21), room(48, height, 0.14), room(48, width, 0.12)],
+      padding: [
+        drawn.size > 0 ? room(72, height, 0.2) : room(48, height, 0.14),
+        room(68, width, 0.21),
+        room(72, height, 0.18),
+        room(48, width, 0.12),
+      ],
       maxZoom: point ? Math.min(pointZoom, maxZoom) : maxZoom,
       duration: still() ? 0 : duration,
     });
@@ -1455,10 +1721,14 @@ export function openMap(
             around: shape.tone === "context" && surrounds(shape, next),
             shape: { ...shape, tone: shape.tone ?? "primary" },
             middle: middleOf(geometry),
+            angle: isLine(shape) ? angleOf(geometry) : undefined,
             edge: top ? new Point(fromLonLat([top[0], top[1]])) : undefined,
           };
           return new Feature({ geometry, labelled });
         }),
+      );
+      flow.draw(
+        features.getFeatures().map((feature) => [shapeOf(feature), feature.getGeometry() as Geometry]),
       );
       showChosen();
     },
@@ -1468,6 +1738,7 @@ export function openMap(
         focusExtent(shapes) === null &&
         home === null &&
         [...drawn.values()].every(({ from }) => from.shapes.length === 0);
+      const hadNames = drawn.size > 0;
       let changed = false;
       for (const [id, { layer, labels }] of drawn) {
         if (next.some((candidate) => candidate.id === id)) continue;
@@ -1488,7 +1759,9 @@ export function openMap(
           if (from.still) stills.add(each);
           else stills.delete(each);
         }
-        if (!before || before.from.solid !== from.solid) dress(layer, { solid: from.solid, labels });
+        if (!before || before.from.solid !== from.solid || before.from.quiet !== from.quiet) {
+          dress(layer, from, labels);
+        }
         const isSame =
           before?.from.shapes === from.shapes &&
           before.from.color === from.color &&
@@ -1513,6 +1786,8 @@ export function openMap(
         isLayered = covered;
         features.changed();
       }
+      // Their names at the top take room from the shapes.
+      if (hadNames !== drawn.size > 0 && !moved && (focusExtent(shapes) ?? home)) focus();
       if (!changed) return;
       delete target.dataset.drawn;
       map.render();
@@ -1597,7 +1872,8 @@ export function openMap(
       features.changed();
       stronger.changed();
       dress(alone, {});
-      for (const { layer, labels, from } of drawn.values()) dress(layer, { solid: from.solid, labels });
+      for (const { layer, labels, from } of drawn.values()) dress(layer, from, labels);
+      flow.paint();
       sketching.show();
     },
     resize() {
@@ -1611,6 +1887,7 @@ export function openMap(
       target.removeEventListener("wheel", taken);
       target.removeEventListener("keydown", keyed);
       sketching.destroy();
+      flow.destroy();
       map.setTarget(undefined);
       map.dispose();
     },

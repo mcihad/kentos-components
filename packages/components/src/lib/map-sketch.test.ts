@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MapShape } from "./map-shapes";
 import {
   attracted,
+  bearingBetween,
   cornersNextTo,
   metersAlong,
   metersBetween,
@@ -50,6 +51,21 @@ describe("lengths on the ground", () => {
       "999,9 m",
       "1,00 km",
       "1,25 km",
+    ]);
+  });
+});
+
+describe("bearingBetween", () => {
+  it("turns from the north to the east, as a compass does", () => {
+    const ways = [
+      [0, 10],
+      [10, 10],
+      [10, 0],
+      [0, -10],
+      [-10, 0],
+    ] as const;
+    expect(ways.map(([x, y]) => Math.round(bearingBetween(at(0, 0), at(x, y))))).toEqual([
+      0, 45, 90, 180, 270,
     ]);
   });
 });

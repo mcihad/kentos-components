@@ -38,14 +38,16 @@ export type MapShape = {
   /** How its point looks. Without it as those of its layer, and else a dot. */
   mark?: MapMark;
   /**
-   * `pale` for what is not certain, and `broken`, which is paler too, for what is no longer in use. `bold` is a line of a
-   * layer that hides the one under it, such as a pipe that an answer marks.
+   * `bold` stands out among many others, such as the answer to a question on a map full of pipes: a wide line, and in a layer
+   * a point as large as one of `shapes`. `broken`, which is paler, is for what is no longer in use.
    */
-  look?: "pale" | "broken" | "bold";
+  look?: "broken" | "bold";
+  /**
+   * Its line runs one way, from its first place to its last, such as the water in a sewer. Arrows on it show that: filled
+   * where the way is `known`, and hollow where it is only `assumed`.
+   */
+  direction?: "known" | "assumed";
 };
-
-/** Whether something with this look is drawn paler than its colour. */
-export const isFaint = (look: MapShape["look"]): boolean => look === "pale" || look === "broken";
 
 /**
  * Many shapes of one kind under one name, such as the parcels of a neighborhood: drawn thinner than the shapes of the
@@ -64,6 +66,11 @@ export type MapLayer = {
   mark?: MapMark;
   /** Nobody can press its shapes, such as a network from far away, whose lines are no records. */
   still?: boolean;
+  /**
+   * Steps back behind what the map is about while that is an answer: thinner lines without labels and arrows, and points that
+   * say their names only from close by.
+   */
+  quiet?: boolean;
   /** Switched off: not drawn, and its shapes need not be there. */
   hidden?: boolean;
   /** Its shapes are on the way. */
@@ -192,6 +199,7 @@ export function sameShapes(one: readonly MapShape[], other: readonly MapShape[])
       shape.color === next.color &&
       shape.mark === next.mark &&
       shape.look === next.look &&
+      shape.direction === next.direction &&
       JSON.stringify(shape.geometry) === JSON.stringify(next.geometry)
     );
   });

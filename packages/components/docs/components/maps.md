@@ -8,27 +8,27 @@ also put a point on it or draw a line. It does not cluster. OpenLayers
 (`ol`) is an **optional peer dependency**, imported the first time a map is
 shown and shipped as its own chunk (see [integration.md](../integration.md)).
 
-| Prop                            | Notes                                                                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `label`                         | required; the accessible name of the map                                                                                        |
-| `shapes`                        | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`), `color?`, `mark?`, `look?`            |
-| `layers`                        | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `still?`, `hidden?`, `loading?`, `note?`  |
-| `onLayerHiddenChange`           | `(id, hidden)`: the reader switched a layer in the legend                                                                       |
-| `onMove`                        | `({ extent, metersPerPixel, place })` after each move, to bring only what is in sight                                           |
-| `defaultPlace`                  | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                      |
-| `home`                          | `MapExtent` that a map without shapes opens on and comes back to                                                                |
-| `target`                        | `MapExtent` to go to, such as a street that a search found, or the `MapPlace` where it stood before; a new one goes there again |
-| `stays`                         | the map keeps its place when other `shapes` come, because the reader chooses them on it                                         |
-| `selected`, `onSelectedChange`  | the pressed shape of a layer or of the surroundings, when the application keeps it                                              |
-| `details`                       | `(shape) => ReactNode`: the card of the pressed shape                                                                           |
-| `sketch`                        | `MapSketch`: what somebody draws by hand now, `null` while nobody does, see [below](#drawing-by-hand)                           |
-| `onSketchChange`                | `(places) => void` after each step: a press, a drag, or a key                                                                   |
-| `onSketchEnd`, `onSketchCancel` | a second press on the last corner of a line, and Escape                                                                         |
-| `card`                          | stands in the place of the card of a pressed shape, such as a `MapSketchCard`, and brings its own buttons                       |
-| `maxZoom`                       | how close the reader comes (default: that of `base`); beyond its tiles the ground is only enlarged                              |
-| `base`                          | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                                    |
-| `height`                        | CSS height; without it 20rem, or what `className` says                                                                          |
-| labels                          | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText`           |
+| Prop                            | Notes                                                                                                                                    |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                         | required; the accessible name of the map                                                                                                 |
+| `shapes`                        | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`), `color?`, `mark?`, `look?`, `direction?`       |
+| `layers`                        | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `still?`, `quiet?`, `hidden?`, `loading?`, `note?` |
+| `onLayerHiddenChange`           | `(id, hidden)`: the reader switched a layer in the legend                                                                                |
+| `onMove`                        | `({ extent, metersPerPixel, place })` after each move, to bring only what is in sight                                                    |
+| `defaultPlace`                  | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                               |
+| `home`                          | `MapExtent` that a map without shapes opens on and comes back to                                                                         |
+| `target`                        | `MapExtent` to go to, such as a street that a search found, or the `MapPlace` where it stood before; a new one goes there again          |
+| `stays`                         | the map keeps its place when other `shapes` come, because the reader chooses them on it                                                  |
+| `selected`, `onSelectedChange`  | the pressed shape of a layer or of the surroundings, when the application keeps it                                                       |
+| `details`                       | `(shape) => ReactNode`: the card of the pressed shape                                                                                    |
+| `sketch`                        | `MapSketch`: what somebody draws by hand now, `null` while nobody does, see [below](#drawing-by-hand)                                    |
+| `onSketchChange`                | `(places) => void` after each step: a press, a drag, or a key                                                                            |
+| `onSketchEnd`, `onSketchCancel` | a second press on the last corner of a line, and Escape                                                                                  |
+| `card`                          | stands in the place of the card of a pressed shape, such as a `MapSketchCard`, and brings its own buttons                                |
+| `maxZoom`                       | how close the reader comes (default: that of `base`); beyond its tiles the ground is only enlarged                                       |
+| `base`                          | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                                             |
+| `height`                        | CSS height; without it 20rem, or what `className` says                                                                                   |
+| labels                          | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText`                    |
 
 `MapGeometry` is GeoJSON in WGS 84 (longitude, latitude): `Point`,
 `MultiPoint`, `LineString`, `MultiLineString`, `Polygon`, `MultiPolygon`.
@@ -76,12 +76,27 @@ Behaviour:
   they are for what is rare. A `number` is for a few points of `shapes` that a
   list beside the map names in an order: a disc with the `label` in it, the
   first of them on top. It is filled only in the primary colour: in one of
-  `color`, or `pale`, it is light with dark digits, which anybody can read.
-  `look` is `pale` for what is not certain, `broken` for what is no longer in
-  use, and `bold` for a line that hides the one under it in another layer: two
-  thin ones would mix their colours. A shape without them has those of its layer,
-  also in `onSelectedChange` and `details`. A shape that the application chooses
-  itself in `selected` names its own.
+  `color` it is light with dark digits, which anybody can read. A shape without
+  them has those of its layer, also in `onSelectedChange` and `details`. A shape
+  that the application chooses itself in `selected` names its own.
+- A line of a layer in a colour of its own, such as a pipe, is 3 pixels wide and in
+  its full colour, and a little thinner from farther away. One without `color`, such
+  as a street around the thing itself, stays thinner and paler.
+- `look` is `bold` for the answer to a question among many other lines: a wide
+  line with a light rim, and in a layer a point as large as one of `shapes`.
+  `broken` is for what is no longer in use. While the map shows an answer, give
+  the other layers `quiet`: their lines get thinner and lose their labels and
+  arrows, and their points say their names only from very close by. Nothing stands
+  out by being paler, so there is no look for what is not certain: say that with a
+  hollow arrow, another `mark`, or words.
+- `direction` puts arrows on a line that runs one way, such as the water in a
+  sewer: filled where the way is `known`, hollow where it is `assumed`. In `shapes`
+  they follow the longest ways that the lines of one shape make together, so give
+  the pipes of an answer as one `MultiLineString` for each `direction`. From far
+  away only the long ways have some. They glide for five seconds after new shapes
+  came, never for readers who want less motion. In a layer each line has one near
+  its end, clear of the label of a point there, once it has room for it. Explain
+  the hollow ones beside the map, with `MapSign`.
 - Only the colour tells the lines of two layers apart, so do not rely on it
   alone: give the lines labels, and let the card of a pressed one say what it is.
 - The names of the layers stand in one row at the top, each a switch with its
@@ -202,6 +217,7 @@ field, and begins with none.
 | `whole`         | the line has both of its ends, such as one that only takes another course: a press never goes on with it |
 | `joins`         | `(shape) => boolean`: whether a place near this shape goes exactly onto it; without it none attracts     |
 | `from`          | where a point stood that comes to another place now                                                      |
+| `direction`     | as in `shapes`: an arrow on each stretch of the line says which way it runs, from its first place on     |
 | `color`, `mark` | as in `shapes`                                                                                           |
 
 ```tsx
@@ -319,16 +335,17 @@ its row; an `Alert` above the cards says what somebody has to know first.
 
 The sign of a layer or a shape as the map draws it, for the words beside the map
 that speak of it. The legend of `MapView` uses it. It is hidden from screen
-readers, so the words name what it shows: "kırmızı üçgenler", "soluk çizilen
-hatlar".
+readers, so the words name what it shows: "kırmızı üçgenler", "içi boş oklar".
 
-| Prop    | Notes                                                                                                      |
-| ------- | ---------------------------------------------------------------------------------------------------------- |
-| `mark`  | a `MapMark`: `dot` (default), `line`, `ring`, `square`, `diamond`, `triangle`, `bowtie`, `gauge`, `number` |
-| `label` | what stands in the disc of a `number`, as the `label` of its shape                                         |
-| `color` | a name of [`lib/tag-color`](feedback.md); without it the primary colour, as in `shapes`                    |
-| `look`  | as on the map: `pale` or `broken`                                                                          |
-| `muted` | quiet and hollow, such as for a layer that is off                                                          |
+| Prop        | Notes                                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `mark`      | a `MapMark`: `dot` (default), `line`, `ring`, `square`, `diamond`, `triangle`, `bowtie`, `gauge`, `number` |
+| `label`     | what stands in the disc of a `number`, as the `label` of its shape                                         |
+| `color`     | a name of [`lib/tag-color`](feedback.md); without it the primary colour, as in `shapes`                    |
+| `look`      | `broken`, as on the map                                                                                    |
+| `direction` | a `line` with the arrow that it has on the map: `known` or `assumed`                                       |
+| `bearing`   | which way that arrow points, in degrees from the north, as `bearingBetween` of `lib/map-sketch` says       |
+| `muted`     | quiet and hollow, such as for a layer that is off                                                          |
 
 ```tsx
 <RecordRow leading={<MapSign mark="number" label="1" />} title="Vana Ø150" trailing="12 m" />;
@@ -410,21 +427,20 @@ ring ends where it returns to its first point, and the next point begins another
 a hole, or a part of its own. The parts of a line are not marked in a file of
 points, so they come back as one line.
 
-## `lib/map-shapes` — `geometryPositions`, `geometryExtent`, `focusExtent`, `sameShapes`, `surrounds`, `holds`, `widened`, `wayFromUnder`, `northEdge`, `scaleBar`, `isFaint`, types `MapPosition`, `MapExtent`, `MapBox`, `MapGeometry`, `MapShape`, `MapLayer`, `MapMark`, `MapPlace`, `MapWindow`
+## `lib/map-shapes` — `geometryPositions`, `geometryExtent`, `focusExtent`, `sameShapes`, `surrounds`, `holds`, `widened`, `wayFromUnder`, `northEdge`, `scaleBar`, types `MapPosition`, `MapExtent`, `MapBox`, `MapGeometry`, `MapShape`, `MapLayer`, `MapMark`, `MapPlace`, `MapWindow`
 
 The types of the shapes and the plain arithmetic around them, without a map
 library: the box around geometries (`[west, south, east, north]`), what a map
 opens on, equality by content, whether an area surrounds another shape and where
 its label then stands, whether a box lies in another (`holds`), a box with room
 around it (`widened`), how far a map moves so that a shape does not lie under a
-card (`wayFromUnder`), the round distance of the scale bar, and whether a `look`
-is paler than the colour of its shape (`isFaint`).
+card (`wayFromUnder`), and the round distance of the scale bar.
 
 ```ts
 geometryExtent([{ type: "Point", coordinates: [32.85, 39.92] }]); // [32.85, 39.92, 32.85, 39.92]
 ```
 
-## `lib/map-sketch` — `metersBetween`, `metersAlong`, `metersText`, `nearestOnLine`, `attracted`, `cornersNextTo`, `withPlace`, `withMovedPlace`, `withCorner`, `withoutPlace`, types `MapSketch`, `MapSketchPlace`, `NearestOnLine`
+## `lib/map-sketch` — `metersBetween`, `bearingBetween`, `metersAlong`, `metersText`, `nearestOnLine`, `attracted`, `cornersNextTo`, `withPlace`, `withMovedPlace`, `withCorner`, `withoutPlace`, types `MapSketch`, `MapSketchPlace`, `NearestOnLine`
 
 What somebody draws by hand, and its arithmetic on the ground, without a map
 library: the metres between two places or along a line, exact to millimetres
@@ -435,6 +451,14 @@ passes a place (`nearestOnLine`). The others are what `MapView` does at a press.
 const passed = nearestOnLine(pipe.coordinates, place.at); // { at, distance, along, length, next }, in metres
 metersText(passed.along); // "68,2 m"
 ```
+
+## `lib/map-flow` — `flowRuns`, `flowArrows`, `flowArrowAt`, `flowArrowAtEnd`, `flowShift`, `flowTime`, `arrowImage`, types `FlowRun`, `FlowArrow`, `FlowLook`
+
+The arrows of a `direction`, for a canvas of any kind and without a map library:
+lines joined into the longest ways that they make (`flowRuns`), where arrows stand
+on one of them in a part of the ground (`flowArrows`), how far they have glided
+(`flowShift`), and their picture (`arrowImage`). An application uses `direction`
+of `MapView`, not this.
 
 ## `lib/map` — `openMap`, `readMapPaint`, types `MapPaint`, `MapTiles`, `MapSurface`
 
