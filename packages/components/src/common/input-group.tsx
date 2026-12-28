@@ -336,7 +336,9 @@ export function ButtonInput({
 /**
  * A search field: glass icon, a clear button while there is text (Escape
  * clears too) and an optional shortcut hint. With focusOnShortcut, pressing
- * the shortcut key outside a field jumps to it.
+ * the shortcut key outside a field jumps to it. It finds while somebody types,
+ * so Enter does not send the form around it, unless that form is the search
+ * itself (role="search").
  */
 export function SearchInput({
   value,
@@ -377,6 +379,7 @@ export function SearchInput({
             e.preventDefault();
             onValueChange("");
           }
+          if (e.key === "Enter" && !e.currentTarget.closest('search, [role="search"]')) e.preventDefault();
         }}
         autoComplete="off"
         spellCheck={false}

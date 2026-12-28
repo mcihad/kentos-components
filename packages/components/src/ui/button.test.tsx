@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 import { Button } from "./button";
 
 describe("Button", () => {
+  it("sends the form around it only when it says so", () => {
+    expect(renderToStaticMarkup(<Button>Yakınlaştır</Button>)).toContain('type="button"');
+    const saves = renderToStaticMarkup(<Button type="submit">Kaydet</Button>);
+    expect(saves).toContain('type="submit"');
+    expect(saves).not.toContain('type="button"');
+  });
+
   const link = (disabled?: boolean) =>
     renderToStaticMarkup(
       <Button asChild variant="outline" disabled={disabled} className="ml-auto">

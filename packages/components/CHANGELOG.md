@@ -6,6 +6,14 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 
 ## Unreleased
 
+### Look at this when you update
+
+- **`Button`** sends the form around it only with `type="submit"`. One without a
+  `type` sent it too, so somebody who zoomed a map or turned the page of a table in
+  a form saved it. A button that saves and does not say so does nothing now.
+- **`SearchInput`** no longer sends the form around it with Enter. In a form that is
+  the search itself (`role="search"`) it still does.
+
 ### New
 
 - **`AppShell`** with `pageDescription`: in `pageHeader="bar"` every page shows

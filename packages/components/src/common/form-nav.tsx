@@ -124,11 +124,8 @@ export function FormNav({
           value={query}
           onValueChange={setQuery}
           onKeyDown={(event) => {
-            if (event.key !== "Enter") return;
-            // Not the form's Enter.
-            event.preventDefault();
-            const first = found[0];
-            if (first) visit(() => form.goToField(first.id));
+            const [first] = found;
+            if (event.key === "Enter" && first) visit(() => form.goToField(first.id));
           }}
         />
       ) : null}

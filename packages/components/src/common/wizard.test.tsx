@@ -147,7 +147,7 @@ describe("Wizard", () => {
     expect(html).toContain(">Geri<");
     expect(html).toContain(">İleri<");
     // The stepper's step buttons carry no data-slot: only the passed first step is one.
-    expect(html.match(/<button type="button"/g)?.length).toBe(1);
+    expect(html.match(/<button type="button"(?! data-slot)/g)).toHaveLength(1);
   });
 
   it("ends with the completion label on the last step", () => {

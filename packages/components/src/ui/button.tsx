@@ -82,6 +82,8 @@ function Button({
   }
   return (
     <button
+      // Only a button that says `submit` sends the form around it.
+      type="button"
       data-slot="button"
       data-variant={variant}
       data-size={size}

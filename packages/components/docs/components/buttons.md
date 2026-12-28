@@ -18,7 +18,8 @@
 ```
 
 Rules: label says the action ("Kaydet", "Hatayı çöz"); icon-only buttons need
-`aria-label`; while pending use `loading` (not a hand-made spinner).
+`aria-label`; while pending use `loading` (not a hand-made spinner). Only
+`type="submit"` sends the form around a button; one without a `type` never does.
 `buttonVariants({ variant, size })` gives the classes for non-button elements.
 With `asChild` a link is off with `disabled` too: it is pale, Tab passes it by, and
 it leads nowhere. `loading` is ignored there. One that should say why it is off
