@@ -271,7 +271,7 @@ Shared conventions:
 
 - `layout/page` PageWrapper, PageAction, PageActionMenu, PageActionToolbar… — page header, body, footer; `subject` names the record of a page in two lines at most, beside its actions; actions become FAB + sheet on phones.
 - `common/action-sheet` ActionSheet… — bottom sheet of actions.
-- `common/fab` Fab, useHideOnScroll, hiddenAfterScroll — floating action button.
+- `common/fab` Fab, useHideOnScroll, useFabRoom, hiddenAfterScroll, needsFabRoom — floating action button.
 - `common/toolbar` Toolbar, ToolbarButton, ToolbarMenu, ToolbarPanel… — one-tab-stop toolbar; scrolls inside on phones.
 - `common/folding-toolbar` FoldingToolbar, foldedParts — an editor's toolbar that follows what is in hand: one line, and what does not fit folds behind a button, the least needed first.
 

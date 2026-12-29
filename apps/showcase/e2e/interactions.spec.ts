@@ -6646,8 +6646,12 @@ test.describe("Fab", () => {
 
     await scrollTo(120);
     await expect(button).toHaveAttribute("data-hidden", "true");
-    // Tab does not stop at a button that nobody sees.
-    await expect(button).toHaveAttribute("tabindex", "-1");
+    await expect(button).toHaveCSS("opacity", "0");
+    // The keyboard reaches it all the same, and sees it there.
+    await page.keyboard.press("Shift");
+    await button.focus();
+    await expect(button).toHaveCSS("opacity", "1");
+    await button.blur();
     await scrollTo(0);
     await expect(button).not.toHaveAttribute("data-hidden");
 
@@ -6664,6 +6668,39 @@ test.describe("Fab", () => {
     await button.blur();
     await scrollTo(240);
     await expect(button).toHaveAttribute("data-hidden", "true");
+  });
+
+  test("leaves no empty band at the end of a page, and never the last row under it", async ({ page }) => {
+    await openPage(page, "page");
+    const frame = demo(page, "Telefon").locator(".overflow-y-auto").first();
+    const button = frame.locator(".kentos-fab");
+    const body = frame.locator('[data-slot="page-body"]');
+    /** How much stands empty between the last row and the strip of the button, which stands at the footer, at the end. */
+    const emptyAtEnd = () =>
+      frame.evaluate((box) => {
+        box.scrollTo(0, box.scrollHeight);
+        const [last, strip] = ['[data-slot="page-body"] > :last-child', '[data-slot="page-fab"]'].map(
+          (part) => box.querySelector(part)?.getBoundingClientRect(),
+        );
+        return (strip?.top ?? 0) - (last?.bottom ?? 0);
+      });
+    expect(Math.round(await emptyAtEnd())).toBe(24);
+    await expect(button).toHaveAttribute("data-hidden", "true");
+
+    // A list that ends behind the button in a page that does not scroll: the page makes room, and the button stays.
+    await frame.evaluate((box) => {
+      box.scrollTo(0, 0);
+      const row = box.querySelector<HTMLElement>('[data-slot="page-body"] > :last-child');
+      const strip = box.querySelector('[data-slot="page-fab"]');
+      if (!row || !strip) return;
+      row.style.height = `${strip.getBoundingClientRect().top - row.getBoundingClientRect().top - 20}px`;
+      row.style.overflow = "hidden";
+    });
+    await expect(frame.locator('[data-slot="page-fab"]')).toHaveAttribute("data-room", "true");
+    await emptyAtEnd();
+    await expect(button).not.toHaveAttribute("data-hidden");
+    const [last, floating] = [await boxOf(body.locator("> *").last()), await boxOf(button)];
+    expect(last.y + last.height).toBeLessThanOrEqual(floating.y);
   });
 });
 

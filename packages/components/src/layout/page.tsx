@@ -24,7 +24,7 @@ import {
   ActionSheetTrigger,
 } from "../common/action-sheet";
 import { DisabledReason } from "../common/disabled-reason";
-import { Fab, useHideOnScroll } from "../common/fab";
+import { Fab, useFabRoom, useHideOnScroll } from "../common/fab";
 import { OverflowTip } from "../common/overflow-tip";
 import {
   Toolbar,
@@ -345,16 +345,17 @@ export function PageWrapper({
           padded={padded}
           className={cn(
             loose && padded && (strip ? (isMobile ? "pt-3" : "pt-(--section-gap)") : "pt-4 md:pt-(--gutter)"),
-            // Room for the floating button under the last row (56px, 16px off
-            // the edge, 24px clear of the row), plus the safe area its strip
-            // rises above: without it an iPhone's button covered 10px of the
-            // last row. It comes back at the end of the page to stand here.
+            // The page ends with its last row: at the end the floating button
+            // is hidden, and a band kept for it was only an empty place. Its
+            // strip asks for room (56px, 16px off the edge, 16px clear of the
+            // row) where the page scrolls too little to hide it. Both add the
+            // safe area that the strip rises above.
             // Over a body that fills the page it stands without that room, and what lies in its corner, such as the zoom
             // buttons of a map, stands above it: 36px below the button, its 56px, and a gap of 12px.
             fab &&
               (fills
                 ? "[--page-fab-room:calc(6.5rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]"
-                : "pb-[calc(6rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]"),
+                : "pb-[calc(1.5rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] has-[+[data-slot=page-fab][data-room]]:pb-[calc(5.5rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]"),
             // For what sticks to the lower edge in here (the buttons of a form, the bar of the
             // checked rows of a table), the screen ends where the fixed footer begins.
             fixedFooter && "[--page-safe-bottom:0px] [--shell-bottom:var(--page-bottom)]",
@@ -860,9 +861,9 @@ function PageFab({
   children: ReactNode;
 }) {
   const strip = useRef<HTMLDivElement>(null);
-  // Back at the end of the page: the body keeps room for the button there,
-  // which with the button hidden is only an empty band under the last row.
-  const hidden = useHideOnScroll(strip, { showAtEnd: true });
+  // Over a body that fills the page nothing scrolls. Where the body keeps room for the button, it always stands there.
+  const room = useFabRoom(strip) && !raised;
+  const hidden = useHideOnScroll(strip) && !room;
   const single = soleAction(children);
   const menu = soleMenu(children)?.props;
   const name = label ?? menu?.label ?? defaultActionsLabel;
@@ -870,6 +871,7 @@ function PageFab({
     <div
       ref={strip}
       data-slot="page-fab"
+      data-room={room || undefined}
       className={cn(
         "pointer-events-none sticky z-30 h-0 print:hidden",
         footerFixed

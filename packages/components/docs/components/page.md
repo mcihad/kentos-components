@@ -159,19 +159,22 @@ on the sheet: it sits on top of the keyboard, is capped to the visible
 height and keeps the focused field in view. Mouse and keyboard users keep
 the default focus on the first focusable element.
 
-## `common/fab` — `Fab`, `useHideOnScroll`, `hiddenAfterScroll`
+## `common/fab` — `Fab`, `useHideOnScroll`, `useFabRoom`, `hiddenAfterScroll`, `needsFabRoom`
 
 `Fab` props: `icon` (default plus), `label`, `extended`, `hidden`, `asChild`
 (renders its child, e.g. a router link, as the button), `disabled` (such a link
 then leads nowhere). It has no position; place it with `className`.
-`useHideOnScroll(ref, { showAtEnd })` returns true while the nearest scrolling
-ancestor (or the window) scrolls down; with `showAtEnd` it turns false again at
-the end of the scroll, for a page that keeps room for the button below its
-content. A button that the keyboard is on stays. Hidden, the button slides
+`useHideOnScroll(ref)` returns true while the nearest scrolling ancestor (or
+the window) scrolls down and at its end, and false with the first move up. The
+keyboard and a screen reader reach a hidden button too, and it shows itself
+while the keyboard is on it. Hidden, the button slides
 below where it stands: inside a sticky strip at the end of a page, clip the page
 (`overflow-y-clip`) or every hide lengthens it.
-`hiddenAfterScroll(last, y, max, showAtEnd)` is the hook's decision as a
-plain function.
+A page keeps no room for the button below its content, which would be an empty
+band under every list. `useFabRoom(ref)` says when it needs some: where the
+button covers the last row and the page scrolls too little to hide it.
+`hiddenAfterScroll(last, y, max)` and `needsFabRoom(end, view)` are the
+decisions of the hooks as plain functions.
 
 ## `common/toolbar` — `Toolbar`, `ToolbarButton`, `ToolbarMenu`, `ToolbarPanel`, `ToolbarGroup`, `ToolbarToggleGroup`, `ToolbarToggleItem`, `ToolbarSeparator`, `ToolbarNames`, type `ToolbarTone`
 

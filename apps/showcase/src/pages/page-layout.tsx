@@ -364,7 +364,7 @@ const parts: [string, string][] = [
   ],
   [
     "Fab",
-    "Yüzen işlem düğmesi; extended ile etiketli. Aşağı kaydırırken kayarak gizlenir, sayfanın sonunda geri gelir (useHideOnScroll).",
+    "Yüzen işlem düğmesi; extended ile etiketli. Aşağı kaydırırken ve sayfanın sonunda kayarak gizlenir, yukarı kaydırınca geri gelir (useHideOnScroll); sayfanın altında onun için boş yer kalmaz.",
   ],
   [
     "ActionSheet",

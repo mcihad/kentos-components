@@ -392,10 +392,14 @@ describe("PageWrapper header", () => {
   it("on phones keeps room for the floating button and clips what it slides into", () => {
     const pageTag = (html: string) => html.match(/<div data-slot="page"[^>]*>/)?.[0] ?? "";
     const bodyTag = (html: string) => html.match(/<div data-slot="page-body"[^>]*>/)?.[0] ?? "";
-    // The room includes the safe area the button's strip rises above, or the
-    // button covers the last row on an iPhone.
-    const room = "pb-[calc(6rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]";
+    // Only a strip that asks for room gets it, or every list ends with an empty band. Both include the safe area that the
+    // strip rises above, or the button covers the last row on an iPhone.
+    const end = "pb-[calc(1.5rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]";
+    const room =
+      "has-[+[data-slot=page-fab][data-room]]:pb-[calc(5.5rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))]";
     const phone = render(usersPage(), { pageHeader: "bar", mobile: true });
+    expect(bodyTag(phone).replaceAll("&amp;", "&")).toContain(` ${end} `);
+    expect(phone).not.toContain("data-room=");
     expect(bodyTag(phone)).toContain(room);
     expect(bodyTag(phone)).not.toContain("pb-6");
     // Hidden, the button sits below the page's end; unclipped it lengthened the page.

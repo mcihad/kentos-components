@@ -1938,7 +1938,8 @@ function MobileList<T>({
                       ) : null}
                     </div>
                     {rowTrailing.length ? (
-                      <div className="relative z-[1] -my-0.5 flex shrink-0 items-center gap-2">
+                      // Two badges stand one under the other before the name beside them breaks inside its words.
+                      <div className="relative z-[1] -my-0.5 flex max-w-1/2 shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
                         {rowTrailing.map((c) => (
                           <Fragment key={c.id}>{cell(c, row)}</Fragment>
                         ))}

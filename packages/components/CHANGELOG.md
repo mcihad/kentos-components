@@ -11,6 +11,12 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 - **`Button`** sends the form around it only with `type="submit"`. One without a
   `type` sent it too, so somebody who zoomed a map or turned the page of a table in
   a form saved it. A button that saves and does not say so does nothing now.
+- **`PageWrapper`** on a phone keeps no room for the floating button any more: 96px stood
+  empty under every list. The button hides at the end of the page as it does while the
+  page scrolls down, and comes back with the first move up. Only where it covers the last
+  row and the page does not scroll far enough to hide it does the page end lower.
+- **`useHideOnScroll`** and `hiddenAfterScroll` have no `showAtEnd` any more, which only
+  that room needed. A hidden **`Fab`** stays in the order of Tab and shows itself there.
 - **`SearchInput`** no longer sends the form around it with Enter. In a form that is
   the search itself (`role="search"`) it still does.
 
@@ -156,6 +162,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   behind it.
 - **`PageWrapper`** with a `subject` cut off the primary action where several others had
   no room beside the name, as on a tablet. They stand in one menu there.
+- **`DataTable`** on a phone: two badges beside the name of a card stand one under the
+  other, and take at most half of the card. The name no longer breaks inside its words.
 - **`DataTable`** on a phone: a button among the facts of a card no longer pushes the
   words beside it out of their line.
 - **`FilterBar`** in a tight row cut off the name of an empty field of the type `text`,
