@@ -29,13 +29,17 @@ export const english: KitDictionary = {
   "Tümünü kapat": "Close all",
 
   // Buttons and frames
+  "Adım {0}/{1}: {2}": "Step {0} of {1}: {2}",
+  Adımlar: "Steps",
   "Boyutu değiştir": "Resize",
   "Bölmeyi boyutlandır": "Resize the pane",
+  "Bu adıma dön": "Back to this step",
   Kapat: "Close",
   Kopyala: "Copy",
   "Tam ekran": "Full screen",
   "Tam ekrandan çık": "Leave full screen",
   Tamam: "Done",
+  tamamlandı: "done",
   Vazgeç: "Cancel",
   "Alta taşı": "Move to the bottom",
   "Bildirimi kapat": "Close the notification",

@@ -1,5 +1,6 @@
 import { XIcon } from "lucide-react";
 import { type ComponentProps, type ComponentType, type ReactNode, useId, useRef } from "react";
+import { useScrollbarWidth } from "../lib/scrollbar";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
@@ -62,19 +63,25 @@ export function MapPanel({
   const say = useKitWords();
   const closeLabel = ownCloseLabel ?? say("Kapat");
   const head = useRef<HTMLDivElement>(null);
+  useScrollbarWidth();
   return (
     <aside
       data-slot="map-panel"
       aria-label={label}
       className={cn(
-        "flex shrink-0 flex-col bg-background max-md:max-h-[45dvh] max-md:border-t md:w-88 xl:w-96",
+        "flex shrink-0 flex-col bg-background max-md:max-h-[45dvh] max-md:border-t md:w-90 xl:w-100",
+        // Its cards end where the page ends above it, with a scroll bar beside them and without one.
+        "[--panel-end:var(--card-p)] [--panel-start:var(--card-p)] md:[--panel-end:var(--gutter)] md:[--panel-start:var(--gutter)]",
         // A long text would make the row higher, and the map beside it, which then ends below the window.
         "md:contain-size",
         className,
       )}
       {...props}
     >
-      <div data-slot="map-panel-header" className="grid shrink-0 gap-3 px-(--card-p) pt-(--card-p) pb-3">
+      <div
+        data-slot="map-panel-header"
+        className="grid shrink-0 gap-3 pt-(--card-p) pr-(--panel-end) pb-3 pl-(--panel-start)"
+      >
         <div ref={head} className="flex items-center gap-2.5">
           {Icon ? (
             <span
@@ -114,7 +121,7 @@ export function MapPanel({
       <div
         data-slot="map-panel-body"
         // Its last row scrolls out from under the floating button of a phone, where the page has one.
-        className="relative flex min-h-0 flex-1 flex-col gap-(--section-gap) overflow-y-auto overscroll-contain px-(--card-p) pb-[var(--page-fab-room,calc(var(--card-p)+env(safe-area-inset-bottom)))] *:shrink-0"
+        className="relative flex min-h-0 flex-1 flex-col gap-(--section-gap) overflow-y-auto overscroll-contain pr-[max(0px,calc(var(--panel-end)-var(--scrollbar-w,0px)))] pl-(--panel-start) [scrollbar-gutter:stable] pb-[var(--page-fab-room,calc(var(--card-p)+env(safe-area-inset-bottom)))] *:shrink-0"
       >
         {children}
       </div>
@@ -135,7 +142,7 @@ export function MapPanelSection({
   title: ReactNode;
   /** How many there are, after the title. */
   count?: number;
-  /** A chip that belongs to the title, such as the law behind it. An `inline` one is only its icon where the title leaves too little room. */
+  /** A chip that belongs to the title, such as the law behind it. An `inline` one is only its icon: a panel is narrow, and the title comes first. */
   chip?: ReactNode;
   /** A word at the end of the line that says what the numbers at the ends of the rows are: "Uzaklık". */
   trailing?: ReactNode;
@@ -149,7 +156,7 @@ export function MapPanelSection({
             {title}
           </CardTitle>
           {count === undefined ? null : <TabsBadge>{count}</TabsBadge>}
-          {chip ? <span className="@container/chip flex min-w-5 flex-1 items-center">{chip}</span> : null}
+          {chip ? <span className="@container/chip flex w-5 shrink-0 items-center">{chip}</span> : null}
           {trailing ? (
             <span className="ml-auto shrink-0 text-muted-foreground text-xs">{trailing}</span>
           ) : null}

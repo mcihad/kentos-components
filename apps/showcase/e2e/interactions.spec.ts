@@ -268,6 +268,29 @@ test.describe("FileUpload", () => {
   });
 });
 
+test("a file box that fills its place is as high as it, and gets lower for the files below it", async ({
+  page,
+}) => {
+  await openPage(page, "file-upload");
+  const place = demo(page, "Yerini dolduran kutu").locator('[data-slot="file-upload"]');
+  const box = place.locator('[data-slot="file-upload-trigger"]');
+  const [room, whole] = [await boxOf(place), await boxOf(box)];
+  expect(room.height).toBeGreaterThan(200);
+  expect(whole.height).toBeCloseTo(room.height, 0);
+  await place.locator('input[type="file"]').setInputFiles(
+    [1, 2, 3].map((day) => ({
+      name: `Olcum-${day}.csv`,
+      mimeType: "text/csv",
+      buffer: Buffer.from("101;1283,41"),
+    })),
+  );
+  await expect(place.locator('[data-slot="file-upload-item"]')).toHaveCount(3);
+  const lower = await boxOf(box);
+  expect(lower.height).toBeLessThan(whole.height);
+  // Its words keep their room, however many files stand below them.
+  expect(await box.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
+});
+
 test.describe("TimePicker on a phone", () => {
   test.beforeEach(({ isMobile }) => {
     test.skip(!isMobile, "the sheet with hour and minute columns is the phone behaviour");
@@ -2489,6 +2512,194 @@ test.describe("Window dialog", () => {
   });
 });
 
+test.describe("Work in steps in a window", () => {
+  async function openSteps(page: Page, isMobile: boolean) {
+    await openPage(page, "window-dialog");
+    await press(demo(page, "Adımlı pencere").getByRole("button", { name: "Otobüs hattı ekle" }), isMobile);
+    const dialog = page.getByRole("dialog", { name: "Otobüs hattı ekle" });
+    await expect(dialog).toBeVisible();
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    return dialog;
+  }
+  const slot = (dialog: Locator, name: string) => dialog.locator(`[data-slot="window-dialog-${name}"]`);
+
+  test("desktop: its frame stays from step to step, and a step that is done leads back", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone has no room for the names of the steps");
+    const dialog = await openSteps(page, isMobile);
+    const steps = dialog.getByRole("list", { name: "Adımlar" });
+    const present = steps.locator('[aria-current="step"]');
+    await expect(steps.getByRole("listitem")).toHaveCount(3);
+    await expect(present).toContainText("Duraklar");
+    await expect(dialog).toHaveAccessibleDescription(/^Adım 1\/3: Duraklar/);
+    // Nobody goes ahead there: the button of the footer knows whether the step is complete.
+    await expect(steps.getByRole("button")).toHaveCount(0);
+
+    const parts = {
+      window: dialog,
+      header: slot(dialog, "header"),
+      aside: slot(dialog, "aside"),
+      body: slot(dialog, "body"),
+      footer: slot(dialog, "footer"),
+    };
+    const frame = await boxesOf(page, parts);
+    expect(frame.aside.height).toBe(frame.body.height);
+    expect(frame.aside.x + frame.aside.width).toBe(frame.body.x);
+    for (const name of ["Saatler", "Bilgiler"]) {
+      await dialog.getByRole("button", { name: "İleri" }).click();
+      await expect(present).toContainText(name);
+      expect(await boxesOf(page, parts), name).toEqual(frame);
+    }
+    await expect(dialog).toHaveAccessibleDescription(/^Adım 3\/3: Bilgiler/);
+
+    // With the keyboard too, and what was chosen is still chosen. The check mark is only drawn, so a word says it as well.
+    const first = steps.getByRole("button", { name: "Duraklar" });
+    await expect(first).toHaveAccessibleName("Duraklar (tamamlandı)");
+    await first.press("Enter");
+    await expect(present).toContainText("Duraklar");
+    await expect(slot(dialog, "footer")).toContainText("5 durak seçildi");
+    await expect(dialog.getByRole("checkbox", { name: "Stadyum" })).toBeChecked();
+  });
+
+  test("the number of the checked rows stands in the footer alone, and a district with a few of its stops has a dash", async ({
+    page,
+    isMobile,
+  }) => {
+    const dialog = await openSteps(page, isMobile);
+    await expect(slot(dialog, "footer")).toContainText("5 durak seçildi");
+    await expect(dialog.locator('[data-slot="data-table-checked"]')).toHaveCount(0);
+    if (isMobile) return;
+    const district = dialog
+      .getByRole("group", { name: "Mahalleler" })
+      .getByRole("checkbox", { name: "Merkez" });
+    await expect(district).toHaveAttribute("aria-checked", "mixed");
+    await district.click();
+    await expect(district).toBeChecked();
+    await expect(slot(dialog, "footer")).toContainText("6 durak seçildi");
+    await district.click();
+    await expect(district).not.toBeChecked();
+    await expect(slot(dialog, "footer")).toContainText("3 durak seçildi");
+  });
+
+  test("a narrow window says only which step it is, and leaves the column to the application", async ({
+    page,
+    isMobile,
+  }) => {
+    const dialog = await openSteps(page, isMobile);
+    if (!isMobile) {
+      await expect(slot(dialog, "aside")).toBeVisible();
+      await page.setViewportSize({ width: 720, height: 800 });
+    }
+    await expect(slot(dialog, "aside")).toHaveCount(0);
+    await expect(dialog.getByRole("list", { name: "Adımlar" })).toBeHidden();
+    await expect(slot(dialog, "header").getByText("1/3", { exact: true })).toBeVisible();
+    await press(dialog.getByRole("button", { name: "İleri" }), isMobile);
+    await expect(slot(dialog, "header").getByText("2/3", { exact: true })).toBeVisible();
+    await expect(dialog).toHaveAccessibleDescription(/^Adım 2\/3: Saatler/);
+    if (isMobile) return;
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(slot(dialog, "aside")).toBeVisible();
+  });
+
+  test("desktop: the column scrolls by itself, and its buttons stay", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone has no column");
+    await page.setViewportSize({ width: 1280, height: 400 });
+    const dialog = await openSteps(page, isMobile);
+    await dialog.getByRole("button", { name: "İleri" }).click();
+    const list = dialog.getByRole("list", { name: "Hattın durakları" });
+    const controls = slot(dialog, "aside-controls");
+    const [before, stays, body] = await Promise.all(
+      [list, controls, slot(dialog, "body")].map((part) => part.boundingBox()),
+    );
+    await page.mouse.move((before?.x ?? 0) + 40, (before?.y ?? 0) + 40);
+    await page.mouse.wheel(0, 600);
+    await expect(list.getByRole("listitem").last()).toBeInViewport({ ratio: 1 });
+    expect((await list.boundingBox())?.y ?? 0).toBeLessThan(before?.y ?? 0);
+    expect(await controls.boundingBox()).toEqual(stays);
+    expect(await slot(dialog, "body").boundingBox()).toEqual(body);
+    // It scrolls inside its own edges, not under the buttons above it.
+    const lowest = (stays?.y ?? 0) + (stays?.height ?? 0);
+    const covered = await list.evaluate((element, edge) => {
+      const { x, width } = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(x + width / 2, edge - 6));
+    }, lowest);
+    expect(covered).toBe(false);
+  });
+});
+
+test.describe("LineStops", () => {
+  const stopsOf = (page: Page) =>
+    demo(page, "Hattın noktaları").getByRole("list", { name: "Hattın bacaları" }).getByRole("listitem");
+
+  test("a mouse sees the button of a stop in place of its number, and a finger beside it", async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, "line-stops");
+    const stop = stopsOf(page).nth(1);
+    const out = stop.getByRole("button", { name: "KB4 bacasını çıkar" });
+    const number = stop.getByText("1.283,12", { exact: true });
+    const seen = (part: Locator) =>
+      part.evaluate((element) => {
+        let opacity = 1;
+        for (let at: Element | null = element; at; at = at.parentElement)
+          opacity *= Number(getComputedStyle(at).opacity);
+        return opacity;
+      });
+    await stop.scrollIntoViewIfNeeded();
+    if (isMobile) {
+      expect([await seen(number), await seen(out)]).toEqual([1, 1]);
+      const [value, button] = [await boxOf(number), await boxOf(out)];
+      expect(button.x).toBeGreaterThanOrEqual(value.x + value.width);
+      await out.tap();
+    } else {
+      expect([await seen(number), await seen(out)]).toEqual([1, 0]);
+      const height = (await boxOf(stop)).height;
+      await stop.hover();
+      await expect.poll(async () => [await seen(number), await seen(out)]).toEqual([0, 1]);
+      expect((await boxOf(stop)).height).toBe(height);
+      // The keyboard sees it as soon as it stands on it.
+      await page.mouse.move(0, 0);
+      await expect.poll(() => seen(out)).toBe(0);
+      await out.focus();
+      await expect.poll(async () => [await seen(number), await seen(out)]).toEqual([0, 1]);
+      await page.keyboard.press("Enter");
+    }
+    await expect(stopsOf(page)).toHaveCount(3);
+    await expect(stopsOf(page).nth(1)).toContainText("KB5");
+  });
+
+  test("the line runs without a gap from the first stop to the last", async ({ page }) => {
+    await openPage(page, "line-stops");
+    for (const list of await demo(page, "Hattın noktaları").locator('[data-slot="line-stops"]').all()) {
+      const parts = await list.evaluate((element) =>
+        [...element.children].map((stop) => {
+          const [line, place] = [...stop.children].map((part) => part.getBoundingClientRect());
+          const disc = stop.children[1]?.firstElementChild?.getBoundingClientRect();
+          if (!line || !place || !disc) throw new Error("a stop without its line");
+          return {
+            top: line.top,
+            bottom: line.bottom,
+            height: line.height,
+            middle: disc.top + disc.height / 2,
+          };
+        }),
+      );
+      for (const [at, stop] of parts.entries()) {
+        const next = parts[at + 1];
+        if (!next) {
+          expect(stop.height, "the last stop").toBe(0);
+          continue;
+        }
+        expect(stop.top).toBeCloseTo(stop.middle, 0);
+        expect(stop.bottom).toBeCloseTo(next.middle, 0);
+      }
+    }
+  });
+});
+
 test.describe("Record pickers", () => {
   test("KeyValueSelect adds a missing value from the search in a dialog and picks it", async ({
     page,
@@ -4265,6 +4476,30 @@ test.describe("FilterBar text facet", () => {
     await expect(card.getByText("3 kişi")).toBeVisible();
   });
 
+  test("a tight bar shows the whole name of a field until somebody types into it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "The row of a phone scrolls sideways, so its fields are never tight.");
+    await openPage(page, "filter-bar");
+    const bar = demo(page, "Filtre çubuğu: yazılan filtre").locator('[data-slot="filter-bar"]').first();
+    const city = bar.getByRole("textbox", { name: "Şehir" });
+    // The narrowest width of a field, which a bar with a third filter and more buttons beside it leaves.
+    await bar.evaluate((element) => {
+      for (const field of element.querySelectorAll<HTMLElement>('[data-slot="filter-facet-chip"]')) {
+        field.style.width = "7rem";
+        field.style.minWidth = "0";
+      }
+    });
+    const name = city.locator("xpath=preceding-sibling::span[1]");
+    const isWhole = () => name.evaluate((element) => element.scrollWidth <= element.clientWidth);
+    await expect.poll(isWhole).toBe(true);
+
+    await city.fill("ankara");
+    await expect.poll(isWhole).toBe(false);
+    expect((await boxOf(city)).width).toBeGreaterThanOrEqual(63);
+  });
+
   test("the button that clears everything also takes what is not handed on yet", async ({ page }) => {
     await openPage(page, "filter-bar");
     const card = demo(page, "Filtre çubuğu: yazılan filtre");
@@ -4938,6 +5173,15 @@ test.describe("PageWrapper", () => {
       await shell.evaluate((element) => element.style.setProperty("width", "640px"));
       await expect(audit).not.toHaveText("Denetim kayıtları");
       await expect(toolbar.getByRole("button", { name: "Düzenle" })).toHaveText("Düzenle");
+      // Without room for the icons as well they stand in a menu, and the primary action is whole.
+      await shell.evaluate((element) => element.style.setProperty("width", "430px"));
+      await expect(audit).toBeHidden();
+      expect(await measure()).toMatchObject({ lines: [1, 1], beforeActions: true, inRow: true });
+      await toolbar.getByRole("button", { name: "İşlemler" }).click();
+      await expect(page.getByRole("menuitem")).toHaveText(["Denetim kayıtları", "Kaydı kapat"]);
+      await page.keyboard.press("Escape");
+      // The name comes to stand where the menu was, and a mouse that is there already does not enter it.
+      await page.mouse.move(0, 0);
       await shell.evaluate((element) => element.style.setProperty("width", "1100px"));
       await expect(audit).toHaveText("Denetim kayıtları");
     }
@@ -5270,6 +5514,20 @@ test.describe("High contrast themes of Windows", () => {
     const swatch = page.locator('[data-slot="color-field"]', { hasText: "Turkuaz" }).locator("[aria-hidden]");
     const [red = 0, green = 0, blue = 0] = ((await fillOf(swatch.first())).match(/\d+/g) ?? []).map(Number);
     expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeGreaterThan(60);
+  });
+
+  test("only the step where somebody is has a full disc, and its number shows on it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone has no room for the names of the steps");
+    await openPage(page, "window-dialog");
+    await demo(page, "Adımlı pencere").getByRole("button", { name: "Otobüs hattı ekle" }).click();
+    const steps = page.getByRole("dialog").getByRole("list", { name: "Adımlar" });
+    const [present, coming] = [1, 3].map((number) => steps.getByText(String(number), { exact: true }));
+    const disc = await fillOf(present.locator(".."));
+    expect(disc).not.toBe(await fillOf(coming.locator("..")));
+    expect(await present.evaluate((element) => getComputedStyle(element).color)).not.toBe(disc);
   });
 
   test("the series of a chart have their own colours", async ({ page }) => {
@@ -6265,6 +6523,73 @@ test.describe("DescriptionList", () => {
         });
     expect(await apart("Proje")).toBeLessThanOrEqual(1);
     expect(await apart("DSN")).toBeLessThanOrEqual(1);
+  });
+
+  test("the facts of a record fill every row, however many they are and however wide the list is", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the width of the list decides, not the screen");
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await openPage(page, "description-list");
+    const list = demo(page, "Bir kaydın bilgileri").locator('[data-layout="record"]');
+    const rowsOf = (facts: number, width: number, columns = 4, whole = -1) =>
+      list.evaluate(
+        (element, { facts, width, columns, whole }) => {
+          const box = element.parentElement as HTMLElement;
+          box.style.width = `${width}px`;
+          (element as HTMLElement).dataset.columns = String(columns);
+          const [first] = element.children;
+          if (!first) throw new Error("a list without facts");
+          const copies = Array.from({ length: facts }, (_, at) => {
+            const copy = first.cloneNode(true) as HTMLElement;
+            if (at === whole) copy.dataset.span = "full";
+            else delete copy.dataset.span;
+            return copy;
+          });
+          element.replaceChildren(...copies);
+          const { left, right } = element.getBoundingClientRect();
+          const rows = new Map<number, DOMRect[]>();
+          for (const fact of element.children) {
+            const rect = fact.getBoundingClientRect();
+            rows.set(rect.top, [...(rows.get(rect.top) ?? []), rect]);
+          }
+          return [...rows.entries()]
+            .sort(([a], [b]) => a - b)
+            .map(([, row]) => {
+              row.sort((a, b) => a.left - b.left);
+              const gaps = row.slice(1).map((rect, at) => rect.left - (row[at]?.right ?? 0));
+              return {
+                facts: row.length,
+                before: Math.round((row[0]?.left ?? 0) - left),
+                after: Math.round(right - (row.at(-1)?.right ?? 0)),
+                widest: Math.round(Math.max(0, ...gaps)),
+              };
+            });
+        },
+        { facts, width, columns, whole },
+      );
+    for (const width of [300, 460, 700, 1000, 1400])
+      for (let facts = 1; facts <= 17; facts++)
+        for (const whole of [-1, 1, facts - 1]) {
+          const rows = await rowsOf(facts, width, 4, whole);
+          for (const row of rows)
+            expect(row, `${facts} facts in ${width} pixels, a whole row for ${whole}`).toMatchObject({
+              before: 0,
+              after: 0,
+            });
+          // The space between two columns, and no more: nothing is left out in the middle of a row.
+          expect(Math.max(...rows.map(({ widest }) => widest))).toBeLessThanOrEqual(36);
+        }
+    const shape = async (...facts: Parameters<typeof rowsOf>) =>
+      (await rowsOf(...facts)).map((row) => row.facts);
+    expect(await shape(9, 1400)).toEqual([3, 3, 3]);
+    expect(await shape(12, 1400)).toEqual([4, 4, 4]);
+    expect(await shape(6, 1400)).toEqual([3, 3]);
+    expect(await shape(4, 1400)).toEqual([4]);
+    expect(await shape(4, 1000)).toEqual([2, 2]);
+    expect(await shape(12, 1400, 2)).toEqual([2, 2, 2, 2, 2, 2]);
+    expect(await shape(3, 700)).toEqual([2, 1]);
   });
 });
 

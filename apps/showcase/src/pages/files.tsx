@@ -176,6 +176,7 @@ export function FilesPage() {
     },
   ]);
   const [plan, setPlan] = useState<FileUploadItem[]>([]);
+  const [survey, setSurvey] = useState<FileUploadItem[]>([]);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
@@ -328,6 +329,28 @@ export function FilesPage() {
             />
           </Field>
         </div>
+      </Demo>
+
+      <Demo
+        title="Yerini dolduran kutu"
+        description="fill ile kutu, durduğu yerin yüksekliğini alır: pencerede dosyanın satırlarının geleceği yer, dosya seçilene kadar boş görünmez. Kutunun altına dosya eklenince kutu kısalır."
+        className="flex h-72 w-full flex-col"
+        code={`<div className="flex h-72 flex-col">
+  <Field label="Ölçüm dosyası" htmlFor="survey" labelHidden grows>
+    <FileUpload id="survey" value={survey} onValueChange={setSurvey} fill accept=".csv,.txt" />
+  </Field>
+</div>`}
+      >
+        <Field label="Ölçüm dosyası" htmlFor="files-survey" labelHidden grows>
+          <FileUpload
+            id="files-survey"
+            value={survey}
+            onValueChange={setSurvey}
+            fill
+            accept=".csv,.txt"
+            maxFiles={3}
+          />
+        </Field>
       </Demo>
 
       <Demo

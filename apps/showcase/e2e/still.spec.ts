@@ -67,6 +67,76 @@ test("a window with tabs, its buttons, and its fields stand still when another t
   expect(frame.x + frame.width - (first.left + first.room)).toBeCloseTo(first.left - frame.x, 0);
 });
 
+test("the cards of a panel beside a map end where the page ends above them, with a scroll bar and without one", async ({
+  page,
+}) => {
+  await openPage(page, "map");
+  const example = demo(page, "Sayfayı dolduran harita");
+  await example.getByRole("combobox", { name: "Haritada ara" }).click();
+  await page.getByRole("option", { name: "Kavak Sokak" }).click();
+  const panel = example.getByRole("complementary", { name: "Bulunan sokak" });
+  const body = panel.locator('[data-slot="map-panel-body"]');
+  const edges = async () => {
+    const [whole, card] = [
+      await boxOf(panel),
+      await boxOf(panel.locator('[data-slot="map-panel-section"]').first()),
+    ];
+    return { start: card.x - whole.x, end: whole.x + whole.width - card.x - card.width };
+  };
+  const space = Number.parseFloat(await body.evaluate((element) => getComputedStyle(element).paddingLeft));
+  const scrolls = () => body.evaluate((element) => element.scrollHeight > element.clientHeight);
+  for (const height of [0, 2000]) {
+    await body.evaluate((element, height) => {
+      element.lastElementChild?.setAttribute("style", `min-height: ${height}px`);
+    }, height);
+    if (height) expect(await scrolls()).toBe(true);
+    const { start, end } = await edges();
+    expect(start).toBeCloseTo(space, 0);
+    expect(end).toBeCloseTo(space, 0);
+  }
+  if (await barOf(page)) {
+    // And that is where the actions of the page end, in the row above the map.
+    const action = await boxOf(example.locator('[data-slot="page-strip"] [role="toolbar"]'));
+    const whole = await boxOf(example.locator('[data-slot="page"]'));
+    expect(whole.x + whole.width - action.x - action.width).toBeCloseTo((await edges()).end, 0);
+  }
+});
+
+test("what stands beside each other in a window with steps has the same space at both of its sides", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone has no column beside the body");
+  await openPage(page, "window-dialog");
+  await demo(page, "Adımlı pencere").getByRole("button", { name: "Otobüs hattı ekle" }).click();
+  const dialog = page.getByRole("dialog");
+  await resting(dialog);
+  await dialog.getByRole("button", { name: "İleri" }).click();
+  const [aside, controls, card, body, fields] = await Promise.all(
+    [
+      dialog.locator('[data-slot="window-dialog-aside"]'),
+      dialog.getByRole("button", { name: "Yönü çevir" }),
+      dialog.locator('[data-slot="window-dialog-aside"] [data-slot="card"]'),
+      dialog.locator('[data-slot="window-dialog-body"]'),
+      dialog.locator('[data-slot="window-dialog-body"] [data-slot="form-group"]'),
+    ].map(boxOf),
+  );
+  if (!aside || !controls || !card || !body || !fields) throw new Error("a part without a box");
+  const sides = (inner: Box, outer: Box) => [
+    inner.x - outer.x,
+    outer.x + outer.width - inner.x - inner.width,
+  ];
+  for (const [inner, outer] of [
+    [controls, aside],
+    [card, aside],
+    [fields, body],
+  ] as const) {
+    const [start = 0, end = 0] = sides(inner, outer);
+    // The line between the two parts belongs to the column.
+    expect(Math.abs(end - start)).toBeLessThanOrEqual(1);
+  }
+});
+
 test("the row of tabs never goes back on its way to the tab that was chosen", async ({ page, isMobile }) => {
   test.skip(isMobile, "a finger scrolls the row, without buttons at its ends");
   await openPage(page, "tabs");

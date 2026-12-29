@@ -885,7 +885,7 @@ export function ShellPage() {
 
       <Demo
         title="Sekmeli sayfalar: kaydın adı üst satırda"
-        description="Bir kaydın sayfasında sekme uzun adı keser. subject adı ve altında daha sönük bir açıklamayı işlemlerin satırının başında tam gösterir. Burası hiçbir zaman iki satırı geçmez: sığmayan ad ya da açıklama “…” ile biter ve fare üzerindeyken tam okunur, işlemler de alt satıra kaymaz. Yer azaldıkça önce ikincil işlemlerin adları gizlenir, simgeleri kalır. Telefonda app bar kaydın adını zaten söylediği için bu bölüm yoktur."
+        description="Bir kaydın sayfasında sekme uzun adı keser. subject adı ve altında daha sönük bir açıklamayı işlemlerin satırının başında tam gösterir. Burası hiçbir zaman iki satırı geçmez: sığmayan ad ya da açıklama “…” ile biter ve fare üzerindeyken tam okunur, işlemler de alt satıra kaymaz. Yer azaldıkça önce ikincil işlemlerin adları gizlenir, simgeleri kalır; simgelere de yer kalmayınca hepsi tek bir menüde toplanır, asıl işlem hiçbir zaman kesilmez. Telefonda app bar kaydın adını zaten söylediği için bu bölüm yoktur."
         className="block p-0 md:p-0"
         code={`<PageWrapper
   icon={BuildingIcon}

@@ -64,7 +64,20 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   takes a number at the end of the line of its title (`trailing`), and with
   `onSelect` and `selected` the whole row is one button that chooses the record.
 - **`FileUpload`** with `compact` has a box as low as the row of a file, for one file
-  among other fields: nothing below it moves when somebody picks it.
+  among other fields: nothing below it moves when somebody picks it. With `fill` the
+  box takes the height of its place.
+- **`Alert`** with `flush` reaches from edge to edge at the top of what frames it, such
+  as above a table in a window.
+- **`WindowDialog`** leads through work in steps: `steps` of the header name them, and
+  those that are done lead back. `WindowDialogMain` puts a `WindowDialogAside`, a
+  column with what the work is about, beside the body, and both stay from step to
+  step. `useWindowIsNarrow` says where a window has no room for it.
+- **`LineStops`** draws the points of a line in their order beside the map that shows
+  it, as the plan of a tram line does.
+- **`DataTable`** with `checkedBar={false}` leaves the number of the checked rows to the
+  place around it, and an option of a `CheckboxGroup` that is `partial` has a dash.
+- **`formatDecimals`** and `decimalsOf` of `lib/format` write measured values with the
+  same digits after the comma, so the numbers of a column stand under one another.
 
 ### Changed
 
@@ -75,14 +88,24 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 - **`PageWrapper`** names the floating button of a phone after a `PageActionMenu`
   that is its only action, with its icon: "Ekle" instead of "İşlemler", and its
   sheet begins with the actions. `actionsLabel` and `fabIcon` still decide.
+- **`DescriptionList`** with `layout="record"` fills its rows: nine facts stand in three
+  rows of three and not in two of four with one left over, and what the last row
+  leaves goes to its last facts. `span` of a `DescriptionItem` says that a fact takes a
+  whole row, always (`full`) or only on a phone (`narrow`); `col-span-full` still works.
+  Those after a whole row first fill the row above it.
+  The label column is up to 12.5rem wide unless `labelWidth` says otherwise.
+- **`PageActionToolbar`** has a frame of its own in the page toolbar, apart from the
+  other actions, which looked like another choice of a switch such as "Liste" and
+  "Harita".
 - **`MapView`** takes a press that slips by up to four pixels, as a finger does,
   which moved the map a little before instead of choosing a shape.
 - **`MapView`** gives a press to the nearest point or line instead of the one that
   lies on top, to a line of a layer before one of the surroundings, and lets a
   finger miss a thin line by twelve pixels. Of two points or lines of a layer in
   one place it chooses the first, whose label the map shows, and no longer the
-  last. The names of the layers stay in one row, with a menu for those that it
-  has no room for, and another `base` leaves the map where the reader took it. A
+  last. The names of the layers stay in one row, as many as stand there whole, with
+  a menu that has all of them, and another `base` leaves the map where the reader took
+  it. A
   pressed shape does not hide under its own card: the map moves just so far that
   it stands beside it.
 - **`MapView`** draws the lines of `shapes` over those of the layers, so the way
@@ -114,8 +137,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   the page.
 - **`MapView`** left a strip as wide as its close button empty beside the whole
   card of a pressed shape, and cut off the name of a layer that its row does not
-  show whole. The buttons of a card are now as wide as the card, and the row
-  fades out, as a row of tabs does with `tabsFade`.
+  show whole. The buttons of a card are now as wide as the card, and the row shows
+  only whole names. It no longer moves while a layer loads.
 - **`MapView`** hid itself on a phone under the card of a chosen shape when a
   `MapPanel` stood below it. The card lies over the panel now.
 - **`MapView`** hid the chosen line of a layer under a line of `shapes`, such as a
@@ -129,6 +152,12 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   the body, so the search over a map touched it.
 - **`FilterBar`** faded its last filter on a phone also when nothing more stood
   behind it.
+- **`PageWrapper`** with a `subject` cut off the primary action where several others had
+  no room beside the name, as on a tablet. They stand in one menu there.
+- **`DataTable`** on a phone: a button among the facts of a card no longer pushes the
+  words beside it out of their line.
+- **`FilterBar`** in a tight row cut off the name of an empty field of the type `text`,
+  "Baba …", to keep room for letters that nobody had typed.
 - A title that is cut off to one line lost the end of its last letter, such as an
   "r" or an "ı". It keeps a pixel for it now.
 - **`Select`** on a phone, in a window or a panel, opened its sheet behind that

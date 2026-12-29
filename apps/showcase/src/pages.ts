@@ -970,6 +970,14 @@ const sections: Section[] = [
             ["Zaman çizelgesi"],
           ),
           part(
+            "line-stops",
+            "Hattın noktaları",
+            "Bir hattın geçtiği noktalar, aralarındaki uzaklıkla.",
+            "LineStops, LineStop, durak, güzergâh, hat, baca, akış yönü, uzaklık",
+            ContentPage,
+            ["Hattın noktaları"],
+          ),
+          part(
             "activity-feed",
             "Etkinlik akışı",
             "Kim, ne zaman, ne yaptı; yorumlarla birlikte.",
@@ -1045,6 +1053,7 @@ const sections: Section[] = [
               "Dosya listesi: her durum",
               "Canlı yükleme",
               "Kamera ve tek dosya",
+              "Yerini dolduran kutu",
               "Seçilen dosyaları denetleme",
             ],
           ),
@@ -1376,7 +1385,7 @@ const sections: Section[] = [
           whole(
             "window-dialog",
             "Pencere",
-            "WindowDialog, WindowDialogForm, form penceresi, modal, taşınır, boyutlanır, tam ekran, SidePanel, SidePanelArea",
+            "WindowDialog, WindowDialogForm, WindowDialogMain, WindowDialogAside, form penceresi, adımlı pencere, sihirbaz, modal, taşınır, boyutlanır, tam ekran, SidePanel, SidePanelArea",
             WindowDialogPage,
           ),
           part(

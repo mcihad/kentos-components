@@ -232,7 +232,11 @@ function TextFacet({
           }}
           autoComplete="off"
           spellCheck={false}
-          className="min-w-16 flex-1 self-stretch bg-transparent font-medium text-base outline-none md:text-sm"
+          className={cn(
+            "flex-1 self-stretch bg-transparent font-medium text-base outline-none md:text-sm",
+            // What is typed needs its room. Until somebody types, a tight bar gives it to the name.
+            text ? "min-w-16" : "min-w-4 focus:min-w-16",
+          )}
         />
       </label>
       {text ? (

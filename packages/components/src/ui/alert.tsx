@@ -20,9 +20,15 @@ const alertVariants = cva(
         destructive:
           "border-(--status-danger-border) bg-(--status-danger-bg) text-(--status-danger-fg) *:data-[slot=alert-description]:text-(--status-danger-fg)",
       },
+      // Above a table its icon stands over the check boxes, and its text over the names.
+      flush: {
+        true: "rounded-none border-x-0 border-t-0 has-[>svg]:gap-x-5",
+        false: "",
+      },
     },
     defaultVariants: {
       variant: "default",
+      flush: false,
     },
   }
 )
@@ -30,14 +36,19 @@ const alertVariants = cva(
 function Alert({
   className,
   variant,
+  flush = false,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
+}: React.ComponentProps<"div"> &
+  Pick<VariantProps<typeof alertVariants>, "variant"> & {
+    /** From edge to edge at the top of what frames it, such as above a table in a window: only a line below it. */
+    flush?: boolean
+  }) {
   return (
     <div
       data-slot="alert"
       data-variant={variant ?? "default"}
       role={variant === "destructive" || variant === "warning" ? "alert" : "status"}
-      className={cn(alertVariants({ variant }), className)}
+      className={cn(alertVariants({ variant, flush }), className)}
       {...props}
     />
   )

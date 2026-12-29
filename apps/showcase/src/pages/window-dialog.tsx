@@ -1,19 +1,26 @@
+import { CheckboxGroup } from "@kentos/components/common/checkbox-group";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
 import { Field } from "@kentos/components/common/field";
-import { FormSection } from "@kentos/components/common/form-layout";
+import { FormGroup, FormSection } from "@kentos/components/common/form-layout";
 import { LegalChip } from "@kentos/components/common/legal-chip";
+import { LineStop, LineStops } from "@kentos/components/common/line-stops";
 import {
+  useWindowIsNarrow,
   WindowDialog,
+  WindowDialogAside,
   WindowDialogBody,
   WindowDialogFooter,
   WindowDialogForm,
   WindowDialogHeader,
+  WindowDialogMain,
   type WindowDialogVariant,
 } from "@kentos/components/common/window-dialog";
 import { Button } from "@kentos/components/ui/button";
+import { Card, CardContent } from "@kentos/components/ui/card";
 import { Input } from "@kentos/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Textarea } from "@kentos/components/ui/textarea";
-import { LandPlotIcon, MapPinPlusIcon, PlusIcon } from "lucide-react";
+import { ArrowUpDownIcon, BusIcon, LandPlotIcon, MapPinPlusIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
@@ -204,6 +211,182 @@ function VariantsDemo() {
   );
 }
 
+type BusStop = { id: string; name: string; district: string; meters: number };
+
+const busStops: readonly BusStop[] = [
+  { id: "gar", name: "Gar", district: "Merkez", meters: 0 },
+  { id: "carsi", name: "Çarşı", district: "Merkez", meters: 640 },
+  { id: "hastane", name: "Hastane", district: "Merkez", meters: 1_310 },
+  { id: "stadyum", name: "Stadyum", district: "Yeni Mahalle", meters: 2_150 },
+  { id: "park", name: "Kent Parkı", district: "Yeni Mahalle", meters: 2_780 },
+  { id: "okul", name: "Okul", district: "Yeni Mahalle", meters: 3_240 },
+  { id: "sanayi", name: "Sanayi", district: "Organize", meters: 5_020 },
+  { id: "garaj", name: "Garaj", district: "Organize", meters: 5_890 },
+];
+
+const busStopColumns: DataColumn<BusStop>[] = [
+  { id: "name", header: "Durak", mobile: "title", value: (stop) => stop.name },
+  { id: "district", header: "Mahalle", value: (stop) => stop.district },
+  { id: "meters", header: "Gardan uzaklık (m)", align: "end", value: (stop) => stop.meters },
+];
+
+const districts = [...new Set(busStops.map(({ district }) => district))];
+
+/** The three steps of a bus line in one frame: what the line is about at the left, and what somebody does now beside it. */
+function BusLineSteps({ onDone }: { onDone: () => void }) {
+  const [step, setStep] = useState(0);
+  const [chosen, setChosen] = useState<string[]>(["gar", "carsi", "stadyum", "park", "garaj"]);
+  const [back, setBack] = useState(false);
+  const isNarrow = useWindowIsNarrow();
+  const line = busStops.filter(({ id }) => chosen.includes(id));
+  const stops = back ? line.toReversed() : line;
+  const chosenOf = (district: string) => line.filter((stop) => stop.district === district).length;
+  const allOf = (district: string) => busStops.filter((stop) => stop.district === district);
+  return (
+    <WindowDialogForm onSubmit={() => (step === 2 ? onDone() : setStep(step + 1))}>
+      <WindowDialogHeader
+        icon={BusIcon}
+        title="Otobüs hattı ekle"
+        steps={["Duraklar", "Saatler", "Bilgiler"]}
+        step={step}
+        onStepChange={setStep}
+      />
+      <WindowDialogMain>
+        {isNarrow ? null : (
+          <WindowDialogAside
+            aria-label={step === 0 ? "Mahalleler" : "Hat"}
+            controls={
+              step === 0 ? undefined : (
+                <Button type="button" variant="outline" className="w-full" onClick={() => setBack(!back)}>
+                  <ArrowUpDownIcon />
+                  Yönü çevir
+                </Button>
+              )
+            }
+          >
+            {step === 0 ? (
+              <Field label="Mahalleler" group>
+                <CheckboxGroup
+                  variant="list"
+                  options={districts.map((district) => ({
+                    value: district,
+                    label: district,
+                    aside: allOf(district).length,
+                    partial: chosenOf(district) > 0 && chosenOf(district) < allOf(district).length,
+                  }))}
+                  value={districts.filter((district) => chosenOf(district) === allOf(district).length)}
+                  onValueChange={(whole) =>
+                    setChosen(
+                      busStops
+                        .filter(({ id, district }) => {
+                          const was = chosenOf(district) === allOf(district).length;
+                          return whole.includes(district) === was
+                            ? chosen.includes(id)
+                            : whole.includes(district);
+                        })
+                        .map(({ id }) => id),
+                    )
+                  }
+                />
+              </Field>
+            ) : (
+              <Card>
+                <CardContent className="py-2">
+                  <LineStops aria-label="Hattın durakları" color="blue" direction="known">
+                    {stops.map((stop, at) => {
+                      const next = stops[at + 1];
+                      return (
+                        <LineStop
+                          key={stop.id}
+                          title={stop.name}
+                          note={stop.district}
+                          full={at === 0 || !next}
+                          next={next ? `${Math.abs(next.meters - stop.meters)} m` : undefined}
+                        />
+                      );
+                    })}
+                  </LineStops>
+                </CardContent>
+              </Card>
+            )}
+          </WindowDialogAside>
+        )}
+        {step === 0 ? (
+          <WindowDialogBody className="flex flex-col p-0 [scrollbar-gutter:auto]">
+            <DataTable
+              flush
+              fill
+              caption="Duraklar"
+              columns={busStopColumns}
+              rows={busStops}
+              getRowId={({ id }) => id}
+              itemLabel="durak"
+              exportable={false}
+              checkable
+              checkedBar={false}
+              checked={chosen}
+              onCheckedChange={setChosen}
+            />
+          </WindowDialogBody>
+        ) : (
+          <WindowDialogBody>
+            <FormGroup>
+              {(step === 1
+                ? ["İlk sefer", "Son sefer", "Sefer aralığı (dakika)"]
+                : ["Hat numarası", "Hat adı", "Açıklama"]
+              ).map((label) => (
+                <Field key={label} label={label}>
+                  <Input />
+                </Field>
+              ))}
+            </FormGroup>
+          </WindowDialogBody>
+        )}
+      </WindowDialogMain>
+      <WindowDialogFooter status={`${chosen.length} durak seçildi`}>
+        <Button type="button" variant="outline" onClick={() => (step === 0 ? onDone() : setStep(step - 1))}>
+          {step === 0 ? "Vazgeç" : "Geri"}
+        </Button>
+        <Button type="submit">{step === 2 ? "Kaydet" : "İleri"}</Button>
+      </WindowDialogFooter>
+    </WindowDialogForm>
+  );
+}
+
+function StepsDemo() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Demo
+      title="Adımlı pencere"
+      description="Bir yöne giden iş için: başlık adımları sayar, biten adım geri dönen bir düğmedir. Pencerenin çatısı her adımda aynı kalır: solda işin konusu (WindowDialogAside), yanında o adımda yapılan iş, altta durum ve düğmeler. Dar pencerede başlıkta yalnızca “2/3” yazar, sütun gövdenin üstüne geçer; useWindowIsNarrow bunu uygulamaya söyler, burada sütun o zaman çizilmez."
+      code={`<WindowDialogForm onSubmit={next}>
+  <WindowDialogHeader icon={BusIcon} title="Otobüs hattı ekle" steps={["Duraklar", "Saatler", "Bilgiler"]} step={step} onStepChange={setStep} />
+  <WindowDialogMain>
+    <WindowDialogAside aria-label="Hat" controls={<Button>Yönü çevir</Button>}>
+      <LineStops aria-label="Hattın durakları" color="blue" direction="known">…</LineStops>
+    </WindowDialogAside>
+    <WindowDialogBody>…</WindowDialogBody>
+  </WindowDialogMain>
+  <WindowDialogFooter status="5 durak seçildi">…</WindowDialogFooter>
+</WindowDialogForm>`}
+    >
+      <Button onClick={() => setOpen(true)}>
+        <BusIcon />
+        Otobüs hattı ekle
+      </Button>
+      <WindowDialog
+        open={open}
+        onOpenChange={setOpen}
+        size="xl"
+        variant="brand"
+        className="md:h-[min(80svh,40rem)]"
+      >
+        <BusLineSteps onDone={() => setOpen(false)} />
+      </WindowDialog>
+    </Demo>
+  );
+}
+
 export function WindowDialogPage() {
   return (
     <Page
@@ -211,6 +394,7 @@ export function WindowDialogPage() {
       description="Taşınan, boyutlanan ve ekranı kaplayan diyalog: yoğun formlar ve kayıt seçme için."
     >
       <FormWindowDemo />
+      <StepsDemo />
       <VariantsDemo />
     </Page>
   );

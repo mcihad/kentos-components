@@ -14,8 +14,9 @@ import { cn } from "../lib/utils";
  *   grid    label above value in up to 2–4 columns: headline figures, summaries.
  *   record  the facts of one record, dozens of them: rows of a label and its
  *           value between hairlines, as many beside each other as fit, up to
- *           `columns`. In a narrow list (a phone, a drawer) the label stands
- *           above its value, two facts beside each other.
+ *           `columns`, and fewer where that fills the rows: styles/facts.css.
+ *           In a narrow list (a phone, a drawer) the label stands above its
+ *           value, two facts beside each other.
  *
  *   <DescriptionList layout="rows" divided>
  *     <DescriptionItem label="Proje">e-Belediye</DescriptionItem>
@@ -31,18 +32,11 @@ const gridColumns = {
   4: "grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,calc(100%/5+1px))),1fr))]",
 } as const;
 
-// The same for the rows of a record, which need room for a label and its value beside each other.
-const recordColumns = {
-  2: "@md/facts:grid-cols-[repeat(auto-fill,minmax(min(100%,max(19rem,calc(100%/3+1px))),1fr))]",
-  3: "@md/facts:grid-cols-[repeat(auto-fill,minmax(min(100%,max(19rem,calc(100%/4+1px))),1fr))]",
-  4: "@md/facts:grid-cols-[repeat(auto-fill,minmax(min(100%,max(19rem,calc(100%/5+1px))),1fr))]",
-} as const;
-
 export function DescriptionList({
   layout = "rows",
   divided = false,
   columns = 2,
-  labelWidth = "10rem",
+  labelWidth,
   className,
   style,
   ...props
@@ -52,15 +46,17 @@ export function DescriptionList({
   divided?: boolean;
   /** The most columns of a grid and of a record; fewer where the list itself is narrow (a phone: two, or one in a grid of 2). */
   columns?: 2 | 3 | 4;
-  /** Width of the label column of the rows and of a record. */
+  /** Width of the label column: 10rem in rows, and in a record up to 12.5rem where its columns are wide. */
   labelWidth?: string;
 }) {
   const record = layout === "record";
+  const label = labelWidth ?? (record ? "var(--fact-label)" : "10rem");
   const list = (
     <dl
       data-slot="description-list"
       data-layout={layout}
-      style={{ "--dl-label": labelWidth, ...style } as CSSProperties}
+      data-columns={record ? columns : undefined}
+      style={{ "--dl-label": label, ...style } as CSSProperties}
       className={cn(
         "group/dl min-w-0 text-sm",
         layout === "rows" && (divided ? "divide-y" : "grid gap-3 sm:gap-2"),
@@ -71,8 +67,7 @@ export function DescriptionList({
           "-my-2",
           // Every fact has its hairline above it, and the edge of the list cuts off those of the first row, however many
           // facts stand in it. The other edges let a focus ring out.
-          "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,calc(50%-0.5rem))),1fr))] gap-x-4 [clip-path:inset(1px_-0.5rem_-0.5rem)] @md/facts:gap-x-9",
-          recordColumns[columns],
+          "fact-grid [clip-path:inset(1px_-0.5rem_-0.5rem)]",
         ],
         !record && className,
       )}
@@ -90,12 +85,18 @@ export function DescriptionItem({
   chip,
   hint,
   mono = false,
+  span,
   className,
   children,
   ...props
 }: Omit<ComponentProps<"div">, "children"> & {
   label: ReactNode;
   children?: ReactNode;
+  /**
+   * In a `record` or a `grid`: `full` gives a text of several lines a row to itself, and `narrow` does so only where two facts
+   * of a record stand beside each other on a phone, such as for a number with a button.
+   */
+  span?: "full" | "narrow";
   /** A small button that belongs to the label, such as its chart; in a record it stands at the end of the label column. */
   action?: ReactNode;
   /**
@@ -117,10 +118,14 @@ export function DescriptionItem({
   ) : (
     children
   );
+  // Before `span` the class alone said it.
+  const whole = span === "full" || Boolean(className?.split(/\s+/).includes("col-span-full"));
   return (
     <div
       data-slot="description-item"
+      data-span={whole ? "full" : span}
       className={cn(
+        whole && "group-data-[layout=grid]/dl:col-span-full",
         // rows
         "group-data-[layout=rows]/dl:flex group-data-[layout=rows]/dl:flex-wrap group-data-[layout=rows]/dl:gap-x-5 group-data-[layout=rows]/dl:gap-y-0.5",
         "group-data-[layout=rows]/dl:in-[.divide-y]:py-2.5",

@@ -2,6 +2,7 @@ import { ActivityFeed, type ActivityItem } from "@kentos/components/common/activ
 import { ApprovalFlow, type ApprovalStep } from "@kentos/components/common/approval-flow";
 import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { InlineEdit } from "@kentos/components/common/inline-edit";
+import { LineStop, LineStops } from "@kentos/components/common/line-stops";
 import { Timeline, TimelineItem } from "@kentos/components/common/timeline";
 import { addDays, startOfDay } from "@kentos/components/lib/date";
 import {
@@ -34,6 +35,7 @@ import {
   RocketIcon,
   ShieldIcon,
   UserPlusIcon,
+  XIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -529,14 +531,14 @@ export function ContentPage() {
 
       <Demo
         title="Bir kaydın bilgileri"
-        description="record düzeni bir kaydın onlarca bilgisini satır satır gösterir: etiket ve değer yan yana, aralarında ince çizgi, genişliğe göre iki, üç ya da dört sütun. Telefonda etiket değerin üstüne geçer ve iki bilgi yan yana durur. action etikete ait küçük düğmedir ve etiket sütununun sonunda hizalanır. Boş bir bilgi yerinde kalır."
+        description="record düzeni bir kaydın onlarca bilgisini satır satır gösterir: etiket ve değer yan yana, aralarında ince çizgi, genişliğe ve bilgi sayısına göre iki, üç ya da dört sütun. Her satır sağ kenara kadar dolar: dokuz bilgi üçerli üç satır olur, son satırda kalan yer son bilgilere geçer. Telefonda etiket değerin üstüne geçer ve iki bilgi yan yana durur. span=&quot;full&quot; uzun bir metne bütün satırı verir. action etikete ait küçük düğmedir ve etiket sütununun sonunda hizalanır. Boş bir bilgi yerinde kalır."
         className="grid w-full"
         code={`<DescriptionList layout="record" columns={4}>
   <DescriptionItem label="Yapı tipi" action={<Button size="icon-xs" variant="ghost" …><ChartPieIcon /></Button>}>
     Betonarme
   </DescriptionItem>
   <DescriptionItem label="Site" />
-  <DescriptionItem label="Açıklama" className="col-span-full">…</DescriptionItem>
+  <DescriptionItem label="Açıklama" span="full">…</DescriptionItem>
 </DescriptionList>`}
       >
         <DescriptionList layout="record" columns={4}>
@@ -544,7 +546,7 @@ export function ContentPage() {
             <DescriptionItem
               key={label}
               label={label}
-              className={label === "Açıklama" ? "col-span-full" : undefined}
+              span={label === "Açıklama" ? "full" : undefined}
               action={
                 counted ? (
                   <Button size="icon-xs" variant="ghost" aria-label={`${label}: dağılım`} className="-my-1.5">
@@ -635,11 +637,83 @@ const [address, setAddress] = useState("Atatürk Mah. 12. Sok. No: 4\\nNilüfer 
         </Timeline>
       </Demo>
 
+      <LineStopsDemo />
+
       <ApprovalFlowDemo />
 
       <ActivityFeedDemo />
       <ActivityFeedStatesDemo />
     </Page>
+  );
+}
+
+/** The manholes of a sewer in the order of the water, with the level of each and the way to the next. */
+const manholes = [
+  { name: "KB3", level: "1.283,41", next: "20,1 m" },
+  { name: "KB4", level: "1.283,12", next: "20,7 m" },
+  { name: "KB5", level: "1.282,83", next: "39,7 m" },
+  { name: "KB6", level: "1.282,07" },
+] as const;
+
+/** A line whose points somebody takes out again, and lines to read. */
+function LineStopsDemo() {
+  const [out, setOut] = useState<readonly string[]>([]);
+  const left = manholes.filter(({ name }) => !out.includes(name));
+  return (
+    <Demo
+      title="Hattın noktaları"
+      description="Bir hattın başından sonuna geçtiği noktalar: hattın kendi renginde bir çizgi, her noktada adı, kısa bir not ve satır sonunda bir sayı, aralarında uzaklık. direction su ya da araç gibi giden yönü okla gösterir: known dolu, assumed içi boş. full noktada bir şey olduğunu söyler. broken araya giren noktaların yazılmadığını kesikli çizgiyle gösterir. action satırın üzerine gelince sayının yerine geçen küçük düğmedir, dokunmatik ekranda hep durur. Haritanın yanında, haritadaki çizgiyle aynı renkte kullanılır."
+      className="@container block"
+      code={`<LineStops aria-label="Hattın bacaları" color="amber" direction="known">
+  <LineStop title="KB3" note="Yunus Emre Caddesi" value="1.283,41" next="20,1 m" full />
+  <LineStop title="KB4" value="1.283,12" next="20,7 m" action={<Button variant="ghost" size="icon-xs">…</Button>} />
+  <LineStop title="KB5" value="1.282,83" next="3 nokta, 140 m" broken />
+  <LineStop title="KB9" value="1.282,07" full />
+</LineStops>`}
+    >
+      <div className="grid items-start gap-8 @3xl:grid-cols-3">
+        <div className="grid gap-2">
+          <LineStops aria-label="Hattın bacaları" color="amber" direction="known">
+            {left.map(({ name, level, ...more }, at) => (
+              <LineStop
+                key={name}
+                title={name}
+                note={at === 0 ? "Yunus Emre Caddesi" : at === left.length - 1 ? "arıtma tesisi" : undefined}
+                value={level}
+                next={at < left.length - 1 && "next" in more ? more.next : undefined}
+                full={at === 0 || at === left.length - 1}
+                action={
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`${name} bacasını çıkar`}
+                    title="Çıkar"
+                    onClick={() => setOut([...out, name])}
+                  >
+                    <XIcon />
+                  </Button>
+                }
+              />
+            ))}
+          </LineStops>
+          {out.length ? (
+            <Button variant="outline" size="sm" onClick={() => setOut([])}>
+              Geri al
+            </Button>
+          ) : null}
+        </div>
+        <LineStops aria-label="Ölçülen noktalar" color="blue" direction="assumed">
+          <LineStop title="101" note="ucu boşta" value="1.283,410" next="20,1 m" />
+          <LineStop title="102" value="1.283,120" next="3 nokta, 81,4 m" broken />
+          <LineStop title="106" note="Ø200 hattının doğu ucunda" value="1.282,070" full />
+        </LineStops>
+        <LineStops aria-label="Otobüs hattının durakları">
+          <LineStop title="Gar" note="Merkez" full next="640 m" />
+          <LineStop title="Çarşı" note="Merkez" next="670 m" />
+          <LineStop title="Hastane" note="Merkez" full />
+        </LineStops>
+      </div>
+    </Demo>
   );
 }
 

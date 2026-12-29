@@ -601,6 +601,7 @@ export function FileUpload({
   maxFiles,
   multiple = true,
   compact = false,
+  fill = false,
   onUpload,
   onRetry,
   concurrency = 3,
@@ -632,6 +633,11 @@ export function FileUpload({
   multiple?: boolean;
   /** The box is only as high as the row of a file, so nothing below a field for one file moves when somebody picks it. */
   compact?: boolean;
+  /**
+   * The box takes the height of its place, such as the part of a window that shows what is in the file once somebody chose it.
+   * Not with `compact`.
+   */
+  fill?: boolean;
   /**
    * Sends one file. Report progress with `onProgress(0–100)`, stop when
    * `signal` aborts, resolve with the stored address (optional); throw an
@@ -896,7 +902,12 @@ export function FileUpload({
     <div
       data-slot="file-upload"
       // A single shrinkable column: a long file name truncates instead of widening the list on phones.
-      className={cn("grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-3", className)}
+      className={cn(
+        "grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-3",
+        // A single file that somebody chose is one row, and files below the box leave it as high as its words.
+        fill && !only && "h-full grid-rows-[minmax(min-content,1fr)]",
+        className,
+      )}
       {...props}
     >
       {/* biome-ignore lint/a11y/noStaticElementInteractions: dropping files is a pointer extra; the button inside is the keyboard path */}
@@ -971,6 +982,7 @@ export function FileUpload({
               compact
                 ? "@container/drop min-h-15.5 gap-3 px-2.5 py-1.5 text-start"
                 : "min-h-28 flex-col justify-center gap-1.5 px-4 py-5 text-center md:min-h-32",
+              fill && "text-balance",
               "hover:border-primary hover:bg-(--surface-hover) focus-visible:border-primary focus-visible:shadow-(--focus-shadow)",
               "data-[dragging]:border-primary data-[dragging]:bg-(--surface-brand-subtle)",
               "aria-invalid:border-(--input-border-invalid) aria-invalid:bg-(--input-bg-invalid) aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:shadow-(--shadow-focus-danger)",
@@ -980,14 +992,15 @@ export function FileUpload({
           >
             <UploadIcon
               aria-hidden
+              strokeWidth={fill ? 1.5 : undefined}
               className={cn(
                 "shrink-0 text-muted-foreground transition-colors duration-(--duration-fast) group-data-[dragging]/drop:text-primary",
                 // In the middle of where the picture of a file stands.
-                compact ? "mx-2.5 size-5" : "size-6",
+                compact ? "mx-2.5 size-5" : fill ? "mb-1.5 size-9" : "size-6",
               )}
             />
             <span className={compact ? "grid min-w-0" : "contents"}>
-              <span id={choiceId} className="font-medium text-sm text-strong">
+              <span id={choiceId} className={cn("font-medium text-strong", fill ? "text-base" : "text-sm")}>
                 {dragging ? labels.dragging : labels.choose}
                 {dragging ? null : (
                   <span
@@ -1003,7 +1016,15 @@ export function FileUpload({
                 )}
               </span>
               {hintText ? (
-                <span id={hintId} className="max-w-prose text-muted-foreground text-xs leading-relaxed">
+                <span
+                  id={hintId}
+                  // The size stands before the height of the lines, which it would take away.
+                  className={cn(
+                    "max-w-prose text-muted-foreground",
+                    fill ? "text-sm" : "text-xs",
+                    "leading-relaxed",
+                  )}
+                >
                   {hintText}
                 </span>
               ) : null}

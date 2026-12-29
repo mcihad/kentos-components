@@ -13,18 +13,41 @@ async function openMap(page: Page) {
   return map;
 }
 
+/**
+ * Puts a layer on the map or takes it off, as a reader does: with its name in the row at the top, and with the menu at the end
+ * of the row where it has no room there, as on a phone.
+ */
+async function switchLayer(map: Locator, name: string, on: boolean) {
+  const inRow = map.getByRole("switch", { name });
+  if (await inRow.isVisible()) await inRow.click();
+  else {
+    const page = map.page();
+    await map.getByRole("button", { name: /^Katmanlar: \+/ }).click();
+    // A menu on a desktop, a sheet with buttons that stay pressed on a phone. It stays open for the next one.
+    const entry = (state: boolean) =>
+      page
+        .getByRole("menuitemcheckbox", { name, exact: true, checked: state })
+        .or(page.getByRole("button", { name, exact: true, pressed: state }));
+    await entry(!on).click();
+    await expect(entry(on)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(entry(on)).toHaveCount(0);
+  }
+  await expect(layerOf(map, name)).toHaveAttribute("aria-checked", String(on));
+}
+
+/** The switch of a layer, also where the row has no room for it. */
+const layerOf = (map: Locator, name: string) =>
+  map.locator('[data-slot="map-view-layers"] [role="switch"]', { hasText: name });
+
 test("the legend switches a layer, and a pressed shape says what it is", async ({ page }) => {
   const map = await openMap(page);
   // The middle and the zoom, for a test that has to find a place on the canvas.
   await expect(map.locator("[data-drawn]")).toHaveAttribute("data-drawn", /^32\.\d+,39\.\d+,1\d(\.\d+)?$/);
-  const legend = map.getByRole("list", { name: "Katmanlar" });
-  const parcels = legend.getByRole("switch", { name: "Parseller" });
-  await expect(parcels).toBeChecked();
-  const doors = legend.getByRole("switch", { name: "Kapılar" });
-  await expect(doors).not.toBeChecked();
-  await doors.click();
-  await expect(doors).toBeChecked();
-  await doors.click();
+  await expect(map.getByRole("list", { name: "Katmanlar" }).getByRole("switch").first()).toBeChecked();
+  await expect(layerOf(map, "Kapılar")).toHaveAttribute("aria-checked", "false");
+  await switchLayer(map, "Kapılar", true);
+  await switchLayer(map, "Kapılar", false);
 
   // The second row of parcels from the top, away from the legend and the streets.
   const box = await map.boundingBox();
@@ -110,7 +133,7 @@ test("a network has a colour for each layer, and the answer about a chosen place
       await map.screenshot({ path: `${process.env.LOOK}/network-${name}-${info.project.name}.png` });
   };
   const legend = map.getByRole("list", { name: "Katmanlar" });
-  await expect(legend.getByRole("switch", { name: "Atık su hatları" })).toBeChecked();
+  await expect(layerOf(map, "Atık su hatları")).toHaveAttribute("aria-checked", "true");
   await look("open");
 
   // The box and the streets that the demo invents.
@@ -187,19 +210,28 @@ test("a network has a colour for each layer, and the answer about a chosen place
   await look("pipe");
   await card.getByRole("button", { name: "Kapat" }).click();
 
-  // What the row has no room for stands in the menu at its end, where several change in a row.
+  // Every name in the row stands there whole. The menu at its end has them all, also those that the row has no room for.
   const more = map.getByRole("button", { name: /^Katmanlar: \+/ });
-  if (!(await more.isVisible())) return;
-  await more.click();
-  await look("menu");
-  // A menu on a desktop, a sheet with buttons that stay pressed on a phone.
-  const outfalls = page
-    .getByRole("menuitemcheckbox", { name: "Deşarj noktaları", checked: true })
-    .or(page.getByRole("button", { name: "Deşarj noktaları", pressed: true }));
-  await outfalls.click();
-  await expect(outfalls).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await expect(legend.getByRole("switch", { name: "Deşarj noktaları" })).not.toBeChecked();
+  const frame = await map.boundingBox();
+  const names = await legend.getByRole("switch").all();
+  const layers = await legend.locator('[role="switch"]').count();
+  for (const name of names) {
+    const box = await name.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual((frame?.x ?? 0) + (frame?.width ?? 0));
+  }
+  if (!(await more.isVisible())) {
+    expect(names).toHaveLength(layers);
+    return;
+  }
+  expect(await more.innerText()).toContain(`+${layers - names.length}`);
+  const last = await names.at(-1)?.boundingBox();
+  expect((await more.boundingBox())?.x).toBeGreaterThanOrEqual((last?.x ?? 0) + (last?.width ?? 0));
+  if (process.env.LOOK) {
+    await more.click();
+    await look("menu");
+    await page.keyboard.press("Escape");
+  }
+  await switchLayer(map, "Deşarj noktaları", false);
 });
 
 test("a press takes the nearer of two lines that lie side by side", async ({ page }) => {
@@ -824,9 +856,9 @@ test("a map fills its page to the edges, the row above it keeps its room, and a 
   }
   if (process.env.LOOK)
     await example.screenshot({ path: `${process.env.LOOK}/panel-${info.project.name}.png` });
+  const body = panel.locator('[data-slot="map-panel-body"]');
   // A long text scrolls under the head of the panel, which stays. It never makes the map higher, which would then end below
   // the window.
-  const body = panel.locator('[data-slot="map-panel-body"]');
   const name = panel.getByRole("heading", { name: "Kavak Sokak" });
   const top = (await name.boundingBox())?.y;
   const scrolls = await body.evaluate((element) => {

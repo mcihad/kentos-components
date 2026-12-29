@@ -352,6 +352,11 @@ export type DataTableProps<T> = {
    * while rows are checked. Empty `checked` once it is done.
    */
   bulkActions?: ReactNode;
+  /**
+   * False where the place around the table says how many rows are checked and goes on with them, such as the footer of
+   * a window: the bar with their number stays away, and the rows keep its room.
+   */
+  checkedBar?: boolean;
   /** The word before the sums of the columns that have a `total` ("Toplam"). */
   totalLabel?: string;
   onRowClick?: (row: T) => void;
@@ -428,6 +433,7 @@ export function DataTable<T>({
   defaultChecked = [],
   onCheckedChange,
   bulkActions,
+  checkedBar = true,
   totalLabel = "Toplam",
   onRowClick,
   renderLink,
@@ -932,7 +938,7 @@ export function DataTable<T>({
           {checkedIds.length ? `${formatNumber(checkedIds.length)} ${noun} seçildi` : null}
         </p>
       ) : null}
-      {anyChecked ? (
+      {anyChecked && checkedBar ? (
         <CheckedBar
           // While the rows load none of them is there to be counted.
           away={
@@ -1943,7 +1949,7 @@ function MobileList<T>({
                     ) : null}
                   </div>
                   {rowDetails.length ? (
-                    <dl className="-mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    <dl className="-mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
                       {rowDetails.map((c) => (
                         <div key={c.id} className="flex min-w-0 max-w-full items-baseline gap-1.5">
                           <dt className="shrink-0 text-muted-foreground">{c.header}</dt>

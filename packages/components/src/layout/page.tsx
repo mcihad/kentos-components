@@ -506,7 +506,8 @@ export function PageBreadcrumb({ className, children }: { className?: string; ch
 // the title keeps its place on the rule. On phones the app bar names the page:
 // the meta, then the filters in a row that scrolls sideways. A subject keeps
 // the row to one line of parts: its own two lines end in "…", and before they
-// get too short to say anything, the secondary actions give up their names.
+// get too short to say anything, the secondary actions give up their names, and
+// then their places in the row.
 /** What the page is for, as a quiet line: under the slim row, on phones above the filters. */
 function StripDescription({ className, children }: { className?: string; children: ReactNode }) {
   return (
@@ -546,7 +547,8 @@ function PageStrip({
   flush: boolean;
 }) {
   const row = useRef<HTMLDivElement>(null);
-  const iconsOnly = useIsNarrow(row, roomBesideSubject(actions), subject ? undefined : false);
+  const iconsOnly = useIsNarrow(row, roomForNames(actions), subject ? undefined : false);
+  const inMenu = useIsNarrow(row, roomForIcons(actions), subject ? undefined : false);
   if (mobile) {
     return (
       <div
@@ -636,7 +638,7 @@ function PageStrip({
             ) : null}
             {actions !== null ? (
               <div className="ml-auto flex min-w-0 items-start">
-                <PageToolbar label={actionsLabel} iconsOnly={iconsOnly}>
+                <PageToolbar label={actionsLabel} iconsOnly={iconsOnly} inMenu={inMenu}>
                   {actions}
                 </PageToolbar>
               </div>
@@ -670,15 +672,22 @@ function PageStrip({
   );
 }
 
-// Below this width of the row, in rem, a subject has less than 16rem beside
-// the names of the actions, each about 8.5rem wide.
-function roomBesideSubject(actions: ReactNode) {
-  return 16 + 8.5 * flattenActions(actions).filter((item) => present(item) && isShown(item)).length;
+// Below these widths of the row, in rem, a subject has less than 16rem beside
+// the names of the actions, each about 8.5rem wide, and less than 12rem beside
+// the icons of the secondary ones.
+const shownActions = (actions: ReactNode) =>
+  flattenActions(actions).filter((item) => present(item) && isShown(item));
+const roomForNames = (actions: ReactNode) => 16 + 8.5 * shownActions(actions).length;
+function roomForIcons(actions: ReactNode) {
+  const shown = shownActions(actions);
+  const primary = shown.filter(isPrimary).length;
+  return 12 + 8.5 * primary + 2.5 * (shown.length - primary);
 }
 
 // The name of what the page is about: the icon in a tile, and beside it two
 // lines at most, whatever their length. It keeps 8rem whatever the actions
-// need; those then scroll in their toolbar.
+// need; should even the menu and the primary one ask for more, they scroll in
+// their toolbar.
 function Subject({
   icon: SubjectIcon,
   name,
@@ -706,13 +715,39 @@ function Subject({
   );
 }
 
-// The page's actions as one toolbar: the secondary ones in a frame, the
+// The secondary actions in frames: a PageActionToolbar, such as the switch between a list and its map, has one of its own,
+// or an action beside it would look like another view. The others share one.
+function inFrames(actions: ReactNode[]): ReactNode[] {
+  const frames: ReactNode[] = [];
+  let shared: ReactNode[] = [];
+  const close = () => {
+    if (shared.length) {
+      frames.push(
+        <ToolbarGroup key={`shared-${frames.length}`} framed>
+          {shared}
+        </ToolbarGroup>,
+      );
+    }
+    shared = [];
+  };
+  for (const action of actions.filter(isShown)) {
+    if (isValidElement(action) && action.type === PageActionToolbar) {
+      close();
+      frames.push(action);
+    } else shared.push(action);
+  }
+  close();
+  return frames;
+}
+
+// The page's actions as one toolbar: the secondary ones in frames, the
 // primary one (an action or a menu with variant "default", passed directly)
-// beside it as a filled button. A single tab stop; arrow keys move between the actions.
+// beside them as a filled button. A single tab stop; arrow keys move between the actions.
 function PageToolbar({
   label,
   size = "md",
   iconsOnly = false,
+  inMenu = false,
   className,
   children,
 }: {
@@ -721,6 +756,8 @@ function PageToolbar({
   size?: "sm" | "md";
   /** The secondary actions say their names in a tooltip. */
   iconsOnly?: boolean;
+  /** Several secondary actions stand in a menu, so nothing cuts off the primary one. */
+  inMenu?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -737,7 +774,15 @@ function PageToolbar({
     >
       <SurfaceContext.Provider value="strip">
         <IconsContext.Provider value={iconsOnly}>
-          {rest.length ? <ToolbarGroup framed>{rest}</ToolbarGroup> : null}
+          {inMenu && rest.filter(isShown).length > 1 ? (
+            <ToolbarGroup framed>
+              <PageActionMenu icon={EllipsisIcon} label={label} hideLabel>
+                {rest}
+              </PageActionMenu>
+            </ToolbarGroup>
+          ) : (
+            inFrames(rest)
+          )}
           {primary}
         </IconsContext.Provider>
       </SurfaceContext.Provider>
@@ -1178,7 +1223,7 @@ export function PageActionMenu({
 
 /**
  * Related actions as icon buttons: a joined toolbar in the header, a group
- * in the page toolbar, a titled group in the phone sheet.
+ * with a frame of its own in the page toolbar, a titled group in the phone sheet.
  */
 export function PageActionToolbar({
   label,
@@ -1198,7 +1243,7 @@ export function PageActionToolbar({
   if (hidden) return null;
   if (surface === "strip") {
     return (
-      <ToolbarGroup aria-label={label} className={className}>
+      <ToolbarGroup framed aria-label={label} className={className}>
         <SurfaceContext.Provider value="toolbar">{children}</SurfaceContext.Provider>
       </ToolbarGroup>
     );

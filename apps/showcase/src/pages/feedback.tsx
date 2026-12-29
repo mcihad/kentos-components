@@ -1,8 +1,10 @@
+import { DataTable } from "@kentos/components/common/data-table";
 import { Segmented } from "@kentos/components/common/segmented";
 import { EmptyState, ErrorState, SuccessState } from "@kentos/components/common/states";
 import { Alert, AlertActions, AlertDescription, AlertDismiss, AlertTitle } from "@kentos/components/ui/alert";
 import { Badge, BadgeAnchor } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
+import { Card } from "@kentos/components/ui/card";
 import { Skeleton } from "@kentos/components/ui/skeleton";
 import {
   BellIcon,
@@ -23,6 +25,42 @@ import { Demo, Page, ToastToneContext } from "../demo";
 
 const defaultChips = ["production", "seviye: hata", "son 24 saat", "Nilüfer Belediyesi"];
 
+type ReadLine = { id: string; name: string; debt: string };
+
+const readLines: ReadLine[] = [
+  { id: "1", name: "Ayşe Demir", debt: "1.250,00" },
+  { id: "2", name: "Mehmet Kaya", debt: "480,50" },
+  { id: "3", name: "Zeynep Arslan", debt: "2.105,75" },
+];
+
+/** What a file holds, with what somebody should know about it above its rows. */
+function ReadLinesExample() {
+  const [checked, setChecked] = useState(["1", "2", "3"]);
+  return (
+    <Card className="gap-0 overflow-hidden py-0">
+      <Alert variant="warning" flush>
+        <TriangleAlertIcon />
+        <AlertDescription>2 satır okunamadı: 4 ve 9.</AlertDescription>
+      </Alert>
+      <DataTable
+        flush
+        caption="Dosyadaki borçlar"
+        columns={[
+          { id: "name", header: "Mükellef", mobile: "title", value: (line) => line.name },
+          { id: "debt", header: "Borç (₺)", align: "end", mobile: "trailing", value: (line) => line.debt },
+        ]}
+        rows={readLines}
+        getRowId={(line) => line.id}
+        checkable
+        checked={checked}
+        onCheckedChange={setChecked}
+        checkedBar={false}
+        exportable={false}
+      />
+    </Card>
+  );
+}
+
 /** Alerts, badges, skeletons, toasts, empty and error states. */
 export function FeedbackPage() {
   const [quota, setQuota] = useState(true);
@@ -35,7 +73,7 @@ export function FeedbackPage() {
     >
       <Demo
         title="Uyarı kutuları"
-        description="Sayfanın içinde kalan mesajlar. Varyant tonu belirler: bilgi, başarı, uyarı, hata. AlertActions düğmeleri açıklamanın altına, AlertDismiss kapatma düğmesini köşeye koyar."
+        description="Sayfanın içinde kalan mesajlar. Varyant tonu belirler: bilgi, başarı, uyarı, hata. AlertActions düğmeleri açıklamanın altına, AlertDismiss kapatma düğmesini köşeye koyar. flush ile uyarı, bir tablonun üstünde kenardan kenara durur."
         className="grid w-full gap-3"
         code={`<Alert variant="info">
   <InfoIcon />
@@ -51,7 +89,15 @@ export function FeedbackPage() {
   <AlertDismiss onClick={hide} />
 </Alert>
 <Alert variant="destructive">…</Alert>
-<Alert>…</Alert>`}
+<Alert>…</Alert>
+
+<Card className="gap-0 overflow-hidden py-0">
+  <Alert variant="warning" flush>
+    <TriangleAlertIcon />
+    <AlertDescription>2 satır okunamadı: 4 ve 9.</AlertDescription>
+  </Alert>
+  <DataTable flush … />
+</Card>`}
       >
         <Alert variant="info">
           <InfoIcon />
@@ -99,6 +145,7 @@ export function FeedbackPage() {
             Önerilen düzeltmeyi hata sayfasının Yapay zekâ sekmesinde görebilirsiniz.
           </AlertDescription>
         </Alert>
+        <ReadLinesExample />
       </Demo>
       <Demo
         title="Rozetler"

@@ -56,6 +56,38 @@ export function formatNumber(n: Numeric): string {
   return numberFmt.format(n);
 }
 
+const decimalFmts = new Map<number, Intl.NumberFormat>();
+
+/**
+ * 1.284,50: at least so many digits after the comma, so that measured values under one another line up by it. A value that is
+ * known more exactly keeps its third digit.
+ */
+export function formatDecimals(n: Numeric, digits: number): string {
+  let format = decimalFmts.get(digits);
+  if (!format) {
+    format = new Intl.NumberFormat("tr-TR", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: Math.max(digits, 3),
+    });
+    decimalFmts.set(digits, format);
+  }
+  return format.format(n);
+}
+
+/**
+ * How many digits after the comma the most exact of some values has, up to `most`. With `formatDecimals` the values of a
+ * column, such as those of one device, then line up by the comma without a zero too many.
+ */
+export function decimalsOf(values: Iterable<number>, most = 3): number {
+  let digits = 0;
+  for (const value of values) {
+    // Rounded first: a computed 2,87 is often 2,8700000000000045.
+    const [, decimals = ""] = value.toFixed(most).split(".");
+    digits = Math.max(digits, decimals.replace(/0+$/, "").length);
+  }
+  return digits;
+}
+
 /** 1,2 B / 3,4 Mn for large numbers, exact below 10.000. */
 export function formatCompact(n: Numeric): string {
   const v = typeof n === "bigint" ? Number(n) : n;

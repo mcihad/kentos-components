@@ -53,7 +53,8 @@ A facet of the type `text` is a small field in the row itself, for a value that
 people type faster than they pick, such as the city that tells two people of one
 name apart. Its name always shows ("Şehir: ankara"), Escape and × empty it, Tab
 goes on to the next one, and it waits for `searchDelay` like the search. Its width stays the same while
-somebody types; in a narrow bar it gives room before the row scrolls.
+somebody types; in a narrow bar it gives room before the row scrolls. Until somebody types, that room belongs
+to the name, so it is not cut off.
 
 `joined` draws the search field and the chips as one control instead of
 apart: one frame like a field's, square chips divided by hairlines, the

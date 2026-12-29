@@ -3,7 +3,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TooltipProvider } from "../ui/tooltip";
 import { AppShell, AppShellMain } from "./app-shell";
-import { PageAction, PageActionMenu, PageActionSeparator, PageWrapper, soleAction, soleMenu } from "./page";
+import {
+  PageAction,
+  PageActionMenu,
+  PageActionSeparator,
+  PageActionToolbar,
+  PageWrapper,
+  soleAction,
+  soleMenu,
+} from "./page";
 
 const noop = () => {};
 
@@ -213,6 +221,57 @@ describe("PageWrapper header", () => {
     );
     // The primary action closes the frame and stands after it.
     expect(frame.slice(0, frameEnd)).toMatch(/<\/div><button[^>]*data-tone="primary"[^>]*><span[^>]*>$/);
+  });
+
+  it("gives a toolbar of actions, such as the switch between two views, a frame of its own", () => {
+    const html = render(
+      usersPage({
+        actions: (
+          <>
+            <PageAction label="Yenile" onClick={noop} />
+            <PageActionToolbar label="Görünüm">
+              <PageAction label="Liste" onClick={noop} />
+              <PageAction label="Harita" onClick={noop} />
+            </PageActionToolbar>
+            <PageAction label="Yazdır" onClick={noop} />
+            <PageAction label="Kullanıcı ekle" variant="default" onClick={noop} />
+          </>
+        ),
+      }),
+      { pageHeader: "bar" },
+    );
+    const strip = html.slice(html.indexOf('data-slot="page-strip"'), html.indexOf('data-slot="page-body"'));
+    const frames = strip.split('role="group"').slice(1);
+    expect(frames).toHaveLength(3);
+    expect(frames[0]).toContain("Yenile");
+    expect(frames[1]).toContain('aria-label="Görünüm"');
+    expect(frames[1]).toContain("Harita");
+    expect(frames[2]).toContain("Yazdır");
+    // Each of them has its line, and none stands in another.
+    for (const frame of frames) expect(frame.slice(0, frame.indexOf(">"))).toMatch(/ border /);
+    expect(frames[0]).toMatch(/<\/div><div[^>]*$/);
+  });
+
+  it("keeps the other actions in one frame where a toolbar between them is left out", () => {
+    const html = render(
+      usersPage({
+        actions: (
+          <>
+            <PageAction label="Yenile" onClick={noop} />
+            <PageActionToolbar label="Görünüm" hidden>
+              <PageAction label="Harita" onClick={noop} />
+            </PageActionToolbar>
+            <PageAction label="Yazdır" onClick={noop} />
+          </>
+        ),
+      }),
+      { pageHeader: "bar" },
+    );
+    const strip = html.slice(html.indexOf('data-slot="page-strip"'), html.indexOf('data-slot="page-body"'));
+    const frames = strip.split('role="group"').slice(1);
+    expect(frames).toHaveLength(1);
+    expect(frames[0]).toMatch(/Yenile.*Yazdır/);
+    expect(strip).not.toContain("Harita");
   });
 
   it("draws a menu that is the primary action without a frame around it", () => {

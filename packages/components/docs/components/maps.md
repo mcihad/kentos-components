@@ -100,8 +100,8 @@ Behaviour:
 - Only the colour tells the lines of two layers apart, so do not rely on it
   alone: give the lines labels, and let the card of a pressed one say what it is.
 - The names of the layers stand in one row at the top, each a switch with its
-  mark. What the row has no room for fades out, and stands with the others in a
-  menu at its end.
+  mark. As many as fit stand there whole; the menu at the end of the row has all of
+  them.
 - A chosen shape does not hide under its own card: the map moves just so far that
   the shape stands above or beside it, until the reader moves the map or it goes
   to another `target`. It does the same for the last place of a `sketch`, such as
@@ -320,9 +320,10 @@ belong in a window after it.
 What a page says beside the `MapView` that fills it, such as the numbers of the
 answer that the map draws. It looks like the page of a record that became narrow:
 at the top what it is about, and below it cards on the ground of the page. It is
-22rem wide (24rem on a wide screen) at the right of the map and as high, and
+22.5rem wide (25rem on a wide screen) at the right of the map and as high, and
 under it on a phone, at most 45 % of the screen high. Its body scrolls, and
-leaves the map its size. It stands after the map in a body that is
+leaves the map its size. Its cards end `--gutter` before the edge, where the rest
+of the page ends, also beside a scroll bar. It stands after the map in a body that is
 `flex flex-col md:flex-row`, as in the example above. For what one pressed shape
 is, use `details` of the map.
 
@@ -338,7 +339,8 @@ is, use `details` of the map.
 | `closeLabel`  | "Kapat"                                                                                |
 
 `MapPanelSection` is one part of the body as a card: `title` in one line, `count`
-after it, `chip` such as a `LegalChip` with `inline`, `trailing` with a word for
+after it, `chip` such as a `LegalChip` with `inline`, of which only the icon has room
+here, `trailing` with a word for
 the numbers at the ends of the rows ("Uzaklık"), and from edge to edge what stands
 below, mostly a `RecordList` with `flush` and `dense`.
 

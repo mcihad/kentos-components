@@ -73,7 +73,7 @@ Label–value pairs in a `<dl>`. Empty values render a dash (read as "Yok").
 | `layout`                 | `rows` (label column + value; the value under its label where it has less than 14rem, as on phones), `inline` (value right-aligned: side panels), `grid` (label above value), `record` (the dozens of facts of one record: rows of label and value between hairlines, several beside each other) |
 | `divided`                | rules between rows (`rows`, `inline`; a `record` always has them)                                                                                                                                                                                                                                |
 | `columns`                | `grid`, `record`: at most 2, 3 or 4, as many as fit in the list (`grid`: 8rem each, 12rem each with 2; `record`: 19rem each, and in a list under 28rem two with the label above the value)                                                                                                       |
-| `labelWidth`             | `rows`, `record`: label column width, default `10rem`                                                                                                                                                                                                                                            |
+| `labelWidth`             | `rows`, `record`: label column width, default `10rem`, and in a `record` up to `12.5rem` where its columns are wide                                                                                                                                                                              |
 
 `DescriptionItem`: `label` (required), children (the value), `hint` (muted
 line under the value), `mono` (keys, hashes, URLs), `action` (a small button
@@ -81,9 +81,18 @@ that belongs to the label, such as its chart; in a `record` these stand in one
 line at the end of the label column), `chip` (an `inline` chip that belongs to
 the value, such as the law behind it: it stays on the line of the value, is only
 its icon where the value leaves too little room, and is gone where not even that
-fits, so it never cuts a number or a word). A text of several lines takes a whole row
-of a `record` or a `grid` with `className="col-span-full"`. The `className` of a
-`record` goes to the box around its `dl`, by whose width the columns go.
+fits, so it never cuts a number or a word). `span="full"` gives a text of several
+lines a whole row of a `record` or a `grid`, and `span="narrow"` does so only where
+two facts of a `record` stand beside each other on a phone, such as for a number with
+a button. The `className` of a `record` goes to the box around its `dl`, by whose
+width the columns go.
+
+Every row of a `record` ends at the end of the list. So it takes fewer columns than
+it has room for where that fills its rows, such as three for nine facts, and what the
+last row still leaves goes to its last facts. Nobody has to count them. A fact with a
+whole row to itself does not count, and those after it first fill the row above it. A
+screen reader reads the facts in the order of the code: where that matters, let the fact
+with its own row be the last one.
 
 ```tsx
 <DescriptionList layout="rows" divided>
@@ -98,7 +107,7 @@ of a `record` or a `grid` with `className="col-span-full"`. The `className` of a
   <DescriptionItem label="Yapı tipi" action={<ChartButton field="structureKind" />}>
     Betonarme
   </DescriptionItem>
-  <DescriptionItem label="Açıklama" className="col-span-full">
+  <DescriptionItem label="Açıklama" span="full">
     {note}
   </DescriptionItem>
 </DescriptionList>;
@@ -175,6 +184,38 @@ history by day, with actors and comments, use `ActivityFeed`.
   <TimelineItem tone="muted" pending title="Sürümde doğrulanacak" />
 </Timeline>;
 ```
+
+## `common/line-stops` — `LineStops`, `LineStop`
+
+What a line passes from its beginning to its end, drawn as the plan of a tram line
+draws its stops: the manholes of a sewer, the points of a road. It stands beside the
+`MapView` that shows the same line, in the same colour, and says what the map has no
+room for.
+
+```tsx
+<LineStops aria-label="Hattın bacaları" color="amber" direction="known">
+  <LineStop title="KB3" note="Yunus Emre Caddesi" value="1.283,41" next="20,1 m" full />
+  <LineStop title="KB4" value="1.283,12" next="3 baca, 140 m" broken />
+  <LineStop title="KB9" value="1.282,07" full />
+</LineStops>;
+```
+
+`LineStops` is an `<ol>`: `color` is a name of [`lib/tag-color`](feedback.md),
+without it the primary colour, and `direction` puts an arrow before each next stop,
+filled where the way is `known` and hollow where it is `assumed`, as on the map.
+Arrows and discs are only drawn. A screen reader hears the stops in their order, so
+say in words beside the list whether the way is only assumed, and in the `note` of a
+stop what stands there.
+
+| Prop (`LineStop`) | Notes                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`           | required; its name                                                                                                                    |
+| `note`            | a few quiet words after the name, such as what stands there                                                                           |
+| `value`           | at the end of the row, such as its height                                                                                             |
+| `full`            | something stands at the stop: a full disc instead of a ring                                                                           |
+| `next`            | what lies before the next stop, such as the distance; the last one has none                                                           |
+| `broken`          | stops are left out before the next one: a broken line, and `next` says how many                                                       |
+| `action`          | a small button (`size="icon-xs"`) with an `aria-label`; a mouse sees it in place of the `value`, on a touch screen it stands after it |
 
 ## `common/approval-flow` — `ApprovalFlow`, `currentApprovalStep`, types `ApprovalStep`, `ApprovalStatus`, `ApprovalFlowLabels`
 

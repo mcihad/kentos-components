@@ -29,7 +29,6 @@ import { ActionMenu } from "./action-menu";
 import { MapSign } from "./map-sign";
 import { Spinner } from "./spinner";
 import { ErrorState } from "./states";
-import { tabsFade, useTabsOverflow } from "./tabs-menu";
 
 /*
  * A few drawings on a street map: a building in its parcel, a street, a door,
@@ -619,9 +618,29 @@ export function MapView({
 /** The frame of what floats on the map: the ground shows through it a little. */
 const floating = "rounded-lg bg-card shadow-(--shadow-md)";
 
+/** The room for the menu at the end of the row of layers, with the space before it, in pixels. */
+const menuRoom = 72;
+
+/** How many of the names in the row stand in its frame whole, with the menu after them if those are not all. */
+function wholeNames(frame: HTMLElement, row: HTMLElement): number {
+  const { columnGap, paddingLeft, paddingRight } = getComputedStyle(row);
+  const [gap = 0, ...edges] = [columnGap, paddingLeft, paddingRight].map(
+    (value) => Number.parseFloat(value) || 0,
+  );
+  const names = Array.from(row.children, (name) => name.getBoundingClientRect().width);
+  let end = edges.reduce((sum, edge) => sum + edge, 0) - gap;
+  // Where each of them ends, when all stand in the row.
+  const ends = names.map((width) => {
+    end += width + gap;
+    return end;
+  });
+  if (end <= frame.clientWidth) return names.length;
+  return ends.filter((own) => own <= frame.clientWidth - menuRoom).length;
+}
+
 /**
- * The names of the layers, each a switch, in one row over the map. Those that do not fit stand in a menu at its end, with
- * the others, as the tabs of a row do.
+ * The names of the layers, each a switch, in one row over the map. As many as stand in it whole: none is cut off, and the
+ * menu at the end has them all.
  */
 function Legend({
   label,
@@ -632,20 +651,43 @@ function Legend({
   layers: readonly MapLayer[];
   onHiddenChange: ((id: string, hidden: boolean) => void) | undefined;
 }) {
-  const strip = useRef<HTMLUListElement>(null);
-  const { overflows, start, end, hidden: unseen } = useTabsOverflow(strip);
+  const row = useRef<HTMLUListElement>(null);
+  const [shown, setShown] = useState(layers.length);
+  useLayoutEffect(() => {
+    const names = row.current;
+    const frame = names?.parentElement;
+    if (!names || !frame) return;
+    const look = () => setShown(wholeNames(frame, names));
+    const resize = new ResizeObserver(look);
+    const watch = () => {
+      resize.disconnect();
+      for (const box of [frame, ...names.children]) resize.observe(box);
+      look();
+    };
+    watch();
+    const change = new MutationObserver(watch);
+    change.observe(names, { childList: true });
+    return () => {
+      resize.disconnect();
+      change.disconnect();
+    };
+  }, []);
+  const unseen = layers.length - shown;
   return (
     // The map moves under the finger between the switches.
     <div className="pointer-events-none absolute inset-x-2 top-2 flex items-center gap-0.5">
       <ul
-        ref={strip}
+        ref={row}
         data-slot="map-view-layers"
         aria-label={label}
-        className="scrollbar-none relative flex min-w-0 gap-1.5 overflow-x-auto p-1"
-        style={tabsFade(start, end)}
+        className="relative flex shrink-0 gap-1.5 p-1"
       >
-        {layers.map(({ id, label: name, hidden = false, loading = false, note, color, mark }) => (
-          <li key={id} data-tab-id={id} className="pointer-events-auto shrink-0">
+        {layers.map(({ id, label: name, hidden = false, loading = false, note, color, mark }, at) => (
+          <li
+            key={id}
+            // It keeps its width out of sight, by which it comes back once there is room.
+            className={cn("pointer-events-auto shrink-0", at >= shown && "invisible absolute top-1 left-1")}
+          >
             <button
               type="button"
               role="switch"
@@ -659,18 +701,23 @@ function Legend({
                   : "bg-card font-medium text-foreground enabled:pointer-fine:hover:bg-(--surface-hover)",
               )}
             >
-              <MapSign mark={mark} color={color} muted={hidden} />
+              {/* One takes the place of the other, or the whole row would move with every step of the map. */}
+              <span className="grid size-3.5 place-items-center">
+                {loading ? (
+                  <Spinner className="size-3.5" />
+                ) : (
+                  <MapSign mark={mark} color={color} muted={hidden} />
+                )}
+              </span>
               {name}
-              {loading ? (
-                <Spinner className="size-3.5" />
-              ) : hidden || !note ? null : (
+              {hidden || !note ? null : (
                 <span className="font-normal text-muted-foreground text-xs tabular">{note}</span>
               )}
             </button>
           </li>
         ))}
       </ul>
-      {overflows ? (
+      {unseen > 0 ? (
         <ActionMenu
           title={label}
           entries={layers.map(({ id, label: name, hidden = false, color, mark }) => ({
@@ -685,11 +732,11 @@ function Legend({
           <button
             type="button"
             data-slot="map-view-layers-menu"
-            aria-label={`${label}: +${unseen.length}`}
+            aria-label={`${label}: +${unseen}`}
             title={label}
             className="pointer-events-auto flex min-h-10 shrink-0 items-center gap-0.5 rounded-full bg-card px-2.5 font-semibold text-muted-foreground text-xs shadow-(--shadow-sm) tabular outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow) md:min-h-7.5"
           >
-            +{unseen.length}
+            +{unseen}
             <ChevronDownIcon aria-hidden className="size-4" />
           </button>
         </ActionMenu>

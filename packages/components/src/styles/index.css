@@ -3,8 +3,9 @@
  *
  *   @import "@kentos/components/styles/index.css";
  *
- * Tailwind, its animations, the typefaces, the design tokens, the form grid,
- * and the component sources for Tailwind to scan (so their classes are generated).
+ * Tailwind, its animations, the typefaces, the design tokens, the form grid, the
+ * facts of a record, and the component sources for Tailwind to scan (so their
+ * classes are generated).
  * Import it from the application's main CSS file; add application tokens after.
  */
 @import "tailwindcss";
@@ -12,5 +13,6 @@
 @import "./fonts.css";
 @import "./tokens.css";
 @import "./form.css";
+@import "./facts.css";
 
 @source "../";

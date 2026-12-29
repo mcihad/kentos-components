@@ -1,4 +1,4 @@
-import { type LucideIcon, Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
+import { CheckIcon, type LucideIcon, Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import {
   type ComponentProps,
@@ -23,7 +23,7 @@ import { useScrollbarWidth } from "../lib/scrollbar";
 import { type SheetDragHandlers, useSheetDrag } from "../lib/sheet-drag";
 import { focusSheetOnTouch, followVisualViewport } from "../lib/sheet-viewport";
 import { type SavedSize, useSavedSize } from "../lib/size-memory";
-import { useIsMobile } from "../lib/use-mobile";
+import { useIsMobile, useIsNarrow } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import {
   fitFrame,
@@ -58,6 +58,17 @@ import { Dialog, DialogClose, DialogDescription, DialogTitle } from "../ui/dialo
  *       </WindowDialogFooter>
  *     </WindowDialogForm>
  *   </WindowDialog>
+ *
+ * Work that goes one way, such as an import, leads through steps. The header
+ * names them, and the window keeps one frame in all of them: a column at the
+ * left with what the work is about, the body with what somebody does now, and
+ * the footer.
+ *
+ *   <WindowDialogHeader title="Noktalardan yol çiz" steps={["Noktalar", "Birleştirme", "Bilgiler"]} step={1} onStepChange={goBack} />
+ *   <WindowDialogMain>
+ *     <WindowDialogAside aria-label="Yol" controls={<Button>Sırayla birleştir</Button>}>…</WindowDialogAside>
+ *     <WindowDialogBody>…</WindowDialogBody>
+ *   </WindowDialogMain>
  */
 
 /** The colour of the header of a `WindowDialog`. */
@@ -97,6 +108,9 @@ const headerSurfaces: Record<WindowDialogVariant, string> = {
 /** The gap between the window and the edges of the screen, in pixels; full screen keeps it too. */
 const gap = 8;
 
+/** The width of a window in rem from which on a column has room beside its body: `@4xl/window`. */
+const asideFrom = 56;
+
 type WindowContext = {
   variant: WindowDialogVariant;
   full: boolean;
@@ -112,10 +126,26 @@ type WindowContext = {
 
 const WindowState = createContext<WindowContext | null>(null);
 
+/** The window itself, for what goes by its width. */
+const WindowPanel = createContext<HTMLElement | null>(null);
+
 function useWindow(part: string): WindowContext {
   const state = useContext(WindowState);
   if (!state) throw new Error(`${part} must be inside WindowDialog`);
   return state;
+}
+
+/**
+ * Whether the window around has no room for a column beside its body, on a phone and where somebody made it small: `rem` is the
+ * least width for it, that of `WindowDialogAside` without another one. What stands in the column then goes into the body, or is
+ * left out. Only a component inside the `WindowDialog` has a window around it: call it in one that the window shows, and not in
+ * the one that draws the window.
+ */
+export function useWindowIsNarrow(rem = asideFrom): boolean {
+  const panel = useContext(WindowPanel);
+  // Another object for another window, or the width of the first one would stay.
+  const box = useMemo(() => ({ current: panel }), [panel]);
+  return useIsNarrow(box, rem);
 }
 
 /** Presses on these do their own work; a press on the rest of the header moves the window. */
@@ -473,7 +503,7 @@ export function WindowDialog({
             if (e.defaultPrevented) return;
             // The first field, not the buttons of the header before it.
             const first = root.current?.querySelector<HTMLElement>(
-              `[data-slot=window-dialog-body] :is(${fields})`,
+              `:is([data-slot=window-dialog-aside],[data-slot=window-dialog-body]) :is(${fields})`,
             );
             if (!first) return;
             e.preventDefault();
@@ -487,34 +517,36 @@ export function WindowDialog({
         >
           <FocusOrigin remember={focus.remember} />
           <WindowState.Provider value={state}>
-            <div
-              className={cn(
-                "@container/window flex min-h-0 flex-1 flex-col overflow-hidden",
-                // The sheet of a phone cuts its corners itself (`contain: paint`). A second cut would thin their edge.
-                !phone && "rounded-[inherit]",
-                // The card ends behind the header and the footer, which paint the round corners alone: two layers there
-                // would harden the edge, and a light card would show around a dark header.
-                "bg-[linear-gradient(var(--card),var(--card))] bg-no-repeat [--window-foot:0px] [--window-head:0px] [background-position:0_var(--window-head)] [background-size:100%_calc(100%-var(--window-head)-var(--window-foot))]",
-                "has-[[data-slot=window-dialog-footer]]:[--window-foot:2rem] has-[[data-slot=window-dialog-header]]:[--window-head:2rem]",
-                // Without a footer the body keeps clear of the home bar of the phone.
-                "not-has-[[data-slot=window-dialog-footer]]:pb-(--window-safe,0px)",
-                headerSurfaces[variant],
-              )}
-            >
-              {phone ? (
-                <div
-                  data-slot="window-dialog-grab"
-                  {...pull}
-                  className={cn(
-                    "relative z-10 flex shrink-0 cursor-grab touch-none select-none justify-center pt-2 pb-0.5 active:cursor-grabbing",
-                    headers[variant],
-                  )}
-                >
-                  <div aria-hidden className="h-1 w-9 rounded-full bg-current opacity-30" />
-                </div>
-              ) : null}
-              {children}
-            </div>
+            <WindowPanel.Provider value={panel}>
+              <div
+                className={cn(
+                  "@container/window flex min-h-0 flex-1 flex-col overflow-hidden",
+                  // The sheet of a phone cuts its corners itself (`contain: paint`). A second cut would thin their edge.
+                  !phone && "rounded-[inherit]",
+                  // The card ends behind the header and the footer, which paint the round corners alone: two layers there
+                  // would harden the edge, and a light card would show around a dark header.
+                  "bg-[linear-gradient(var(--card),var(--card))] bg-no-repeat [--window-foot:0px] [--window-head:0px] [background-position:0_var(--window-head)] [background-size:100%_calc(100%-var(--window-head)-var(--window-foot))]",
+                  "has-[[data-slot=window-dialog-footer]]:[--window-foot:2rem] has-[[data-slot=window-dialog-header]]:[--window-head:2rem]",
+                  // Without a footer the body keeps clear of the home bar of the phone.
+                  "not-has-[[data-slot=window-dialog-footer]]:pb-(--window-safe,0px)",
+                  headerSurfaces[variant],
+                )}
+              >
+                {phone ? (
+                  <div
+                    data-slot="window-dialog-grab"
+                    {...pull}
+                    className={cn(
+                      "relative z-10 flex shrink-0 cursor-grab touch-none select-none justify-center pt-2 pb-0.5 active:cursor-grabbing",
+                      headers[variant],
+                    )}
+                  >
+                    <div aria-hidden className="h-1 w-9 rounded-full bg-current opacity-30" />
+                  </div>
+                ) : null}
+                {children}
+              </div>
+            </WindowPanel.Provider>
             {resizable && floating
               ? edges.map(({ edge, cursor, place }) => (
                   <div
@@ -567,11 +599,112 @@ const edges: { edge: WindowEdge; cursor: string; place: string }[] = [
   },
 ];
 
+/** The number of the step where somebody is, on a disc of the colour of the text around it. */
+const stepNumber: Readonly<Record<WindowDialogVariant, string>> = {
+  neutral: "text-(--surface-card)",
+  brand: "text-(--brand-bg)",
+  info: "text-(--surface-card)",
+  success: "text-(--surface-card)",
+  warning: "text-(--surface-card)",
+  danger: "text-(--surface-card)",
+};
+
+const headerStep = "flex h-(--control-h-sm) items-center gap-1.5 rounded-md px-1.5 text-sm";
+
+/** The steps in the header: those that are done with a check mark, the present one on a full disc, and those that come. */
+function HeaderSteps({
+  steps,
+  step,
+  onStepChange,
+  busy,
+  variant,
+}: {
+  steps: readonly string[];
+  step: number;
+  onStepChange?: (step: number) => void;
+  busy: boolean;
+  variant: WindowDialogVariant;
+}) {
+  const say = useKitWords();
+  return (
+    <ol
+      data-slot="window-dialog-steps"
+      aria-label={say("Adımlar")}
+      className="hidden shrink-0 items-center @3xl/window:flex"
+    >
+      {steps.map((name, at) => {
+        const done = at < step;
+        const present = at === step;
+        const words = (
+          <>
+            <span
+              aria-hidden
+              className={cn(
+                "grid size-5 shrink-0 place-items-center rounded-full border font-semibold text-2xs leading-none tabular",
+                done && "border-transparent bg-current/20",
+                // A high contrast theme fills nothing by itself, and only this disc is full.
+                present
+                  ? "border-current bg-current forced-color-adjust-none forced-colors:border-[CanvasText] forced-colors:bg-[CanvasText]"
+                  : !done && "border-current/60",
+              )}
+            >
+              {done ? (
+                <CheckIcon className="size-3" strokeWidth={3} />
+              ) : (
+                <span
+                  className={present ? cn(stepNumber[variant], "forced-colors:text-[Canvas]") : undefined}
+                >
+                  {at + 1}
+                </span>
+              )}
+            </span>
+            {name}
+            {done ? <span className="sr-only"> ({say("tamamlandı")})</span> : null}
+          </>
+        );
+        return (
+          <li key={name} aria-current={present ? "step" : undefined} className="flex items-center">
+            {at > 0 ? (
+              <span
+                aria-hidden
+                className={cn("mx-1 h-px w-5", at <= step ? "bg-current/70" : "bg-current/35")}
+              />
+            ) : null}
+            {done && onStepChange ? (
+              <button
+                type="button"
+                disabled={busy}
+                title={say("Bu adıma dön")}
+                onClick={() => onStepChange(at)}
+                className={cn(
+                  headerStep,
+                  "touch-area relative cursor-pointer font-medium outline-none transition-colors duration-(--duration-fast) hover:bg-current/12 focus-visible:shadow-(--focus-shadow) active:bg-current/20 disabled:cursor-default",
+                )}
+              >
+                {words}
+              </button>
+            ) : (
+              <span
+                className={cn(headerStep, present ? "font-semibold" : done ? "font-medium" : "opacity-80")}
+              >
+                {words}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /** The header of the window: one low row with its icon, its title, the full screen button and the close button. */
 export function WindowDialogHeader({
   icon: Icon,
   title,
   description,
+  steps,
+  step = 0,
+  onStepChange,
   actions,
   fullScreenLabel: ownFullScreenLabel,
   exitFullScreenLabel: ownExitFullScreenLabel,
@@ -583,6 +716,12 @@ export function WindowDialogHeader({
   title: ReactNode;
   /** A few words after the title on the same line, such as the name of the record. */
   description?: ReactNode;
+  /** What the steps are called through which the window leads: one or two words each. A narrow one has only "2/3" after its title. */
+  steps?: readonly string[];
+  /** Which of them it is now, from 0 on. */
+  step?: number;
+  /** Makes those that are done buttons, which lead back to them. */
+  onStepChange?: (step: number) => void;
   /** Small buttons before the full screen button. */
   actions?: ReactNode;
   fullScreenLabel?: string;
@@ -595,7 +734,7 @@ export function WindowDialogHeader({
   const closeLabel = ownCloseLabel ?? say("Kapat");
   const state = useWindow("WindowDialogHeader");
   const { setDescribed, full } = state;
-  const described = Boolean(description);
+  const described = Boolean(description) || steps !== undefined;
   useLayoutEffect(() => {
     setDescribed(described);
     return () => setDescribed(false);
@@ -638,14 +777,43 @@ export function WindowDialogHeader({
         {described ? (
           <DialogDescription
             className={cn(
-              "min-w-0 truncate text-sm leading-snug",
+              "relative min-w-0 truncate text-sm leading-snug",
               state.variant === "neutral" ? "text-muted-foreground" : "text-current opacity-85",
             )}
           >
-            {description}
+            {steps ? (
+              <>
+                <span className="sr-only">
+                  {say("Adım {0}/{1}: {2}", step + 1, steps.length, steps[step] ?? "")}
+                </span>
+                <span aria-hidden className="tabular @3xl/window:hidden">
+                  {`${step + 1}/${steps.length}`}
+                </span>
+              </>
+            ) : null}
+            {steps && description ? (
+              // Beside the number of the step a phone has no room for it.
+              <span className="@max-lg/window:sr-only">
+                <span aria-hidden className="@3xl/window:hidden">
+                  {" · "}
+                </span>
+                {description}
+              </span>
+            ) : (
+              description
+            )}
           </DialogDescription>
         ) : null}
       </div>
+      {steps ? (
+        <HeaderSteps
+          steps={steps}
+          step={step}
+          onStepChange={onStepChange}
+          busy={state.busy}
+          variant={state.variant}
+        />
+      ) : null}
       <div className="flex shrink-0 items-center gap-0.5">
         {actions}
         {state.expandable ? (
@@ -724,20 +892,79 @@ export function WindowDialogForm({
   );
 }
 
+/** The space at the edges of what scrolls in the window, with the room of its scroll bar in that at the right. */
+const bleed =
+  "[--form-bleed-end:max(0px,var(--form-bleed)-var(--scrollbar-w,0px))] [--form-bleed-top:1rem] [--form-bleed:1rem] sm:[--form-bleed:1.25rem]";
+
+/**
+ * The middle of a window that has a `WindowDialogAside` beside its body, in this order. Both are as high as it is, and each
+ * scrolls by itself.
+ */
+export function WindowDialogMain({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="window-dialog-main"
+      className={cn("flex min-h-0 flex-1 flex-col @4xl/window:flex-row", className)}
+      {...props}
+    />
+  );
+}
+
+/**
+ * The column at the start of the middle of a window: what the work is about, and the tools for what the body beside it shows.
+ * It stays while the body goes on from step to step. In a window with too little room for both it lies above the body, and
+ * `useWindowIsNarrow` tells the application, which can put its content elsewhere.
+ */
+export function WindowDialogAside({
+  controls,
+  className,
+  children,
+  ...props
+}: ComponentProps<"aside"> & {
+  /** What stays at its top while the rest scrolls, such as buttons. */
+  controls?: ReactNode;
+}) {
+  return (
+    <aside
+      data-slot="window-dialog-aside"
+      className={cn(
+        bleed,
+        // One frame with the footer, around the body where the work is.
+        "flex min-h-0 shrink-0 flex-col border-b bg-(--surface-muted) [--form-surface:var(--surface-muted)] @max-4xl/window:max-h-1/2 @4xl/window:w-88 @4xl/window:border-r @4xl/window:border-b-0",
+        className,
+      )}
+      {...props}
+    >
+      {controls ? (
+        <div
+          data-slot="window-dialog-aside-controls"
+          className="shrink-0 px-(--form-bleed) pt-(--form-bleed-top)"
+        >
+          {controls}
+        </div>
+      ) : null}
+      <div className="relative flex min-h-0 flex-1 flex-col gap-(--section-gap) overflow-y-auto overscroll-contain py-(--form-bleed-top) pr-(--form-bleed-end) pl-(--form-bleed) [scrollbar-gutter:stable]">
+        {children}
+      </div>
+    </aside>
+  );
+}
+
 /** The scrolling middle of the window. Its fields follow the width of the window with `@md/window:` classes. */
 export function WindowDialogBody({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="window-dialog-body"
       className={cn(
+        bleed,
         // A frame that scrolls by itself: what sticks to the bars of the page sticks to its own edges.
-        "relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-(--form-bleed-top) pr-(--form-bleed-end) pl-(--form-bleed) [--form-bleed-top:1rem] [--form-bleed:1rem] [--form-surface:var(--card)] [--inspector-h:var(--control-h-md)] [--inspector-r:var(--radius-md)] [--shell-top:0px] sm:[--form-bleed:1.25rem]",
+        "relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-(--form-bleed-top) pr-(--form-bleed-end) pl-(--form-bleed) [--form-surface:var(--card)] [--inspector-h:var(--control-h-md)] [--inspector-r:var(--radius-md)] [--shell-top:0px]",
         // The lower edge lies below the space at the end, or the rows of a table would show under the bar of those that
         // are checked. A body without that space ends where its content does, and the window keeps clear of the home bar.
         "[--page-safe-bottom:0px] [--shell-bottom:calc(var(--form-bleed-top)*-1)] [&.p-0]:[--shell-bottom:0px]",
         // The scroll bar stands in the space at the right, which is there without one too: no field moves when an error
         // or another part makes the content longer.
-        "[--form-bleed-end:max(0px,var(--form-bleed)-var(--scrollbar-w,0px))] [scrollbar-gutter:stable]",
+        "[scrollbar-gutter:stable]",
         // Its tabs stand still, and each of their parts scrolls by itself (FormTabs).
         "has-[>[data-slot=form-tabs]]:flex has-[>[data-slot=form-tabs]]:flex-col has-[>[data-slot=form-tabs]]:overflow-hidden has-[>[data-slot=form-tabs]:last-child]:pb-0 has-[>[data-slot=form-tabs]]:[--form-bleed-end:var(--form-bleed)] has-[>[data-slot=form-tabs]]:[scrollbar-gutter:auto]",
         className,

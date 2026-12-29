@@ -215,7 +215,7 @@ Shared conventions:
 
 ## Feedback — [components/feedback.md](components/feedback.md)
 
-- `ui/alert` Alert… — inline message that stays on the page.
+- `ui/alert` Alert… — inline message that stays on the page; `flush` from edge to edge above a table.
 - `ui/badge` Badge, BadgeAnchor, formatCount — status, count.
 - `common/tag-badge` TagBadge, TagList — tags that people name and colour: as a link, a button, removable; a list in one line with "+3".
 - `lib/tag-color` tagColors, tagColorNames, TagColor — the ten colours of tags by name.
@@ -245,7 +245,7 @@ Shared conventions:
 - `ui/alert-dialog` AlertDialog… — Radix alert dialog.
 - `common/dialogs` MessageDialog, ConfirmDialog, InputDialog, BusyDialog, ProgressDialog, LoadingDialog, CountdownDialog — ready dialogs for common moments.
 - `common/drawer` Drawer… — edge panel; bottom sheet on phones.
-- `common/window-dialog` WindowDialog, WindowDialogForm, WindowDialogHeader… — a modal like a window for dense forms: low coloured header, moves, resizes, fills the screen with a gap, remembers its size; a bottom sheet on phones.
+- `common/window-dialog` WindowDialog, WindowDialogForm, WindowDialogHeader… — a modal like a window for dense forms: low coloured header, moves, resizes, fills the screen with a gap, remembers its size; a bottom sheet on phones. Work in steps: `steps` in the header, and `WindowDialogAside`, a column beside the body that stays from step to step.
 - `lib/window-frame` moveFrame, resizeFrame, fitFrame, windowWidths — where a window stands, whole on its screen; its sizes.
 - `common/dialog-host` DialogHost, dialogs — the same dialogs as awaitable calls.
 - `common/unsaved-changes` useUnsavedChanges, UnsavedChangesDialog — guard a dirty form: the browser's prompt on close, `confirmLeave()` and its dialog ("Sayfada kal" / "Çık" / "Kaydet ve çık") before the app's own navigation.
@@ -282,6 +282,7 @@ Shared conventions:
 - `common/description-list` DescriptionList, DescriptionItem — label–value pairs; `layout="record"` for the dozens of facts on the page of a record.
 - `common/inline-edit` InlineEdit, checkInlineEdit… — a value edited in place (pencil, ✓ / ×, async save).
 - `common/timeline` Timeline, TimelineItem — events on a line.
+- `common/line-stops` LineStops, LineStop — the points of a line in their order, as on the plan of a tram line, beside the map that draws it: name, note, number, distance to the next one, direction.
 - `common/approval-flow` ApprovalFlow, currentApprovalStep — EBYS paraf/imza chain: approved, pending desk with its buttons, returned with reason; column or row by its own width.
 - `common/activity-feed` ActivityFeed, ActivityItem… — a record's history by day: actors, tone icons, relative times, comment quotes, file chips, "Daha fazla göster", a comment-form slot.
 
@@ -465,7 +466,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 ## Helpers — [components/helpers.md](components/helpers.md)
 
 - `lib/utils` cn, idRefs, ariaOn, switchedOff — class merging, the ids of an `aria-describedby`, an `aria-*` state, a link that is off.
-- `lib/format` formatNumber, formatDate, formatRelative… — tr-TR formatting.
+- `lib/format` formatNumber, formatDecimals, formatDate, formatRelative… — tr-TR formatting.
 - `lib/search` foldText, matchesQuery, matchRanges, compareText — Turkish-aware filtering, match marking and sorting.
 - `lib/filter` toWire, parseFilter, serializeFilter, filterStructure, fillFilter, withKnownFields, countConditions… — the advanced filter as data and its JSON: complete conditions only, a template's structure without values, and the values of a filter put back into it.
 - `lib/theme` useAppearance, configureAppearance, setBrandColor, onAppearanceChange, restoreAppearance… — appearance store, with the institution's colour ([theming.md](theming.md)).

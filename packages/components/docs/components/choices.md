@@ -64,7 +64,7 @@ whole row is the target, and Shift + click takes every row in between.
 
 | Prop                     | Notes                                                                                                     |
 | ------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `options`                | `CheckboxOption[]`: `{ value, label, description?, icon?, aside?, group?, disabled? }`                    |
+| `options`                | `CheckboxOption[]`: `{ value, label, description?, icon?, aside?, partial?, group?, disabled? }`          |
 | `value`, `onValueChange` | the chosen values, always in the order of the options                                                     |
 | `variant`                | `"plain"` (default), `"list"` (bordered rows, good under a thumb), `"chips"` (short labels side by side)  |
 | `columns`                | 1–4, by the group's own width                                                                             |
@@ -72,7 +72,9 @@ whole row is the target, and Shift + click takes every row in between.
 | `max`                    | no more than this many: the rest wait until one is unticked                                               |
 
 Name the group: `Field group`, or `aria-label`. Disabled options keep their
-state through "select all".
+state through "select all". An option that stands for several things, such as the
+stops of a district, is `partial` when only some of them are chosen: it has a dash,
+and a press on it chooses all of them.
 
 ## `common/switch-list` — `SwitchList`, `SwitchRow`
 

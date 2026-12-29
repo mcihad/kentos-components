@@ -15,6 +15,8 @@ after its other props.
 | Function                                                     | Example                                             |
 | ------------------------------------------------------------ | --------------------------------------------------- |
 | `formatNumber(n)`                                            | `12.345`                                            |
+| `formatDecimals(n, digits)`                                  | `1.284,50`, for measured values                     |
+| `decimalsOf(values, most?)`                                  | the digits of the most exact of some values         |
 | `formatCompact(n)`                                           | `1,2 Mn` (exact below 10.000)                       |
 | `formatPercent(ratio)`                                       | `%12,5`                                             |
 | `formatBytes(n)`                                             | `1,4 MB`                                            |

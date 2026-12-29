@@ -1,4 +1,4 @@
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, MinusIcon } from "lucide-react";
 import { type ComponentProps, type ComponentType, type ReactNode, useId, useRef } from "react";
 import { inOptionOrder, optionRun, selectionState, selectMany } from "../lib/selection";
 import { cn } from "../lib/utils";
@@ -25,6 +25,8 @@ export type CheckboxOption = {
   icon?: Icon;
   /** At the end of the row: a count, a fee. */
   aside?: ReactNode;
+  /** The choice stands for several things, and only some of them are chosen: a dash instead of a check mark. */
+  partial?: boolean;
   /** Heading the option stands under. */
   group?: string;
   disabled?: boolean;
@@ -189,7 +191,7 @@ export function CheckboxGroup({
 
 function CheckRow({
   id,
-  option: { label, description, icon: RowIcon, aside, disabled },
+  option: { label, description, icon: RowIcon, aside, partial, disabled },
   variant,
   checked,
   onCheckedChange,
@@ -203,7 +205,7 @@ function CheckRow({
   const box = (
     <Checkbox
       id={id}
-      checked={checked}
+      checked={partial ? "indeterminate" : checked}
       disabled={disabled}
       onCheckedChange={(on) => onCheckedChange(on === true)}
       aria-labelledby={`${id}-label`}
@@ -219,7 +221,9 @@ function CheckRow({
         className="relative inline-flex h-[max(var(--control-h-sm),2.25rem)] cursor-pointer select-none items-center gap-1.5 rounded-full border bg-(--surface-card) px-3.5 font-medium text-muted-foreground text-sm transition-colors duration-(--duration-fast) hover:border-(--border-strong) hover:text-foreground has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:shadow-(--focus-shadow) data-checked:border-(--border-brand) data-checked:bg-(--surface-brand-subtle) data-checked:text-(--text-brand) md:h-(--control-h-sm)"
       >
         {box}
-        {checked ? (
+        {partial ? (
+          <MinusIcon aria-hidden className="size-4" />
+        ) : checked ? (
           <CheckIcon aria-hidden className="size-4" />
         ) : RowIcon ? (
           <RowIcon aria-hidden className="size-4" />

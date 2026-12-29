@@ -92,7 +92,7 @@ const close = async () => { if (await confirmLeave()) setOpen(false); };
 
 Types: `DrawerSide` (`right | left | top | bottom`), `DrawerSize` (`sm | md | lg | xl | full | auto` or a CSS length).
 
-## `common/window-dialog` — `WindowDialog`, `WindowDialogHeader`, `WindowDialogForm`, `WindowDialogBody`, `WindowDialogFooter`
+## `common/window-dialog` — `WindowDialog`, `WindowDialogHeader`, `WindowDialogForm`, `WindowDialogMain`, `WindowDialogAside`, `WindowDialogBody`, `WindowDialogFooter`, `useWindowIsNarrow`
 
 A modal that behaves like a window, for work inside it: a form with many
 fields, a table to pick from. The header is one low row. Types:
@@ -147,6 +147,45 @@ phone a line above them. On opening, the first field of the body gets the
 focus, not a tab before it, the chip of a law beside its label, nor the line
 between two panes. Moving and resizing need a pointer; with the keyboard the
 full screen button gives the window more room.
+
+### Work in steps
+
+Work that goes one way, such as an import, leads through steps in one window. It
+keeps one frame in all of them, so nothing jumps when somebody goes on: a column at
+the left with what the work is about, the body with what somebody does now, and the
+footer. Give the window a height of its own, such as
+`className="md:h-[min(80svh,40rem)]"`.
+
+```tsx
+<WindowDialogForm onSubmit={next}>
+  <WindowDialogHeader
+    icon={BusIcon}
+    title="Otobüs hattı ekle"
+    steps={["Duraklar", "Saatler", "Bilgiler"]}
+    step={step}
+    onStepChange={setStep}
+  />
+  <WindowDialogMain>
+    <WindowDialogAside aria-label="Hat" controls={<Button>Yönü çevir</Button>}>
+      <LineStops aria-label="Hattın durakları">…</LineStops>
+    </WindowDialogAside>
+    <WindowDialogBody>…</WindowDialogBody>
+  </WindowDialogMain>
+  <WindowDialogFooter status="5 durak seçildi">…</WindowDialogFooter>
+</WindowDialogForm>;
+```
+
+| Part                                 | Notes                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WindowDialogHeader` `steps`, `step` | what the steps are called, in one or two words each, and which of them it is now, from 0 on. A window under 48rem says "2/3" after its title instead                                                                                                                                                      |
+| `WindowDialogHeader` `onStepChange`  | makes the steps that are done buttons that lead back to them. Nobody goes ahead there: only the button of the footer knows whether the step is complete. A window under 48rem has no buttons there, so its footer needs one, such as "Geri"                                                               |
+| `WindowDialogMain`                   | stands around a `WindowDialogAside` and the `WindowDialogBody`, in this order; both are as high as it is, and each scrolls by itself                                                                                                                                                                      |
+| `WindowDialogAside`                  | the column, 22rem wide, as a muted frame around the body; `controls` stay at its top while the rest scrolls. Name it with `aria-label`                                                                                                                                                                    |
+| `useWindowIsNarrow(rem = 56)`        | whether the window has no room for the column, on a phone and where somebody made it small: the column lies above the body then, or the application puts its content into the body. Call it in a component inside the `WindowDialog`: the one that draws the window has none around it, and hears `false` |
+
+What fills the body, such as a `MapView` or a `DataTable` with `fill`, takes
+`className="flex flex-col p-0 [scrollbar-gutter:auto]"`. The footer says how far
+the work is, so a table there needs no bar of its own (`checkedBar={false}`).
 
 `WindowDialogForm` knows its fields as a `FormLayout` does: after a submit it
 goes to the first field with an `error`, also when the server finds it later

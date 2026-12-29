@@ -7,7 +7,9 @@ warning | destructive`; status variants tint the box with the
 `--status-*` tokens. An icon as the first child gets its own column.
 `AlertActions` holds buttons under the description; `AlertDismiss`
 (`onClick`, `label` "Kapat") puts a close button in the corner. Warning and
-destructive alerts use `role="alert"`, the others `role="status"`.
+destructive alerts use `role="alert"`, the others `role="status"`. With `flush`
+an alert reaches from edge to edge at the top of what frames it, such as above
+the rows of a table with `flush` in a window, and has only a line below it.
 
 ```tsx
 <Alert variant="warning">
