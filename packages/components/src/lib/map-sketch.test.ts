@@ -5,11 +5,14 @@ import {
   bearingBetween,
   cornerBeside,
   cornersNextTo,
+  crossesItself,
   isOnePoint,
   metersAlong,
   metersBetween,
   metersText,
   nearestOnLine,
+  squareMetersOf,
+  squareMetersText,
   withCorner,
   withMovedPlace,
   withoutPlace,
@@ -55,6 +58,43 @@ describe("lengths on the ground", () => {
       "1,00 km",
       "1,25 km",
     ]);
+  });
+});
+
+describe("areas on the ground", () => {
+  const field = [at(0, 0), at(40, 0), at(40, 25), at(0, 25)];
+
+  it("measures what lies within the corners, whichever way they go around", () => {
+    expect(squareMetersOf(field)).toBeCloseTo(1000, 1);
+    expect(squareMetersOf([...field].reverse())).toBeCloseTo(1000, 1);
+    expect(squareMetersOf([...field, at(0, 0)])).toBeCloseTo(1000, 1);
+    expect([squareMetersOf([]), squareMetersOf(field.slice(0, 2))]).toEqual([0, 0]);
+  });
+
+  it("writes an area as people say it", () => {
+    expect([8.44, 99.96, 1250, 99_999, 125_000].map(squareMetersText)).toEqual([
+      "8,4 m²",
+      "100 m²",
+      "1.250 m²",
+      "99.999 m²",
+      "12,5 ha",
+    ]);
+  });
+
+  it("notices edges that cross, touch, or run back", () => {
+    const [a, b, c, d] = field as [
+      ReturnType<typeof at>,
+      ReturnType<typeof at>,
+      ReturnType<typeof at>,
+      ReturnType<typeof at>,
+    ];
+    expect(crossesItself(field)).toBe(false);
+    expect(crossesItself([a, b, c])).toBe(false);
+    expect(crossesItself([a, c, b, d])).toBe(true);
+    // A corner on the opposite edge, one that repeats another, and three in a row.
+    expect(crossesItself([a, b, c, at(20, 0), d])).toBe(true);
+    expect(crossesItself([a, b, b, c])).toBe(true);
+    expect(crossesItself([a, b, at(20, 0)])).toBe(true);
   });
 });
 
@@ -128,6 +168,17 @@ describe("attracted", () => {
     expect(attracted(at(30, 6), shapes, 5)).toBeNull();
     expect(attracted(at(1, 1), [area], 5)).toBeNull();
   });
+
+  it("goes onto the corners and the edges of an area for the corner of another one", () => {
+    const area: MapShape = {
+      id: "area",
+      geometry: { type: "Polygon", coordinates: [[at(0, 0), at(90, 0), at(90, 90), at(0, 0)]] },
+    };
+    expect(attracted(at(2, -2), [area], 5, true)).toEqual({ at: at(0, 0), on: area });
+    const found = attracted(at(40, -3), [area], 5, true);
+    expect(metersBetween(found?.at ?? [0, 0], at(40, 0))).toBeLessThan(0.001);
+    expect(attracted(at(70, 30), [area], 5, true)).toBeNull();
+  });
 });
 
 describe("cornersNextTo", () => {
@@ -147,6 +198,7 @@ describe("the places of a sketch", () => {
   it("moves a point and goes on with a line", () => {
     expect(withPlace({ kind: "point", places: [first] }, second)).toEqual([second]);
     expect(withPlace({ kind: "line", places: [first] }, second)).toEqual([first, second]);
+    expect(withPlace({ kind: "area", places: [first] }, second)).toEqual([first, second]);
   });
 
   it("takes a corner in between two others, and one away", () => {

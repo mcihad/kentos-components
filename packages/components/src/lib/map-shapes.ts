@@ -39,7 +39,7 @@ export type MapShape = {
   mark?: MapMark;
   /**
    * `bold` stands out among many others, such as the answer to a question on a map full of pipes: a wide line, and in a layer
-   * a point as large as one of `shapes`. `broken`, which is paler, is for what is no longer in use.
+   * a point as large as one of `shapes` or an area with a wide edge and a fill. `broken`, which is paler, is for what is no longer in use.
    */
   look?: "broken" | "bold";
   /**

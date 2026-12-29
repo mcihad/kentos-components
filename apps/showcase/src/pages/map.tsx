@@ -24,10 +24,13 @@ import { PageTabs } from "@kentos/components/layout/page-tabs";
 import { geometryExtent } from "@kentos/components/lib/map-shapes";
 import {
   bearingBetween,
+  crossesItself,
   metersAlong,
   metersBetween,
   metersText,
   nearestOnLine,
+  squareMetersOf,
+  squareMetersText,
 } from "@kentos/components/lib/map-sketch";
 import { useIsMobile } from "@kentos/components/lib/use-mobile";
 import { Button } from "@kentos/components/ui/button";
@@ -35,6 +38,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   CircleDotIcon,
   InfoIcon,
+  LandPlotIcon,
   MapPinnedIcon,
   PlusIcon,
   RouteIcon,
@@ -433,8 +437,26 @@ const surveyed = [
  */
 type Task = { title: string; done: string; kind: MapSketch["kind"]; picks?: boolean; moved?: MapShape };
 
-const cornersOf = ({ geometry }: MapShape): readonly MapSketchPlace[] =>
-  geometry.type === "LineString" ? geometry.coordinates.map(([x, y]) => ({ at: [x, y] })) : [];
+const cornersOf = ({ geometry }: MapShape): readonly MapSketchPlace[] => {
+  // The last corner of an area repeats its first.
+  const corners =
+    geometry.type === "LineString"
+      ? geometry.coordinates
+      : geometry.type === "Polygon"
+        ? (geometry.coordinates[0]?.slice(0, -1) ?? [])
+        : [];
+  return corners.map(([x, y]) => ({ at: [x, y] }));
+};
+
+/** What somebody does with a shape that is there. */
+const changeOf = (shape: MapShape): Task => {
+  if (shape.geometry.type === "Point") {
+    return { title: `${shape.label} taşınıyor`, done: "Taşı", kind: "point", moved: shape };
+  }
+  return shape.geometry.type === "Polygon"
+    ? { title: "Sınırı düzelt", done: "Bitir", kind: "area", moved: shape }
+    : { title: "Güzergâhı düzelt", done: "Bitir", kind: "line", moved: shape };
+};
 
 /** What a place means that somebody pressed for a valve. */
 function saysPlace({ at, on }: MapSketchPlace) {
@@ -446,6 +468,7 @@ function saysPlace({ at, on }: MapSketchPlace) {
 function Drawing() {
   const [pipes, setPipes] = useState<readonly MapShape[]>(mains);
   const [points, setPoints] = useState<readonly MapShape[]>(valves);
+  const [lawns, setLawns] = useState<readonly MapShape[]>([]);
   const [task, setTask] = useState<Task | null>(null);
   /** The places after each step, so that "Geri al" takes back whatever came last, such as a corner that was dragged. */
   const [steps, setSteps] = useState<readonly (readonly MapSketchPlace[])[]>([[]]);
@@ -464,13 +487,14 @@ function Drawing() {
       task && {
         kind: task.kind,
         places,
-        // The old course of a line must not hold its corners back.
-        joins: ({ id }) => task.kind === "point" || id !== task.moved?.id,
-        whole: task.kind === "line" && task.moved !== undefined,
+        // The old course of a line must not hold its corners back, and a lawn lies beside another one, not on a main.
+        joins: ({ id }) =>
+          task.kind === "point" || (id !== task.moved?.id && (task.kind === "line") !== id.startsWith("y")),
+        whole: task.kind !== "point" && task.moved !== undefined,
         picks: task.picks,
         from: from && [from[0], from[1]],
         direction: "assumed",
-        color: "blue",
+        color: task.kind === "area" ? "green" : "blue",
         mark: "bowtie",
       },
     [task, places, from],
@@ -479,16 +503,30 @@ function Drawing() {
   const taken = task?.kind === "point" && place?.on?.geometry.type === "Point" ? place.on : undefined;
   // Beside every main nothing on the map says to which network the valve belongs.
   const asks = task?.kind === "point" && !from && place !== undefined && !place.on;
+  const outline = places.map(({ at }) => at);
+  const isCrossed = task?.kind === "area" && places.length > 2 && crossesItself(outline);
   const isReady =
-    task?.kind === "line" ? places.length > 1 : place !== undefined && !taken && (!asks || network !== "");
+    task?.kind === "area"
+      ? places.length > 2 && !isCrossed
+      : task?.kind === "line"
+        ? places.length > 1
+        : place !== undefined && !taken && (!asks || network !== "");
   const save = () => {
     if (!task || !place || !isReady) return;
     const corners = places.map(({ at }) => [at[0], at[1]] as const);
     const geometry: MapGeometry =
-      task.kind === "line"
-        ? { type: "LineString", coordinates: corners }
-        : { type: "Point", coordinates: [place.at[0], place.at[1]] };
-    if (task.kind === "line") {
+      task.kind === "area"
+        ? { type: "Polygon", coordinates: [[...corners, ...corners.slice(0, 1)]] }
+        : task.kind === "line"
+          ? { type: "LineString", coordinates: corners }
+          : { type: "Point", coordinates: [place.at[0], place.at[1]] };
+    if (task.kind === "area") {
+      setLawns(
+        task.moved
+          ? lawns.map((lawn) => (lawn.id === task.moved?.id ? { ...lawn, geometry } : lawn))
+          : [...lawns, { id: `y${lawns.length}`, label: `Çim ${lawns.length + 1}`, geometry }],
+      );
+    } else if (task.kind === "line") {
       setPipes(
         task.moved
           ? pipes.map((pipe) => (pipe.id === task.moved?.id ? { ...pipe, geometry } : pipe))
@@ -521,6 +559,19 @@ function Drawing() {
     setSelected(null);
   };
   const status = () => {
+    if (task?.kind === "area") {
+      const area = `${places.length} köşe, ${squareMetersText(squareMetersOf(outline))}.`;
+      if (task.moved) {
+        return steps.length > 1
+          ? area
+          : "Köşeleri sürükleyin. Kenarı çekince yeni köşe olur, köşeye basınca kalkar.";
+      }
+      return places.length > 2
+        ? `${area} İlk köşeye basınca biter.`
+        : places.length > 0
+          ? "Köşelere sırayla basın."
+          : "Yeşil alanın bir köşesine basın.";
+    }
     if (task?.kind === "line") {
       const length = `${places.length} köşe, ${metersText(metersAlong(places.map(({ at }) => at)))}.`;
       if (task.picks) {
@@ -559,6 +610,13 @@ function Drawing() {
         </Button>
         <Button
           variant="outline"
+          onClick={() => begin({ title: "Yeşil alan çiz", done: "Bitir", kind: "area" })}
+        >
+          <LandPlotIcon aria-hidden />
+          Yeşil alan çiz
+        </Button>
+        <Button
+          variant="outline"
           onClick={() => begin({ title: "Noktaları birleştir", done: "Bitir", kind: "line", picks: true })}
         >
           <WaypointsIcon aria-hidden />
@@ -571,6 +629,9 @@ function Drawing() {
         home={[spot(1, 1)[0], spot(1, 1)[1] - 0.0005, spot(3, 1)[0], spot(3, 1)[1] + 0.0003]}
         maxZoom={22}
         layers={[
+          ...(lawns.length > 0
+            ? [{ id: "yesil", label: "Yeşil alanlar", shapes: lawns, color: "green" as const, solid: true }]
+            : []),
           { id: "hat", label: "İçme suyu hatları", shapes: pipes, color: "blue", mark: "line" },
           { id: "vana", label: "Vanalar", shapes: points, color: "blue", mark: "bowtie" },
           ...(task?.picks
@@ -586,15 +647,9 @@ function Drawing() {
               size="sm"
               variant="outline"
               className="mt-3 w-full"
-              onClick={() =>
-                begin(
-                  shape.geometry.type === "Point"
-                    ? { title: `${shape.label} taşınıyor`, done: "Taşı", kind: "point", moved: shape }
-                    : { title: "Güzergâhı düzelt", done: "Bitir", kind: "line", moved: shape },
-                )
-              }
+              onClick={() => begin(changeOf(shape))}
             >
-              {shape.geometry.type === "Point" ? "Taşı" : "Güzergâhı düzelt"}
+              {shape.geometry.type === "Point" ? "Taşı" : changeOf(shape).title}
             </Button>
           </>
         )}
@@ -607,9 +662,15 @@ function Drawing() {
             <MapSketchCard
               title={task.title}
               status={status()}
-              problem={taken ? `Burada zaten ${taken.label} var.` : undefined}
+              problem={
+                taken
+                  ? `Burada zaten ${taken.label} var.`
+                  : isCrossed
+                    ? "Alanın kenarları birbirini kesiyor."
+                    : undefined
+              }
               onCancel={() => begin(null)}
-              onUndo={task.kind === "line" ? () => setSteps(steps.slice(0, -1)) : undefined}
+              onUndo={task.kind !== "point" ? () => setSteps(steps.slice(0, -1)) : undefined}
               undoDisabled={steps.length < 2}
               action={
                 <Button size="sm" disabled={!isReady} onClick={save}>
@@ -996,13 +1057,13 @@ export function MapPage() {
 
       <Demo
         title="Haritada çizim"
-        description="Vana ekleyin ya da hat çizin: her basış bir yer koyar, yakındaki hatta ya da noktaya tam oturur, uzunluk çizginin ucunda yazar, oklar hattın yönünü gösterir. Konan yer sürüklenebilir. Bir vanaya basıp “Taşı” deyin: ucu orada olan hatlar onunla gelir. Bir hatta basıp “Güzergâhı düzelt” deyin: köşeleri sürüklenir, çizgi çekilince yeni köşe olur. “Noktaları birleştir” ölçülmüş noktalardan hat çizer: basılan nokta çizgiye girer, bir daha basılınca çıkar, çizgi bir noktaya çekilince o nokta araya girer. Klavyeyle: haritaya odaklanın, oklarla gezin, Enter ortadaki yeri koyar, Geri tuşu son yeri alır, Esc bırakır."
+        description="Vana ekleyin ya da hat çizin: her basış bir yer koyar, yakındaki hatta ya da noktaya tam oturur, uzunluk çizginin ucunda yazar, oklar hattın yönünü gösterir. Konan yer sürüklenebilir. Bir vanaya basıp “Taşı” deyin: ucu orada olan hatlar onunla gelir. Bir hatta basıp “Güzergâhı düzelt” deyin: köşeleri sürüklenir, çizgi çekilince yeni köşe olur. “Yeşil alan çiz” bir alanın köşelerini sırayla alır ve büyüklüğünü ortasına yazar; ikinci alanın köşeleri birincinin kenarına oturur, aralarında boşluk kalmaz. “Noktaları birleştir” ölçülmüş noktalardan hat çizer: basılan nokta çizgiye girer, bir daha basılınca çıkar, çizgi bir noktaya çekilince o nokta araya girer. Klavyeyle: haritaya odaklanın, oklarla gezin, Enter ortadaki yeri koyar, Geri tuşu son yeri alır, Esc bırakır."
         className="grid w-full grid-cols-1 gap-3"
         code={`<MapView
   maxZoom={22}
   layers={layers}
   sketch={{
-    kind: "point", // or "line"
+    kind: "point", // or "line", or "area"
     places, // [{ at: [32.85, 39.92], on: shape }]
     joins: (shape) => isInNetwork(shape.id),
     picks: false, // true for a line through points that the map shows already
@@ -1011,7 +1072,7 @@ export function MapPage() {
     mark: "bowtie",
   }}
   onSketchChange={setPlaces}
-  onSketchEnd={save /* the last corner of a line, pressed once more */}
+  onSketchEnd={save /* the last corner of a line pressed once more, or the first one of an area */}
   onSketchCancel={stop /* Escape */}
   card={
     <MapSketchCard

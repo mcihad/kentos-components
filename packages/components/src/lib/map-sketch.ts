@@ -1,6 +1,6 @@
 /*
  * What somebody draws on a map by hand: its places, what they go onto, and how
- * long it is on the ground. No map library here, so an application can count
+ * long or how large it is on the ground. No map library here, so an application can count
  * and test its own drawings without one; `lib/map.ts` draws them.
  */
 import type { MapGeometry, MapMark, MapPosition, MapShape } from "./map-shapes";
@@ -19,12 +19,16 @@ export type MapSketchPlace = {
  * places, and gives each change back.
  */
 export type MapSketch = {
-  /** A point has one place, which the next press takes elsewhere. A line has a corner for each press. */
-  kind: "point" | "line";
+  /**
+   * A point has one place, which the next press takes elsewhere. A line has a corner for each press, and so has an area, whose
+   * last corner is joined to its first.
+   */
+  kind: "point" | "line" | "area";
   places: readonly MapSketchPlace[];
   /**
    * The line has both of its ends, such as one that only takes another course, so a press goes on with it no more. Pulling
-   * it between two corners makes another one there, and a press on a corner between the ends takes that one away.
+   * it between two corners makes another one there, and a press on a corner between the ends takes that one away. An area is
+   * whole in the same way, and keeps three corners.
    */
   whole?: boolean;
   /**
@@ -34,7 +38,10 @@ export type MapSketch = {
    * So a line that is there already changes in the same way, and `whole` says nothing beside this.
    */
   picks?: boolean;
-  /** Whether a place near this shape goes exactly onto it. Without it no shape attracts. */
+  /**
+   * Whether a place near this shape goes exactly onto it. Without it no shape attracts. An area goes onto the corners and the
+   * edges of other areas, so that two of them lie side by side without a gap.
+   */
   joins?: (shape: MapShape) => boolean;
   /** Where a point stood that comes to another place now. The lines that it joins and that end there follow it. */
   from?: readonly [number, number];
@@ -93,6 +100,64 @@ export function metersText(meters: number): string {
     maximumFractionDigits: digits,
   });
   return `${number} ${unit}`;
+}
+
+/** How large the ground within the corners of an area is, in square metres. The last corner may repeat the first. */
+export function squareMetersOf(corners: readonly Place[]): number {
+  const [first] = corners;
+  if (!first) return 0;
+  const [east, north] = degreeAt(first[1]);
+  // Near one place the ground is flat, so everything is counted in metres from the first corner.
+  const flat = corners.map(([x, y]) => [(x - first[0]) * east, (y - first[1]) * north] as const);
+  const twice = flat.reduce((sum, [x, y], at) => {
+    const [nextX, nextY] = flat[(at + 1) % flat.length] ?? [0, 0];
+    return sum + x * nextY - nextX * y;
+  }, 0);
+  return Math.abs(twice) / 2;
+}
+
+/** An area as a map writes it: "8,4 m²", "1.250 m²", and "12,5 ha". */
+export function squareMetersText(area: number): string {
+  const [value, unit, digits] =
+    area < 99.95 ? [area, "m²", 1] : area < 99_999.5 ? [area, "m²", 0] : [area / 10_000, "ha", 1];
+  const number = value.toLocaleString("tr-TR", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return `${number} ${unit}`;
+}
+
+type Edge = readonly [Place, Place];
+
+/** On which side of an edge a place lies: 0 where the three are in one row. */
+const sideOf = ([from, to]: Edge, place: Place) =>
+  Math.sign((to[0] - from[0]) * (place[1] - from[1]) - (to[1] - from[1]) * (place[0] - from[0]));
+
+const isOnEdge = (edge: Edge, place: Place) => {
+  const [[x1, y1], [x2, y2]] = edge;
+  const [x, y] = place;
+  const isBetween =
+    Math.min(x1, x2) <= x && x <= Math.max(x1, x2) && Math.min(y1, y2) <= y && y <= Math.max(y1, y2);
+  return isBetween && sideOf(edge, place) === 0;
+};
+
+const doMeet = (one: Edge, other: Edge): boolean =>
+  (sideOf(one, other[0]) !== sideOf(one, other[1]) && sideOf(other, one[0]) !== sideOf(other, one[1])) ||
+  other.some((place) => isOnEdge(one, place)) ||
+  one.some((place) => isOnEdge(other, place));
+
+/** Whether an edge of an area crosses or touches another one, so that nobody can say what lies inside. The first corner is not repeated. */
+export function crossesItself(corners: readonly Place[]): boolean {
+  const edges = corners.map((from, at): Edge => [from, corners[(at + 1) % corners.length] ?? from]);
+  return edges.some((edge, at) =>
+    edges.slice(at + 1).some((other, further) => {
+      const isNext = further === 0;
+      if (!isNext && !(at === 0 && at + 1 + further === edges.length - 1)) return doMeet(edge, other);
+      // Neighbours share a corner, so they only meet where one runs back over the other.
+      const [before, after] = isNext ? [edge, other] : [other, edge];
+      return isOnEdge(before, after[1]) || isOnEdge(after, before[0]);
+    }),
+  );
 }
 
 /** Where a line passes a place. */
@@ -159,6 +224,13 @@ const pointsOf = (geometry: MapGeometry): readonly MapPosition[] =>
       ? geometry.coordinates
       : [];
 
+const edgesOf = (geometry: MapGeometry): readonly (readonly MapPosition[])[] =>
+  geometry.type === "Polygon"
+    ? geometry.coordinates
+    : geometry.type === "MultiPolygon"
+      ? geometry.coordinates.flat()
+      : [];
+
 const endsOf = (geometry: MapGeometry): readonly MapPosition[] =>
   linesOf(geometry).flatMap((line) => {
     const [first, last] = [line[0], line.at(-1)];
@@ -167,13 +239,17 @@ const endsOf = (geometry: MapGeometry): readonly MapPosition[] =>
 
 /**
  * Where a place goes that lies near something: onto the nearest point within `reach` metres, else onto the nearest end of a
- * line, and else onto the nearest line. `null` where nothing is so near. An area attracts nothing.
+ * line, and else onto the nearest line. `null` where nothing is so near. An area attracts only with `edges`, for a corner of
+ * another area: its corners as the ends of a line, and its edges as a line.
  */
 export function attracted(
   place: readonly [number, number],
   shapes: readonly MapShape[],
   reach: number,
+  edges = false,
 ): MapSketchPlace | null {
+  const cornersOf = (geometry: MapGeometry) => (edges ? edgesOf(geometry).flat() : []);
+  const allLinesOf = (geometry: MapGeometry) => [...linesOf(geometry), ...(edges ? edgesOf(geometry) : [])];
   const nearest = (places: (shape: MapShape) => readonly (readonly [Place, number])[]) => {
     let best: (MapSketchPlace & { distance: number }) | null = null;
     for (const shape of shapes) {
@@ -188,9 +264,9 @@ export function attracted(
   const measured = (at: MapPosition) => [at, metersBetween(place, at)] as const;
   const found =
     nearest(({ geometry }) => pointsOf(geometry).map(measured)) ??
-    nearest(({ geometry }) => endsOf(geometry).map(measured)) ??
+    nearest(({ geometry }) => [...endsOf(geometry), ...cornersOf(geometry)].map(measured)) ??
     nearest(({ geometry }) =>
-      linesOf(geometry).flatMap((line) => {
+      allLinesOf(geometry).flatMap((line) => {
         const passed = nearestOnLine(line, place);
         return passed ? [[passed.at, passed.distance] as const] : [];
       }),
@@ -220,7 +296,7 @@ export function cornersNextTo(
   );
 }
 
-/** The places after a press: a point goes there, and a line goes on to there. */
+/** The places after a press: a point goes there, and a line or an area goes on to there. */
 export const withPlace = (
   { kind, places }: Pick<MapSketch, "kind" | "places">,
   place: MapSketchPlace,

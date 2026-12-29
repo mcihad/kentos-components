@@ -44,7 +44,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   length stands at the end of the line. A `whole` line takes another course: its
   corners are dragged, pulled out, and taken away. With `picks` its corners are points that
   the map shows already, such as those of a survey: a press takes one in, and another press
-  takes it out again. The keys draw too. The application keeps
+  takes it out again. An `area` gets a corner for each press, says in its middle how large
+  it is, and goes onto the edges of other areas. The keys draw too. The application keeps
   the places, and says in `card`, a **`MapSketchCard`**, what they mean.
   `maxZoom` lets the reader come closer than the tiles of the ground.
 - **`PageWrapper`** with `fills`, for a body that reaches to the bottom of the
@@ -53,7 +54,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   the last row of a `MapPanel` scrolls out from under it.
 - **`lib/map-sketch`** measures on the ground: `metersBetween`, `metersAlong`,
   `nearestOnLine`, which says how far along a line a place lies, and
-  `bearingBetween`, which way another place lies.
+  `bearingBetween`, which way another place lies; and areas with `squareMetersOf`,
+  `squareMetersText`, and `crossesItself`, which finds edges that cross.
 - **`MapPanel`** stands beside the map that fills a page, and under it on a
   phone. It looks like a page that became narrow: an icon, a name, and a button
   that closes it, and a body of cards, `MapPanelSection`, that scrolls and never

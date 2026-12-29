@@ -340,7 +340,11 @@ async function openDrawing(page: Page, project: string) {
   return {
     map,
     card: map.locator('[data-slot="map-view-details"]'),
-    start: (name: string) => part.getByRole("button", { name, exact: true }).first().click(),
+    /** Presses a button above the map, which may stand at the lower edge of a phone, with the map still below it. */
+    async start(name: string) {
+      await part.getByRole("button", { name, exact: true }).first().click();
+      await map.scrollIntoViewIfNeeded();
+    },
     /** Presses a place, or so many pixels to the right of it and below it. */
     async press(place: number[], aside: [number, number] = [0, 0]) {
       const { x, y } = await onPage(place, aside);
@@ -411,7 +415,7 @@ async function openDrawing(page: Page, project: string) {
       };
       await expect.poll(stands).toBe(true);
     },
-    async coordinates(): Promise<number[] | number[][]> {
+    async coordinates(): Promise<number[] | number[][] | number[][][]> {
       const said = (await part.getByText(/^Son çizim: /).textContent()) ?? "";
       return JSON.parse(said.replace("Son çizim: ", "")).coordinates;
     },
@@ -570,6 +574,71 @@ test("a line goes on from press to press, from a point to a line, and ends on it
   expect(line).toHaveLength(3);
   expect(line[0]).toEqual([east - 0.0002 + 0.0016 - 0.00008, mains]);
   expect(line[2]?.[1]).toBe(mains);
+});
+
+test("an area gets its corners one by one, and the next one lies beside it without a gap", async ({
+  page,
+}, info) => {
+  const { card, start, press, drag, coordinates, look } = await openDrawing(page, info.project.name);
+  const ring = async () => ((await coordinates()) as number[][][])[0] ?? [];
+  await start("Yeşil alan çiz");
+  const [first, second, third, fourth] = [
+    spot(0.1, 0.00006),
+    spot(0.4, 0.00006),
+    spot(0.4, 0.00045),
+    spot(0.1, 0.00045),
+  ];
+  for (const corner of [first, second]) await press(corner);
+  // Two corners are no area yet, so a second press on the last one ends nothing.
+  await press(second);
+  await expect(card).toContainText("Köşelere sırayla basın.");
+  await press(third);
+  await expect(card).toContainText(/3 köşe, \d\.\d{3} m²\./);
+  // Its edges would cross there.
+  await press(spot(0.25, -0.0001));
+  await expect(card).toContainText("Alanın kenarları birbirini kesiyor.");
+  await expect(card.getByRole("button", { name: "Bitir" })).toBeDisabled();
+  await card.getByRole("button", { name: "Geri al" }).click();
+  await press(fourth);
+  await expect(card).toContainText(/4 köşe, \d\.\d{3} m²\./);
+  await look("alan");
+  await press(first);
+  await expect(card).toHaveCount(0);
+  const lawn = await ring();
+  expect(lawn).toHaveLength(5);
+  expect(lawn[4]).toEqual(lawn[0]);
+
+  // A corner near the edge of the first area lies exactly on it, and one near its corner exactly on that.
+  await start("Yeşil alan çiz");
+  await press(second, [4, 3]);
+  await press(spot(0.8, 0.00006));
+  await press(spot(0.8, 0.00045));
+  await press(third, [4, 3]);
+  await press(second);
+  await expect(card).toHaveCount(0);
+  const beside = await ring();
+  expect([beside[0], beside[3]]).toEqual([lawn[1], lawn[2]]);
+
+  // It takes another shape: a corner comes along, an edge gives another one, and a press takes one away.
+  // Two presses at once would be a double one, which zooms the map.
+  await page.waitForTimeout(300);
+  await press(spot(0.6, 0.00025));
+  await card.getByRole("button", { name: "Sınırı düzelt" }).click();
+  await expect(card).toContainText("Köşeleri sürükleyin.");
+  await drag(spot(0.8, 0.00045), spot(0.9, 0.00045), [0, 0]);
+  await expect(card).toContainText("4 köşe");
+  await drag(spot(0.6, 0.00006), spot(0.6, 0.00026), [0, 0]);
+  await expect(card).toContainText("5 köşe");
+  await look("alan-duzelt");
+  await press(spot(0.6, 0.00026));
+  await expect(card).toContainText("4 köşe");
+  await press(spot(0.8, 0.00006));
+  await expect(card).toContainText("3 köşe");
+  // Three corners are the least.
+  await press(spot(0.9, 0.00045));
+  await expect(card).toContainText("3 köşe");
+  await card.getByRole("button", { name: "Bitir" }).click();
+  expect(await ring()).toHaveLength(4);
 });
 
 test("a line goes through the points that somebody picks", async ({ page }, info) => {

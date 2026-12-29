@@ -4,7 +4,7 @@
 
 One or a few drawings on a street map: a building in its parcel, a street, a
 door, a district, and in layers the many things that lie in them. Somebody can
-also put a point on it or draw a line. It does not cluster. OpenLayers
+also put a point on it, or draw a line or an area. It does not cluster. OpenLayers
 (`ol`) is an **optional peer dependency**, imported the first time a map is
 shown and shipped as its own chunk (see [integration.md](../integration.md)).
 
@@ -23,7 +23,7 @@ shown and shipped as its own chunk (see [integration.md](../integration.md)).
 | `details`                       | `(shape) => ReactNode`: the card of the pressed shape                                                                                    |
 | `sketch`                        | `MapSketch`: what somebody draws by hand now, `null` while nobody does, see [below](#drawing-by-hand)                                    |
 | `onSketchChange`                | `(places) => void` after each step: a press, a drag, or a key                                                                            |
-| `onSketchEnd`, `onSketchCancel` | a second press on the last corner of a line, and Escape                                                                                  |
+| `onSketchEnd`, `onSketchCancel` | a second press on the last corner of a line, or on the first one of an area, and Escape                                                  |
 | `card`                          | stands in the place of the card of a pressed shape, such as a `MapSketchCard`, and brings its own buttons                                |
 | `maxZoom`                       | how close the reader comes (default: that of `base`); beyond its tiles the ground is only enlarged                                       |
 | `base`                          | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                                             |
@@ -83,7 +83,8 @@ Behaviour:
   its full colour, and a little thinner from farther away. One without `color`, such
   as a street around the thing itself, stays thinner and paler.
 - `look` is `bold` for the answer to a question among many other lines: a wide
-  line with a light rim, and in a layer a point as large as one of `shapes`.
+  line with a light rim, and in a layer a point as large as one of `shapes` or an
+  area with a wide edge and a fill.
   `broken` is for what is no longer in use. While the map shows an answer, give
   the other layers `quiet`: their lines get thinner and lose their labels and
   arrows, and their points say their names only from very close by. Nothing stands
@@ -208,13 +209,13 @@ with nothing between or around them. Hide the actions of a phone
 
 ### Drawing by hand
 
-With a `sketch` a press puts a point on the map, or the next corner of a line,
-and chooses no shape. The application keeps the places like the value of a
+With a `sketch` a press puts a point on the map, or the next corner of a line or an
+area, and chooses no shape. The application keeps the places like the value of a
 field, and begins with none.
 
 | `MapSketch`     | Notes                                                                                                    |
 | --------------- | -------------------------------------------------------------------------------------------------------- |
-| `kind`          | `point`: one place, which the next press takes elsewhere; `line`: a corner for each press                |
+| `kind`          | `point`: one place, which the next press takes elsewhere; `line` and `area`: a corner for each press     |
 | `places`        | `MapSketchPlace[]`: `at` (longitude, latitude) and `on`, the shape onto which it went                    |
 | `whole`         | the line has both of its ends, such as one that only takes another course: a press never goes on with it |
 | `picks`         | the corners are points that the map shows already: only what `joins` accepts becomes one, see below      |
@@ -262,6 +263,14 @@ const sketch = useMemo(() => ({ kind: "point", places, joins, mark: "bowtie" }) 
 - The length of a line stands at its end, and at a point with `from` how far it
   went. A second press on the last corner is `onSketchEnd`; the button of the
   card does the same for those who do not know it.
+- An `area` closes itself: `places` never repeats the first corner at the end. Its
+  size stands in its middle, a press on its first corner is `onSketchEnd` too, and
+  its corners also go onto the corners and the edges of the areas that `joins`
+  accepts, so that two of them lie side by side without a gap. `crossesItself` of
+  `lib/map-sketch` says whether its edges cross, which the application tells in
+  `problem` of the card. `picks`, `from` and `direction` say nothing beside it.
+- A `whole` area takes another shape as a `whole` line does, all around, and a press
+  takes a corner away as long as three are left.
 - A `whole` line begins with its corners in `places`. Each can be dragged, a pull
   at the line between two of them makes another one, and a press on one between
   the ends takes it away. Leave the shape itself out of `joins`, or its old course
@@ -457,12 +466,14 @@ card (`wayFromUnder`), and the round distance of the scale bar.
 geometryExtent([{ type: "Point", coordinates: [32.85, 39.92] }]); // [32.85, 39.92, 32.85, 39.92]
 ```
 
-## `lib/map-sketch` — `metersBetween`, `bearingBetween`, `metersAlong`, `metersText`, `nearestOnLine`, `attracted`, `cornersNextTo`, `withPlace`, `withMovedPlace`, `withCorner`, `withoutPlace`, `cornerBeside`, `isOnePoint`, `withoutTwins`, types `MapSketch`, `MapSketchPlace`, `NearestOnLine`
+## `lib/map-sketch` — `metersBetween`, `bearingBetween`, `metersAlong`, `metersText`, `squareMetersOf`, `squareMetersText`, `crossesItself`, `nearestOnLine`, `attracted`, `cornersNextTo`, `withPlace`, `withMovedPlace`, `withCorner`, `withoutPlace`, `cornerBeside`, `isOnePoint`, `withoutTwins`, types `MapSketch`, `MapSketchPlace`, `NearestOnLine`
 
 What somebody draws by hand, and its arithmetic on the ground, without a map
 library: the metres between two places or along a line, exact to millimetres
 within a town, a length as a map writes it (`metersText`), and where a line
-passes a place (`nearestOnLine`). The others are what `MapView` does at a press.
+passes a place (`nearestOnLine`). For the corners of an area, how large it is
+(`squareMetersOf`, written by `squareMetersText`) and whether its edges cross
+(`crossesItself`). The others are what `MapView` does at a press.
 
 ```ts
 const passed = nearestOnLine(pipe.coordinates, place.at); // { at, distance, along, length, next }, in metres

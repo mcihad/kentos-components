@@ -72,6 +72,8 @@ import {
   metersBetween,
   metersText,
   nearestOnLine,
+  squareMetersOf,
+  squareMetersText,
   withCorner,
   withMovedPlace,
   withoutPlace,
@@ -658,7 +660,7 @@ function layerStyles(paint: MapPaint, { solid = false, quiet = false }: Pick<Map
     const isDot = step > 0 && !isBold && !isOwnSign(mark);
     return {
       plain: {
-        area: [solid ? area(0.7, 1, 0.2, 1) : area(0.6, 1.25, 0, 1)],
+        area: [isBold ? area(1, 2.5, 0.35, 4) : solid ? area(0.7, 1, 0.2, 1) : area(0.6, 1.25, 0, 1)],
         line: isBold
           ? [
               new Style({
@@ -677,7 +679,7 @@ function layerStyles(paint: MapPaint, { solid = false, quiet = false }: Pick<Map
           : point(own, 3),
       },
       active: {
-        area: [area(1, 2.5, solid ? 0.4 : 0, 5)],
+        area: [area(1, isBold ? 3.5 : 2.5, isBold || solid ? 0.4 : 0, 5)],
         line: [line(1, wide + (isBold ? 3 : 2.5), 5)],
         point: point(own + 2, 6),
       },
@@ -780,6 +782,13 @@ const reachOf = (event: MapBrowserEvent) => (isTouch(event) ? 20 : 10);
 /** Two presses within so many milliseconds are a double one. */
 const doublePress = 400;
 
+/** How the words of a sketch look, such as the length of its line. */
+const wordsOf = (look: MapPaint) => ({
+  font: `600 ${look.fontSize}px ${look.fontFamily}`,
+  fill: new Fill({ color: look.text }),
+  stroke: new Stroke({ color: look.halo, width: 4 }),
+});
+
 /** What somebody holds of a sketch: one of its places, or one that comes in at an index. */
 type Held = { index: number; isNew: boolean; place: MapSketchPlace };
 
@@ -800,7 +809,7 @@ function sketchOn(
     onCancel,
   }: {
     target: HTMLElement;
-    /** Where the line and its arrows are drawn. */
+    /** Where the line and its arrows, or the area, are drawn. */
     course: VectorSource<Feature>;
     paint: () => MapPaint;
     /** The drawn shapes in a box of the map that somebody could press, or `all` of them. */
@@ -846,6 +855,10 @@ function sketchOn(
         .filter(([shape]) => joins(shape)),
     );
   };
+  const isArea = () => sketch?.kind === "area";
+  /** The corners as they lie on the ground, and those of an area once more at its first one. */
+  const courseOf = (places: readonly MapSketchPlace[]) =>
+    (isArea() && places.length > 2 ? [...places, ...places.slice(0, 1)] : places).map(({ at }) => at);
   /** The next corners of the lines that follow the point. */
   const following = (from: readonly [number, number]) => {
     const around = fromLonLat([...from]);
@@ -873,7 +886,7 @@ function sketchOn(
           (cornersNextTo(from, [shape]).length === 0 &&
             !(shape.geometry.type === "Point" && metersBetween(shape.geometry.coordinates, from) < 0.15))),
     );
-    const place = attracted(at, others, metersOf(reach, coordinate));
+    const place = attracted(at, others, metersOf(reach, coordinate), isArea());
     return { place: place ?? { at }, feature: (place?.on && found.get(place.on)) ?? null };
   };
 
@@ -889,7 +902,7 @@ function sketchOn(
     source.clear(true);
     course.clear(true);
     if (!sketch) return;
-    const { kind, from, mark, color, direction } = sketch;
+    const { kind, from, mark, color, direction, whole } = sketch;
     const look = paint();
     if (arrows?.of !== look) arrows = { of: look, arrow: arrowsOf(look) };
     const { arrow } = arrows;
@@ -944,16 +957,34 @@ function sketchOn(
     const goesOn = ahead !== undefined && next?.index === places.length;
     let words: string | undefined;
     let where: MapSketchPlace | undefined;
-    if (kind === "line") {
-      if (places.length > 1) line(places.map(pointOf), true);
-      if (last && goesOn) line([pointOf(last), pointOf(ahead)], false);
+    /** Fills an area as the layers of the map do, and says in its middle how large it is. */
+    const fill = (corners: readonly MapSketchPlace[]) => {
+      const area = new Polygon([[...corners, ...corners.slice(0, 1)].map(pointOf)]);
+      add(area, [new Style({ fill: new Fill({ color: withAlpha(colour, 0.2) }) })], course);
+      const text = new Text({
+        ...wordsOf(look),
+        text: squareMetersText(squareMetersOf(corners.map(({ at }) => at))),
+        overflow: true,
+      });
+      add(area.getInteriorPoint(), [new Style({ text, zIndex: 4 })]);
+    };
+    if (kind !== "point") {
       const measured = goesOn ? [...places, ahead] : places;
-      if (direction && measured.length > 1) ways(measured.map(pointOf));
+      const [first] = places;
+      const isFilled = kind === "area" && measured.length > 2;
+      if (isFilled) fill(measured);
+      if (places.length > 1)
+        line(whole ? courseOf(places).map((at) => fromLonLat([...at])) : places.map(pointOf), true);
+      if (last && goesOn) line([pointOf(last), pointOf(ahead)], false);
+      // The edge that closes the area is there only once somebody says that it has all of its corners.
+      const end = measured.at(-1);
+      if (isFilled && !whole && first && end) line([pointOf(end), pointOf(first)], false);
+      if (direction && kind === "line" && measured.length > 1) ways(measured.map(pointOf));
       corners(places.slice(0, -1), 5);
       corners(places.slice(-1), 6);
       if (ahead) corners([ahead], 4.5);
       where = held?.place ?? measured.at(-1);
-      if (measured.length > 1) words = metersText(metersAlong(measured.map(({ at }) => at)));
+      if (measured.length > 1 && !isFilled) words = metersText(metersAlong(measured.map(({ at }) => at)));
     } else {
       where = last ?? ahead;
       if (where && from) {
@@ -980,10 +1011,8 @@ function sketchOn(
     add(new Point([x, y]), [
       new Style({
         text: new Text({
+          ...wordsOf(look),
           text: words,
-          font: `600 ${look.fontSize}px ${look.fontFamily}`,
-          fill: new Fill({ color: look.text }),
-          stroke: new Stroke({ color: look.halo, width: 4 }),
           offsetY: -look.fontSize * (isNamed ? 2.25 : 1) - 8,
           overflow: true,
         }),
@@ -1013,12 +1042,12 @@ function sketchOn(
       .sort((one, other) => one.distance - other.distance)
       .find(({ distance }) => distance <= reach)?.index;
   };
-  const isLast = (index: number | undefined) =>
-    sketch?.kind === "line" &&
-    !sketch.whole &&
-    index !== undefined &&
-    index > 0 &&
-    index === sketch.places.length - 1;
+  /** Whether a second press on a corner says that the drawing is finished: on the last one, and in an area also on the first. */
+  const isLast = (index: number | undefined) => {
+    if (!sketch || sketch.kind === "point" || sketch.whole || index === undefined) return false;
+    const last = sketch.places.length - 1;
+    return isArea() ? last > 1 && (index === last || index === 0) : last > 0 && index === last;
+  };
   /**
    * What a press does to a line whose corners somebody picks: it takes one of them out, or a point in. Of two side by side it
    * means the nearer one, and beside all of them nothing. Only an end of the line lies on another line, so where that runs
@@ -1054,20 +1083,21 @@ function sketchOn(
     }
     if (!whole && !picks) return null;
     const coordinate = map.getCoordinateFromPixel(pixel);
-    const passed = nearestOnLine(
-      places.map(({ at }) => at),
-      toLonLat(coordinate) as [number, number],
-    );
+    const passed = nearestOnLine(courseOf(places), toLonLat(coordinate) as [number, number]);
     return passed && passed.distance <= metersOf(reach, coordinate)
       ? { index: passed.next, isNew: true, place: { at: passed.at } }
       : null;
   };
 
-  /** A press changes a whole line only where it touches it: it puts a corner there, or takes one between the ends away. */
+  /**
+   * A press changes a whole line only where it touches it: it puts a corner there, or takes one between the ends away. An area
+   * has no ends, and keeps three corners.
+   */
   const pressWhole = ({ places }: MapSketch, on: Held | null) => {
     if (!on) return;
+    const isBetween = isArea() ? places.length > 3 : on.index > 0 && on.index < places.length - 1;
     if (on.isNew) change(withCorner(places, on.index, on.place));
-    else if (on.index > 0 && on.index < places.length - 1) change(withoutPlace(places, on.index));
+    else if (isBetween) change(withoutPlace(places, on.index));
   };
   const press = (pixel: number[], reach: number) => {
     if (!sketch) return;
@@ -1081,7 +1111,7 @@ function sketchOn(
       );
     }
     // The second press on the last corner says that the line is finished, and one on another corner says nothing.
-    const index = sketch.kind === "line" ? own(pixel, reach) : undefined;
+    const index = sketch.kind === "point" ? undefined : own(pixel, reach);
     if (isLast(index)) onEnd();
     else if (index === undefined) change(withPlace(sketch, settle(pixel, reach).place));
   };
@@ -1266,7 +1296,7 @@ function sketchOn(
 
   return {
     isOn: () => sketch !== null,
-    /** Where the last place lies. A line that is there already has none, because nobody put its corners one after another. */
+    /** Where the last place lies. What is there already has none, because nobody put its corners one after another. */
     last() {
       const place = sketch?.whole ? undefined : sketch?.places.at(-1);
       return place ? pointOf(place) : null;
@@ -1282,7 +1312,9 @@ function sketchOn(
       if (sketch && !byKeys && !taken) byHand();
     },
     set(given: MapSketch | null) {
-      const to = given?.picks ? { ...given, whole: false } : given;
+      // Only the corners of a line are points that somebody picks.
+      const picks = given?.kind === "line" && given.picks === true;
+      const to = given && { ...given, picks, whole: !picks && given.whole };
       const isOther = to?.kind !== sketch?.kind || to?.whole !== sketch?.whole || to?.picks !== sketch?.picks;
       sketch = to;
       if (!isOther) return show();

@@ -99,7 +99,7 @@ Shared conventions:
 | Show a QR code to scan             | `QrCode` (dark on light in either theme; `uqr` as an optional peer)                           |
 | Show a PDF                         | `PdfViewer` (pdf.js loads on first use, as its own chunk)                                     |
 | Where something is, on a map       | `MapView` (GeoJSON on OpenStreetMap, with layers; OpenLayers loads on first use)              |
-| Draw on a map: a point, a line     | `MapView` with a `sketch`, and `MapSketchCard` for its words and buttons                      |
+| Draw on a map: a point, line, area | `MapView` with a `sketch`, and `MapSketchCard` for its words and buttons                      |
 | Numbers beside a map as a page     | `MapPanel` with `MapPanelSection`s of dense `RecordList`s, and `MapSign` for their signs      |
 | Coordinates as a file, or from one | `CoordinateMenu` (TXT, NCN, CSV, GSI, SDR, KML, KMZ, GeoJSON), `CoordinateImport`             |
 | Which law/article applies; KVKK    | `LegalChip`; personal-data notices: `KvkkChip`                                                |
@@ -419,7 +419,7 @@ Shared conventions:
 - `lib/coordinate-file` coordinateFile, coordinateText, coordinatePoints, coordinateFileName, coordinateFormats — the files, without a button.
 - `lib/coordinate-read` readCoordinates, shapeOfPoints, coordinateFileTypes — reads them, by what they hold.
 - `lib/map-shapes` geometryExtent, focusExtent, sameShapes, holds, widened, scaleBar — the types of the shapes and the arithmetic around them.
-- `lib/map-sketch` metersBetween, bearingBetween, metersAlong, metersText, nearestOnLine… — lengths on the ground and what a place on a map goes onto.
+- `lib/map-sketch` metersBetween, bearingBetween, metersAlong, metersText, nearestOnLine… — lengths and areas on the ground, and what a place on a map goes onto.
 - `lib/map-flow` flowRuns, flowArrows, arrowImage… — the arrows on lines that run one way: where they stand, how they glide, and their picture.
 - `lib/map` openMap, readMapPaint — the one place OpenLayers is imported; what `MapView` is built on.
 
