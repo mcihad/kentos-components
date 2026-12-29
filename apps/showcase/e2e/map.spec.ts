@@ -158,6 +158,26 @@ const colourAt = (map: Locator, { x, y }: { x: number; y: number }) =>
     { x, y },
   );
 
+test("areas are filled from far away, and only outlined once what lies in them is drawn", async ({
+  page,
+}) => {
+  await openPage(page, "map");
+  const map = demo(page, "Uzaktan ve yakından").locator('[data-slot="map-view"]');
+  await map.scrollIntoViewIfNeeded();
+  await map.locator("[data-drawn]").waitFor();
+  const parks = [32.8552, 39.9256, 32.8918, 39.9472];
+  // The lawn of the park in the middle, between its name and its trees.
+  const inside = await pixelOf(map, parks, [32.8735, 39.9369]);
+  await expect.poll(async () => (await colourAt(map, inside)).green).toBeGreaterThan(100);
+
+  await map.locator('[data-slot="map-view-canvas"]').hover({ position: inside });
+  await expect(async () => {
+    await page.mouse.wheel(0, -240);
+    await expect(map.getByText("yakınlaştırın")).toHaveCount(0, { timeout: 500 });
+  }).toPass();
+  await expect.poll(() => colourAt(map, inside)).toEqual({ red: 0, green: 0, blue: 0 });
+});
+
 /** How many pixels the arrows cover that run along the lines of `shapes`, on a canvas of their own over these lines. */
 const arrowPixels = (map: Locator) =>
   map.locator('[data-slot="map-view-canvas"]').evaluate((element) => {

@@ -60,6 +60,11 @@ export type MapLayer = {
   shapes: readonly MapShape[];
   /** Fills its areas, as a map does with buildings; without it they are only outlined. */
   solid?: boolean;
+  /**
+   * The map shows its areas from far away, where a thin outline is lost among the streets: a light fill and a wider
+   * outline. The application says so only while nothing else is drawn in them.
+   */
+  overview?: boolean;
   /** The colour of its shapes and of its switch, by the names of `lib/tag-color`; without it the primary colour. */
   color?: TagColor;
   /** How its points look, so that two kinds of things in one colour stay apart, and what its switch shows (default `dot`). */

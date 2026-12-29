@@ -640,7 +640,7 @@ const sketchArrow = { size: 15, least: 36 };
  */
 function layerStyles(
   paint: MapPaint,
-  { solid = false, quiet = false }: Pick<MapLayer, "solid" | "quiet">,
+  { solid = false, overview = false, quiet = false }: Pick<MapLayer, "solid" | "overview" | "quiet">,
   picture: boolean,
 ) {
   const arrow = arrowsOf(paint);
@@ -683,9 +683,11 @@ function layerStyles(
       plain: {
         area: isBold
           ? [area(1, 2.5, 0.35, 4)]
-          : picture
-            ? [rimOf(paint, 1.5, 0, strength), area(1, 1.5, solid ? 0.2 : 0, 1)]
-            : [solid ? area(0.7, 1, 0.2, 1) : area(0.6, 1.25, 0, 1)],
+          : overview
+            ? [...(picture ? [rimOf(paint, 2, 0, strength)] : []), area(1, 2, 0.25, 1)]
+            : picture
+              ? [rimOf(paint, 1.5, 0, strength), area(1, 1.5, solid ? 0.2 : 0, 1)]
+              : [solid ? area(0.7, 1, 0.2, 1) : area(0.6, 1.25, 0, 1)],
         line: isBold
           ? [
               new Style({
@@ -708,7 +710,7 @@ function layerStyles(
       active: {
         area: [
           ...(picture ? [rimOf(paint, isBold ? 3.5 : 2.5, 4.5)] : []),
-          area(1, isBold ? 3.5 : 2.5, isBold || solid ? 0.4 : 0, 5),
+          area(1, isBold ? 3.5 : 2.5, isBold || solid || overview ? 0.4 : 0, 5),
         ],
         line: [line(1, wide + (isBold ? 3 : 2.5), 5)],
         point: point(own + 2, 6),
@@ -1530,7 +1532,11 @@ export function openMap(
     return new Feature({ geometry, drawn: { shape: own, width, looks: looksKey(own) } satisfies Drawn });
   };
 
-  const dress = (layer: VectorLayer, from: Pick<MapLayer, "solid" | "quiet">, labels?: VectorLayer) => {
+  const dress = (
+    layer: VectorLayer,
+    from: Pick<MapLayer, "solid" | "overview" | "quiet">,
+    labels?: VectorLayer,
+  ) => {
     const style = layerStyles(paint, from, isPicture);
     layer.setStyle((feature, resolution) => {
       const shape = feature.get("drawn") as Drawn;
@@ -1930,7 +1936,8 @@ export function openMap(
           if (from.still) stills.add(each);
           else stills.delete(each);
         }
-        if (!before || before.from.solid !== from.solid || before.from.quiet !== from.quiet) {
+        const looks = ["solid", "overview", "quiet"] as const;
+        if (!before || looks.some((look) => before.from[look] !== from[look])) {
           dress(layer, from, labels);
         }
         const isSame =

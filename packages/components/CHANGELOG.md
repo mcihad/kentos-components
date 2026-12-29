@@ -63,6 +63,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   the grounds of an application, such as `openStreetMap` and the new
   `googleSatellite`; without it a map offers the street map and none. A `MapBase` has a
   `label` and an `icon` for this.
+- A layer of a **`MapView`** with `overview` fills its areas lightly and outlines them
+  wider, for what a map shows from far away, such as the parks of a town.
 - **`ActionMenu`** opens at another `side` of its button, and a `radio` choice `closes`
   the menu when it stands alone. After a choice with the mouse its button has the focus
   without a ring.

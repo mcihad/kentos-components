@@ -191,6 +191,50 @@ function Neighborhood() {
   );
 }
 
+// Invented parks of a town, the middle one with trees around its lawn.
+const green = box(0.021, 0.016, 0.0026, 0.0018);
+const parks = [
+  { name: "Çınar Parkı", at: green },
+  { name: "Ihlamur Parkı", at: box(0.004, 0.026, 0.0034, 0.0016) },
+  { name: "Söğüt Parkı", at: box(0.036, 0.024, 0.0016, 0.0026) },
+  { name: "Kavak Parkı", at: box(0.007, 0.007, 0.0016, 0.0014) },
+  { name: "Dere boyu", at: box(0.03, 0.006, 0.0106, 0.0004) },
+].map(({ name, at }): MapShape => ({ id: name, label: name, geometry: at }));
+const trees = Array.from({ length: 24 }, (_, at) => ({ at, column: at % 6, row: Math.floor(at / 6) }))
+  .filter(({ column, row }) => column === 0 || column === 5 || row === 0 || row === 3)
+  .map(
+    ({ at, column, row }): MapShape => ({
+      id: `a${at}`,
+      geometry: {
+        type: "Point",
+        coordinates: [west + 0.0212 + column * 0.00044, south + 0.0162 + row * 0.00046],
+      },
+    }),
+  );
+
+function FarAndNear() {
+  const [isFar, setFar] = useState(true);
+  return (
+    <MapView
+      label="Kentin parkları"
+      height="24rem"
+      layers={[
+        { id: "park", label: "Parklar", color: "teal", shapes: parks, overview: isFar },
+        {
+          id: "agac",
+          label: "Ağaçlar",
+          color: "green",
+          shapes: isFar ? noShapes : trees,
+          note: isFar ? "yakınlaştırın" : undefined,
+        },
+      ]}
+      onMove={({ metersPerPixel }) => setFar(metersPerPixel > 2)}
+      details={(shape) => <p className="font-semibold">{shape.label ?? "Ağaç"}</p>}
+    />
+  );
+}
+const noShapes: readonly MapShape[] = [];
+
 // An invented network under the streets of that neighborhood: a sewer that falls to the east and then to the south, beside
 // it a drain for the rain, and in the second street a water main with its valves.
 const columns = 7;
@@ -1045,6 +1089,22 @@ export function MapPage() {
 />`}
         >
           <Neighborhood />
+        </Demo>
+
+        <Demo
+          title="Uzaktan ve yakından"
+          description="Uzaktan bakınca parkların içi hafifçe dolar ve sınırı kalınlaşır, çünkü ince bir çizgi sokakların arasında kaybolur. Yakınlaşınca dolgu kalkar ve parkın içindekiler çizilir."
+          className="grid w-full grid-cols-1"
+          code={`<MapView
+  label="Kentin parkları"
+  layers={[
+    { id: "park", label: "Parklar", color: "teal", shapes: parks, overview: isFar },
+    { id: "agac", label: "Ağaçlar", color: "green", shapes: isFar ? [] : trees },
+  ]}
+  onMove={({ metersPerPixel }) => setFar(metersPerPixel > 2)}
+/>`}
+        >
+          <FarAndNear />
         </Demo>
 
         <Demo

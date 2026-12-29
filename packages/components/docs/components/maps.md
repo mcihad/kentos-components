@@ -12,7 +12,7 @@ shown and shipped as its own chunk (see [integration.md](../integration.md)).
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `label`                         | required; the accessible name of the map                                                                                                                         |
 | `shapes`                        | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`), `color?`, `mark?`, `look?`, `direction?`                               |
-| `layers`                        | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `still?`, `quiet?`, `hidden?`, `loading?`, `note?`                         |
+| `layers`                        | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `overview?`, `still?`, `quiet?`, `hidden?`, `loading?`, `note?`            |
 | `onLayerHiddenChange`           | `(id, hidden)`: the reader switched a layer in the legend                                                                                                        |
 | `onMove`                        | `({ extent, metersPerPixel, place })` after each move, to bring only what is in sight                                                                            |
 | `defaultPlace`                  | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                                                       |
@@ -65,7 +65,9 @@ Behaviour:
 - Without `shapes` the map opens on what the layers bring first.
 - The ground keeps its own colours, and nothing covers it: everything is drawn
   with thin lines, in the primary colour unless `color` names another one, and
-  only the areas of a `solid` layer, such as buildings, have a light fill. A
+  only the areas of a `solid` layer, such as buildings, have a light fill. Those of
+  an `overview` layer, such as the parks of a town from far away, have one and a
+  wider outline, until the application shows what lies in them. A
   point has its label above it as plain words. Leave out the `label` of a shape
   that the title beside the map names.
 - `color` is a name of [`lib/tag-color`](feedback.md), the same in light and
