@@ -60,6 +60,70 @@ test("the legend switches a layer, and a pressed shape says what it is", async (
   await expect(card).toHaveCount(0);
 });
 
+test("a button changes the ground of all maps or takes it away, and the map stays in its place", async ({
+  page,
+}) => {
+  const asked = { street: 0, aerial: 0 };
+  page.on("request", (request) => {
+    if (request.url().startsWith("https://tile.openstreetmap.org/")) asked.street += 1;
+    if (request.url().startsWith("https://mt1.google.com/")) asked.aerial += 1;
+  });
+  const map = await openMap(page);
+  const creditOf = (one: Locator) => one.locator('[data-slot="map-view-attribution"]');
+  const credit = creditOf(map);
+  const take = async (name: string, on = map) => {
+    await on.getByRole("button", { name: "Altlık" }).click();
+    // A menu on a desktop, a sheet on a phone. Both close with the choice, which hides nothing of the map.
+    const choice = page
+      .getByRole("menuitemradio", { name, exact: true })
+      .or(page.getByRole("dialog", { name: "Altlık" }).getByRole("button", { name, exact: true }));
+    await choice.click();
+    await expect(choice).toHaveCount(0);
+  };
+  const place = await map.locator("[data-drawn]").getAttribute("data-drawn");
+  await expect(credit).toContainText("OpenStreetMap");
+  expect(asked.street).toBeGreaterThan(0);
+  expect(asked.aerial).toBe(0);
+
+  await take("Uydu görüntüsü");
+  await expect(credit).toContainText("Google");
+  // The button has the focus again, and no ring says so to somebody with a mouse.
+  const button = map.getByRole("button", { name: "Altlık" });
+  await expect(button).toBeFocused();
+  expect(await button.evaluate((element) => element.matches(":focus-visible"))).toBe(false);
+  await expect.poll(() => asked.aerial).toBeGreaterThan(0);
+
+  // A ground that only one map has is taken away there alone.
+  const own = demo(page, "Altlık yüklenemediğinde").locator('[data-slot="map-view"]');
+  await own.scrollIntoViewIfNeeded();
+  await expect(creditOf(own)).toContainText("deneme sunucusu");
+  await take("Altlık yok", own);
+  await expect(creditOf(own)).toHaveCount(0);
+  await expect(credit).toContainText("Google");
+
+  await take("Altlık yok");
+  await expect(credit).toHaveCount(0);
+  await expect(map.locator("[data-drawn]")).toHaveAttribute("data-drawn", place ?? "");
+
+  // Another map has the same choice, also after the page is opened again.
+  asked.street = 0;
+  asked.aerial = 0;
+  await openPage(page, "map");
+  const other = demo(page, "Bina ve parseli").locator('[data-slot="map-view"]');
+  await other.locator("[data-drawn]").waitFor();
+  await expect(creditOf(other)).toHaveCount(0);
+  expect(asked).toEqual({ street: 0, aerial: 0 });
+
+  // A browser that keeps nothing more still changes the ground.
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error("full");
+    };
+  });
+  await take("Sokak haritası", other);
+  await expect(creditOf(other)).toContainText("OpenStreetMap");
+});
+
 /** Where a place of the demo stands on its map, which opens on a box in degrees with the room that lib/map.ts leaves around. */
 async function pixelOf(map: Locator, [west, south, east, north]: number[], [x, y]: number[]) {
   const box = await map.boundingBox();

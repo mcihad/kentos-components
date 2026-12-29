@@ -124,11 +124,18 @@ export function readMapPaint(element: HTMLElement): MapPaint {
   return paint;
 }
 
-/** The ground under the shapes. */
-export type MapTiles = { url: string; maxZoom?: number };
+/** The tiles of the ground under the shapes. */
+export type MapTiles = {
+  url: string;
+  maxZoom?: number;
+  /** Pictures from above, on which thin lines need a rim. */
+  picture?: boolean;
+};
 
 /** A drawn map, as the component drives it. */
 export type MapSurface = {
+  /** Puts this ground under the shapes, or none. The map stays where it is. */
+  ground: (tiles: MapTiles | null) => void;
   /** Puts these shapes in place of the ones drawn. */
   draw: (shapes: readonly MapShape[]) => void;
   /** Puts these layers in place of the ones drawn; one whose list of shapes is the same is left as it is. */
@@ -361,16 +368,25 @@ function ownStrokes(paint: MapPaint, { color, look }: MapShape, width: number, r
     : [stroke(under, width + 2 * rim, 3), stroke(colour, width, 5)];
 }
 
+/** The white rim under a thin line, which it needs to be seen on a picture from above. */
+const rimOf = ({ casing }: MapPaint, width: number, zIndex: number, strength = 1) =>
+  new Style({ stroke: new Stroke({ color: withAlpha(casing, 0.85 * strength), width: width + 2 }), zIndex });
+
 /** Whether a shape is a line that the map is about, and not one of its surroundings. */
 const isOwnLine = (shape: MapShape) => isLine(shape) && shape.tone !== "context";
 
 /** The areas of the map and what lies around them, which lie under its layers. */
-function groundStyles(paint: MapPaint, { shape }: Labelled, { marked }: { marked: boolean }): Style[] {
+function groundStyles(
+  paint: MapPaint,
+  { shape }: Labelled,
+  { marked, picture }: { marked: boolean; picture: boolean },
+): Style[] {
   if (isPoint(shape) || isOwnLine(shape)) return [];
   if (shape.tone !== "context") return ownStrokes(paint, shape, 2, 1);
   // What lies around the thing itself is only an outline of dashes.
   const [color, width] = marked ? [paint.primary, 2] : [paint.context, 1.25];
-  return [new Style({ stroke: new Stroke({ color, width, lineDash: [5, 4] }), zIndex: 1 })];
+  const dashes = new Style({ stroke: new Stroke({ color, width, lineDash: [5, 4] }), zIndex: 1 });
+  return picture ? [rimOf(paint, width, 0), dashes] : [dashes];
 }
 
 // As many lines are a network, and no street.
@@ -621,7 +637,11 @@ const sketchArrow = { size: 15, least: 36 };
  * How the shapes of one layer look. A layer may have thousands, and they are drawn again for each frame of a move, so
  * its few styles are made once for each colour, mark, and look, and a label only where its shape has room for it.
  */
-function layerStyles(paint: MapPaint, { solid = false, quiet = false }: Pick<MapLayer, "solid" | "quiet">) {
+function layerStyles(
+  paint: MapPaint,
+  { solid = false, quiet = false }: Pick<MapLayer, "solid" | "quiet">,
+  picture: boolean,
+) {
   const arrow = arrowsOf(paint);
   const stylesOf = ({ color, mark, look }: MapShape, step: Step) => {
     const colour = toneOf(paint, color);
@@ -660,7 +680,11 @@ function layerStyles(paint: MapPaint, { solid = false, quiet = false }: Pick<Map
     const isDot = step > 0 && !isBold && !isOwnSign(mark);
     return {
       plain: {
-        area: [isBold ? area(1, 2.5, 0.35, 4) : solid ? area(0.7, 1, 0.2, 1) : area(0.6, 1.25, 0, 1)],
+        area: isBold
+          ? [area(1, 2.5, 0.35, 4)]
+          : picture
+            ? [rimOf(paint, 1.5, 0, strength), area(1, 1.5, solid ? 0.2 : 0, 1)]
+            : [solid ? area(0.7, 1, 0.2, 1) : area(0.6, 1.25, 0, 1)],
         line: isBold
           ? [
               new Style({
@@ -671,7 +695,9 @@ function layerStyles(paint: MapPaint, { solid = false, quiet = false }: Pick<Map
             ]
           : quiet
             ? [line(color ? 0.85 : 0.45, 1.5, 2)]
-            : [line(color ? 1 : 0.45, wide, 2)],
+            : picture
+              ? [rimOf(paint, wide, 1, strength), line(1, wide, 2)]
+              : [line(color ? 1 : 0.45, wide, 2)],
         point: isDot
           ? pointImages("dot", 1.5, withAlpha(colour, strength), rim, 0, "none").map(
               (image) => new Style({ image, zIndex: 3 }),
@@ -679,7 +705,10 @@ function layerStyles(paint: MapPaint, { solid = false, quiet = false }: Pick<Map
           : point(own, 3),
       },
       active: {
-        area: [area(1, isBold ? 3.5 : 2.5, isBold || solid ? 0.4 : 0, 5)],
+        area: [
+          ...(picture ? [rimOf(paint, isBold ? 3.5 : 2.5, 4.5)] : []),
+          area(1, isBold ? 3.5 : 2.5, isBold || solid ? 0.4 : 0, 5),
+        ],
         line: [line(1, wide + (isBold ? 3 : 2.5), 5)],
         point: point(own + 2, 6),
       },
@@ -1335,9 +1364,8 @@ function sketchOn(
 export function openMap(
   target: HTMLElement,
   options: {
-    tiles: MapTiles;
-    /** How close the reader comes; beyond the tiles they are only enlarged. */
-    maxZoom?: number;
+    /** How close the reader comes; beyond its tiles a ground is only enlarged. */
+    maxZoom: number;
     paint: MapPaint;
     /** What the reader sees, after each move. */
     onMove: (window: MapWindow) => void;
@@ -1353,6 +1381,7 @@ export function openMap(
   },
 ): MapSurface {
   let paint = options.paint;
+  let isPicture = false;
   let shapes: readonly MapShape[] = [];
   // Until the reader or the application moves the map, a new size shows the shapes again.
   let moved = false;
@@ -1360,22 +1389,14 @@ export function openMap(
   let byHand = false;
   /** Where to go as soon as the box has a size, such as in a tab that opens later. */
   let pending: MapExtent | null = null;
-  const maxZoom = options.tiles.maxZoom ?? defaultMaxZoom;
-
-  const source = new XYZ({
-    url: options.tiles.url,
-    maxZoom,
-    // Tile servers such as OpenStreetMap's refuse a request that does not say where it comes from.
-    referrerPolicy: "strict-origin-when-cross-origin",
-  });
-  source.on("tileloaderror", () => options.onTiles(true));
-  source.on("tileloadend", () => options.onTiles(false));
+  /** How close the map goes to its shapes by itself: not beyond the tiles, and no closer over one ground than over another. */
+  let closest = defaultMaxZoom;
 
   const features = new VectorSource<Feature>();
   const view = new View({
     center: fromLonLat([35, 39]),
     zoom: 5,
-    maxZoom: Math.max(maxZoom, options.maxZoom ?? 0),
+    maxZoom: options.maxZoom,
     enableRotation: false,
     constrainResolution: false,
   });
@@ -1392,13 +1413,18 @@ export function openMap(
 
   const looksOf = (feature: Feature) => ({ marked: isLively(feature), layered: isLayered });
 
-  // Hidden until the first look at the shapes, or it would ask for the tiles of a whole country first.
-  const ground = new TileLayer({ source, className: tileClass, visible: false });
+  // Hidden until the first look at the shapes, or it would ask for the tiles of a whole country first. Without a ground it
+  // has no source, and is shown all the same.
+  const ground = new TileLayer<XYZ>({ className: tileClass, visible: false });
   const lowest = new VectorLayer({
     source: features,
     updateWhileAnimating: true,
     updateWhileInteracting: true,
-    style: (feature) => groundStyles(paint, feature.get("labelled") as Labelled, looksOf(feature as Feature)),
+    style: (feature) =>
+      groundStyles(paint, feature.get("labelled") as Labelled, {
+        ...looksOf(feature as Feature),
+        picture: isPicture,
+      }),
   });
   // Whether the lines that the map is about are so many that they are a network.
   let isNetwork = false;
@@ -1504,7 +1530,7 @@ export function openMap(
   };
 
   const dress = (layer: VectorLayer, from: Pick<MapLayer, "solid" | "quiet">, labels?: VectorLayer) => {
-    const style = layerStyles(paint, from);
+    const style = layerStyles(paint, from, isPicture);
     layer.setStyle((feature, resolution) => {
       const shape = feature.get("drawn") as Drawn;
       const geometry = feature.getGeometry() as Geometry;
@@ -1765,7 +1791,7 @@ export function openMap(
   };
   target.addEventListener("keydown", keyed);
   // A tile that failed is not asked for again by itself.
-  const online = () => source.refresh();
+  const online = () => ground.getSource()?.refresh();
   window.addEventListener("online", online);
 
   /** What a map without shapes shows, if the application says so. */
@@ -1790,7 +1816,7 @@ export function openMap(
         room(72, height, 0.18),
         room(48, width, 0.12),
       ],
-      maxZoom: point ? Math.min(pointZoom, maxZoom) : maxZoom,
+      maxZoom: point ? Math.min(pointZoom, closest) : closest,
       duration: still() ? 0 : duration,
     });
     ground.setVisible(true);
@@ -1814,7 +1840,42 @@ export function openMap(
     );
   };
 
+  /** Draws everything again, in other colours or over another kind of ground. */
+  const repaint = () => {
+    features.changed();
+    stronger.changed();
+    dress(alone, {});
+    for (const { layer, labels, from } of drawn.values()) dress(layer, from, labels);
+    flow.paint();
+    sketching.show();
+  };
+
   return {
+    ground(tiles) {
+      closest = Math.min(tiles?.maxZoom ?? defaultMaxZoom, defaultMaxZoom);
+      options.onTiles(false);
+      if (isPicture !== (tiles?.picture ?? false)) {
+        isPicture = !isPicture;
+        repaint();
+      }
+      if (!tiles) {
+        ground.setSource(null);
+        return;
+      }
+      const source = new XYZ({
+        url: tiles.url,
+        maxZoom: tiles.maxZoom ?? defaultMaxZoom,
+        // Tile servers such as OpenStreetMap's refuse a request that does not say where it comes from.
+        referrerPolicy: "strict-origin-when-cross-origin",
+      });
+      // A tile of the ground before may still be on its way, and says nothing about this one.
+      const tell = (failed: boolean) => {
+        if (ground.getSource() === source) options.onTiles(failed);
+      };
+      source.on("tileloaderror", () => tell(true));
+      source.on("tileloadend", () => tell(false));
+      ground.setSource(source);
+    },
     draw(next) {
       shapes = next;
       isNetwork = lineCount(next.filter(isOwnLine)) > networkLines;
@@ -1978,12 +2039,7 @@ export function openMap(
     },
     paint(next) {
       paint = next;
-      features.changed();
-      stronger.changed();
-      dress(alone, {});
-      for (const { layer, labels, from } of drawn.values()) dress(layer, from, labels);
-      flow.paint();
-      sketching.show();
+      repaint();
     },
     resize() {
       if (pending) pending = show(pending, 0) ? null : pending;

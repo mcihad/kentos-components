@@ -410,7 +410,8 @@ Shared conventions:
 
 ## Maps — [components/maps.md](components/maps.md)
 
-- `common/map-view` MapView, openStreetMap — GeoJSON drawings on a street map, with zoom, "back to the drawing", layers of thousands of shapes with their colours and marks and a legend, arrows on lines that run one way, and a card for a pressed one; somebody can put a point on it or draw a line that goes exactly onto what is there; in a card, a dialog or a whole page; OpenLayers loads lazily.
+- `common/map-view` MapView — GeoJSON drawings on a street map, pictures from above or no ground, with zoom, "back to the drawing", layers of thousands of shapes with their colours and marks and a legend, arrows on lines that run one way, and a card for a pressed one; somebody can put a point on it or draw a line that goes exactly onto what is there; in a card, a dialog or a whole page; OpenLayers loads lazily.
+- `common/map-base` MapBases, openStreetMap, googleSatellite, useMapBase, noMapBase — the grounds that every map offers behind its button "Altlık", and the choice that the browser remembers.
 - `common/map-sketch-card` MapSketchCard — the card on the map while somebody draws: what the next press does, a problem with the place, and the buttons.
 - `common/map-panel` MapPanel, MapPanelSection — what a page says beside the map that fills it, such as the numbers of an answer: what it is about at the top, and cards below it; under the map on a phone.
 - `common/map-sign` MapSign — the sign of a layer or a shape as the map draws it, also a disc with a number, for the words beside the map.

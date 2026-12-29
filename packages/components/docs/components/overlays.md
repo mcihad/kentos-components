@@ -112,13 +112,13 @@ the sheet, `shortcut` for desktop, `variant: "destructive"`, `disabled`,
 `label`, `checkbox` (`checked`, `onCheckedChange`, a `description` that
 says what the choice does, and `closes` for one that stands alone; with an icon
 its check is at the end, so the icons of a menu stay in one column), `radio`
-(with `options`, each of which may be `disabled`) and `submenu` (`items`). On
+(with `options`, each of which may be `disabled`, and `closes` too) and `submenu` (`items`). On
 phones shortcuts are left out, submenus become titled groups, checkboxes
 and radio options show a check and keep the sheet open (not one with
 `closes`), and a heading equal to the sheet title is dropped. An entry that opens a page is a link, so it
 also opens in a new tab: `renderLink: (props) => <Link to="/hesap" {...props} />`
 (`MenuLinkProps`). Props: `title` (sheet heading), `description`, `align`
-(dropdown), `showDescriptions` (second lines in the dropdown too), `mobile`
+and `side` (dropdown), `showDescriptions` (second lines in the dropdown too), `mobile`
 (force), `disabled` (`ActionContextMenu`). What else an `ActionMenu` is given goes
 to its trigger, so a [`DisabledReason`](buttons.md#commondisabled-reason--disabledreason)
 around the menu switches the button off. `ActionSheetItem` gained `checked` for this.

@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { focusOrigin } from "../lib/focus-return";
 import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import {
@@ -119,6 +120,8 @@ export type MenuEntry =
       value: string;
       onValueChange: (value: string) => void;
       options: { value: string; label: string; icon?: Icon; disabled?: boolean }[];
+      /** Closes the menu with a choice, for one that stands alone; otherwise it stays open. */
+      closes?: boolean;
     }
   | { type: "submenu"; label: string; icon?: Icon; items: MenuEntry[] };
 
@@ -203,7 +206,9 @@ function renderFloating(entries: readonly MenuEntry[], P: Parts, descriptions = 
                   key={o.value}
                   value={o.value}
                   disabled={o.disabled}
-                  onSelect={(ev) => ev.preventDefault()}
+                  onSelect={(ev) => {
+                    if (!e.closes) ev.preventDefault();
+                  }}
                 >
                   {o.icon ? <o.icon /> : null}
                   {o.label}
@@ -273,7 +278,7 @@ function renderSheet(entries: readonly MenuEntry[], title?: string): ReactNode {
         );
       case "radio":
         return (
-          <ActionSheetGroup key={key} label={e.label}>
+          <ActionSheetGroup key={key} label={e.label === title ? undefined : e.label}>
             {e.options.map((o) => (
               <ActionSheetItem
                 key={o.value}
@@ -281,7 +286,7 @@ function renderSheet(entries: readonly MenuEntry[], title?: string): ReactNode {
                 label={o.label}
                 checked={o.value === e.value}
                 disabled={o.disabled}
-                keepOpen
+                keepOpen={!e.closes}
                 onClick={() => e.onValueChange(o.value)}
               />
             ))}
@@ -324,6 +329,7 @@ export function ActionMenu({
   title,
   description,
   align = "end",
+  side,
   mobile,
   showDescriptions = false,
   contentClassName,
@@ -336,6 +342,8 @@ export function ActionMenu({
   title: string;
   description?: ReactNode;
   align?: "start" | "center" | "end";
+  /** Where the dropdown opens (default "bottom"), such as "left" of a column of buttons that it must not cover. */
+  side?: "top" | "right" | "bottom" | "left";
   /** Forces the sheet (true) or the dropdown (false). */
   mobile?: boolean;
   /** Shows the entries' second lines in the dropdown too. */
@@ -347,6 +355,8 @@ export function ActionMenu({
   children: ReactElement;
 }) {
   const isMobile = useIsMobile(mobile);
+  // Whether the last choice came from a pointer, after which the trigger has the focus again but shows no ring.
+  const byPointer = useRef(false);
   if (isMobile) {
     return (
       <ActionSheet>
@@ -366,8 +376,25 @@ export function ActionMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={align}
+        side={side}
         className={cn("min-w-52", contentClassName)}
-        onCloseAutoFocus={onCloseAutoFocus}
+        onPointerUpCapture={() => {
+          byPointer.current = true;
+        }}
+        onKeyDownCapture={() => {
+          byPointer.current = false;
+        }}
+        onInteractOutside={() => {
+          byPointer.current = false;
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          const opener = byPointer.current ? focusOrigin(event.target as HTMLElement) : null;
+          byPointer.current = false;
+          if (event.defaultPrevented || !opener) return;
+          event.preventDefault();
+          opener.focus({ preventScroll: true, focusVisible: false });
+        }}
       >
         {renderFloating(entries, dropdownParts, showDescriptions)}
       </DropdownMenuContent>

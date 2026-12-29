@@ -1,4 +1,13 @@
-import { ChevronDownIcon, LocateFixedIcon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  LayersIcon,
+  LocateFixedIcon,
+  MapIcon,
+  MinusIcon,
+  PlusIcon,
+  SquareDashedIcon,
+  XIcon,
+} from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
@@ -26,12 +35,13 @@ import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
 import { ActionMenu } from "./action-menu";
+import { type MapBase, noMapBase, openStreetMap, useMapBase } from "./map-base";
 import { MapSign } from "./map-sign";
 import { Spinner } from "./spinner";
 import { ErrorState } from "./states";
 
 /*
- * A few drawings on a street map: a building in its parcel, a street, a door,
+ * A few drawings on a map: a building in its parcel, a street, a door,
  * a district. OpenLayers is behind it, loaded only when a map is shown
  * (lib/map.ts); no type of it is part of the props.
  *
@@ -49,12 +59,16 @@ import { ErrorState } from "./states";
  * layers have colours and marks, and the application keeps where it stands
  * (`defaultPlace`) and what is chosen (`selected`), such as in the address.
  *
+ * The button with the layers changes the ground or takes it away, on all maps
+ * at once. `MapBases` (common/map-base) names the grounds of an application.
+ *
  * With a `sketch` somebody draws on it: a press puts a point there, or the next
  * corner of a line, and near a shape that it joins exactly onto that one. The
  * application keeps the places and says in `card` what they mean.
  */
 
 export type {
+  MapBase,
   MapExtent,
   MapGeometry,
   MapLayer,
@@ -65,41 +79,7 @@ export type {
   MapSketchPlace,
   MapWindow,
 };
-
-/** The ground under the shapes: a tile server and whom to credit for it. */
-export type MapBase = {
-  /** Address of a tile, with `{z}`, `{x}` and `{y}`. */
-  url: string;
-  /** Always shown on the map. */
-  attribution: ReactNode;
-  /** The closest zoom the server has tiles for (default 19). */
-  maxZoom?: number;
-};
-
-function OpenStreetMapCredit() {
-  const say = useKitWords();
-  return (
-    // The tile server wants to know who asks: no `noreferrer`.
-    <a
-      href="https://www.openstreetmap.org/copyright"
-      target="_blank"
-      rel="noopener"
-      className="inline-block rounded-sm py-1 underline underline-offset-2 outline-none focus-visible:shadow-(--focus-shadow-inset)"
-    >
-      {say("© OpenStreetMap katkıda bulunanlar")}
-    </a>
-  );
-}
-
-/**
- * The street map of OpenStreetMap, the default ground. Its public tile server is for modest use
- * (operations.osmfoundation.org/policies/tiles); a busy application brings a `MapBase` of its own.
- */
-export const openStreetMap: MapBase = {
-  url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  attribution: <OpenStreetMapCredit />,
-  maxZoom: 19,
-};
+export { openStreetMap };
 
 type Library = typeof import("../lib/map");
 
@@ -170,12 +150,13 @@ export function MapView({
   maxZoom: closest,
   layersLabel: ownLayersLabel,
   closeLabel: ownCloseLabel,
-  base = openStreetMap,
+  base: ownBase,
   height,
   zoomInLabel: ownZoomInLabel,
   zoomOutLabel: ownZoomOutLabel,
   fitLabel: ownFitLabel,
   loadingLabel: ownLoadingLabel,
+  baseLabel: ownBaseLabel,
   tilesErrorText: ownTilesErrorText,
   errorText: ownErrorText,
   className,
@@ -224,9 +205,9 @@ export function MapView({
   onSketchCancel?: () => void;
   /** Stands in the place of the card of a chosen shape, such as what a sketch is for and its buttons. */
   card?: ReactNode;
-  /** How close the reader comes (default: as close as the ground has tiles). Beyond them the ground is only enlarged. */
+  /** How close the reader comes (default: as close as one of the grounds has tiles). Beyond its tiles a ground is only enlarged. */
   maxZoom?: number;
-  /** The ground (default `openStreetMap`). */
+  /** A ground that only this map has, in place of those of the application (`MapBases`), such as a plan. */
   base?: MapBase;
   /** CSS height; without it 20rem, or what `className` says. */
   height?: string;
@@ -239,6 +220,8 @@ export function MapView({
   layersLabel?: string;
   /** Name of the button that closes the card of a shape. */
   closeLabel?: string;
+  /** Name of the button that changes the ground or takes it away. */
+  baseLabel?: string;
   /** Said on the map while its ground does not load. */
   tilesErrorText?: string;
   /** Shown instead of a map that cannot be loaded or drawn. */
@@ -251,7 +234,8 @@ export function MapView({
   const layersLabel = ownLayersLabel ?? say("Katmanlar");
   const closeLabel = ownCloseLabel ?? say("Kapat");
   const loadingLabel = ownLoadingLabel ?? say("Harita yükleniyor");
-  const tilesErrorText = ownTilesErrorText ?? say("Harita zemini yüklenemedi.");
+  const baseLabel = ownBaseLabel ?? say("Altlık");
+  const tilesErrorText = ownTilesErrorText ?? say("Harita altlığı yüklenemedi.");
   const errorText = ownErrorText ?? say("Harita gösterilemedi. Sayfayı yenileyin.");
 
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
@@ -292,8 +276,8 @@ export function MapView({
     // Without a card and without somebody who listens, a press does nothing.
     onPick: (shape) => (details || onSelectedChange ? choose(shape) : undefined),
   };
-  // Where the map opens. A later `defaultPlace` does not change it, but another map in its place, such as one of aerial
-  // pictures, goes on where the reader left this one, and leaves out the target that they moved on from.
+  // Where the map opens. A later `defaultPlace` does not change it, but another map in its place, such as one that comes
+  // closer, goes on where the reader left this one, and leaves out the target that they moved on from.
   const start = useRef({ place: defaultPlace, home, goal, past: undefined as typeof goal });
   start.current.home = home;
   start.current.goal = goal;
@@ -315,7 +299,9 @@ export function MapView({
     };
   }, []);
 
-  const { url, maxZoom } = base;
+  const { bases, base, setBase } = useMapBase(ownBase);
+  // The same over every ground, so that another one leaves the map in its place.
+  const nearest = Math.max(closest ?? 0, ...bases.map(({ maxZoom = 19 }) => maxZoom));
   useEffect(() => {
     const paint = lookRef.current;
     if (!library || !target || !dressed || !paint) return;
@@ -323,8 +309,7 @@ export function MapView({
     setNoTiles(false);
     try {
       opened = library.openMap(target, {
-        tiles: { url, maxZoom },
-        maxZoom: closest,
+        maxZoom: nearest,
         paint,
         onMove: (window) => {
           setMetersPerPixel(window.metersPerPixel);
@@ -352,7 +337,7 @@ export function MapView({
       opened.destroy();
       setSurface(null);
     };
-  }, [library, target, dressed, url, maxZoom, closest]);
+  }, [library, target, dressed, nearest]);
 
   useEffect(() => {
     if (surface && look) surface.paint(look);
@@ -370,6 +355,15 @@ export function MapView({
       }
     },
     [surface],
+  );
+
+  // Before the shapes, on which the map opens: as close as the ground has tiles.
+  const url = base?.url;
+  const tilesTo = base?.maxZoom;
+  const picture = base?.picture;
+  useEffect(
+    () => attempt((on) => on.ground(url === undefined ? null : { url, maxZoom: tilesTo, picture })),
+    [attempt, url, tilesTo, picture],
   );
 
   const opened = useRef<MapSurface | null>(null);
@@ -503,7 +497,7 @@ export function MapView({
             "forced-color-adjust-none",
             // At night the tiles are turned dark; hues are turned back, so water stays blue. Other ground, such as
             // aerial pictures, is only dimmed.
-            url === openStreetMap.url
+            base?.url === openStreetMap.url
               ? "dark:[&_.kit-map-tiles]:filter-[invert(1)_hue-rotate(180deg)_brightness(0.95)_contrast(0.85)_saturate(0.6)]"
               : "dark:[&_.kit-map-tiles]:filter-[brightness(0.7)_saturate(0.8)]",
           )}
@@ -511,7 +505,7 @@ export function MapView({
       )}
       {ready ? (
         <>
-          {/* One piece: a frame around three buttons, divided by hairlines. */}
+          {/* One piece: a frame around its buttons. */}
           <div
             data-slot="map-view-controls"
             // The card of a chosen shape takes their place on a phone, where two fingers zoom, unless it lies over a panel.
@@ -523,6 +517,37 @@ export function MapView({
               said && "max-md:group-has-[+[data-slot=map-panel]]/map-view:flex",
             )}
           >
+            <ActionMenu
+              title={baseLabel}
+              side="left"
+              entries={[
+                {
+                  type: "radio",
+                  label: baseLabel,
+                  value: base?.url ?? noMapBase,
+                  onValueChange: setBase,
+                  closes: true,
+                  options: [
+                    ...bases.map(({ url: value, label: name, icon = MapIcon }) => ({
+                      value,
+                      label: name ? say(name) : say("Harita"),
+                      icon,
+                    })),
+                    { value: noMapBase, label: say("Altlık yok"), icon: SquareDashedIcon },
+                  ],
+                },
+              ]}
+            >
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={baseLabel}
+                title={baseLabel}
+                className="rounded-none focus-visible:shadow-(--focus-shadow-inset)"
+              >
+                <LayersIcon aria-hidden />
+              </Button>
+            </ActionMenu>
             {controls.map(({ name, icon: Icon, run }) => (
               <Button
                 key={name}
@@ -573,12 +598,14 @@ export function MapView({
           ) : (
             <span />
           )}
-          <div
-            data-slot="map-view-attribution"
-            className="pointer-events-auto min-w-0 rounded-tl-md bg-card/85 px-1.5 text-right text-foreground text-xs"
-          >
-            {base.attribution}
-          </div>
+          {base ? (
+            <div
+              data-slot="map-view-attribution"
+              className="pointer-events-auto min-w-0 rounded-tl-md bg-card/85 px-1.5 text-right text-foreground text-xs"
+            >
+              {base.attribution}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {ready && said ? (

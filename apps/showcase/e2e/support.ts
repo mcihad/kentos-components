@@ -97,17 +97,13 @@ async function mapsDrawn(page: Page): Promise<void> {
 }
 
 /** A tile of the street map, drawn here: light ground with a few "streets", the same in every run. */
-function mapTile(): Buffer {
+function mapTile(ground: [number, number, number]): Buffer {
   const size = 256;
   const rows = Buffer.alloc(size * (size * 3 + 1));
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const street = (x >= 60 && x < 72) || (y >= 180 && y < 190);
-      const colour = street
-        ? [255, 255, 255]
-        : x % 128 < 1 || y % 128 < 1
-          ? [205, 200, 192]
-          : [230, 226, 218];
+      const isStreet = (x >= 60 && x < 72) || (y >= 180 && y < 190);
+      const colour = isStreet ? [255, 255, 255] : x % 128 < 1 || y % 128 < 1 ? [205, 200, 192] : ground;
       rows.set(colour, y * (size * 3 + 1) + 1 + x * 3);
     }
   }
@@ -131,16 +127,22 @@ function mapTile(): Buffer {
   ]);
 }
 
-const tile = mapTile();
+const street = mapTile([230, 226, 218]);
+const aerial = mapTile([104, 118, 84]);
 const answered = new WeakSet<Page>();
 
-/** The tests never ask the servers of OpenStreetMap: they answer with a tile of their own. */
+/** The tests never ask the servers of OpenStreetMap and Google: they answer with tiles of their own. */
 async function answerTiles(page: Page): Promise<void> {
   if (answered.has(page)) return;
   answered.add(page);
-  await page.route("https://tile.openstreetmap.org/**", (route) =>
-    route.fulfill({ contentType: "image/png", body: tile, headers: { "access-control-allow-origin": "*" } }),
-  );
+  for (const [server, body] of [
+    ["https://tile.openstreetmap.org/**", street],
+    ["https://mt1.google.com/**", aerial],
+  ] as const) {
+    await page.route(server, (route) =>
+      route.fulfill({ contentType: "image/png", body, headers: { "access-control-allow-origin": "*" } }),
+    );
+  }
 }
 
 /** Chrome drops what is on its way when the network of the computer changes, as with each container that Docker starts. */

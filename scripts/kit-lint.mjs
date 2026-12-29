@@ -202,7 +202,8 @@ const files = args.length
 
 /**
  * What a component says by itself, `say("Kapat")`, has an English word in lib/english, and nothing stands there
- * that no component says. The entries of the two text editors are said by a name, so their lists are read as well.
+ * that no component says. The entries of the two text editors and the grounds of a map are said by a name, so their
+ * lists are read as well.
  */
 function lintWords() {
   const said = new Set();
@@ -213,7 +214,7 @@ function lintWords() {
     if (/(?:rich-text|markdown)-editor\.tsx$/.test(file))
       patterns.push(/\blabel: "([^"]+)"/g, /^ {2}\["(?!mod\+)([^"]+)", "\w+"/gm);
     if (file.endsWith("lib/tag-color.ts")) patterns.push(/^ {2}\w+: "([^"]+)",$/gm);
-    if (file.endsWith("common/code-mark.tsx")) patterns.push(/\blabel: "([^"]+)"/g);
+    if (/common\/(?:code-mark|map-base)\.tsx$/.test(file)) patterns.push(/\blabel: "([^"]+)"/g);
     for (const pattern of patterns) for (const [, word] of text.matchAll(pattern)) said.add(word);
   }
   const path = `${KIT}lib/english.ts`;

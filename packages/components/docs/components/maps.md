@@ -2,33 +2,33 @@
 
 ## `common/map-view` — `MapView`, `openStreetMap`, types `MapGeometry`, `MapShape`, `MapLayer`, `MapMark`, `MapPlace`, `MapExtent`, `MapWindow`, `MapSketch`, `MapSketchPlace`, `MapBase`
 
-One or a few drawings on a street map: a building in its parcel, a street, a
+One or a few drawings on a map: a building in its parcel, a street, a
 door, a district, and in layers the many things that lie in them. Somebody can
 also put a point on it, or draw a line or an area. It does not cluster. OpenLayers
 (`ol`) is an **optional peer dependency**, imported the first time a map is
 shown and shipped as its own chunk (see [integration.md](../integration.md)).
 
-| Prop                            | Notes                                                                                                                                    |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`                         | required; the accessible name of the map                                                                                                 |
-| `shapes`                        | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`), `color?`, `mark?`, `look?`, `direction?`       |
-| `layers`                        | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `still?`, `quiet?`, `hidden?`, `loading?`, `note?` |
-| `onLayerHiddenChange`           | `(id, hidden)`: the reader switched a layer in the legend                                                                                |
-| `onMove`                        | `({ extent, metersPerPixel, place })` after each move, to bring only what is in sight                                                    |
-| `defaultPlace`                  | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                               |
-| `home`                          | `MapExtent` that a map without shapes opens on and comes back to                                                                         |
-| `target`                        | `MapExtent` to go to, such as a street that a search found, or the `MapPlace` where it stood before; a new one goes there again          |
-| `stays`                         | the map keeps its place when other `shapes` come, because the reader chooses them on it                                                  |
-| `selected`, `onSelectedChange`  | the pressed shape of a layer or of the surroundings, when the application keeps it                                                       |
-| `details`                       | `(shape) => ReactNode`: the card of the pressed shape                                                                                    |
-| `sketch`                        | `MapSketch`: what somebody draws by hand now, `null` while nobody does, see [below](#drawing-by-hand)                                    |
-| `onSketchChange`                | `(places) => void` after each step: a press, a drag, or a key                                                                            |
-| `onSketchEnd`, `onSketchCancel` | a second press on the last corner of a line, or on the first one of an area, and Escape                                                  |
-| `card`                          | stands in the place of the card of a pressed shape, such as a `MapSketchCard`, and brings its own buttons                                |
-| `maxZoom`                       | how close the reader comes (default: that of `base`); beyond its tiles the ground is only enlarged                                       |
-| `base`                          | `MapBase`: `url` with `{z}/{x}/{y}`, `attribution`, `maxZoom?` (19); default `openStreetMap`                                             |
-| `height`                        | CSS height; without it 20rem, or what `className` says                                                                                   |
-| labels                          | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText`                    |
+| Prop                            | Notes                                                                                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                         | required; the accessible name of the map                                                                                                                         |
+| `shapes`                        | `MapShape[]`: `id`, `geometry`, `label?`, `tone?` (`primary`, the default, or `context`), `color?`, `mark?`, `look?`, `direction?`                               |
+| `layers`                        | `MapLayer[]`, the lowest first: `id`, `label`, `shapes`, `color?`, `mark?`, `solid?`, `still?`, `quiet?`, `hidden?`, `loading?`, `note?`                         |
+| `onLayerHiddenChange`           | `(id, hidden)`: the reader switched a layer in the legend                                                                                                        |
+| `onMove`                        | `({ extent, metersPerPixel, place })` after each move, to bring only what is in sight                                                                            |
+| `defaultPlace`                  | `MapPlace`, such as the `place` of the last `onMove`: it opens there and not on the shapes                                                                       |
+| `home`                          | `MapExtent` that a map without shapes opens on and comes back to                                                                                                 |
+| `target`                        | `MapExtent` to go to, such as a street that a search found, or the `MapPlace` where it stood before; a new one goes there again                                  |
+| `stays`                         | the map keeps its place when other `shapes` come, because the reader chooses them on it                                                                          |
+| `selected`, `onSelectedChange`  | the pressed shape of a layer or of the surroundings, when the application keeps it                                                                               |
+| `details`                       | `(shape) => ReactNode`: the card of the pressed shape                                                                                                            |
+| `sketch`                        | `MapSketch`: what somebody draws by hand now, `null` while nobody does, see [below](#drawing-by-hand)                                                            |
+| `onSketchChange`                | `(places) => void` after each step: a press, a drag, or a key                                                                                                    |
+| `onSketchEnd`, `onSketchCancel` | a second press on the last corner of a line, or on the first one of an area, and Escape                                                                          |
+| `card`                          | stands in the place of the card of a pressed shape, such as a `MapSketchCard`, and brings its own buttons                                                        |
+| `maxZoom`                       | how close the reader comes (default: that of the grounds); beyond its tiles a ground is only enlarged                                                            |
+| `base`                          | a [`MapBase`](#commonmap-base--mapbases-openstreetmap-googlesatellite-usemapbase-nomapbase-type-mapbase) that only this map has, in place of those of `MapBases` |
+| `height`                        | CSS height; without it 20rem, or what `className` says                                                                                                           |
+| labels                          | `zoomInLabel`, `zoomOutLabel`, `fitLabel`, `layersLabel`, `baseLabel`, `closeLabel`, `loadingLabel`, `tilesErrorText`, `errorText`                               |
 
 `MapGeometry` is GeoJSON in WGS 84 (longitude, latitude): `Point`,
 `MultiPoint`, `LineString`, `MultiLineString`, `Polygon`, `MultiPolygon`.
@@ -128,14 +128,15 @@ Behaviour:
   choose a shape before its layer has come. A line of a layer that lies under one
   of `shapes`, such as a pipe under the way of its water, stands out from it.
 - A map in a box without a size, such as in a tab that is not open yet, goes to
-  its `target` as soon as it has one. Another `base` leaves the map where the
-  reader took it.
+  its `target` as soon as it has one.
+- The button with the layers, "Altlık", offers the grounds of `MapBases` and none.
+  Another ground, or none, leaves the map in its place.
 - Wheel, drag, pinch and double click move it; with the focus on it, arrows move
   and + and - zoom. No rotation. The keys work after a press too, which draws no
   focus ring around the map; the first key does. A finger on the map moves the
   map, not the page: leave room beside it on a phone.
-- In dark mode the tiles of `openStreetMap` are inverted; another `base` is only
-  dimmed, so aerial pictures stay true.
+- In dark mode the tiles of `openStreetMap` are inverted; another ground is only
+  dimmed, so aerial pictures stay true. On those thin lines have a white rim.
 - Tiles that fail leave the shapes and say so in one line.
 - The canvas has `data-drawn` once the shapes and their ground are on it, which a
   test waits for before it takes a picture. It says where the map stands,
@@ -303,6 +304,31 @@ OpenStreetMap is for [modest use](https://operations.osmfoundation.org/policies/
 and it needs the `Referer` (no `no-referrer` for it in a Content Security or
 Referrer Policy). A Content Security Policy also needs the tile host in
 `img-src`.
+
+## `common/map-base` — `MapBases`, `openStreetMap`, `googleSatellite`, `useMapBase`, `noMapBase`, type `MapBase`
+
+The grounds that all maps of an application offer behind the button "Altlık", the
+usual one first. Without it they offer the street map and none. The browser
+remembers the choice (`kentos-map-base`), which holds for every map.
+
+```tsx
+<MapBases value={[openStreetMap, googleSatellite]}>
+  <App />
+</MapBases>;
+```
+
+A `MapBase` has a `url` with `{z}/{x}/{y}`, its `attribution`, and optionally
+`maxZoom` (19), `picture` for pictures from above, on which thin lines get a white
+rim, `label` ("Harita") and `icon`. `useMapBase(own?)` gives the
+`bases`, the chosen `base` or `null`, and `setBase(url)`, which takes `noMapBase`
+for none, to show the choice elsewhere. A ground of its own (`base` of a
+`MapView`) is taken away on that map alone.
+
+Rules: `googleSatellite` needs no key, but Google does not document its address
+and promises nothing for it, and its
+[terms](https://developers.google.com/maps/documentation/tile/policies) do not
+allow anybody to trace its pictures: decide whether the application offers it. Its
+host is `mt1.google.com` for a Content Security Policy.
 
 ## `common/map-sketch-card` — `MapSketchCard`
 

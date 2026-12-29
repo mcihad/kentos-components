@@ -58,6 +58,14 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   page, such as a map: the floating button of a phone stands over it instead of
   over an empty band. A `MapView` moves its own buttons and its card above it, and
   the last row of a `MapPanel` scrolls out from under it.
+- **`MapView`** has a button, "Altlık", that changes the ground of all maps or takes it
+  away, and the browser remembers the choice. **`MapBases`** (`common/map-base`) names
+  the grounds of an application, such as `openStreetMap` and the new
+  `googleSatellite`; without it a map offers the street map and none. A `MapBase` has a
+  `label` and an `icon` for this.
+- **`ActionMenu`** opens at another `side` of its button, and a `radio` choice `closes`
+  the menu when it stands alone. After a choice with the mouse its button has the focus
+  without a ring.
 - **`lib/map-sketch`** measures on the ground: `metersBetween`, `metersAlong`,
   `nearestOnLine`, which says how far along a line a place lies, and
   `bearingBetween`, which way another place lies; and areas with `squareMetersOf`,

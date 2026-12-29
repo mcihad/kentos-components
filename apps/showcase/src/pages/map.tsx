@@ -2,6 +2,7 @@ import { Combobox } from "@kentos/components/common/combobox";
 import { CoordinateImport, type CoordinateImportValue } from "@kentos/components/common/coordinate-import";
 import { CoordinateMenu } from "@kentos/components/common/coordinate-menu";
 import { FilterBar } from "@kentos/components/common/filter-bar";
+import { googleSatellite, MapBases, openStreetMap } from "@kentos/components/common/map-base";
 import { MapPanel, MapPanelSection } from "@kentos/components/common/map-panel";
 import { MapSign } from "@kentos/components/common/map-sign";
 import { MapSketchCard } from "@kentos/components/common/map-sketch-card";
@@ -922,7 +923,14 @@ function Import() {
 }
 
 // A tile server that is not there, as without a connection.
-const unreachable: MapBase = { url: "/harita-yok/{z}/{x}/{y}.png", attribution: "Zemin: deneme sunucusu" };
+const unreachable: MapBase = {
+  url: "/harita-yok/{z}/{x}/{y}.png",
+  attribution: "Altlık: deneme sunucusu",
+  label: "Deneme altlığı",
+};
+
+/** The grounds of every map on the page. */
+const bases = [openStreetMap, googleSatellite];
 
 function InWindow() {
   const [open, setOpen] = useState(false);
@@ -955,68 +963,75 @@ function InWindow() {
 export function MapPage() {
   const [second, setSecond] = useState(false);
   return (
-    <Page
-      title="Harita"
-      description="Bir ya da birkaç çizimi sokak haritasında gösterir. Harita kitaplığı ilk harita açılınca yüklenir."
-    >
-      <Demo
-        title="Bina ve parseli"
-        description="Asıl çizim kalın ve dolgulu, çevresi (parsel) ince ve kesikli. Harita asıl çizime odaklanır."
-        className="grid w-full grid-cols-1"
-        code={`<MapView
+    <MapBases value={bases}>
+      <Page
+        title="Harita"
+        description="Bir ya da birkaç çizimi sokak haritasında gösterir. Harita kitaplığı ilk harita açılınca yüklenir."
+      >
+        <Demo
+          title="Bina ve parseli"
+          description="Asıl çizim kalın ve dolgulu, çevresi (parsel) ince ve kesikli. Harita asıl çizime odaklanır."
+          className="grid w-full grid-cols-1"
+          code={`<MapView
   label="Binanın haritadaki yeri"
   shapes={[
     { id: "parsel", geometry: parcel, label: "Parsel 7", tone: "context" },
     { id: "bina", geometry: building, label: "A Blok" },
   ]}
 />`}
-      >
-        <MapView
-          label="Binanın haritadaki yeri"
-          shapes={[
-            { id: "parsel", geometry: parcel, label: "Parsel 7", tone: "context" },
-            { id: "bina", geometry: building, label: "A Blok" },
-          ]}
-        />
-      </Demo>
+        >
+          <MapView
+            label="Binanın haritadaki yeri"
+            shapes={[
+              { id: "parsel", geometry: parcel, label: "Parsel 7", tone: "context" },
+              { id: "bina", geometry: building, label: "A Blok" },
+            ]}
+          />
+        </Demo>
 
-      <Demo
-        title="Sokak"
-        description="Çizgi, sokak haritasında seçilsin diye altında beyaz bir kenarla çizilir."
-        className="grid w-full grid-cols-1"
-        code={`<MapView label="Sokağın güzergâhı" shapes={[{ id: "sokak", geometry: street, label: "Deneme Sokak" }]} />`}
-      >
-        <MapView
-          label="Sokağın güzergâhı"
-          shapes={[{ id: "sokak", geometry: street, label: "Deneme Sokak" }]}
-        />
-      </Demo>
+        <Demo
+          title="Sokak"
+          description="Çizgi, sokak haritasında seçilsin diye altında beyaz bir kenarla çizilir."
+          className="grid w-full grid-cols-1"
+          code={`<MapView label="Sokağın güzergâhı" shapes={[{ id: "sokak", geometry: street, label: "Deneme Sokak" }]} />`}
+        >
+          <MapView
+            label="Sokağın güzergâhı"
+            shapes={[{ id: "sokak", geometry: street, label: "Deneme Sokak" }]}
+          />
+        </Demo>
 
-      <Demo
-        title="Kapı"
-        description="Tek nokta 18. yakınlıkta açılır. Çizimler değişince harita yeniden odaklanır."
-        className="grid w-full grid-cols-1 gap-3"
-        code={`<MapView label="Kapının yeri" height="16rem" shapes={[{ id: "kapi", geometry: door, label: "12/A" }]} />`}
-      >
-        <MapView
-          label="Kapının yeri"
-          height="16rem"
-          shapes={
-            second
-              ? [{ id: "kapi-2", geometry: { type: "Point", coordinates: [32.8553, 39.9207] }, label: "14" }]
-              : [{ id: "kapi", geometry: door, label: "12/A" }]
-          }
-        />
-        <Button variant="outline" className="justify-self-start" onClick={() => setSecond(!second)}>
-          Diğer kapıyı göster
-        </Button>
-      </Demo>
+        <Demo
+          title="Kapı"
+          description="Tek nokta 18. yakınlıkta açılır. Çizimler değişince harita yeniden odaklanır."
+          className="grid w-full grid-cols-1 gap-3"
+          code={`<MapView label="Kapının yeri" height="16rem" shapes={[{ id: "kapi", geometry: door, label: "12/A" }]} />`}
+        >
+          <MapView
+            label="Kapının yeri"
+            height="16rem"
+            shapes={
+              second
+                ? [
+                    {
+                      id: "kapi-2",
+                      geometry: { type: "Point", coordinates: [32.8553, 39.9207] },
+                      label: "14",
+                    },
+                  ]
+                : [{ id: "kapi", geometry: door, label: "12/A" }]
+            }
+          />
+          <Button variant="outline" className="justify-self-start" onClick={() => setSecond(!second)}>
+            Diğer kapıyı göster
+          </Button>
+        </Demo>
 
-      <Demo
-        title="Mahalle ve içindekiler"
-        description="Çok sayıda çizim katmanlarda gelir; katman açılıp kapatılır, adlar yer olunca yazılır, sokağın adı yolu izler. Bir çizime basınca kartı açılır."
-        className="grid w-full grid-cols-1"
-        code={`<MapView
+        <Demo
+          title="Mahalle ve içindekiler"
+          description="Çok sayıda çizim katmanlarda gelir; katman açılıp kapatılır, adlar yer olunca yazılır, sokağın adı yolu izler. Bir çizime basınca kartı açılır."
+          className="grid w-full grid-cols-1"
+          code={`<MapView
   label="Mahallenin haritası"
   shapes={[{ id: "mahalle", geometry: quarter, label: "Örnek Mahallesi" }]}
   layers={[
@@ -1028,15 +1043,15 @@ export function MapPage() {
   onMove={({ extent, metersPerPixel }) => …}
   details={(shape) => <p>{shape.label}</p>}
 />`}
-      >
-        <Neighborhood />
-      </Demo>
+        >
+          <Neighborhood />
+        </Demo>
 
-      <Demo
-        title="Şebeke ve bir sorunun cevabı"
-        description="Katmanların rengi ve işareti olur; kullanılmayan hat kesikli çizilir. Hattın ucundaki ok suyun aktığı yönü gösterir: dolu ok bilinen yön, içi boş ok ölçülmemiş yöndür. Susuz hatlar altlarındaki mavi hattı örter. Bir bacaya basıp suyun nereden geldiğini sorun: cevap haritanın en kalın çizgisidir, okları bir süre akar, diğer katmanlar geri çekilir. Cevabın altındaki bir hatta basılınca yeri daha da kalınlaşır. Sığmayan katmanlar sondaki listede durur."
-        className="grid w-full grid-cols-1"
-        code={`<MapView
+        <Demo
+          title="Şebeke ve bir sorunun cevabı"
+          description="Katmanların rengi ve işareti olur; kullanılmayan hat kesikli çizilir. Hattın ucundaki ok suyun aktığı yönü gösterir: dolu ok bilinen yön, içi boş ok ölçülmemiş yöndür. Susuz hatlar altlarındaki mavi hattı örter. Bir bacaya basıp suyun nereden geldiğini sorun: cevap haritanın en kalın çizgisidir, okları bir süre akar, diğer katmanlar geri çekilir. Cevabın altındaki bir hatta basılınca yeri daha da kalınlaşır. Sığmayan katmanlar sondaki listede durur."
+          className="grid w-full grid-cols-1"
+          code={`<MapView
   label="Şebekenin haritası"
   home={town}
   shapes={answer /* { …, look: "bold", direction: "known" }, { …, direction: "assumed" } */}
@@ -1051,15 +1066,15 @@ export function MapPage() {
   onSelectedChange={setSelected}
   details={(shape) => …}
 />`}
-      >
-        <Network />
-      </Demo>
+        >
+          <Network />
+        </Demo>
 
-      <Demo
-        title="Haritada çizim"
-        description="Vana ekleyin ya da hat çizin: her basış bir yer koyar, yakındaki hatta ya da noktaya tam oturur, uzunluk çizginin ucunda yazar, oklar hattın yönünü gösterir. Konan yer sürüklenebilir. Bir vanaya basıp “Taşı” deyin: ucu orada olan hatlar onunla gelir. Bir hatta basıp “Güzergâhı düzelt” deyin: köşeleri sürüklenir, çizgi çekilince yeni köşe olur. “Yeşil alan çiz” bir alanın köşelerini sırayla alır ve büyüklüğünü ortasına yazar; ikinci alanın köşeleri birincinin kenarına oturur, aralarında boşluk kalmaz. “Noktaları birleştir” ölçülmüş noktalardan hat çizer: basılan nokta çizgiye girer, bir daha basılınca çıkar, çizgi bir noktaya çekilince o nokta araya girer. Klavyeyle: haritaya odaklanın, oklarla gezin, Enter ortadaki yeri koyar, Geri tuşu son yeri alır, Esc bırakır."
-        className="grid w-full grid-cols-1 gap-3"
-        code={`<MapView
+        <Demo
+          title="Haritada çizim"
+          description="Vana ekleyin ya da hat çizin: her basış bir yer koyar, yakındaki hatta ya da noktaya tam oturur, uzunluk çizginin ucunda yazar, oklar hattın yönünü gösterir. Konan yer sürüklenebilir. Bir vanaya basıp “Taşı” deyin: ucu orada olan hatlar onunla gelir. Bir hatta basıp “Güzergâhı düzelt” deyin: köşeleri sürüklenir, çizgi çekilince yeni köşe olur. “Yeşil alan çiz” bir alanın köşelerini sırayla alır ve büyüklüğünü ortasına yazar; ikinci alanın köşeleri birincinin kenarına oturur, aralarında boşluk kalmaz. “Noktaları birleştir” ölçülmüş noktalardan hat çizer: basılan nokta çizgiye girer, bir daha basılınca çıkar, çizgi bir noktaya çekilince o nokta araya girer. Klavyeyle: haritaya odaklanın, oklarla gezin, Enter ortadaki yeri koyar, Geri tuşu son yeri alır, Esc bırakır."
+          className="grid w-full grid-cols-1 gap-3"
+          code={`<MapView
   maxZoom={22}
   layers={layers}
   sketch={{
@@ -1084,15 +1099,15 @@ export function MapPage() {
     />
   }
 />`}
-      >
-        <Drawing />
-      </Demo>
+        >
+          <Drawing />
+        </Demo>
 
-      <Demo
-        title="Sayfayı dolduran harita"
-        description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, temizlenecek bacalar yandaki panoda haritadaki numaralarıyla durur ve satırına basılan baca haritada seçilir. Haritada bir bacaya basıp listeye ekleyin ya da çıkarın: harita yerinde kalır. Pano kapanınca harita eski yerine döner. Telefonda pano haritanın altındadır, Ekle düğmesi de haritanın üstünde, haritanın kendi düğmelerinin altında durur."
-        className="block p-0 md:p-0"
-        code={`<PageWrapper
+        <Demo
+          title="Sayfayı dolduran harita"
+          description="Harita sayfanın kenarlarına kadar uzanır, arama üstündeki ince satırda durur. Bir sokak arayın: harita oraya gider, temizlenecek bacalar yandaki panoda haritadaki numaralarıyla durur ve satırına basılan baca haritada seçilir. Haritada bir bacaya basıp listeye ekleyin ya da çıkarın: harita yerinde kalır. Pano kapanınca harita eski yerine döner. Telefonda pano haritanın altındadır, Ekle düğmesi de haritanın üstünde, haritanın kendi düğmelerinin altında durur."
+          className="block p-0 md:p-0"
+          code={`<PageWrapper
   title="Şebeke haritası"
   fills
   bodyClassName="flex flex-col md:flex-row"
@@ -1142,25 +1157,25 @@ export function MapPage() {
     </MapPanel>
   ) : null}
 </PageWrapper>`}
-      >
-        <div className="isolate">
-          <InPage />
-        </div>
-      </Demo>
+        >
+          <div className="isolate">
+            <InPage />
+          </div>
+        </Demo>
 
-      <Demo
-        title="Koordinatları indir"
-        description="Çizimin köşeleri nokta dosyası olur: metin, NCN, arazi cihazının okuduğu CSV, GSI ve SDR, KML, KMZ, GeoJSON. Alanın ilk noktası sonda bir kez daha yazılır. Çizim ancak dosya seçilince istenir."
-        code={`<CoordinateMenu name="Parsel 101/7" projection="TUREF / TM36" load={(system) => readGeometry(id, system)} />`}
-      >
-        <CoordinateMenu name="Parsel 101/7" projection="TUREF / TM36" load={loadParcel} />
-        <CoordinateMenu name="Parsel 101/7" projection="TUREF / TM36" load={loadParcel} iconOnly />
-      </Demo>
+        <Demo
+          title="Koordinatları indir"
+          description="Çizimin köşeleri nokta dosyası olur: metin, NCN, arazi cihazının okuduğu CSV, GSI ve SDR, KML, KMZ, GeoJSON. Alanın ilk noktası sonda bir kez daha yazılır. Çizim ancak dosya seçilince istenir."
+          code={`<CoordinateMenu name="Parsel 101/7" projection="TUREF / TM36" load={(system) => readGeometry(id, system)} />`}
+        >
+          <CoordinateMenu name="Parsel 101/7" projection="TUREF / TM36" load={loadParcel} />
+          <CoordinateMenu name="Parsel 101/7" projection="TUREF / TM36" load={loadParcel} iconOnly />
+        </Demo>
 
-      <Demo
-        title="Penceredeki harita"
-        description="Harita pencereyi çerçevesiz doldurur; indirme düğmesi pencerenin başlığında durur."
-        code={`<WindowDialogHeader
+        <Demo
+          title="Penceredeki harita"
+          description="Harita pencereyi çerçevesiz doldurur; indirme düğmesi pencerenin başlığında durur."
+          code={`<WindowDialogHeader
   icon={MapPinnedIcon}
   title="Parsel 101/7"
   actions={<CoordinateMenu size="sm" name="Parsel 101/7" projection="TUREF / TM36" load={…} />}
@@ -1168,41 +1183,62 @@ export function MapPage() {
 <WindowDialogBody className="flex flex-col overflow-hidden p-0">
   <MapView label="Parselin yeri" shapes={shapes} className="h-auto min-h-[60dvh] flex-1 rounded-none border-0" />
 </WindowDialogBody>`}
-      >
-        <InWindow />
-      </Demo>
+        >
+          <InWindow />
+        </Demo>
 
-      <Demo
-        title="Koordinat dosyası oku"
-        description="Aynı biçimleri okur, noktaları gösterir ve nokta, çizgi ya da alan çizer. Hangi sayının sağa, hangisinin yukarı olduğu sayılardan anlaşılmıyorsa sorar."
-        className="grid w-full grid-cols-1 gap-3"
-        code={`<CoordinateImport types={["Polygon"]} onValueChange={(value) => setGeometry(value?.geometry ?? null)} />`}
-      >
-        <Import />
-      </Demo>
+        <Demo
+          title="Koordinat dosyası oku"
+          description="Aynı biçimleri okur, noktaları gösterir ve nokta, çizgi ya da alan çizer. Hangi sayının sağa, hangisinin yukarı olduğu sayılardan anlaşılmıyorsa sorar."
+          className="grid w-full grid-cols-1 gap-3"
+          code={`<CoordinateImport types={["Polygon"]} onValueChange={(value) => setGeometry(value?.geometry ?? null)} />`}
+        >
+          <Import />
+        </Demo>
 
-      <Demo
-        title="İlçe sınırı"
-        description="Büyük bir alan da bütünüyle sığar."
-        className="grid w-full grid-cols-1"
-        code={`<MapView label="İlçenin sınırı" shapes={[{ id: "ilce", geometry: district, label: "Örnek İlçe" }]} />`}
-      >
-        <MapView label="İlçenin sınırı" shapes={[{ id: "ilce", geometry: district, label: "Örnek İlçe" }]} />
-      </Demo>
+        <Demo
+          title="İlçe sınırı"
+          description="Büyük bir alan da bütünüyle sığar."
+          className="grid w-full grid-cols-1"
+          code={`<MapView label="İlçenin sınırı" shapes={[{ id: "ilce", geometry: district, label: "Örnek İlçe" }]} />`}
+        >
+          <MapView
+            label="İlçenin sınırı"
+            shapes={[{ id: "ilce", geometry: district, label: "Örnek İlçe" }]}
+          />
+        </Demo>
 
-      <Demo
-        title="Zemin yüklenemediğinde"
-        description="Bağlantı yokken çizimler kalır, haritanın üstünde bir satır durumu söyler."
-        className="grid w-full grid-cols-1"
-        code={`<MapView label="Zeminsiz harita" base={{ url: "/harita-yok/{z}/{x}/{y}.png", attribution: "…" }} shapes={shapes} />`}
-      >
-        <MapView
-          label="Zeminsiz harita"
-          height="16rem"
-          base={unreachable}
-          shapes={[{ id: "bina", geometry: building, label: "A Blok" }]}
-        />
-      </Demo>
-    </Page>
+        <Demo
+          title="Altlık"
+          description="Katman düğmesi sokak haritası ile uydu görüntüsü arasında geçirir ya da altlığı kaldırır. Seçim bütün haritalar için geçerlidir, tarayıcı hatırlar. Harita yerinde kalır."
+          className="grid w-full grid-cols-1"
+          code={`<MapBases value={[openStreetMap, googleSatellite]}>
+  <MapView label="Uydu görüntüsünde bina" shapes={shapes} />
+</MapBases>`}
+        >
+          <MapView
+            label="Uydu görüntüsünde bina"
+            shapes={[
+              { id: "parsel", geometry: parcel, label: "Parsel 7", tone: "context" },
+              { id: "bina", geometry: building, label: "A Blok" },
+            ]}
+          />
+        </Demo>
+
+        <Demo
+          title="Altlık yüklenemediğinde"
+          description="Bağlantı yokken çizimler kalır, haritanın üstünde bir satır durumu söyler. Bu haritanın kendi altlığı var."
+          className="grid w-full grid-cols-1"
+          code={`<MapView label="Altlıksız harita" base={{ url: "/harita-yok/{z}/{x}/{y}.png", attribution: "…" }} shapes={shapes} />`}
+        >
+          <MapView
+            label="Altlıksız harita"
+            height="16rem"
+            base={unreachable}
+            shapes={[{ id: "bina", geometry: building, label: "A Blok" }]}
+          />
+        </Demo>
+      </Page>
+    </MapBases>
   );
 }
