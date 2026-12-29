@@ -368,8 +368,8 @@ function ownStrokes(paint: MapPaint, { color, look }: MapShape, width: number, r
     : [stroke(under, width + 2 * rim, 3), stroke(colour, width, 5)];
 }
 
-/** The white rim under a thin line, which it needs to be seen on a picture from above. */
-const rimOf = ({ casing }: MapPaint, width: number, zIndex: number, strength = 1) =>
+/** The rim under a thin line, white unless it says so, which it needs to be seen on a picture from above. */
+const rimOf = ({ casing }: Pick<MapPaint, "casing">, width: number, zIndex: number, strength = 1) =>
   new Style({ stroke: new Stroke({ color: withAlpha(casing, 0.85 * strength), width: width + 2 }), zIndex });
 
 /** Whether a shape is a line that the map is about, and not one of its surroundings. */
@@ -386,7 +386,8 @@ function groundStyles(
   // What lies around the thing itself is only an outline of dashes.
   const [color, width] = marked ? [paint.primary, 2] : [paint.context, 1.25];
   const dashes = new Style({ stroke: new Stroke({ color, width, lineDash: [5, 4] }), zIndex: 1 });
-  return picture ? [rimOf(paint, width, 0), dashes] : [dashes];
+  // The dashes are light at night, and would be one white line with a white rim: theirs is that of their words.
+  return picture ? [rimOf({ casing: paint.halo }, width, 0), dashes] : [dashes];
 }
 
 // As many lines are a network, and no street.
