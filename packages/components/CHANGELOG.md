@@ -4,6 +4,14 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## Unreleased
+
+### Changed
+
+- **`ActionMenu`** shows the dot of a `radio` option that has an icon at the end of its row, as
+  the check of a checkbox, so the icons of a menu stay in one column, and in one colour. The menu
+  of the grounds of `MapView` looks like that too.
+
 ## 0.8.0 — 2026-12-30
 
 ### New

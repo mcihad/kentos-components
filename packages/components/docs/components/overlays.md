@@ -110,9 +110,10 @@ Entries: items (`label`, `icon` or `media` for an avatar, `description` for
 the sheet, `shortcut` for desktop, `variant: "destructive"`, `disabled`,
 `checked` for the one in use now, `onSelect`, `renderLink`), `separator`,
 `label`, `checkbox` (`checked`, `onCheckedChange`, a `description` that
-says what the choice does, and `closes` for one that stands alone; with an icon
-its check is at the end, so the icons of a menu stay in one column), `radio`
-(with `options`, each of which may be `disabled`, and `closes` too) and `submenu` (`items`). On
+says what the choice does, and `closes` for one that stands alone), `radio`
+(with `options`, each of which may have an `icon` or be `disabled`, and `closes` too)
+and `submenu` (`items`). A checkbox or an option with an icon shows its sign at the end,
+so the icons of a menu stay in one column. On
 phones shortcuts are left out, submenus become titled groups, checkboxes
 and radio options show a check and keep the sheet open (not one with
 `closes`), and a heading equal to the sheet title is dropped. An entry that opens a page is a link, so it

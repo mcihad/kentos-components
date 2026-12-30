@@ -5,10 +5,12 @@ import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import {
   ArchiveIcon,
+  ArrowDownIcon,
   BellOffIcon,
   CheckIcon,
   CopyIcon,
   EllipsisIcon,
+  EqualIcon,
   ExternalLinkIcon,
   FlagIcon,
   FolderInputIcon,
@@ -79,8 +81,8 @@ function useEntries(subject: string): MenuEntry[] {
       onValueChange: setPriority,
       options: [
         { value: "high", label: "Yüksek", icon: FlagIcon },
-        { value: "medium", label: "Orta" },
-        { value: "low", label: "Düşük" },
+        { value: "medium", label: "Orta", icon: EqualIcon },
+        { value: "low", label: "Düşük", icon: ArrowDownIcon },
       ],
     },
     { type: "separator" },

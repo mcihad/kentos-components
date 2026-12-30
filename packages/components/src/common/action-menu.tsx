@@ -154,6 +154,9 @@ type Parts = typeof dropdownParts | typeof contextParts;
 
 const labelClass = "font-normal text-muted-foreground text-xs";
 
+/** The sign of a choice that has an icon stands at the end, so the icons of the menu stay in one column. */
+const signAtEnd = "pr-8 pl-2 [&>span:first-child]:right-2 [&>span:first-child]:left-auto";
+
 /** The label, over its second line where the menu shows them. */
 function textOf(e: { label: string; description?: string }, descriptions: boolean): ReactNode {
   if (!descriptions || !e.description) return e.label;
@@ -187,12 +190,9 @@ function renderFloating(entries: readonly MenuEntry[], P: Parts, descriptions = 
             onSelect={(ev) => {
               if (!e.closes) ev.preventDefault();
             }}
-            // With an icon the check stands at the end, so the icons of the menu stay in one column.
-            className={
-              e.icon ? "pr-8 pl-2 [&>span:first-child]:right-2 [&>span:first-child]:left-auto" : undefined
-            }
+            className={e.icon ? signAtEnd : undefined}
           >
-            {e.icon ? <e.icon /> : null}
+            {e.icon ? <e.icon className="text-muted-foreground" /> : null}
             {textOf(e, descriptions)}
           </P.CheckboxItem>
         );
@@ -209,8 +209,9 @@ function renderFloating(entries: readonly MenuEntry[], P: Parts, descriptions = 
                   onSelect={(ev) => {
                     if (!e.closes) ev.preventDefault();
                   }}
+                  className={o.icon ? signAtEnd : undefined}
                 >
-                  {o.icon ? <o.icon /> : null}
+                  {o.icon ? <o.icon className="text-muted-foreground" /> : null}
                   {o.label}
                 </P.RadioItem>
               ))}
