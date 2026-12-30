@@ -95,6 +95,7 @@ const MarkdownPage = area(() => import("./pages/markdown"), "MarkdownPage");
 const MenusPage = area(() => import("./pages/menus"), "MenusPage");
 const TagBadgePage = area(() => import("./pages/tag-badge"), "TagBadgePage");
 const MeterPage = area(() => import("./pages/meter"), "MeterPage");
+const ShareListPage = area(() => import("./pages/share-list"), "ShareListPage");
 const MoneyPage = area(() => import("./pages/money"), "MoneyPage");
 const MonthPickerPage = area(() => import("./pages/month-picker"), "MonthPickerPage");
 const NavRailPage = area(() => import("./pages/nav-rail"), "NavRailPage");
@@ -756,7 +757,7 @@ const sections: Section[] = [
           whole(
             "map",
             "Harita",
-            "MapView, MapBases, MapSketchCard, MapPanel, MapPanelSection, MapSign, CoordinateMenu, CoordinateImport, openStreetMap, googleSatellite, harita, altlık, uydu, pano, konum, çizim, çizmek, katman, numara, koordinat, NCN, KML, GeoJSON, OpenStreetMap",
+            "MapView, MapBases, MapSketchCard, MapPanel, MapPanelSection, MapSign, MapKey, SwingIcon, BenchIcon, lejant, desen, simge, mahalle, CoordinateMenu, CoordinateImport, openStreetMap, googleSatellite, harita, altlık, uydu, pano, konum, çizim, çizmek, katman, numara, koordinat, NCN, KML, GeoJSON, OpenStreetMap",
             MapPage,
           ),
           part("avatar", "Avatar", "Kişinin resmi ya da baş harfleri.", "Avatar", DataPage, ["Avatar"]),
@@ -1020,6 +1021,12 @@ const sections: Section[] = [
             ["Sayı kartları"],
           ),
           whole("meter", "Doluluk çubuğu", "Meter, doluluk, kota, bütçe, ödenek, eşik, hedef", MeterPage),
+          whole(
+            "share-list",
+            "Pay şeridi ve listesi",
+            "ShareStrip, ShareList, pay, oran, dağılım, zemin, yüzde",
+            ShareListPage,
+          ),
           part(
             "stacked-bars",
             "Yığılmış çubuk grafik",

@@ -178,6 +178,89 @@ test("areas are filled from far away, and only outlined once what lies in them i
   await expect.poll(() => colourAt(map, inside)).toEqual({ red: 0, green: 0, blue: 0 });
 });
 
+/** Where a place stands on a map now, by the middle and the zoom that the map tells. */
+async function spotOn(map: Locator, [lon, lat]: readonly [number, number]) {
+  const canvas = map.locator('[data-slot="map-view-canvas"]');
+  // The map may be on its way out from under a card, and says so only once it is there.
+  let place: string | null = null;
+  await expect
+    .poll(
+      async () => {
+        const before = place;
+        place = await canvas.getAttribute("data-drawn");
+        return place !== null && place === before;
+      },
+      { intervals: [400] },
+    )
+    .toBe(true);
+  const [middle = 0, up = 0, zoom = 0] = `${place}`.split(",").map(Number);
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("the map has no box");
+  const pixels = 256 * 2 ** zoom;
+  const mercator = (latitude: number) => Math.log(Math.tan(Math.PI / 4 + (latitude * Math.PI) / 360));
+  return {
+    x: box.width / 2 + ((lon - middle) / 360) * pixels,
+    y: box.height / 2 - ((mercator(lat) - mercator(up)) / (2 * Math.PI)) * pixels,
+  };
+}
+
+test("a press takes what lies on top, the smallest first, and the ground around it only where nothing else is", async ({
+  page,
+}, info) => {
+  await openPage(page, "map");
+  const map = demo(page, "Park planı").locator('[data-slot="map-view"]');
+  await map.scrollIntoViewIfNeeded();
+  await map.locator("[data-drawn]").waitFor();
+  const card = map.locator('[data-slot="map-view-details"]');
+  // Metres from the corner of the park in the south west, as in the demo, and pixels beside that place.
+  const press = async (east: number, north: number, beside = 0) => {
+    const { x, y } = await spotOn(map, [32.8602 + east / 85_400, 39.9162 + north / 111_000]);
+    const box = await map.locator('[data-slot="map-view-canvas"]').boundingBox();
+    if (!box) throw new Error("the map has no box");
+    const at = [box.x + x + beside, box.y + y] as const;
+    await (info.project.name.startsWith("phone") ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+  };
+  const says = async (name: string) => {
+    await expect(card).toHaveText(name, { timeout: 3000 });
+    await card.getByRole("button", { name: "Kapat" }).click();
+    await expect(card).toHaveCount(0);
+  };
+  await press(17, 74);
+  await says("Oyun grubu");
+  // A finger covers more than one thing on the map of a phone, and what stands somewhere comes before the ground.
+  for (const name of ["Ağaçlar", "Donatılar", "Aletler"]) await switchLayer(map, name, false);
+  await press(30, 80);
+  await says("Çocuk oyun alanı");
+  await press(36, 61);
+  await says("Çim");
+  await press(141, 67);
+  await says("Tuvalet");
+  await press(146, 82);
+  await says("Sert zemin");
+  // Between the parts of the park only the neighborhood lies, also right beside the edge of the court.
+  await press(113, 122);
+  await says("ÇINARALTI MAH.");
+  await press(148, 97, 3);
+  await says("ÇINARALTI MAH.");
+});
+
+test("the key names the kinds of the layers that are shown", async ({ page }) => {
+  await openPage(page, "map");
+  const map = demo(page, "Park planı").locator('[data-slot="map-view"]');
+  await map.scrollIntoViewIfNeeded();
+  await map.locator("[data-drawn]").waitFor();
+  const key = page.locator('[data-slot="map-key"]');
+  await map.getByRole("button", { name: "Lejant" }).click();
+  await expect(key.getByRole("region", { name: "Zeminler" }).getByRole("listitem")).toHaveCount(12);
+  await expect(key).toContainText("Basketbol sahası");
+  await page.keyboard.press("Escape");
+  await expect(key).toHaveCount(0);
+  await switchLayer(map, "Oyun ve spor", false);
+  await map.getByRole("button", { name: "Lejant" }).click();
+  await expect(key).toContainText("Kaldırım");
+  await expect(key).not.toContainText("Basketbol sahası");
+});
+
 /** How many pixels the arrows cover that run along the lines of `shapes`, on a canvas of their own over these lines. */
 const arrowPixels = (map: Locator) =>
   map.locator('[data-slot="map-view-canvas"]').evaluate((element) => {

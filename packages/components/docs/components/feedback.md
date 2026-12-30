@@ -214,6 +214,30 @@ A column of a table needs `9rem`:
 }
 ```
 
+## `common/share-list` — `ShareStrip`, `ShareList`, type `SharePart`
+
+What a whole is made of, drawn as a [`MapView`](maps.md) draws it: the ground of a
+park by its surfaces, or its benches and lamps by their number. `ShareStrip` shows it
+at a glance as one strip, and `ShareList` gives the numbers in rows. Both take the
+same `parts`, in the same order: first by group, and what nobody knows last.
+
+```tsx
+<ShareStrip label="Parkın zemini" parts={ground} />
+<ShareList title="Zemin" parts={ground} total={area} noteTitle="Adet" valueTitle="Alan" />
+```
+
+| Prop                             | Notes                                                                                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `parts`                          | `{ id, label, value, valueText?, note?, color?, mark?, pattern?, icon?, unknown? }[]`; the look as in [`MapSign`](maps.md), `unknown` for what nobody has named or drawn |
+| `label` (strip)                  | what the whole is; screen readers also hear every part with its share                                                                                                    |
+| `title` (list)                   | what the rows are, at the head of their column                                                                                                                           |
+| `total` (list)                   | the whole, which adds the shares in percent; it may be larger than the sum                                                                                               |
+| `noteTitle`, `valueTitle` (list) | what the two numbers are; without `valueTitle` screen readers hear `title`, and without `noteTitle` there is no `note`                                                   |
+
+The bars of a list are as long as their value beside that of the largest part. They and
+the `note` go where the list is narrower than `28rem`, so that the names keep their room. For parts that change over time, or for more
+than about a dozen, use a chart.
+
 ## `common/states` — `EmptyState`, `ErrorState`, `SuccessState`
 
 ```tsx

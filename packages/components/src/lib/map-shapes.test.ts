@@ -4,6 +4,7 @@ import {
   geometryExtent,
   type MapShape,
   northEdge,
+  placeAbove,
   sameShapes,
   scaleBar,
   surrounds,
@@ -105,6 +106,37 @@ describe("northEdge", () => {
 
   it("is nothing for a point", () => {
     expect(northEdge(door.geometry)).toBeNull();
+  });
+});
+
+describe("placeAbove", () => {
+  const outline = (...ring: [number, number][]): MapShape["geometry"] => ({
+    type: "Polygon",
+    coordinates: [[...ring, ring[0] as [number, number]]],
+  });
+
+  it("is over the middle of the upper side of a square, and over the corner of one on its tip", () => {
+    expect(placeAbove(square.geometry)).toEqual([32.5, 40]);
+    expect(placeAbove(outline([0, 0], [4, 4], [0, 8], [-4, 4]))).toEqual([0, 8]);
+  });
+
+  it("is over the upper end of a long area that runs down the map", () => {
+    const [x, y] = placeAbove(outline([0, 40], [2, 40], [42, 0], [40, 0])) ?? [];
+    expect(y).toBe(40);
+    expect(x).toBe(6);
+  });
+
+  it("belongs to the largest of several areas", () => {
+    const [large, small] = [
+      outline([0, 0], [8, 0], [8, 8], [0, 8]),
+      outline([20, 0], [21, 0], [21, 20], [20, 20]),
+    ];
+    const coordinates = [small, large].flatMap((one) => (one.type === "Polygon" ? [one.coordinates] : []));
+    expect(placeAbove({ type: "MultiPolygon", coordinates })).toEqual([4, 8]);
+  });
+
+  it("is nothing for a point", () => {
+    expect(placeAbove(door.geometry)).toBeNull();
   });
 });
 

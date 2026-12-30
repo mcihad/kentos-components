@@ -266,6 +266,8 @@ export const english: KitDictionary = {
   "Harita altlığı yüklenemedi.": "The background of the map could not be loaded.",
   Altlık: "Background",
   "Altlık yok": "No background",
+  Lejant: "Key",
+  Pay: "Share",
   "Sokak haritası": "Street map",
   "Uydu görüntüsü": "Satellite",
   Harita: "Map",

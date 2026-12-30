@@ -49,6 +49,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
+import { SitePlan } from "./map-plan";
 
 // Invented drawings in the middle of Ankara: no record of any land register.
 const parcel: MapGeometry = {
@@ -219,7 +220,7 @@ function FarAndNear() {
       label="Kentin parkları"
       height="24rem"
       layers={[
-        { id: "park", label: "Parklar", color: "teal", shapes: parks, overview: isFar },
+        { id: "park", label: "Parklar", color: "teal", shapes: parks, overview: isFar, labelsAbove: !isFar },
         {
           id: "agac",
           label: "Ağaçlar",
@@ -1098,13 +1099,38 @@ export function MapPage() {
           code={`<MapView
   label="Kentin parkları"
   layers={[
-    { id: "park", label: "Parklar", color: "teal", shapes: parks, overview: isFar },
+    { id: "park", label: "Parklar", color: "teal", shapes: parks, overview: isFar, labelsAbove: !isFar },
     { id: "agac", label: "Ağaçlar", color: "green", shapes: isFar ? [] : trees },
   ]}
   onMove={({ metersPerPixel }) => setFar(metersPerPixel > 2)}
 />`}
         >
           <FarAndNear />
+        </Demo>
+
+        <Demo
+          title="Park planı"
+          description="Her zemin türünün kendi deseni, her alanın ve yakından bakınca her donatının kendi simgesi var. Renk grubu, desen ve simge türü söyler. Mahalleler kesikli sınırla en altta durur. Bir yere basınca üstteki küçük alan seçilir, boş yere basınca mahalle. Kitap simgeli düğme haritadaki türlerin lejantını açar."
+          className="grid w-full grid-cols-1"
+          code={`<MapView
+  label="Çınaraltı Parkı planı"
+  layers={[
+    { id: "mahalle", label: "Mahalleler", shapes: neighborhoods, color: "purple", dashed: true },
+    {
+      id: "zemin",
+      label: "Zeminler",
+      color: "green",
+      pattern: "grass", // in the switch, and for shapes without one of their own
+      shapes: ground, // { …, color: "amber", pattern: "bricks" }
+      kinds: [{ label: "Kaldırım", color: "amber", pattern: "bricks" }, …], // for the key
+    },
+    { id: "oyun", label: "Oyun ve spor", color: "orange", mark: "area", solid: true, shapes: play /* { …, icon: SwingIcon } */ },
+    { id: "donati", label: "Donatılar", color: "purple", mark: "square", shapes: things /* { …, icon: BenchIcon } */ },
+  ]}
+  details={(shape) => <p className="font-semibold">{shape.label}</p>}
+/>`}
+        >
+          <SitePlan />
         </Demo>
 
         <Demo

@@ -6,6 +6,7 @@ import {
   MinusIcon,
   PlusIcon,
   SquareDashedIcon,
+  SwatchBookIcon,
   XIcon,
 } from "lucide-react";
 import {
@@ -14,13 +15,16 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import type { MapPaint, MapSurface } from "../lib/map";
+import type { MapPattern, MapPictogram } from "../lib/map-looks";
 import {
   type MapExtent,
   type MapGeometry,
+  type MapKind,
   type MapLayer,
   type MapMark,
   type MapPlace,
@@ -30,12 +34,16 @@ import {
   scaleBar,
 } from "../lib/map-shapes";
 import type { MapSketch, MapSketchPlace } from "../lib/map-sketch";
+import { useIsMobile } from "../lib/use-mobile";
 import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Skeleton } from "../ui/skeleton";
 import { ActionMenu } from "./action-menu";
+import { ActionSheet, ActionSheetContent, ActionSheetTrigger } from "./action-sheet";
 import { type MapBase, noMapBase, openStreetMap, useMapBase } from "./map-base";
+import { MapKey, namedLayers } from "./map-key";
 import { MapSign } from "./map-sign";
 import { Spinner } from "./spinner";
 import { ErrorState } from "./states";
@@ -62,6 +70,9 @@ import { ErrorState } from "./states";
  * The button with the layers changes the ground or takes it away, on all maps
  * at once. `MapBases` (common/map-base) names the grounds of an application.
  *
+ * The kinds of a layer have patterns and pictograms of their own (`pattern`,
+ * `icon`), and the layer names them in `kinds`, for the key that a button opens.
+ *
  * With a `sketch` somebody draws on it: a press puts a point there, or the next
  * corner of a line, and near a shape that it joins exactly onto that one. The
  * application keeps the places and says in `card` what they mean.
@@ -71,8 +82,11 @@ export type {
   MapBase,
   MapExtent,
   MapGeometry,
+  MapKind,
   MapLayer,
   MapMark,
+  MapPattern,
+  MapPictogram,
   MapPlace,
   MapShape,
   MapSketch,
@@ -157,6 +171,7 @@ export function MapView({
   fitLabel: ownFitLabel,
   loadingLabel: ownLoadingLabel,
   baseLabel: ownBaseLabel,
+  keyLabel: ownKeyLabel,
   tilesErrorText: ownTilesErrorText,
   errorText: ownErrorText,
   className,
@@ -222,6 +237,8 @@ export function MapView({
   closeLabel?: string;
   /** Name of the button that changes the ground or takes it away. */
   baseLabel?: string;
+  /** Name of the button that opens the key of the map, which is there once a layer names its `kinds`. */
+  keyLabel?: string;
   /** Said on the map while its ground does not load. */
   tilesErrorText?: string;
   /** Shown instead of a map that cannot be loaded or drawn. */
@@ -235,6 +252,7 @@ export function MapView({
   const closeLabel = ownCloseLabel ?? say("Kapat");
   const loadingLabel = ownLoadingLabel ?? say("Harita yükleniyor");
   const baseLabel = ownBaseLabel ?? say("Altlık");
+  const keyLabel = ownKeyLabel ?? say("Lejant");
   const tilesErrorText = ownTilesErrorText ?? say("Harita altlığı yüklenemedi.");
   const errorText = ownErrorText ?? say("Harita gösterilemedi. Sayfayı yenileyin.");
 
@@ -299,6 +317,9 @@ export function MapView({
     };
   }, []);
 
+  // The canvas takes the lines of a pictogram from its element, which stands beside it out of sight.
+  const icons = useIcons(shapes, layers);
+  const parts = useRef(new Map<MapPictogram, Element>());
   const { bases, base, setBase } = useMapBase(ownBase);
   // The same over every ground, so that another one leaves the map in its place.
   const nearest = Math.max(closest ?? 0, ...bases.map(({ maxZoom = 19 }) => maxZoom));
@@ -311,6 +332,7 @@ export function MapView({
       opened = library.openMap(target, {
         maxZoom: nearest,
         paint,
+        iconOf: (icon) => parts.current.get(icon) ?? null,
         onMove: (window) => {
           setMetersPerPixel(window.metersPerPixel);
           tell.current.onMove?.(window);
@@ -517,6 +539,7 @@ export function MapView({
               said && "max-md:group-has-[+[data-slot=map-panel]]/map-view:flex",
             )}
           >
+            <KeyButton label={keyLabel} closeLabel={closeLabel} layers={layers} />
             <ActionMenu
               title={baseLabel}
               side="left"
@@ -630,6 +653,20 @@ export function MapView({
           {said}
         </div>
       ) : null}
+      <div hidden>
+        {icons.map((Icon, at) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: a component has no name that is its own, and the list only grows with what the map shows.
+            key={at}
+            ref={(element) => {
+              const part = element?.firstElementChild;
+              if (part) parts.current.set(Icon, part);
+            }}
+          >
+            <Icon />
+          </span>
+        ))}
+      </div>
       {ready || failed ? null : (
         <Skeleton role="status" aria-label={loadingLabel} className="absolute inset-0 rounded-none" />
       )}
@@ -639,6 +676,64 @@ export function MapView({
         className="pointer-events-none absolute inset-0 rounded-[inherit] peer-focus-visible:peer-not-data-pointer-focus:shadow-(--focus-shadow-inset)"
       />
     </div>
+  );
+}
+
+/** Every pictogram of the map once. */
+function useIcons(shapes: readonly MapShape[], layers: readonly MapLayer[]): readonly MapPictogram[] {
+  return useMemo(() => {
+    const all = [...layers, ...shapes, ...layers.flatMap(({ shapes: held }) => held)];
+    return [...new Set(all.flatMap(({ icon }) => icon ?? []))];
+  }, [shapes, layers]);
+}
+
+/** The button with the key of the map, the first of the row of buttons, so that the others stay in their place when it comes. */
+function KeyButton({
+  label,
+  closeLabel,
+  layers,
+}: {
+  label: string;
+  closeLabel: string;
+  layers: readonly MapLayer[];
+}) {
+  const [open, setOpen] = useState(false);
+  const isMobile = useIsMobile();
+  if (namedLayers(layers).length === 0) return null;
+  const button = (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+      className="rounded-none focus-visible:shadow-(--focus-shadow-inset)"
+    >
+      <SwatchBookIcon aria-hidden />
+    </Button>
+  );
+  if (isMobile) {
+    return (
+      <ActionSheet open={open} onOpenChange={setOpen}>
+        <ActionSheetTrigger asChild>{button}</ActionSheetTrigger>
+        <ActionSheetContent title={label} cancelLabel={closeLabel} bodyClassName="px-4 pb-2">
+          <MapKey layers={layers} />
+        </ActionSheetContent>
+      </ActionSheet>
+    );
+  }
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{button}</PopoverTrigger>
+      <PopoverContent
+        side="left"
+        align="end"
+        sideOffset={8}
+        aria-label={label}
+        className="max-h-(--radix-popover-content-available-height) w-96 overflow-y-auto"
+      >
+        <MapKey layers={layers} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -664,6 +759,23 @@ function wholeNames(frame: HTMLElement, row: HTMLElement): number {
   if (end <= frame.clientWidth) return names.length;
   return ends.filter((own) => own <= frame.clientWidth - menuRoom).length;
 }
+
+/** The sign of a layer in its switch: an area with its pattern, and else its mark, never one of the pictograms of its kinds. */
+const LayerSign = ({
+  layer: { mark, color, pattern, dashed },
+  muted,
+}: {
+  layer: Pick<MapLayer, "mark" | "color" | "pattern" | "dashed">;
+  muted: boolean;
+}) => (
+  <MapSign
+    mark={mark ?? (dashed ? "area" : undefined)}
+    color={color}
+    pattern={pattern}
+    dashed={dashed}
+    muted={muted}
+  />
+);
 
 /**
  * The names of the layers, each a switch, in one row over the map. As many as stand in it whole: none is cut off, and the
@@ -709,7 +821,7 @@ function Legend({
         aria-label={label}
         className="relative flex shrink-0 gap-1.5 p-1"
       >
-        {layers.map(({ id, label: name, hidden = false, loading = false, note, color, mark }, at) => (
+        {layers.map(({ id, label: name, hidden = false, loading = false, note, ...sign }, at) => (
           <li
             key={id}
             // It keeps its width out of sight, by which it comes back once there is room.
@@ -730,11 +842,7 @@ function Legend({
             >
               {/* One takes the place of the other, or the whole row would move with every step of the map. */}
               <span className="grid size-3.5 place-items-center">
-                {loading ? (
-                  <Spinner className="size-3.5" />
-                ) : (
-                  <MapSign mark={mark} color={color} muted={hidden} />
-                )}
+                {loading ? <Spinner className="size-3.5" /> : <LayerSign layer={sign} muted={hidden} />}
               </span>
               {name}
               {hidden || !note ? null : (
@@ -747,10 +855,10 @@ function Legend({
       {unseen > 0 ? (
         <ActionMenu
           title={label}
-          entries={layers.map(({ id, label: name, hidden = false, color, mark }) => ({
+          entries={layers.map(({ id, label: name, hidden = false, ...sign }) => ({
             type: "checkbox",
             label: name,
-            icon: () => <MapSign mark={mark} color={color} muted={hidden} />,
+            icon: () => <LayerSign layer={sign} muted={hidden} />,
             checked: !hidden,
             disabled: !onHiddenChange,
             onCheckedChange: (shown) => onHiddenChange?.(id, !shown),

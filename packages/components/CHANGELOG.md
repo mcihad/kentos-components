@@ -65,6 +65,16 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
   `label` and an `icon` for this.
 - A layer of a **`MapView`** with `overview` fills its areas lightly and outlines them
   wider, for what a map shows from far away, such as the parks of a town.
+- A layer of a **`MapView`** with `labelsAbove` writes the names of its areas above them and
+  over every other layer, for areas that others fill.
+- A **`MapView`** tells the kinds of a layer apart: a layer or a shape in it has a `pattern`
+  for its area, such as `grass` or `bricks`, and an `icon`, a pictogram in the middle of
+  an area or in the disc of a point. The layer names them in `kinds`, and a button of
+  the map opens the key, **`MapKey`**. `common/place-icons` draws what lucide-react
+  lacks, such as `SwingIcon` and `BenchIcon`.
+- **`ShareStrip`** and **`ShareList`** (`common/share-list`) show what a whole is made of, in the
+  colours, patterns and pictograms of a map.
+- A `dashed` layer of a **`MapView`** divides the ground, such as neighborhoods.
 - **`ActionMenu`** opens at another `side` of its button, and a `radio` choice `closes`
   the menu when it stands alone. After a choice with the mouse its button has the focus
   without a ring.
@@ -99,6 +109,8 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 
 ### Changed
 
+- A press on a **`MapView`** takes the area of the highest layer in which it lies, and of
+  several in one layer the smallest. The edge of an area below it took the press before.
 - **`FileUpload`** with `multiple={false}` puts the chosen file where its box was,
   with a button for another one, "Değiştir": the field is one row high instead of
   a box and a row below it. The label `replace` is the text of that button, which

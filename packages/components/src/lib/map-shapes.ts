@@ -2,6 +2,7 @@
  * What `common/map-view` draws, and the plain arithmetic around it. No map
  * library here, so an application can build and test its shapes without one.
  */
+import type { MapPattern, MapPictogram } from "./map-looks";
 import type { TagColor } from "./tag-color";
 
 /** A position in WGS 84: longitude, then latitude; a third number (height) is ignored. */
@@ -17,13 +18,13 @@ export type MapGeometry =
   | { type: "MultiPolygon"; coordinates: readonly (readonly (readonly MapPosition[])[])[] };
 
 /**
- * What stands for a layer in the legend and for each of its points on the map. A line stands only in the legend, and a
+ * What stands for a layer in the legend and for each of its points on the map. A line and an area stand only in the legend, and a
  * bowtie is the sign of a valve on technical drawings. A gauge, a disc with a hand, stands where something is measured. A
  * number is only for the few things that the map is about, `shapes`: a disc with the label of the point in it, as beside its
  * name in a list.
  */
 export type MapMark =
-  "dot" | "ring" | "square" | "diamond" | "triangle" | "bowtie" | "gauge" | "number" | "line";
+  "dot" | "ring" | "square" | "diamond" | "triangle" | "bowtie" | "gauge" | "number" | "line" | "area";
 
 /** One drawing on the map. */
 export type MapShape = {
@@ -37,6 +38,13 @@ export type MapShape = {
   color?: TagColor;
   /** How its point looks. Without it as those of its layer, and else a dot. */
   mark?: MapMark;
+  /** What its area is filled with, such as grass or slabs, which tells the kinds of a layer apart. From far away only its colour is left. */
+  pattern?: MapPattern;
+  /**
+   * What it is as a pictogram, such as a swing: in the middle of an area that has room for it, and in the place of the mark of
+   * a point from close by.
+   */
+  icon?: MapPictogram;
   /**
    * `bold` stands out among many others, such as the answer to a question on a map full of pipes: a wide line, and in a layer
    * a point as large as one of `shapes` or an area with a wide edge and a fill. `broken`, which is paler, is for what is no longer in use.
@@ -65,10 +73,26 @@ export type MapLayer = {
    * outline. The application says so only while nothing else is drawn in them.
    */
   overview?: boolean;
+  /**
+   * The names of its areas stand above them and over all other layers, because these fill the areas, such as the lawns and the
+   * trees of a park. A name in the middle would lie under them.
+   */
+  labelsAbove?: boolean;
   /** The colour of its shapes and of its switch, by the names of `lib/tag-color`; without it the primary colour. */
   color?: TagColor;
   /** How its points look, so that two kinds of things in one colour stay apart, and what its switch shows (default `dot`). */
   mark?: MapMark;
+  /** What its areas are filled with, where they do not say it themselves, and what stands in its switch. */
+  pattern?: MapPattern;
+  /** The pictogram of its areas or points, where they have none of their own. */
+  icon?: MapPictogram;
+  /**
+   * Its areas divide the ground, such as neighborhoods: an outline of dashes on a light ribbon, which two neighbours share
+   * without a double line. It belongs under all other layers.
+   */
+  dashed?: boolean;
+  /** The kinds that its shapes show by their looks, for the key of the map. */
+  kinds?: readonly MapKind[];
   /** Nobody can press its shapes, such as a network from far away, whose lines are no records. */
   still?: boolean;
   /**
@@ -83,6 +107,9 @@ export type MapLayer = {
   /** A few words beside its name: how many there are, or why none is drawn, "yakınlaştırın". */
   note?: string;
 };
+
+/** One look on the map and what it means, in the key: "Çocuk oyun alanı" beside its pictogram. */
+export type MapKind = Pick<MapShape, "color" | "mark" | "pattern" | "icon"> & { label: string };
 
 /** Where a map stands: the longitude and the latitude in its middle, and how close it is. */
 export type MapPlace = { center: readonly [number, number]; zoom: number };
@@ -203,6 +230,8 @@ export function sameShapes(one: readonly MapShape[], other: readonly MapShape[])
       (shape.tone ?? "primary") === (next.tone ?? "primary") &&
       shape.color === next.color &&
       shape.mark === next.mark &&
+      shape.pattern === next.pattern &&
+      shape.icon === next.icon &&
       shape.look === next.look &&
       shape.direction === next.direction &&
       JSON.stringify(shape.geometry) === JSON.stringify(next.geometry)
@@ -253,6 +282,46 @@ export function northEdge(geometry: MapGeometry): MapPosition | null {
     }
   }
   return best;
+}
+
+/** Twice the area of a ring, in the units of its positions. */
+const spread = (ring: readonly MapPosition[]) =>
+  Math.abs(
+    ring.reduce((sum, [x, y], at) => {
+      const [nextX, nextY] = ring[(at + 1) % ring.length] as MapPosition;
+      return sum + x * nextY - nextX * y;
+    }, 0),
+  );
+
+/**
+ * Where a name stands above an area, or above the largest of several: as high as its highest place, and in the middle of its
+ * top, so over the corner of a square on its tip, and over the upper end of a long one that runs down the map.
+ */
+export function placeAbove(geometry: MapGeometry): MapPosition | null {
+  const polygons =
+    geometry.type === "Polygon"
+      ? [geometry.coordinates]
+      : geometry.type === "MultiPolygon"
+        ? geometry.coordinates
+        : [];
+  const rings = polygons.flatMap((polygon) => polygon.slice(0, 1)).filter((ring) => ring.length > 0);
+  if (rings.length === 0) return null;
+  const ring = rings.reduce((best, next) => (spread(next) > spread(best) ? next : best));
+  const heights = ring.map(([, y]) => y);
+  const [low, high] = [Math.min(...heights), Math.max(...heights)];
+  const line = high - (high - low) / 4;
+  let [west, east] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  const reach = (x: number) => {
+    west = Math.min(west, x);
+    east = Math.max(east, x);
+  };
+  ring.forEach(([x, y], at) => {
+    if (y >= line) reach(x);
+    const [nextX, nextY] = ring[(at + 1) % ring.length] as MapPosition;
+    // The edge leaves the upper quarter, or comes into it, between its two corners.
+    if (y >= line !== nextY >= line) reach(x + ((line - y) / (nextY - y)) * (nextX - x));
+  });
+  return [(west + east) / 2, high];
 }
 
 /** The scale bar for a map that shows `metersPerPixel`: a round distance of at most `maxWidth` pixels. */
