@@ -37,14 +37,17 @@ function hasOwnTip(target: Element, item: Element): boolean {
 // biome-ignore lint/performance/useDomNodeTextContent: a name and the badge beside it come apart only as they are drawn.
 const textOf = (item: HTMLElement) => item.innerText.replace(/\s+/g, " ").trim();
 
-/** Whether the item, or a part of it, ends in "…". */
+/** Whether the item, or a part of it, ends in "…": a text of one line, or one of a few lines (`line-clamp`). */
 function isCut(item: HTMLElement): boolean {
-  return [item, ...item.querySelectorAll<HTMLElement>("*")].some(
-    (part) =>
-      part.scrollWidth > part.clientWidth &&
-      getComputedStyle(part).textOverflow === "ellipsis" &&
-      !hasOwnTip(part, item),
-  );
+  return [item, ...item.querySelectorAll<HTMLElement>("*")].some((part) => {
+    const isWider = part.scrollWidth > part.clientWidth;
+    const isHigher = part.scrollHeight > part.clientHeight;
+    if ((!isWider && !isHigher) || hasOwnTip(part, item)) return false;
+    const style = getComputedStyle(part);
+    return (
+      (isWider && style.textOverflow === "ellipsis") || (isHigher && /^\d+$/.test(style.webkitLineClamp))
+    );
+  });
 }
 
 /** Where the text of the item stands on the screen, without the part that the box has scrolled away. */

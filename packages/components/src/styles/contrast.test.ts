@@ -270,6 +270,10 @@ const pairs: Pair[] = [
   ["--text-strong", ["--surface-selected"], text],
   ["--text-brand", ["--surface-brand-subtle"], text],
   ["--tabs-fg-active", card, text],
+  // A number that people type, and the head of its column (common/entry-table).
+  ["--text-strong", ["--table-entry-bg"], text],
+  ["--text-muted", ["--table-entry-bg"], text],
+  ["--text-strong", ["--table-entry-head-bg"], text],
   // The text of a filled control, in each of its states.
   ...["--brand-bg", "--brand-bg-hover", "--brand-bg-active"].map(
     (fill): Pair => ["--brand-fg", [fill], text],

@@ -4,6 +4,20 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## Unreleased
+
+### New
+
+- **`EntryTable`** (`common/entry-table`): a table for many numbers typed one after the other,
+  such as the amounts of a budget. Enter goes to the next row, the arrows to the cells around, a
+  column copied from a spreadsheet fills the rows below, and each number saves itself as its cell
+  is left; one that could not be saved stays in its cell and can be tried again. Its head and its
+  sums stay in sight, and a phone shows one field beside each name.
+
+### Changed
+
+- **`OverflowTip`** also shows the whole of a text of several lines that "…" cuts (`line-clamp`).
+
 ## 0.9.0 — 2026-12-31
 
 ### Changed

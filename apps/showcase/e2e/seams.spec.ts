@@ -139,6 +139,37 @@ for (const { title, width } of [
   });
 }
 
+test("the head, the heading of a group, and the sums of a table to type into have no line between their cells", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone shows the rows as cards");
+  // Low, so that the head and the sums stay in sight while the rows pass under them.
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openPage(page, "entry-table");
+  const table = demo(page, "Arka arkaya yazılan tutarlar").locator('[data-slot="entry-table"]');
+  await table.evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + 100));
+  await page.mouse.move(0, 0);
+  const parts = {
+    head: table.locator("thead tr"),
+    group: table.locator('[data-slot="entry-table-group"]').last(),
+    sums: table.locator('[data-slot="entry-table-total"]'),
+  };
+  const typed = await boxOf(table.getByRole("columnheader", { name: "2028 teklifi" }));
+  for (const left of [0, 0.33, 0.5]) {
+    await table.evaluate((element, value) => {
+      element.style.marginLeft = `${value}px`;
+    }, left);
+    for (const [name, part] of Object.entries(parts)) {
+      const row = await boxOf(part);
+      // Above the letters, up to the column in another colour.
+      const clip = { x: row.x + 2, y: row.y + 4, width: typed.x - row.x - 6, height: 2 };
+      expect(await coloursIn(page, clip), `${name}, ${left}px further`).toHaveLength(1);
+    }
+  }
+});
+
 test("the current tab, the corner of the actions, and the corner of the page have no line at their edges", async ({
   page,
   isMobile,

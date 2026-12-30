@@ -1,0 +1,936 @@
+import { CheckIcon } from "lucide-react";
+import {
+  type ChangeEvent,
+  type ClipboardEvent,
+  type ComponentProps,
+  type CSSProperties,
+  Fragment,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { toast } from "sonner";
+import { guardUnload } from "../lib/dirty";
+import { columnsThatFit, columnWidths, entryMove, pastedCells } from "../lib/entry-grid";
+import {
+  createEntryQueue,
+  type EntryDraft,
+  type EntryDrafts,
+  type EntryState,
+  isUnsaved,
+} from "../lib/entry-queue";
+import { type AmountFormat, formatAmount, maskAmount, parseAmount } from "../lib/money";
+import { useIsMobile } from "../lib/use-mobile";
+import { cn } from "../lib/utils";
+import { useKitWords } from "../lib/words";
+import { Input } from "../ui/input";
+import { Skeleton } from "../ui/skeleton";
+import { groupRows } from "./data-table";
+import { OverflowTip } from "./overflow-tip";
+import { Spinner } from "./spinner";
+import { tdClass, thClass, trClass } from "./table";
+
+/*
+ * Many numbers typed one after the other, with the keys of a spreadsheet: Enter goes to the next row, the arrows to the
+ * cells around, and a column that was copied elsewhere fills the rows below. There is no "Kaydet": a number is saved as
+ * its cell is left. What stands beside it, such as the amount of last year, only says what to type.
+ *
+ *   <EntryTable
+ *     caption="Giderler"
+ *     rows={lines}
+ *     getRowId={(line) => line.id}
+ *     rowName={(line) => line.name}
+ *     groupOf={(line) => line.activity}
+ *     columns={[
+ *       { id: "name", header: "Gider", cell: (line) => line.name, mobile: "title" },
+ *       { id: "before", header: "2027 ödenek", width: "7.5rem", value: (line) => line.before, total: true, mobile: "subtitle" },
+ *       { id: "amount", header: "2028 teklifi", width: "8rem", value: (line) => line.amount, total: true, editable: true },
+ *       { id: "rise", header: "Artış", width: "4.5rem", align: "end", cell: (_, shown) => rise(shown("before"), shown("amount")) },
+ *     ]}
+ *     onSave={(changes) => saveAmounts(changes)}
+ *   />
+ *
+ * Records that open a page are a DataTable. A few rows inside a form, saved with it, are FormRows.
+ */
+
+/** A number that somebody typed, for `onSave` of `EntryTable`. */
+export type EntryChange<T> = {
+  /** The row as the table has it when the save begins. */
+  row: T;
+  columnId: string;
+  /** Null for a cell that was emptied. */
+  value: number | null;
+};
+
+/** A column of `EntryTable`: a text or a part from `cell`, or a number from `value`, which `editable` lets people type. */
+export type EntryColumn<T> = {
+  id: string;
+  /** The header text, also in the names of the fields. Empty for the menu of a row, which is read out as "İşlemler". */
+  header: string;
+  /** A shorter header for the line under the title on a phone: "2027" for "2027 ödenek". */
+  short?: string;
+  /** Rem or pixels, such as "8rem". The one column without it, the names, takes what the others leave. */
+  width?: string;
+  /** Numbers stand at the end by themselves. */
+  align?: "start" | "end";
+  /** What the cell shows. `shown` says the numbers of its row, also those that were typed a moment ago. */
+  cell?: (row: T, shown: (columnId: string) => number | null) => ReactNode;
+  /** The number of the cell, null for none. */
+  value?: (row: T) => number | null;
+  /** Whether people type the number; a function says in which rows. */
+  editable?: boolean | ((row: T) => boolean);
+  /** Digits after the comma (0 by default). */
+  decimals?: number;
+  /** A typed number below it becomes it (0 by default; a lower one allows a minus). */
+  min?: number;
+  /** A typed number above it becomes it. */
+  max?: number;
+  /** A sum in the heading of each group and at the end; a function works it out from the sums of other columns. */
+  total?: true | ((sum: (columnId: string) => number) => ReactNode);
+  /** Leaves when the table has no room for it, the first one first. */
+  optional?: boolean;
+  /**
+   * Where the column goes on a phone, whose rows show no other ones: the title, a line under it with its header, or the
+   * end of the row, such as its menu. What people type is a field there by itself.
+   */
+  mobile?: "title" | "subtitle" | "trailing";
+};
+
+export type EntryTableProps<T> = Omit<ComponentProps<"div">, "children" | "onChange"> & {
+  columns: readonly EntryColumn<T>[];
+  rows: readonly T[];
+  getRowId: (row: T) => string;
+  /** What people call a row, for the names of its fields: "Su Alımları". */
+  rowName: (row: T) => string;
+  /** What the table lists, for screen readers. */
+  caption: string;
+  /**
+   * Saves typed numbers: one as its cell is left, several that were pasted or typed during the save before. One save runs
+   * at a time. Return a promise that ends when `rows` have the new numbers; if it fails, their cells say so and keep what
+   * was typed. Say the reason yourself, such as in a toast.
+   */
+  onSave: (changes: EntryChange<T>[]) => unknown;
+  /** The heading under which a row stands; groups follow each other in the order of their first rows. */
+  groupOf?: (row: T) => string;
+  /** The word before the sums ("Toplam"). */
+  totalLabel?: string;
+  /** How many typed numbers are not saved, because their save runs or failed, for a question before the page is left. */
+  onUnsavedChange?: (count: number) => void;
+  /** First load: skeleton rows. */
+  loading?: boolean;
+  /** Shown instead of the rows when there are none. */
+  empty?: ReactNode;
+  /** Shown instead of the table when loading failed. */
+  error?: ReactNode;
+  /** Without its own card frame, for a table that fills a card edge to edge. */
+  flush?: boolean;
+  /** Forces the phone (true) or desktop (false) layout. */
+  mobile?: boolean;
+};
+
+// The names of the columns are words of the code, without a space.
+const cellKey = (rowId: string, columnId: string) => `${columnId} ${rowId}`;
+
+const isEditable = <T,>(column: EntryColumn<T>, row: T) =>
+  typeof column.editable === "function" ? column.editable(row) : (column.editable ?? false);
+
+const alignOf = <T,>(column: EntryColumn<T>) => column.align ?? (column.value ? "end" : "start");
+
+/** Many numbers typed one after the other, each saved as its cell is left; see the notes at the top of this file. */
+export function EntryTable<T>({
+  columns,
+  rows,
+  getRowId,
+  rowName,
+  caption,
+  onSave,
+  groupOf,
+  totalLabel,
+  onUnsavedChange,
+  loading = false,
+  empty,
+  error,
+  flush = false,
+  mobile,
+  className,
+  ...props
+}: EntryTableProps<T>) {
+  const say = useKitWords();
+  const root = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile(mobile);
+  const { width, rem } = useWidth(root);
+  const { drafts, queue } = useDrafts({ rows, getRowId, onSave });
+  const states = Array.from(drafts.values(), (draft) => draft.state);
+  const unsaved = Array.from(drafts.values()).filter(isUnsaved).length;
+
+  const told = useEffectEvent((count: number) => onUnsavedChange?.(count));
+  useEffect(() => told(unsaved), [unsaved]);
+  const isAnyUnsaved = unsaved > 0;
+  useEffect(() => (isAnyUnsaved ? guardUnload(window) : undefined), [isAnyUnsaved]);
+
+  const aligned = columns.map((column) => ({ ...column, align: alignOf(column) }));
+  const fitting = columnsThatFit(aligned, width, rem);
+  const asCards = mobile ?? (isMobile || fitting === null);
+  const visible = asCards || !fitting ? aligned : fitting;
+  const typed = visible.filter((column) => column.editable);
+
+  const byId = new Map(columns.map((column) => [column.id, column]));
+  const draftOf = (row: T, columnId: string) => drafts.get(cellKey(getRowId(row), columnId));
+  const shown = (row: T, columnId: string) => {
+    const draft = draftOf(row, columnId);
+    return draft ? draft.value : (byId.get(columnId)?.value?.(row) ?? null);
+  };
+  const formatOf = (column: EntryColumn<T>): AmountFormat => {
+    const decimalSeparator = say(",");
+    const groupSeparator = decimalSeparator === "," ? "." : ",";
+    return { decimalSeparator, groupSeparator, fractionDigits: column.decimals ?? 0 };
+  };
+  const written = (column: EntryColumn<T>, value: number | null) =>
+    value === null ? "" : formatAmount(value, formatOf(column));
+  const contentOf = (column: EntryColumn<T>, row: T): ReactNode =>
+    column.cell
+      ? column.cell(row, (columnId) => shown(row, columnId))
+      : written(column, shown(row, column.id));
+  const sumOf = (some: readonly T[], columnId: string) =>
+    some.reduce((sum, row) => sum + (shown(row, columnId) ?? 0), 0);
+  const totalOf = (some: readonly T[], column: EntryColumn<T>): ReactNode => {
+    if (typeof column.total === "function") return column.total((columnId) => sumOf(some, columnId));
+    return column.total ? written(column, sumOf(some, column.id)) : null;
+  };
+
+  const groups = groupOf ? groupRows(rows, groupOf) : [{ group: "", rows: [...rows], from: 0 }];
+  const drawn = groups.flatMap((group) => group.rows);
+  const hasTotals = columns.some((column) => column.total);
+
+  /** A block of a spreadsheet fills the cells from the one that has the focus: down the rows, and over the typed columns. */
+  const fill = (block: string[][], row: T, column: EntryColumn<T>) => {
+    const from = drawn.indexOf(row);
+    const first = typed.findIndex((other) => other.id === column.id);
+    const values = new Map<string, number | null>();
+    let left = 0;
+    for (const [down, line] of block.entries()) {
+      for (const [right, text] of line.entries()) {
+        const to = { row: drawn[from + down], column: typed[first + right] };
+        // A word, such as the header of the copied column, and an empty cell leave the number as it is.
+        const value = to.column ? parseAmount(text, formatOf(to.column)) : null;
+        if (to.column && value === null) continue;
+        if (to.row === undefined || !to.column || value === null) left += 1;
+        else if (isEditable(to.column, to.row)) {
+          values.set(cellKey(getRowId(to.row), to.column.id), clamp(value, to.column));
+        }
+      }
+    }
+    if (values.size > 0) queue.add(values);
+    if (left > 0) toast.warning(say("Yapıştırılan {0} değer tabloya sığmadı.", left));
+  };
+
+  const field = (row: T, column: EntryColumn<T>, card: boolean) => (
+    <EntryField
+      card={card}
+      label={`${rowName(row)}, ${column.header}`}
+      rowId={getRowId(row)}
+      column={column}
+      format={formatOf(column)}
+      value={shown(row, column.id)}
+      state={draftOf(row, column.id)?.state}
+      onCommit={(value) => queue.add(new Map([[cellKey(getRowId(row), column.id), value]]))}
+      onRetry={queue.retry}
+      onDrop={() => queue.drop(cellKey(getRowId(row), column.id))}
+      onFill={(block) => fill(block, row, column)}
+    />
+  );
+
+  /** Enter and the arrows lead to another field: up and down in the same column, left and right in the same row. */
+  const move = (event: KeyboardEvent<HTMLDivElement>) => {
+    const from = event.target;
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!(from instanceof HTMLInputElement) || from.dataset.entry === undefined) return;
+    const to = entryMove(event.key, {
+      shift: event.shiftKey,
+      start: from.selectionStart,
+      end: from.selectionEnd,
+      length: from.value.length,
+    });
+    if (!to) return;
+    event.preventDefault();
+    const line = to.rows ? "entry" : "row";
+    const fields = Array.from(
+      root.current?.querySelectorAll<HTMLInputElement>("input[data-entry]") ?? [],
+    ).filter((other) => other.dataset[line] === from.dataset[line]);
+    const next = fields[fields.indexOf(from) + to.rows + to.columns];
+    (next ?? from).focus();
+    (next ?? from).select();
+  };
+
+  // A window around the table hears Escape before the field does (Radix listens on the document while capturing), and
+  // would close although the key only gives the saved number back.
+  useEffect(() => {
+    const claim = (event: globalThis.KeyboardEvent) => {
+      const at = event.target;
+      if (event.key !== "Escape" || !(at instanceof HTMLInputElement)) return;
+      if (at.dataset.changed !== undefined && root.current?.contains(at)) event.preventDefault();
+    };
+    window.addEventListener("keydown", claim, true);
+    return () => window.removeEventListener("keydown", claim, true);
+  }, []);
+
+  const status = <EntryStatus states={states} onRetry={queue.retry} />;
+  const parts: EntryParts<T> = {
+    caption,
+    columns: visible,
+    groups,
+    grouped: groupOf !== undefined,
+    getRowId,
+    contentOf,
+    totalOf,
+    field,
+    draftOf,
+    loading,
+    isNarrow: width > 0 && width < 19 * rem,
+    foot: hasTotals && drawn.length > 0 ? { label: totalLabel ?? say("Toplam"), rows: drawn, status } : null,
+    box: root,
+  };
+
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the keys belong to the fields; the box only hears them all.
+    <div
+      ref={root}
+      data-slot="entry-table"
+      className={cn(
+        "relative isolate min-w-0 overflow-clip",
+        flush ? "[--cell-edge:var(--card-p)]" : "card [--cell-edge:--spacing(4)]",
+        className,
+      )}
+      onKeyDown={move}
+      {...props}
+    >
+      {error ??
+        (rows.length === 0 && !loading ? (
+          empty
+        ) : asCards ? (
+          <EntryCards {...parts} />
+        ) : (
+          <EntryGrid {...parts} widths={width > 0 ? columnWidths(visible, width, rem) : null} />
+        ))}
+      {parts.foot === null && states.includes("failed") ? (
+        <div className="border-t px-(--cell-edge) py-2 text-sm">{status}</div>
+      ) : null}
+    </div>
+  );
+}
+
+/** What both layouts draw: the rows in their groups, with the numbers as they stand on the screen. */
+type EntryParts<T> = {
+  caption: string;
+  columns: readonly EntryColumn<T>[];
+  groups: readonly { group: string; rows: T[] }[];
+  grouped: boolean;
+  getRowId: (row: T) => string;
+  contentOf: (column: EntryColumn<T>, row: T) => ReactNode;
+  totalOf: (rows: readonly T[], column: EntryColumn<T>) => ReactNode;
+  field: (row: T, column: EntryColumn<T>, card: boolean) => ReactNode;
+  draftOf: (row: T, columnId: string) => EntryDraft | undefined;
+  loading: boolean;
+  /** No room for a field beside a name, as on a phone with large letters. */
+  isNarrow: boolean;
+  foot: { label: string; rows: readonly T[]; status: ReactNode } | null;
+  /** The element around it all, in which a cut name shows as a whole. */
+  box: RefObject<HTMLDivElement | null>;
+};
+
+const clamp = (value: number, { min = 0, max = Number.POSITIVE_INFINITY }: { min?: number; max?: number }) =>
+  Math.min(max, Math.max(min, value));
+
+/** The width of an element, and the pixels of a rem, which the size of the text changes. */
+function useWidth(element: RefObject<HTMLElement | null>) {
+  const [size, setSize] = useState({ width: 0, rem: 16 });
+  // Before the first paint, so that no column comes and goes.
+  useLayoutEffect(() => {
+    const node = element.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const read = () => {
+      const width = Math.floor(node.getBoundingClientRect().width);
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      setSize((last) => (last.width === width && last.rem === rem ? last : { width, rem }));
+    };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [element]);
+  return size;
+}
+
+/** The typed numbers that the rows do not have yet, and the queue that saves them. */
+function useDrafts<T>({ rows, getRowId, onSave }: Pick<EntryTableProps<T>, "rows" | "getRowId" | "onSave">): {
+  drafts: EntryDrafts;
+  queue: ReturnType<typeof createEntryQueue>;
+} {
+  const [drafts, setDrafts] = useState<EntryDrafts>(new Map());
+  // The queue outlives a drawing, and even the table: what was typed last is saved although the page is left.
+  const latest = useRef({ rows, getRowId, onSave });
+  useLayoutEffect(() => {
+    latest.current = { rows, getRowId, onSave };
+  });
+  const [queue] = useState(() =>
+    createEntryQueue({
+      onChange: setDrafts,
+      save: (values) => {
+        const now = latest.current;
+        const byId = new Map(now.rows.map((row) => [now.getRowId(row), row]));
+        const changes = Array.from(values, ([key, value]) => {
+          const at = key.indexOf(" ");
+          return { row: byId.get(key.slice(at + 1)), columnId: key.slice(0, at), value };
+        });
+        // A row that was deleted meanwhile has nothing left to save.
+        const left = changes.filter((change): change is EntryChange<T> => change.row !== undefined);
+        return left.length > 0 ? now.onSave(left) : undefined;
+      },
+    }),
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new rows say what was saved.
+  useLayoutEffect(() => queue.settle(), [rows, queue]);
+  return { drafts, queue };
+}
+
+// The cells that people type into: the whole cell is the field, so there is no frame inside the lines of the table.
+const cellField = cn(
+  "block h-[calc(var(--row-h)-1px)] w-full bg-transparent px-2.5 pb-px text-right font-medium text-sm text-strong tabular outline-none [td:last-child_&]:pr-(--cell-edge)",
+  "hover:shadow-[inset_0_0_0_1px_var(--input-border-hover)]",
+  "focus:bg-(--input-bg) focus:shadow-(--focus-shadow-inset)",
+  "aria-invalid:bg-(--input-bg-invalid) aria-invalid:text-(--status-danger-fg) aria-invalid:shadow-[inset_0_0_0_1px_var(--input-border-invalid)] aria-invalid:focus:shadow-[inset_0_0_0_var(--border-w-focus)_var(--destructive)]",
+);
+
+/** One number that people type. It is shown as it is saved until somebody types. */
+function EntryField<T>({
+  card,
+  label,
+  rowId,
+  column,
+  format,
+  value,
+  state,
+  onCommit,
+  onRetry,
+  onDrop,
+  onFill,
+}: {
+  card: boolean;
+  label: string;
+  rowId: string;
+  column: EntryColumn<T>;
+  format: AmountFormat;
+  value: number | null;
+  state: EntryState | undefined;
+  onCommit: (value: number | null) => void;
+  onRetry: () => void;
+  onDrop: () => void;
+  onFill: (block: string[][]) => void;
+}) {
+  const say = useKitWords();
+  const reason = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const allowNegative = (column.min ?? 0) < 0;
+  // The text that somebody is typing, null while nobody does. The ref is read by the events of one key press, which come
+  // before the next drawing.
+  const typing = useRef<string | null>(null);
+  const [text, setText] = useState<string | null>(null);
+  const write = (next: string | null) => {
+    typing.current = next;
+    setText(next);
+  };
+  const saved = value === null ? "" : formatAmount(value, format);
+  const shown = text ?? saved;
+  const failed = state === "failed";
+
+  const commit = () => {
+    if (typing.current === null) return false;
+    const read = maskAmount(typing.current, 0, { ...format, allowNegative }).value;
+    write(null);
+    const next = read === null ? null : clamp(read, column);
+    if (next === value && !failed) return false;
+    onCommit(next);
+    return true;
+  };
+  // A key can lead away from the page while the field still has the focus.
+  const leave = useEffectEvent(commit);
+  useEffect(() => () => void leave(), []);
+
+  const apply = (edit: ReturnType<typeof maskAmount>) => {
+    const field = input.current;
+    if (field) {
+      field.value = edit.text;
+      field.setSelectionRange(edit.caret, edit.caret);
+    }
+    write(edit.text);
+  };
+  const change = (event: ChangeEvent<HTMLInputElement>) => {
+    const field = event.target;
+    const { inputType, data } = event.nativeEvent as InputEvent;
+    const caret = field.selectionStart ?? field.value.length;
+    apply(maskAmount(field.value, caret, { ...format, allowNegative }, { previous: shown, inputType, data }));
+  };
+  const paste = (event: ClipboardEvent<HTMLInputElement>) => {
+    event.preventDefault();
+    const copied = event.clipboardData.getData("text");
+    const block = pastedCells(copied);
+    if (block) {
+      write(null);
+      onFill(block);
+      return;
+    }
+    const pasted = parseAmount(copied, format);
+    if (pasted === null) return;
+    const { selectionStart, selectionEnd } = event.currentTarget;
+    const insert = formatAmount(pasted, { ...format, groupSeparator: "" }, { padFraction: false });
+    const before = shown.slice(0, selectionStart ?? shown.length);
+    const raw = before + insert + shown.slice(selectionEnd ?? shown.length);
+    const caret = before.length + insert.length;
+    apply(
+      maskAmount(raw, caret, { ...format, allowNegative }, { previous: shown, inputType: "insertFromPaste" }),
+    );
+  };
+  const press = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && !commit() && failed) onRetry();
+    if (event.key !== "Escape" || (typing.current === null && !failed)) return;
+    event.stopPropagation();
+    write(null);
+    onDrop();
+  };
+
+  const own: ComponentProps<"input"> & Record<`data-${string}`, string | undefined> = {
+    type: "text",
+    "data-entry": column.id,
+    "data-row": rowId,
+    "data-changed": text !== null || failed ? "" : undefined,
+    inputMode: allowNegative ? undefined : format.fractionDigits > 0 ? "decimal" : "numeric",
+    enterKeyHint: "next",
+    autoComplete: "off",
+    "aria-label": label,
+    "aria-invalid": failed || undefined,
+    "aria-describedby": failed ? reason : undefined,
+    value: shown,
+    onChange: change,
+    onPaste: paste,
+    onKeyDown: press,
+    onBlur: () => void commit(),
+    // The whole number is chosen, so typing replaces it; a press inside a field that has the focus sets the caret.
+    onFocus: (event) => event.currentTarget.select(),
+    onMouseDown: (event) => {
+      if (document.activeElement === event.currentTarget || event.button !== 0) return;
+      event.preventDefault();
+      event.currentTarget.focus();
+    },
+  };
+  return (
+    <div data-slot="entry-field" className="relative min-w-0">
+      {card ? (
+        <Input ref={input} {...own} className="scroll-my-24 text-right font-medium text-strong tabular" />
+      ) : (
+        <input ref={input} {...own} className={cn(cellField, "scroll-my-24")} />
+      )}
+      {state === "saving" || state === "waiting" ? <LateSpinner /> : null}
+      {failed ? (
+        <span id={reason} className="sr-only">
+          {say("Kaydedilemedi. Enter yeniden dener, Esc eski değeri geri verir.")}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** A save that takes longer than a moment; a quick one shows nothing at its number. */
+function LateSpinner() {
+  const [isLate, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 600);
+    return () => clearTimeout(timer);
+  }, []);
+  return isLate ? (
+    <Spinner
+      label={null}
+      className="pointer-events-none absolute inset-y-0 left-1.5 my-auto size-3.5 text-muted-foreground"
+    />
+  ) : null;
+}
+
+/** Beside the word "Toplam": that everything was saved, or how many values could not be. */
+function EntryStatus({ states, onRetry }: { states: readonly EntryState[]; onRetry: () => void }) {
+  const say = useKitWords();
+  const failed = states.filter((state) => state === "failed").length;
+  const busy = states.some((state) => state === "saving" || state === "waiting");
+  const [isJustSaved, setJustSaved] = useState(false);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    const ended = wasBusy.current && !busy;
+    wasBusy.current = busy;
+    if (!ended || failed > 0) return;
+    setJustSaved(true);
+    const timer = setTimeout(() => setJustSaved(false), 2500);
+    return () => {
+      clearTimeout(timer);
+      setJustSaved(false);
+    };
+  }, [busy, failed]);
+  return (
+    <span
+      role="status"
+      data-slot="entry-status"
+      className="inline-flex min-w-0 items-baseline gap-1.5 whitespace-nowrap font-normal text-muted-foreground text-xs"
+    >
+      {failed > 0 ? (
+        <>
+          <span className="text-(--status-danger-fg)">{say("{0} değer kaydedilemedi", failed)}</span>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="relative rounded-sm font-medium text-brand-ink underline-offset-4 outline-none after:absolute after:-inset-x-1 after:-inset-y-2 hover:underline focus-visible:shadow-(--focus-shadow)"
+          >
+            {say("Yeniden dene")}
+          </button>
+        </>
+      ) : isJustSaved ? (
+        <>
+          <CheckIcon aria-hidden className="size-3.5 self-center text-(--status-success-fg)" />
+          {say("Kaydedildi")}
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+// The cells stand closer to each other than in a list, so that the names keep as much room as they can get.
+const cellX = "px-2.5";
+const edge = "first:pl-(--cell-edge) last:pr-(--cell-edge)";
+const strongColor = "bg-(--table-header-bg)";
+const headCell = cn(thClass, cellX, edge, "truncate border-(--border-default) border-b");
+const groupCell = cn(
+  cellX,
+  edge,
+  "truncate border-(--border-subtle) border-b font-medium text-sm text-strong",
+);
+const bodyCell = cn(
+  tdClass,
+  cellX,
+  "truncate border-(--border-subtle) border-b text-sm [tbody:last-of-type>tr:last-child>&]:border-transparent",
+);
+const footCell = cn(
+  cellX,
+  edge,
+  "truncate border-(--border-default) border-t font-semibold text-sm text-strong",
+);
+// The menu of a row: its button is wider than its sign, so it needs no room at its sides.
+const menuCell = "overflow-visible px-0 text-center last:pr-1.5";
+const alignClass = { start: "text-left", end: "text-right" } as const;
+
+/**
+ * What the first cell of the head, of the heading of a group, and of the sums holds: its text, and the colour of the whole
+ * row behind all of its cells. A browser paints the colour of a row cell by cell, and on a screen at 125 or 150 % the base
+ * would shine through as a line between two of them. The table cuts off what reaches beyond the row.
+ */
+function StripCell({ className, children, ...props }: ComponentProps<"th">) {
+  return (
+    <th {...props} className={cn(className, "relative overflow-visible")}>
+      <span aria-hidden className={cn("absolute -inset-y-px left-0 -z-1 w-screen", strongColor)} />
+      <span className="block truncate">{children}</span>
+    </th>
+  );
+}
+
+/** The table of a wide place: its head and its sums stay in sight while the page scrolls. */
+function EntryGrid<T>({
+  caption,
+  columns,
+  groups,
+  grouped,
+  getRowId,
+  contentOf,
+  totalOf,
+  field,
+  loading,
+  foot,
+  widths,
+  box,
+}: EntryParts<T> & { widths: readonly number[] | null }) {
+  const say = useKitWords();
+  // The name of a group, and the word "Toplam", have the room before the first sum.
+  const lead = Math.max(
+    1,
+    columns.findIndex((column) => column.total),
+  );
+  const sums = (some: readonly T[], className: string) =>
+    columns.slice(lead).map((column) => (
+      <td key={column.id} className={cn(className, "text-right tabular", !column.editable && "font-normal")}>
+        {totalOf(some, column)}
+      </td>
+    ));
+  const style = (at: number, column: EntryColumn<T>): CSSProperties => ({
+    width: widths ? widths[at] : column.width,
+  });
+  return (
+    <>
+      <table
+        aria-label={caption}
+        aria-busy={loading || undefined}
+        className="w-full table-fixed border-separate border-spacing-0"
+      >
+        <colgroup>
+          {columns.map((column, at) => (
+            <col key={column.id} style={style(at, column)} />
+          ))}
+        </colgroup>
+        <thead className="sticky top-(--shell-top,0px) z-[3]">
+          <tr>
+            {columns.map((column, at) => {
+              const Cell = at === 0 ? StripCell : "th";
+              return (
+                <Cell
+                  key={column.id}
+                  scope="col"
+                  className={cn(
+                    headCell,
+                    alignClass[alignOf(column)],
+                    column.editable && "bg-(--table-entry-head-bg) font-semibold text-strong",
+                  )}
+                >
+                  {column.header || <span className="sr-only">{say("İşlemler")}</span>}
+                </Cell>
+              );
+            })}
+          </tr>
+        </thead>
+        {loading ? (
+          <tbody>
+            {["70%", "45%", "60%", "35%", "55%", "65%", "40%", "50%"].map((long) => (
+              <tr key={long} className="h-(--row-h)">
+                {columns.map((column) => (
+                  <td key={column.id} className={cn(bodyCell, edge)}>
+                    <Skeleton
+                      className={cn(
+                        "h-3.5",
+                        column.width && "max-w-24",
+                        alignOf(column) === "end" && "ml-auto",
+                      )}
+                      style={{ width: column.width ? "80%" : long }}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        ) : (
+          groups.map(({ group, rows }) => (
+            <tbody key={group}>
+              {grouped ? (
+                <tr data-slot="entry-table-group" className="h-9">
+                  <StripCell scope="rowgroup" colSpan={lead} className={cn(groupCell, "text-left")}>
+                    {group}
+                  </StripCell>
+                  {sums(rows, groupCell)}
+                </tr>
+              ) : null}
+              {rows.map((row) => (
+                <tr key={getRowId(row)} className={trClass}>
+                  {columns.map((column) =>
+                    isEditable(column, row) ? (
+                      <td
+                        key={column.id}
+                        className={cn(bodyCell, "overflow-visible bg-(--table-entry-bg) p-0")}
+                      >
+                        {field(row, column, false)}
+                      </td>
+                    ) : (
+                      <td
+                        key={column.id}
+                        className={cn(
+                          bodyCell,
+                          edge,
+                          alignClass[alignOf(column)],
+                          column.value && "tabular",
+                          column.editable && "bg-(--table-entry-bg)",
+                          column.width ? "text-muted-foreground" : "text-strong",
+                          !column.header && menuCell,
+                        )}
+                      >
+                        {contentOf(column, row)}
+                      </td>
+                    ),
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          ))
+        )}
+        {foot ? (
+          <tfoot className="sticky bottom-(--shell-bottom,0px) z-[3]">
+            <tr data-slot="entry-table-total" className="h-(--row-h)">
+              <StripCell scope="row" colSpan={lead} className={cn(footCell, "text-left")}>
+                <span className="mr-3">{foot.label}</span>
+                {foot.status}
+              </StripCell>
+              {sums(foot.rows, footCell)}
+            </tr>
+          </tfoot>
+        ) : null}
+      </table>
+      <OverflowTip box={box} item="td, th" tap />
+    </>
+  );
+}
+
+/** The rows of a phone, or of another narrow place: a name with what it says, and the fields beside or below it. */
+function EntryCards<T>({
+  caption,
+  columns,
+  groups,
+  grouped,
+  getRowId,
+  contentOf,
+  totalOf,
+  field,
+  loading,
+  isNarrow,
+  foot,
+  box,
+}: EntryParts<T>) {
+  const title = columns.find((column) => column.mobile === "title") ?? columns[0];
+  const subtitles = columns.filter((column) => column.mobile === "subtitle");
+  const trailing = columns.filter((column) => column.mobile === "trailing");
+  const typed = columns.filter((column) => column.editable);
+  // One field stands beside the name where there is room for both; several stand below it, two in a row.
+  const only = typed.length === 1 ? typed[0] : undefined;
+  const beside = isNarrow ? undefined : only;
+  const ends = trailing.length > 0;
+  const edges = cn("px-(--cell-edge)", ends && "pr-1");
+  const end = ends && beside ? <span className="w-9 shrink-0" /> : null;
+  const line = cn(
+    edges,
+    "grid items-center gap-x-2",
+    beside ? "grid-cols-[minmax(0,1fr)_8.25rem_auto]" : "grid-cols-[minmax(0,1fr)_auto]",
+  );
+  // What stands below a name ends at the edge of the text, not at that of the menu.
+  const inset = ends && !beside && "pr-[calc(var(--cell-edge)-0.25rem)]";
+  const fields = cn("grid gap-x-3 gap-y-2", only ? "grid-cols-1" : "grid-cols-2", inset);
+  const number = "text-right font-medium text-sm text-strong tabular";
+  /** The name of some rows with their sums: that of one typed column beside it, those of several below it. */
+  const summed = (name: ReactNode, rows: readonly T[]) => (
+    <>
+      <span className={cn("flex items-baseline gap-x-2", inset)}>
+        <span className="min-w-0 flex-1">{name}</span>
+        {only?.total ? <span className="pr-2.5 tabular">{totalOf(rows, only)}</span> : null}
+        {end}
+      </span>
+      {!only && typed.some((column) => column.total) ? (
+        <span className={cn(fields, "mt-1.5")}>
+          {typed.map((column) => (
+            <span key={column.id} className="grid min-w-0">
+              <span className="truncate font-normal text-muted-foreground text-xs">{column.header}</span>
+              <span className={cn(number, "pr-2.5")}>{totalOf(rows, column)}</span>
+            </span>
+          ))}
+        </span>
+      ) : null}
+    </>
+  );
+  return (
+    <div aria-busy={loading || undefined}>
+      {beside ? (
+        <div
+          aria-hidden
+          className={cn(line, strongColor, "border-b py-2 font-medium text-muted-foreground text-xs")}
+        >
+          <span className="truncate">{title?.header}</span>
+          <span className="truncate pr-2.5 text-right text-strong">{beside.header}</span>
+          {end}
+        </div>
+      ) : null}
+      {loading
+        ? ["70%", "45%", "60%", "35%", "55%", "65%"].map((long) => (
+            <div key={long} className={cn(line, "border-b py-3")}>
+              <Skeleton className="h-4" style={{ width: long }} />
+              <Skeleton className={cn("h-10", !beside && "w-0")} />
+              {end}
+            </div>
+          ))
+        : groups.map(({ group, rows }) => (
+            <div key={group}>
+              {grouped ? (
+                <p
+                  className={cn(
+                    strongColor,
+                    edges,
+                    "border-(--border-subtle) border-b py-2 font-medium text-sm text-strong",
+                  )}
+                >
+                  {summed(group, rows)}
+                </p>
+              ) : null}
+              <ul aria-label={grouped ? group : caption} className="divide-y border-b">
+                {rows.map((row) => (
+                  <li key={getRowId(row)} className={cn(line, "py-2.5")}>
+                    <div className="min-w-0">
+                      <div data-entry-title className="line-clamp-2 text-sm text-strong leading-snug">
+                        {title ? contentOf(title, row) : null}
+                      </div>
+                      {subtitles.map((column) => (
+                        <div key={column.id} className="text-muted-foreground text-xs tabular">
+                          {column.value ? `${column.short ?? column.header}: ` : null}
+                          {contentOf(column, row) || "—"}
+                        </div>
+                      ))}
+                    </div>
+                    {!beside ? null : isEditable(beside, row) ? (
+                      field(row, beside, true)
+                    ) : (
+                      <span className={cn(number, "pr-2.5")}>{contentOf(beside, row)}</span>
+                    )}
+                    <div className="flex justify-end">
+                      {trailing.map((column) => (
+                        <Fragment key={column.id}>{contentOf(column, row)}</Fragment>
+                      ))}
+                    </div>
+                    {beside ? null : (
+                      <div className={cn(fields, "col-span-full mt-2")}>
+                        {typed.map((column) => (
+                          <div key={column.id} className="grid min-w-0 gap-1">
+                            <span aria-hidden className="truncate text-muted-foreground text-xs">
+                              {column.header}
+                            </span>
+                            {isEditable(column, row) ? (
+                              field(row, column, true)
+                            ) : (
+                              <span className={cn(number, "pr-2.5")}>{contentOf(column, row)}</span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+      {foot ? (
+        <div
+          data-slot="entry-table-total"
+          className={cn(edges, strongColor, "py-2.5 font-semibold text-sm text-strong")}
+        >
+          {summed(
+            <span className="flex flex-wrap items-center gap-x-3">
+              {foot.label}
+              {foot.status}
+            </span>,
+            foot.rows,
+          )}
+        </div>
+      ) : null}
+      <OverflowTip box={box} item="[data-entry-title]" tap />
+    </div>
+  );
+}

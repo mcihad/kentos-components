@@ -266,6 +266,110 @@ line of text. A list for phones shows its texts whole instead. A part that has
 a tooltip of its own for its cut text says `data-own-tip`, as a `TagBadge` does,
 and is left out.
 
+## `common/entry-table` — `EntryTable`, types `EntryTableProps`, `EntryColumn`, `EntryChange`
+
+Many numbers typed one after the other, with the keys of a spreadsheet, such
+as the amounts of a budget beside those of last year. There is no "Kaydet":
+each number is saved as its cell is left. Records that open a page are a
+`DataTable`, and a few rows that are saved with their form are `FormRows`.
+
+| Prop                        | Type / values                            | Notes                                                                                                    |
+| --------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `columns`                   | `EntryColumn<T>[]`                       | see below; exactly one without a `width`, the names, which takes the room that is left                   |
+| `rows`, `getRowId`          | `T[]`, `(row) => string`                 | required                                                                                                 |
+| `rowName`                   | `(row) => string`                        | required: what people call a row; its fields are named after it, "Su, 2028 teklifi"                      |
+| `caption`                   | `string`                                 | required: what the table lists, for screen readers                                                       |
+| `onSave`                    | `(changes: EntryChange<T>[]) => unknown` | required; `{ row, columnId, value }`, `null` for an emptied cell. Return a promise                       |
+| `groupOf`                   | `(row) => string`                        | headings between the rows, each with the sums of its rows                                                |
+| `totalLabel`                | `string`                                 | the word before the sums at the end ("Toplam")                                                           |
+| `onUnsavedChange`           | `(count: number) => void`                | how many typed numbers are not saved, for a question before the page is left; the browser asks by itself |
+| `loading`, `empty`, `error` | `boolean`, `ReactNode`, `ReactNode`      | skeleton rows; instead of the rows; instead of the table                                                 |
+| `flush`                     | `boolean`                                | without its own card, edge to edge in one; set the inset with `[--cell-edge:…]`, as in a dialog          |
+| `mobile`                    | `boolean`                                | forces the phone (true) or desktop (false) layout                                                        |
+
+| `EntryColumn`            | Type / values                             | Notes                                                                                              |
+| ------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `id`, `header`           | `string`                                  | an empty header is that of the menu of a row, read out as "İşlemler"                               |
+| `width`, `align`         | `"7.5rem"`, `start \| end`                | numbers stand at the end by themselves                                                             |
+| `value`                  | `(row) => number \| null`                 | the number of the cell                                                                             |
+| `cell`                   | `(row, shown) => ReactNode`               | anything else; `shown("amount")` is a number of its row as it stands on the screen, saved or not   |
+| `editable`               | `boolean`, `(row) => boolean`             | people type it; the column is tinted                                                               |
+| `decimals`, `min`, `max` | `number`                                  | 0 digits after the comma and 0 as the lowest by default; what is typed beyond a limit becomes it   |
+| `total`                  | `true`, `(sum) => ReactNode`              | a sum in every heading and at the end; a function works it out from other sums, `sum("before")`    |
+| `optional`               | `boolean`                                 | leaves when there is no room for it, the first one first                                           |
+| `mobile`, `short`        | `title \| subtitle \| trailing`, `string` | its place on a phone, where the others are left out; the shorter header for the line under a title |
+
+```tsx
+<EntryTable
+  caption="Giderler"
+  rows={lines}
+  getRowId={(line) => line.id}
+  rowName={(line) => line.name}
+  groupOf={(line) => line.activity}
+  columns={[
+    { id: "name", header: "Gider", cell: (line) => line.name, mobile: "title" },
+    {
+      id: "before",
+      header: "2027 bütçe",
+      short: "2027",
+      width: "7rem",
+      value: (line) => line.before,
+      total: true,
+      mobile: "subtitle",
+    },
+    {
+      id: "amount",
+      header: "2028 teklifi",
+      width: "7.5rem",
+      value: (line) => line.amount,
+      editable: true,
+      total: true,
+    },
+  ]}
+  onSave={(changes) => save(changes).then(setLines)}
+/>;
+```
+
+Keys: a cell that gets the focus has its whole number chosen, so typing
+replaces it. Enter and ↓ go to the next row, Shift+Enter and ↑ to the one
+before, ← and → from the end of the number to the cell beside it, Tab as
+everywhere. A block that was copied from a spreadsheet fills the cells from
+the one with the focus, down the rows and over the typed columns: an empty
+cell and a word leave the number that is there, a row that cannot be typed
+into keeps its line, and a warning says how many found no row.
+
+Saving: one save runs at a time, and what is typed meanwhile goes with the
+next one, so two numbers of one record never overtake each other. End the
+promise of `onSave` when `rows` have the new numbers, and take the version of
+a record from the `row` of its change, not from an earlier drawing. The sums
+follow what is typed at once. "Kaydedildi" stands beside "Toplam" for a
+moment, and only a slow save shows a spinner in its cell. When the promise
+fails, the number stays in its cell, in red: Enter or "Yeniden dene" tries
+again, Escape gives the saved one back, and the browser asks before the page
+closes. Say the reason yourself, in a toast. A number that was typed last is
+saved although the page is left.
+
+The head stays at the upper edge of the screen and the sums at the lower one
+while the page scrolls, so no box of its own may scroll around the table
+(`overflow-hidden` on a parent keeps them inside it; use `overflow-clip`).
+Phones, and a place too narrow for the columns that are not `optional`, get a
+list: one typed column stands beside the name, or below it where large letters
+leave no room, and several stand below it, two in a row.
+
+## `lib/entry-grid` — `columnsThatFit`, `columnWidths`, `pastedCells`, `entryMove`, types `FitColumn`, `EntryMove`
+
+What `EntryTable` works out without a page: which columns have room beside the
+names and how wide each one is, the cells in a text that a spreadsheet copied
+(`pastedCells`, `null` for a single one), and where a key leads
+(`entryMove`, `null` where the field keeps it).
+
+## `lib/entry-queue` — `createEntryQueue`, `isUnsaved`, types `EntryQueue`, `EntryDraft`, `EntryDrafts`, `EntryState`
+
+The saves of `EntryTable`, one after the other: `add` takes typed values,
+`retry` tries those again that failed, `drop` gives one up, and `settle`
+forgets those that the rows have by now. `onChange` hears what is `waiting`,
+`saving`, `saved`, or `failed`. For another list whose values save themselves.
+
 ## `common/table-export` — `TableExport`, `TableExportProvider`, types `TableExportScope`, `TableExportLoad`, `TableExportInfo`, `TableExportHandler`
 
 "Dışa aktar": a ghost button whose menu (a sheet on phones) saves the records

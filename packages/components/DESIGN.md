@@ -137,6 +137,10 @@ and `compact` density.
   download of the records is the table's own, at the start of its footer,
   never an action of the page. On phones a list: title, "label value"
   pairs, a sort sheet.
+- **Numbers typed one after the other.** `EntryTable`: what people type stands in
+  one tinted column, beside the numbers that they look at to type it. Enter goes
+  to the next row, each number saves itself, and a phone shows one field beside
+  each name. No row opens for editing, and no button saves the whole table.
 - **Records in folders.** Records that people have put into folders stand in
   them, not in one long list: `Explorer` under its `ExplorerPath`, or the
   folders as the branches of a `DataTable` (`togglesBranches`), with a switch

@@ -429,6 +429,10 @@
   --table-head-fg: color-mix(in oklab, var(--text-brand) 55%, var(--text-muted));
   --table-head-rule: color-mix(in oklab, var(--border-brand) 35%, var(--border-default));
   --table-row-hover: var(--neutral-50);
+  /* A column whose numbers are typed: a little of the accent on the card, and
+     more of it in its head. Both follow the theme and the dark mode. */
+  --table-entry-bg: color-mix(in oklab, var(--text-brand) 4%, var(--surface-card));
+  --table-entry-head-bg: color-mix(in oklab, var(--text-brand) 8%, var(--table-header-bg));
 
   --sidebar-bg: var(--navy-900);
   --sidebar-fg: var(--navy-100);

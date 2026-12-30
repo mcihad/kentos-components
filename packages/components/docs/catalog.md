@@ -43,6 +43,7 @@ Shared conventions:
 | Write a script or a settings file  | `CodeEditor` (line numbers, marks at lines, Tab indents)                                      |
 | Compare two versions               | of a text or a script: `TextDiff`; of a record: `AuditViewer`; two photos: `BeforeAfter`      |
 | Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                                               |
+| Many numbers one after the other   | `EntryTable` (keys of a spreadsheet, paste a column, each number saves itself)                |
 | Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)                          |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
 | Records under their subjects       | `DataTable` `groupOf`: headings between the rows, nothing to open                             |
@@ -449,6 +450,9 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/stat-strip` StatStrip, Stat, StatTrend — KPI cards grid, with the change since the period before and a small chart.
 - `common/permission-matrix` PermissionMatrix — role × permission table for hundreds of both: windowed, sticky names, groups, search, unsaved changes; one role at a time on phones.
 - `common/data-table` DataTable, DataColumn, groupRows, treeRows — sortable records table: frozen first column and fixed header for wide tables, headings between the rows (`groupOf`), tree rows (`getSubRows`), a current row, checked rows with a bar for bulk actions (`checkable`, `bulkActions`), totals (`total` of a column); one-line cells, whole under the pointer; download in the footer; a native-style list with a sort sheet on phones.
+- `common/entry-table` EntryTable, EntryColumn, EntryChange — many numbers typed one after the other: Enter goes to the next row, a copied column fills the rows below, each number saves itself, sums in the headings and at the end; a list with one field a row on phones.
+- `lib/entry-grid` columnsThatFit, columnWidths, pastedCells, entryMove — the columns, the paste, and the keys of `EntryTable`.
+- `lib/entry-queue` createEntryQueue, isUnsaved — values that save themselves, one save after the other, with those that failed.
 - `common/table-export` TableExport, TableExportProvider — "Dışa aktar": the records on the screen or all of them as an Excel, OpenOffice, CSV or text file.
 - `common/overflow-tip` OverflowTip — the whole of the texts that "…" cuts, in one tooltip for a table or list.
 - `common/record-list` RecordList, RecordRow — a few records as rows: leading picture, title, badge, a line, actions or a number at the end; `renderLink` makes a row one link, `onSelect` one button that chooses it; `dense` for a narrow place.

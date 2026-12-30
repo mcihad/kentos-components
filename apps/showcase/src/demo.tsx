@@ -152,8 +152,9 @@ export function Demo({
         ) : null}
       </div>
       {/* A site menu opens its panel in place, below the card's edge. */}
-      {/* A box that hides its overflow keeps what sticks to the screen (the bar of a table's checked rows) inside. */}
-      <div className="card overflow-hidden has-[[data-slot=data-table-checked]]:overflow-clip has-[[data-slot=navigation-menu]]:overflow-visible">
+      {/* A box that hides its overflow keeps what sticks to the screen (the bar of a table's checked rows, the head of a
+          table that people type into) inside. */}
+      <div className="card overflow-hidden has-[[data-slot=data-table-checked]]:overflow-clip has-[[data-slot=entry-table]]:overflow-clip has-[[data-slot=navigation-menu]]:overflow-visible">
         <div
           className={cn(
             "flex flex-wrap items-center gap-3 p-4 md:p-6",

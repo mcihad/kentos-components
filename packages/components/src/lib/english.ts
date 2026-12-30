@@ -93,6 +93,15 @@ export const english: KitDictionary = {
   "“{0}” ekle": "Add “{0}”",
   "{0} sütun, {1} satır": "{0} columns, {1} rows",
 
+  // Numbers typed into a table
+  "{0} değer kaydedilemedi": "{0} not saved",
+  İşlemler: "Actions",
+  "Kaydedilemedi. Enter yeniden dener, Esc eski değeri geri verir.":
+    "Not saved. Enter tries again, Esc gives the old value back.",
+  Kaydedildi: "Saved",
+  Toplam: "Total",
+  "Yapıştırılan {0} değer tabloya sığmadı.": "{0} of the pasted values did not fit into the table.",
+
   // Colours
   "Başka renk…": "Another colour…",
   "Doygunluk %{0}, parlaklık %{1}": "Saturation {0}%, brightness {1}%",
