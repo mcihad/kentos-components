@@ -64,6 +64,35 @@ describe("startPointerDrag", () => {
     expect(drag.onMove).toHaveBeenCalledTimes(2);
   });
 
+  it("hands over every place that a fast pointer went through", () => {
+    const onMove = vi.fn();
+    startPointerDrag(down, { onMove, threshold: 0 });
+    const through = [
+      { clientX: 12, clientY: 10 },
+      { clientX: 16, clientY: 12 },
+    ];
+    send("pointermove", {
+      ...keys,
+      clientX: 16,
+      clientY: 12,
+      pointerId: 1,
+      getCoalescedEvents: () => through,
+    });
+    pointer("pointermove", 20, 14);
+    tick();
+    expect(onMove).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        through: [
+          { x: 12, y: 10 },
+          { x: 16, y: 12 },
+          { x: 20, y: 14 },
+        ],
+      }),
+    );
+    pointer("pointerup", 24, 16);
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ through: [{ x: 24, y: 16 }] }));
+  });
+
   it("is given up with Escape", () => {
     const drag = { onMove: vi.fn(), onEnd: vi.fn(), onCancel: vi.fn() };
     startPointerDrag(down, drag);

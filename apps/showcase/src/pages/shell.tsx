@@ -3,6 +3,7 @@ import { DescriptionItem, DescriptionList } from "@kentos/components/common/desc
 import { FilterBar, type FilterValues } from "@kentos/components/common/filter-bar";
 import {
   AppShell,
+  AppShellAction,
   AppShellActions,
   AppShellBanner,
   AppShellBottomNav,
@@ -56,6 +57,7 @@ import {
   FileTextIcon,
   LayoutDashboardIcon,
   type LucideIcon,
+  MessageSquarePlusIcon,
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
@@ -571,6 +573,13 @@ function SubjectExample() {
           value={current}
           onValueChange={setCurrent}
         />
+        <AppShellActions>
+          <AppShellAction
+            icon={MessageSquarePlusIcon}
+            label="Geri bildirim"
+            onClick={() => toast("Geri bildirim penceresi")}
+          />
+        </AppShellActions>
       </AppShellHeader>
       <AppShellMain>
         <PageWrapper
@@ -668,7 +677,10 @@ const parts: [string, string][] = [
     "AppShellPageActions",
     'pageHeader="tabs" ile geçerli sayfanın işlemleri masaüstünde sekmelerin sağ ucunda, sayfanın renginde ve sayfaya kavisle bağlanan bir köşede durur. Sayfanın işlemi yoksa görünmez; telefonda işlemler yüzen düğmededir.',
   ],
-  ["AppShellActions", "App bar'ın sonundaki düğmeler (bildirimler, görünüm, hesap)."],
+  [
+    "AppShellActions",
+    "App bar'ın sonundaki düğmeler (bildirimler, görünüm, hesap). AppShellAction bunlardan biridir: yalnızca simge, adı ipucunda; çubuğun ya da sekmelerin çerçevesinin rengindedir.",
+  ],
   [
     "PageTabs",
     "Açık sayfalar app bar'da sekme olarak: masaüstünde şerit, telefonda sayfanın adını gösteren bir düğme ve alttan açılan liste.",

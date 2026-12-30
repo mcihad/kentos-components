@@ -106,6 +106,7 @@ const OverviewPage = area(() => import("./pages/overview"), "OverviewPage");
 const PageLayoutPage = area(() => import("./pages/page-layout"), "PageLayoutPage");
 const PanelsPage = area(() => import("./pages/panels"), "PanelsPage");
 const PatternsPage = area(() => import("./pages/patterns"), "PatternsPage");
+const PictureEditorPage = area(() => import("./pages/picture-editor"), "PictureEditorPage");
 const ProgressPage = area(() => import("./pages/progress"), "ProgressPage");
 const RangePage = area(() => import("./pages/range"), "RangePage");
 const RatingPage = area(() => import("./pages/rating"), "RatingPage");
@@ -1087,6 +1088,12 @@ const sections: Section[] = [
             "BarcodeScanner, karekod, kod tara",
             FilesPage,
             ["Barkod ve QR okuyucu", "Kamera yoksa: elle yazma ve fotoğraf"],
+          ),
+          whole(
+            "picture-editor",
+            "Resim üstünde gösterme",
+            "PictureEditor, drawPicture, takePagePicture, ekran görüntüsü, çizim, ok, not, kırpma, gizleme, geri bildirim",
+            PictureEditorPage,
           ),
           part("pdf-viewer", "PDF görüntüleyici", "PDF belgesini sayfada açar.", "PdfViewer", FilesPage, [
             "PDF görüntüleyici",

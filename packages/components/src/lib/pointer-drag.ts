@@ -20,6 +20,8 @@ export type DragStep = {
   /** From where it went down. */
   dx: number;
   dy: number;
+  /** Every place that it went through since the last `onMove`, of which a fast one has several, for a line that follows it. */
+  through: readonly { x: number; y: number }[];
   shiftKey: boolean;
   ctrlKey: boolean;
   altKey: boolean;
@@ -60,17 +62,23 @@ const modifiers = ["Shift", "Control", "Alt", "Meta"];
 export function startPointerDrag(down: Down, drag: PointerDrag): () => void {
   const threshold = drag.threshold ?? 3;
   let last: DragStep = stepAt(down, down);
+  let through: { x: number; y: number }[] = [];
   let started = false;
   let frame = 0;
 
   const flush = () => {
     frame = 0;
-    drag.onMove?.(last);
+    const step = { ...last, through };
+    through = [];
+    drag.onMove?.(step);
   };
 
   const move = (event: PointerEvent) => {
     if (event.pointerId !== down.pointerId) return;
     last = stepAt(event, down);
+    // The browser hands over several movements of the pointer at once.
+    const events = event.getCoalescedEvents?.() ?? [];
+    for (const { clientX: x, clientY: y } of events.length ? events : [event]) through.push({ x, y });
     if (!started) {
       if (Math.abs(last.dx) < threshold && Math.abs(last.dy) < threshold) return;
       started = true;
@@ -88,7 +96,7 @@ export function startPointerDrag(down: Down, drag: PointerDrag): () => void {
       drag.onClick?.(last);
       return;
     }
-    drag.onMove?.(last);
+    drag.onMove?.({ ...last, through: [...through, { x: last.x, y: last.y }] });
     drag.onEnd?.(last);
   };
 
@@ -143,6 +151,7 @@ function stepAt(event: Down, down: Down): DragStep {
     y: event.clientY,
     dx: event.clientX - down.clientX,
     dy: event.clientY - down.clientY,
+    through: [],
     shiftKey,
     ctrlKey,
     altKey,

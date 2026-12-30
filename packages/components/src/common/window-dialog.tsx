@@ -697,6 +697,40 @@ function HeaderSteps({
   );
 }
 
+const EveryWindow = createContext<ReactNode>(null);
+
+/**
+ * Gives every window inside it a few small buttons before those of its own, such as one that sends a message about what
+ * stands in the window: `value` is one `WindowDialogAction` or several.
+ */
+export const WindowDialogActions = EveryWindow.Provider;
+
+/** A small button in the header of a window, in the colours of the header: for its `actions` and for `WindowDialogActions`. */
+export function WindowDialogAction({
+  icon: Icon,
+  label,
+  className,
+  ...props
+}: Omit<ComponentProps<typeof Button>, "children" | "variant" | "size" | "title"> & {
+  icon: LucideIcon;
+  /** What it does, also in the tooltip. */
+  label: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      aria-label={label}
+      title={label}
+      className={cn("text-current hover:bg-current/12 hover:text-current active:bg-current/20", className)}
+      {...props}
+    >
+      <Icon aria-hidden />
+    </Button>
+  );
+}
+
 /** The header of the window: one low row with its icon, its title, the full screen button and the close button. */
 export function WindowDialogHeader({
   icon: Icon,
@@ -740,8 +774,7 @@ export function WindowDialogHeader({
     return () => setDescribed(false);
   }, [described, setDescribed]);
   const { pull } = state;
-  const button = "text-current hover:bg-current/12 hover:text-current active:bg-current/20";
-  const screenLabel = full ? exitFullScreenLabel : fullScreenLabel;
+  const everywhere = useContext(EveryWindow);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut; the full screen button does the same.
     <div
@@ -816,32 +849,17 @@ export function WindowDialogHeader({
       ) : null}
       <div className="flex shrink-0 items-center gap-0.5">
         {actions}
+        {everywhere}
         {state.expandable ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={screenLabel}
-            title={screenLabel}
+          <WindowDialogAction
+            icon={full ? Minimize2Icon : Maximize2Icon}
+            label={full ? exitFullScreenLabel : fullScreenLabel}
             aria-pressed={full}
             onClick={state.toggleFull}
-            className={button}
-          >
-            {full ? <Minimize2Icon aria-hidden /> : <Maximize2Icon aria-hidden />}
-          </Button>
+          />
         ) : null}
         <DialogClose asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={closeLabel}
-            title={closeLabel}
-            disabled={state.busy}
-            className={button}
-          >
-            <XIcon aria-hidden />
-          </Button>
+          <WindowDialogAction icon={XIcon} label={closeLabel} disabled={state.busy} />
         </DialogClose>
       </div>
     </div>

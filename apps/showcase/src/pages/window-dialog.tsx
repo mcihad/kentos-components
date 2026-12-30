@@ -7,6 +7,8 @@ import { LineStop, LineStops } from "@kentos/components/common/line-stops";
 import {
   useWindowIsNarrow,
   WindowDialog,
+  WindowDialogAction,
+  WindowDialogActions,
   WindowDialogAside,
   WindowDialogBody,
   WindowDialogFooter,
@@ -20,7 +22,14 @@ import { Card, CardContent } from "@kentos/components/ui/card";
 import { Input } from "@kentos/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Textarea } from "@kentos/components/ui/textarea";
-import { ArrowUpDownIcon, BusIcon, LandPlotIcon, MapPinPlusIcon, PlusIcon } from "lucide-react";
+import {
+  ArrowUpDownIcon,
+  BusIcon,
+  LandPlotIcon,
+  MapPinPlusIcon,
+  MessageSquarePlusIcon,
+  PlusIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
@@ -176,9 +185,11 @@ function VariantsDemo() {
   return (
     <Demo
       title="Başlık renkleri"
-      description="variant başlığı renklendirir: işin türünü bir bakışta söyler, gövde her zaman sade kalır."
+      description="variant başlığı renklendirir: işin türünü bir bakışta söyler, gövde her zaman sade kalır. Uygulamanın her pencerede istediği düğme, WindowDialogActions ile tek yerden gelir."
       className="flex flex-wrap gap-2"
-      code={`<WindowDialog variant="brand" …>   // neutral | brand | info | success | warning | danger`}
+      code={`<WindowDialogActions value={<WindowDialogAction icon={MessageSquarePlusIcon} label="Geri bildirim" onClick={open} />}>
+  <WindowDialog variant="brand" …>   // neutral | brand | info | success | warning | danger
+</WindowDialogActions>`}
     >
       {variants.map((item) => (
         <Button
@@ -192,21 +203,31 @@ function VariantsDemo() {
           {item.label}
         </Button>
       ))}
-      <WindowDialog open={open} onOpenChange={setOpen} size="sm" variant={variant}>
-        <WindowDialogHeader
-          icon={LandPlotIcon}
-          title={`${variants.find((item) => item.value === variant)?.label} başlık`}
-          description="1284 ada 7 parsel"
-        />
-        <WindowDialogBody>
-          <Field label="Kısa not" htmlFor="wd-short">
-            <Input id="wd-short" />
-          </Field>
-        </WindowDialogBody>
-        <WindowDialogFooter>
-          <Button onClick={() => setOpen(false)}>Tamam</Button>
-        </WindowDialogFooter>
-      </WindowDialog>
+      <WindowDialogActions
+        value={
+          <WindowDialogAction
+            icon={MessageSquarePlusIcon}
+            label="Geri bildirim"
+            onClick={() => toast("Geri bildirim penceresi")}
+          />
+        }
+      >
+        <WindowDialog open={open} onOpenChange={setOpen} size="sm" variant={variant}>
+          <WindowDialogHeader
+            icon={LandPlotIcon}
+            title={`${variants.find((item) => item.value === variant)?.label} başlık`}
+            description="1284 ada 7 parsel"
+          />
+          <WindowDialogBody>
+            <Field label="Kısa not" htmlFor="wd-short">
+              <Input id="wd-short" />
+            </Field>
+          </WindowDialogBody>
+          <WindowDialogFooter>
+            <Button onClick={() => setOpen(false)}>Tamam</Button>
+          </WindowDialogFooter>
+        </WindowDialog>
+      </WindowDialogActions>
     </Demo>
   );
 }

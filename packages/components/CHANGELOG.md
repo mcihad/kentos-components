@@ -4,6 +4,24 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## Unreleased
+
+### New
+
+- **`PictureEditor`** (`common/picture-editor`): a picture on which somebody shows what they
+  mean, with a pen, arrows, frames, numbered notes, covers over what nobody else should see,
+  and a crop. What is drawn is plain data; **`drawPicture`** (`lib/picture-marks`) makes the
+  finished file, in which nothing under a cover is left, and `pictureNotes` gives the words
+  of the notes.
+- **`takePagePicture`** (`lib/page-picture`) takes a picture of the page as somebody sees it,
+  without a question of the browser and without sharing a screen. A `MapView` asks for its
+  tiles so that its ground is in it.
+- **`AppShellAction`**: an icon button for `AppShellActions` in the colours of the app bar or
+  of the frame around the tabs, whose line `AppShellActions` now shares.
+- **`WindowDialogAction`**, a small button for the header of a window, and
+  **`WindowDialogActions`**, which puts one into the header of every window.
+- `startPointerDrag` hands over every place that a fast pointer went through (`through`).
+
 ## 0.6.0 — 2026-12-30
 
 ### Look at this when you update

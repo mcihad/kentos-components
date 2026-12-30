@@ -161,6 +161,9 @@ Behaviour:
   and + and - zoom. No rotation. The keys work after a press too, which draws no
   focus ring around the map; the first key does. A finger on the map moves the
   map, not the page: leave room beside it on a phone.
+- The tiles are loaded so that they can be read again where their server allows it
+  (CORS), and are then on a picture of the page (`takePagePicture`). A server that
+  does not allow it is asked a second time, and shows them all the same.
 - In dark mode the tiles of `openStreetMap` are inverted; another ground is only
   dimmed, so aerial pictures stay true. On those thin lines have a white rim.
 - Tiles that fail leave the shapes and say so in one line.

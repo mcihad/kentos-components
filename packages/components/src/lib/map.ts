@@ -174,6 +174,8 @@ export type MapSurface = {
 // A single point opens at this zoom, which shows its building and street.
 const pointZoom = 18;
 const defaultMaxZoom = 19;
+/** The grounds whose servers show their tiles and let nobody read them again. */
+const shownOnly = new Set<string>();
 // What a map without shapes shows: Turkey.
 const emptyExtent: MapExtent = [25.6, 35.8, 44.9, 42.2];
 
@@ -2061,19 +2063,34 @@ export function openMap(
         ground.setSource(null);
         return;
       }
-      const source = new XYZ({
-        url: tiles.url,
-        maxZoom: tiles.maxZoom ?? defaultMaxZoom,
-        // Tile servers such as OpenStreetMap's refuse a request that does not say where it comes from.
-        referrerPolicy: "strict-origin-when-cross-origin",
-      });
-      // A tile of the ground before may still be on its way, and says nothing about this one.
-      const tell = (failed: boolean) => {
-        if (ground.getSource() === source) options.onTiles(failed);
+      /** `readable` asks for tiles that may be read again, so that the ground is on a picture of the page (lib/page-picture). */
+      const lay = (readable: boolean) => {
+        const source = new XYZ({
+          url: tiles.url,
+          maxZoom: tiles.maxZoom ?? defaultMaxZoom,
+          // Tile servers such as OpenStreetMap's refuse a request that does not say where it comes from.
+          referrerPolicy: "strict-origin-when-cross-origin",
+          crossOrigin: readable ? "anonymous" : null,
+        });
+        let hasLoaded = false;
+        source.on("tileloaderror", () => {
+          // A tile of the ground before may still be on its way, and says nothing about this one.
+          if (ground.getSource() !== source) return;
+          if (!readable || hasLoaded) {
+            options.onTiles(true);
+            return;
+          }
+          // A server that lets nobody read its tiles refuses the first one already, and still shows them.
+          shownOnly.add(tiles.url);
+          lay(false);
+        });
+        source.on("tileloadend", () => {
+          hasLoaded = true;
+          if (ground.getSource() === source) options.onTiles(false);
+        });
+        ground.setSource(source);
       };
-      source.on("tileloaderror", () => tell(true));
-      source.on("tileloadend", () => tell(false));
-      ground.setSource(source);
+      lay(!shownOnly.has(tiles.url));
     },
     draw(next) {
       shapes = next;

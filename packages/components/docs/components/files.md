@@ -362,6 +362,90 @@ application that needs proof keeps the server's receive time too.
 | `fitInside(width, height, max)`                 | the scaled size, never larger                                                                             |
 | `locationProblem(code)`                         | a position error code as a `LocationProblem`                                                              |
 
+## `common/picture-editor` — `PictureEditor`
+
+A picture on which somebody shows what they mean, such as the screen on which
+something went wrong: a line of a pen, an arrow, a frame, a note with its number,
+a cover over what nobody else should see, and a crop. The picture stays as it is.
+What somebody drew is plain data, and `drawPicture` makes one file of both.
+
+```tsx
+const [drawing, setDrawing] = useState(emptyDrawing);
+
+<div className="flex h-[36rem] flex-col">
+  <PictureEditor picture={file} value={drawing} onValueChange={setDrawing} />
+</div>;
+
+const finished = await drawPicture(file, drawing); // nothing under a cover is in it
+const words = pictureNotes(drawing); // [{ number: 1, text: "Tutar yanlış" }]
+```
+
+| Prop                     | Meaning                                                               |
+| ------------------------ | --------------------------------------------------------------------- |
+| `picture`                | the picture, a `Blob` or `File`; another one is shown at once         |
+| `value`, `onValueChange` | what is drawn, a `PictureDrawing`; begin with `emptyDrawing`          |
+| `actions`                | controls after the tools, such as a button that takes another picture |
+
+It fills the height of its place, which must be a flex column, such as the body
+of a window. The picture is as large as it fits there, and a small one at most
+twice its size. The bar has the names of the tools where it is wide enough, and
+goes on in a second row on a phone: no tool hides behind a button.
+
+A press on a mark chooses it while "Seç" is in hand: it moves, a frame and an
+arrow have handles, a second press opens the words of a note, and "Sil" deletes
+it. With another tool in hand only the last mark can be taken, so that a new one
+may begin on an older one. A colour goes to the chosen mark. A note without words
+disappears. The history of "Geri al" is part of the editor and begins anew with
+it. The keys: on the picture Enter puts the tool in the middle, the arrows move
+what is chosen, by more with Shift, Delete deletes it, Escape lets it go;
+Ctrl+Z and Ctrl+Y anywhere in the editor.
+
+## `lib/picture-marks` — `emptyDrawing`, `drawPicture`, `pictureNotes`, `markColors`, `numberColor`, `markShapes`, `markUnit`, `markBox`, `markHandles`, `moveMark`, `moveInside`, `resizeMark`, `isTiny`, `newMarkId`, `noteNumbers`, `noteLayout`, `noteSizes`, `textLines`, `textMeasure`, `boxBetween`, `boxInside`, `pointInside`, types `PictureDrawing`, `PictureMark`, `PictureBox`, `PicturePoint`, `PictureSize`, `MarkShape`, `MarkSetting`, `MarkHandle`, `MeasureText`
+
+What `PictureEditor` draws, as data in the pixels of the picture:
+`PictureDrawing` is `{ marks, crop }`, and a `PictureMark` a `pen`, an `arrow`, a
+`frame`, a `note` or a `cover`.
+
+- `drawPicture(picture, drawing, { name, maxSize = 4096, quality = 0.92 })` makes the
+  finished `File`: WebP, or JPEG where the browser cannot write it. The crop is cut
+  and the marks are part of the pixels, so what lies under a cover is gone.
+- `pictureNotes(drawing)` are the words of the notes with their numbers, for a
+  reader who does not see the picture.
+- `markShapes(mark, setting)` says once what a mark looks like, as paths and texts:
+  the editor shows them as an SVG and `drawPicture` paints them. `markUnit` is their
+  scale: marks look the same on a large picture and on a small one.
+- The rest is the arithmetic of the editor: where a note stands and where its lines
+  break (`noteLayout`), the box, the handles and the moves of a mark.
+
+## `lib/page-picture` — `takePagePicture`, `absoluteUrls`, `fontFaces`, `unicodeRanges`, `usedFonts`, `pictureCss`, type `PagePictureOptions`
+
+A picture of the page as somebody sees it right now, for a message about it. The
+browser asks nothing, and nobody shares a screen. Browser only.
+
+```tsx
+const picture = await takePagePicture({
+  without: '[data-slot="tooltip-content"]',
+  text: (words) => words.replace(/\b\d{11}\b/g, "•••"),
+}); // a PNG, or it rejects where the browser cannot draw the page
+```
+
+| Option    | Meaning                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------- |
+| `without` | a selector of what does not belong in the picture, such as the tooltip of the button          |
+| `text`    | changes a text, or what stands in a field, before it is drawn, such as the number of a person |
+| `scale`   | pixels of the picture for one of the page; those of the screen by default                     |
+
+The page is copied at once, with its styles, the fonts that it uses, and what its
+fields, canvases, and scrolled boxes hold, and the browser draws the copy: it takes
+about a tenth of a second. What comes from another address and does not allow
+reading (CORS) stays empty, as does a page in an `iframe`; the ground of a
+`MapView` is in it. The colour of a button under the pointer and the ring of the
+focus are not.
+
+The other functions prepare the styles, without a browser: `pictureCss` lets the
+rules of the root apply inside a picture, and `usedFonts` finds the fonts that a
+page has loaded.
+
 ## `common/pdf-viewer` — `PdfViewer`
 
 A PDF in the page: the pages one under the other in a scrolling frame, a

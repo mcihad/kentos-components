@@ -169,6 +169,25 @@ export const english: KitDictionary = {
   "«{0}» yüklenemedi; yeniden deneyin.": "“{0}” could not be uploaded; try again.",
   "«{0}» {1} sınırını aşıyor.": "“{0}” is over the limit of {1}.",
 
+  // Drawing on a picture
+  Araçlar: "Tools",
+  "Bu dosya resim olarak açılamadı.": "This file could not be opened as a picture.",
+  Çerçeve: "Frame",
+  "Çizim araçları": "Drawing tools",
+  "Enter seçili aracı resmin ortasına koyar, ok tuşları taşır, Delete siler.":
+    "Enter puts the chosen tool in the middle of the picture, the arrow keys move it, Delete deletes it.",
+  Gizle: "Cover",
+  "Gizlenen yer": "Covered part",
+  Kalem: "Pen",
+  Kırp: "Crop",
+  "Not {0}": "Note {0}",
+  "Notunuzu yazın": "Write your note",
+  Ok: "Arrow",
+  Resim: "Picture",
+  Sarı: "Yellow",
+  Seç: "Select",
+  Sil: "Delete",
+
   // Formatted text and Markdown
   Adres: "Address",
   "Alta satır ekle": "Insert a row below",

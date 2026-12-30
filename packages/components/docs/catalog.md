@@ -47,6 +47,7 @@ Shared conventions:
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
 | Folders to go through              | `Explorer` + `ExplorerPath` (tiles, dragging, keys); as one list: `DataTable` `getSubRows`    |
 | Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`                          |
+| Show something on a picture        | `PictureEditor` (pen, arrow, frame, note, cover, crop); of the page itself: `takePagePicture` |
 | Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`                                 |
 | Amount in words on a paper         | `amountInWords` (one word, as on a cheque; `joined: false` in running text)                   |
 | Phone, TC kimlik no, IBAN          | `PhoneInput` / `TcknInput` / `IbanInput`; KVKK display: `maskPhone`                           |
@@ -247,7 +248,7 @@ Shared conventions:
 - `ui/alert-dialog` AlertDialog… — Radix alert dialog.
 - `common/dialogs` MessageDialog, ConfirmDialog, InputDialog, BusyDialog, ProgressDialog, LoadingDialog, CountdownDialog — ready dialogs for common moments.
 - `common/drawer` Drawer… — edge panel; bottom sheet on phones.
-- `common/window-dialog` WindowDialog, WindowDialogForm, WindowDialogHeader… — a modal like a window for dense forms: low coloured header, moves, resizes, fills the screen with a gap, remembers its size; a bottom sheet on phones. Work in steps: `steps` in the header, and `WindowDialogAside`, a column beside the body that stays from step to step.
+- `common/window-dialog` WindowDialog, WindowDialogForm, WindowDialogHeader… — a modal like a window for dense forms: low coloured header, moves, resizes, fills the screen with a gap, remembers its size; a bottom sheet on phones. Work in steps: `steps` in the header, and `WindowDialogAside`, a column beside the body that stays from step to step. `WindowDialogActions` puts a button into the header of every window.
 - `lib/window-frame` moveFrame, resizeFrame, fitFrame, windowWidths — where a window stands, whole on its screen; its sizes.
 - `common/dialog-host` DialogHost, dialogs — the same dialogs as awaitable calls.
 - `common/unsaved-changes` useUnsavedChanges, UnsavedChangesDialog — guard a dirty form: the browser's prompt on close, `confirmLeave()` and its dialog ("Sayfada kal" / "Çık" / "Kaydet ve çık") before the app's own navigation.
@@ -309,9 +310,12 @@ Shared conventions:
 - `common/image-viewer` ImageViewer, ImageGallery, clampView, zoomAt, swipeDecision… — full-screen photo viewer (swipe, pinch, double-tap, keys) and a thumbnail grid that opens it.
 - `common/photo-capture` PhotoCapture — field photos from the camera, stamped with time, location and a note, scaled before upload; tiles open full screen.
 - `common/barcode-scanner` BarcodeScanner, BarcodeFallback — read QR codes and barcodes with the camera (browser `BarcodeDetector`); torch, camera switch, typed code and photo fallback; sheet on phones.
+- `common/picture-editor` PictureEditor — a picture to show something on: pen, arrow, frame, numbered note, cover, crop, with undo; what is drawn is data.
 - `common/pdf-viewer` PdfViewer — PDF pages in a scrolling frame: counter "3 / 12", page buttons, zoom, fit width, pinch, download; pdf.js loads lazily.
 - `lib/grid-focus` tileAfter, nameAfter — where a key leads in a grid of tiles that wraps, and to the next name that begins with what was typed.
 - `lib/barcode` barcodeFormats, usableFormats, scanProblem, scanMode, shouldReport… — the scanner's pure helpers and the detector wrapper.
+- `lib/picture-marks` drawPicture, pictureNotes, emptyDrawing, markShapes… — what somebody drew on a picture as data, and the finished file of both, in which nothing under a cover is left.
+- `lib/page-picture` takePagePicture — a picture of the page as somebody sees it, without asking or sharing a screen, with personal numbers taken out.
 - `lib/pdf` openPdf, pdfProblem, stepZoom, pageBox, currentPage… — the only module that imports pdf.js, and the viewer's pure maths.
 
 ## Field work — [components/field-work.md](components/field-work.md)

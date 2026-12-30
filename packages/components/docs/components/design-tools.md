@@ -263,7 +263,9 @@ beside the field.
 A drag with the pointer for a surface of your own: begins after 3 pixels
 (`threshold`), `onMove` once per frame, follows Shift, Ctrl and Alt while the
 pointer rests, Escape cancels (`onCancel`), a press without movement is
-`onClick`. It returns a function that gives the drag up.
+`onClick`. It returns a function that gives the drag up. `through` of a step has
+every place that a fast pointer went through since the last frame, for a line that
+follows a pen.
 
 ```tsx
 onPointerDown={(e) => startPointerDrag(e, { onMove: (step) => move(step.dx, step.dy), onCancel: putBack })}

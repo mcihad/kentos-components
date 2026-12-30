@@ -92,7 +92,7 @@ const close = async () => { if (await confirmLeave()) setOpen(false); };
 
 Types: `DrawerSide` (`right | left | top | bottom`), `DrawerSize` (`sm | md | lg | xl | full | auto` or a CSS length).
 
-## `common/window-dialog` — `WindowDialog`, `WindowDialogHeader`, `WindowDialogForm`, `WindowDialogMain`, `WindowDialogAside`, `WindowDialogBody`, `WindowDialogFooter`, `useWindowIsNarrow`
+## `common/window-dialog` — `WindowDialog`, `WindowDialogHeader`, `WindowDialogForm`, `WindowDialogMain`, `WindowDialogAside`, `WindowDialogBody`, `WindowDialogFooter`, `WindowDialogAction`, `WindowDialogActions`, `useWindowIsNarrow`
 
 A modal that behaves like a window, for work inside it: a form with many
 fields, a table to pick from. The header is one low row. Types:
@@ -139,7 +139,10 @@ spaces at the left and at the right.
 `WindowDialogForm` is the `<form>` around the three parts (`noValidate`,
 prevents the default). `WindowDialogHeader` is one line, 44px high: `icon`,
 `title`, 2px larger than the text of the fields, a few words of `description`
-after it, such as the name of the record, and small `actions`. On a phone a
+after it, such as the name of the record, and small `actions`, each a
+`WindowDialogAction` with `icon` and `label`. What every window of an application
+has, such as a button that sends a message about it, comes from one place:
+`<WindowDialogActions value={<WindowDialogAction … />}>` around the pages. On a phone a
 long title takes a second line, never a third. Its icon begins
 where the fields do: 20px from the edge of the window, 16px on a phone. `WindowDialogFooter` keeps the buttons at the bottom;
 its `status` is a few words beside them, such as "3 hatalı alan", and on a

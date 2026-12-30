@@ -22,6 +22,7 @@ import { useKitWords } from "../lib/words";
 import { Breadcrumb, BreadcrumbList } from "../ui/breadcrumb";
 import { Button } from "../ui/button";
 import { Sheet, SheetContent, SheetTitle } from "../ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { Sidebar, SidebarProvider, SidebarTrigger, useSidebar } from "./sidebar";
 
 /*
@@ -552,14 +553,61 @@ export function AppShellPageActions({ className, children, ...props }: Component
   );
 }
 
-/** Buttons at the end of the app bar (notifications, appearance, account). */
+/** Whether the app bar is the dark frame around the tabs of the pages, as on a desktop with `pageHeader="tabs"`. */
+function useOnFrame(): boolean {
+  const shell = useAppShell();
+  const isMobile = useIsMobile(shell?.mobile);
+  return shell?.pageHeader === "tabs" && !isMobile;
+}
+
+/** Buttons at the end of the app bar (notifications, appearance, account). Beside the tabs of the pages they share their line. */
 export function AppShellActions({ className, ...props }: ComponentProps<"div">) {
+  const onFrame = useOnFrame();
   return (
     <div
       data-slot="app-shell-actions"
-      className={cn("ml-auto flex items-center gap-1", className)}
+      className={cn(
+        "ml-auto flex shrink-0 items-center gap-1",
+        onFrame && "h-(--page-tab-h) self-end",
+        className,
+      )}
       {...props}
     />
+  );
+}
+
+/** A button of the app bar with an icon alone and its name in a tooltip, in the colours of the bar or of the frame around the tabs. */
+export function AppShellAction({
+  icon: Icon,
+  label,
+  className,
+  ...props
+}: Omit<ComponentProps<typeof Button>, "children" | "variant" | "size" | "title"> & {
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+}) {
+  const onFrame = useOnFrame();
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size={onFrame ? "icon-sm" : "icon"}
+          aria-label={label}
+          data-slot="app-shell-action"
+          className={cn(
+            onFrame &&
+              "text-(--sidebar-fg-muted) hover:bg-(--sidebar-item-hover) hover:text-(--sidebar-fg) active:bg-(--sidebar-item-active-bg)",
+            className,
+          )}
+          {...props}
+        >
+          <Icon />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
