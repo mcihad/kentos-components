@@ -192,6 +192,23 @@ describe("TreeView", () => {
     expect(html).toBe("<p>Eşleşen izin yok</p>");
   });
 
+  it("sets its top items apart as headings, and only those", () => {
+    const tree = (sections: boolean) =>
+      renderToStaticMarkup(
+        <TreeView label="İzinler" nodes={permissions} defaultExpanded={["ruhsat"]} sections={sections} />,
+      );
+    expect(tree(false)).not.toContain("text-strong");
+    expect(tree(true).match(/text-strong/g)).toHaveLength(permissions.length);
+  });
+
+  it("shows the badge of an item before its label", () => {
+    const html = renderToStaticMarkup(
+      <TreeView label="İşlemler" nodes={[{ id: "a", label: "Başvuruları listele", badge: <b>Oku</b> }]} />,
+    );
+    expect(html.indexOf("Oku")).toBeGreaterThan(0);
+    expect(html.indexOf("Oku")).toBeLessThan(html.indexOf("Başvuruları"));
+  });
+
   it("shows the code beside the label", () => {
     const html = renderToStaticMarkup(
       <TreeView label="İzinler" nodes={permissions} defaultExpanded={["ruhsat", "ruhsat.basvuru"]} />,

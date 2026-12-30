@@ -233,7 +233,7 @@ function HeldPermissions() {
             “{query.trim()}” hiçbir izinle eşleşmedi. Başka bir sözcükle arayın.
           </EmptyState>
         ) : (
-          <TreeView label="İzinlerim" nodes={heldTree} query={query} />
+          <TreeView label="İzinlerim" nodes={heldTree} query={query} sections />
         )}
       </div>
     </div>
@@ -936,7 +936,7 @@ export function BasicsPage() {
 
       <Demo
         title="Ağaç görünümü: arama"
-        description="query ağacı filtreler: her sözcük öğenin metninde, kodunda, keywords'ünde ya da bir üst öğesinde geçmelidir; Türkçe harf ve büyük-küçük farkı gözetilmez. Eşleşenlerin üst öğeleri kalır, eşleşen bir dalın bütün alt ağacı görünür, eşleşmeye giden dallar açılır ve sözcükler işaretlenir. Aramayı temizlemek ağacı önceki açık hâline döndürür. Hiçbir şey eşleşmezse empty gösterilir; ya da filterTree ile sonucu önceden bilip kendi boş durumunuzu çizersiniz (bu örnekte olduğu gibi)."
+        description="query ağacı filtreler: her sözcük öğenin metninde, kodunda, keywords'ünde ya da bir üst öğesinde geçmelidir; Türkçe harf ve büyük-küçük farkı gözetilmez. Eşleşenlerin üst öğeleri kalır, eşleşen bir dalın bütün alt ağacı görünür, eşleşmeye giden dallar açılır ve sözcükler işaretlenir. Aramayı temizlemek ağacı önceki açık hâline döndürür. sections en üstteki öğeleri başlık gibi ayırır: birkaç büyük kümesi olan uzun bir ağaç için. Hiçbir şey eşleşmezse empty gösterilir; ya da filterTree ile sonucu önceden bilip kendi boş durumunuzu çizersiniz (bu örnekte olduğu gibi)."
         className="grid w-full max-w-2xl grid-cols-1"
         code={`const shown = filterTree(nodes, query);
 
@@ -944,7 +944,7 @@ export function BasicsPage() {
 {shown.length === 0 ? (
   <EmptyState icon={SearchXIcon} title="Eşleşen izin yok">…</EmptyState>
 ) : (
-  <TreeView label="İzinlerim" nodes={nodes} query={query} />
+  <TreeView label="İzinlerim" nodes={nodes} query={query} sections />
 )}`}
       >
         <HeldPermissions />

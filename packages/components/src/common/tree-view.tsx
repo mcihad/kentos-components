@@ -1,6 +1,7 @@
 import { ChevronRightIcon } from "lucide-react";
 import {
   type ComponentType,
+  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -35,6 +36,9 @@ import { MarkedText } from "./marked-text";
  * into sight), `onSelect` hears which keys were held, `toggleOnSelect={false}`
  * keeps a branch as it is when it is chosen, and `dense` sets the rows closer.
  *
+ * `sections` sets the top items apart as headings, for a long tree of a few
+ * large groups, such as the permissions of each module.
+ *
  * For a tree beside which the chosen item is described, `selectOnFocus`
  * chooses the item that the arrow keys come to.
  *
@@ -58,6 +62,8 @@ export type TreeNode = {
   /** Extra words the search matches. */
   keywords?: readonly string[];
   icon?: Icon;
+  /** Shown before the label, such as the kind of the item in a `Badge`. The search does not read it. */
+  badge?: ReactNode;
   /** Shown at the end of the row (a count, a badge). */
   aside?: ReactNode;
   children?: TreeNode[];
@@ -287,6 +293,7 @@ export function TreeView({
   toggleOnSelect = true,
   selectOnFocus = false,
   dense = false,
+  sections = false,
   checkable = false,
   checked: checkedProp,
   defaultChecked = [],
@@ -315,6 +322,8 @@ export function TreeView({
   selectOnFocus?: boolean;
   /** Rows as low as a small control, for a panel beside a drawing. */
   dense?: boolean;
+  /** The top items stand out as headings with a line between them, and a line leads along what is below an item. */
+  sections?: boolean;
   /** A check box on every item; checking replaces selecting. */
   checkable?: boolean;
   /** Ids of the checked leaves (with `checkable`). */
@@ -504,6 +513,7 @@ export function TreeView({
       // Faded parts of a disabled row; the aside stays readable, it often says why.
       const dim = inert && "opacity-50";
       const NodeIcon = node.icon;
+      const heading = sections && level === 1;
       const nodeLabel = typeof node.label === "string" ? marked(node.label) : node.label;
       return (
         <div
@@ -525,7 +535,10 @@ export function TreeView({
           onFocus={(e) => {
             if (e.target === e.currentTarget) setFocused(node.id);
           }}
-          className="outline-none"
+          className={cn(
+            "outline-none",
+            heading && "border-(--border-subtle) not-last:border-b not-last:pb-px",
+          )}
         >
           {/* biome-ignore lint/a11y/noStaticElementInteractions: the row is the treeitem's visual; keyboard handling lives on the tree. */}
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the tree. */}
@@ -551,6 +564,7 @@ export function TreeView({
               checkable && "max-md:gap-2 md:pointer-coarse:gap-2",
               // The item that has the focus holds the rows below it too, so only its own row, its child, shows it.
               "hover:bg-(--surface-hover) [:focus-visible>&]:shadow-(--focus-shadow)",
+              heading && "font-medium text-strong md:min-h-10",
               isSelected &&
                 "bg-(--surface-brand-subtle) font-medium text-(--text-brand) hover:bg-(--surface-brand-subtle)",
               inert && "pointer-events-none",
@@ -579,7 +593,8 @@ export function TreeView({
                 />
               </button>
             ) : (
-              <span aria-hidden className="size-6 shrink-0" />
+              // The badge takes that room on a phone, where the name needs it.
+              <span aria-hidden className={cn("size-6 shrink-0", node.badge && "max-md:hidden")} />
             )}
             {check ? (
               <CheckMark
@@ -599,10 +614,15 @@ export function TreeView({
               <NodeIcon
                 className={cn(
                   "size-4 shrink-0 text-muted-foreground",
-                  isSelected && "text-(--text-brand)",
+                  (isSelected || heading) && "text-(--text-brand)",
                   dim,
                 )}
               />
+            ) : null}
+            {node.badge ? (
+              <span data-slot="tree-view-badge" className={cn("me-0.5 flex shrink-0", dim)}>
+                {node.badge}
+              </span>
             ) : null}
             {/* The aside drops under the label when both do not fit (a long badge on a phone). */}
             <span
@@ -619,7 +639,12 @@ export function TreeView({
                     dim,
                   )}
                 >
-                  <span className="truncate">{nodeLabel}</span>
+                  {/* Beside a badge a phone has no room for a long name on one line. */}
+                  <span
+                    className={cn("truncate", node.badge && "max-md:whitespace-normal max-md:break-words")}
+                  >
+                    {nodeLabel}
+                  </span>
                   <span className="truncate font-mono text-muted-foreground text-xs">
                     {marked(node.code)}
                   </span>
@@ -630,7 +655,7 @@ export function TreeView({
               {node.aside ? (
                 <span
                   data-slot="tree-view-aside"
-                  className="max-w-full truncate text-muted-foreground text-xs"
+                  className="max-w-full truncate font-normal text-muted-foreground text-xs tabular"
                 >
                   {node.aside}
                 </span>
@@ -639,7 +664,18 @@ export function TreeView({
           </div>
           {branch && open && node.children?.length ? (
             // biome-ignore lint/a11y/useSemanticElements: role="group" is the tree pattern's subtree.
-            <div role="group">{renderNodes(node.children, level + 1)}</div>
+            <div
+              role="group"
+              // The line begins under the arrow that opened the item.
+              style={{ "--tree-line": `calc(${level - 1} * 1.25rem + 1rem)` } as CSSProperties}
+              className={cn(
+                sections &&
+                  "relative before:absolute before:inset-y-1 before:left-(--tree-line) before:w-px before:bg-(--border-subtle) before:content-['']",
+                heading && "pb-2",
+              )}
+            >
+              {renderNodes(node.children, level + 1)}
+            </div>
           ) : null}
         </div>
       );

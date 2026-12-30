@@ -25,6 +25,9 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 - **`AppShell`** with `pageDescription`: in `pageHeader="bar"` every page shows
   its `description` as a quiet line under the title row. `showDescription` of
   `PageWrapper` decides for one page.
+- **`TreeView`** with `sections` sets its top items apart as headings, with a
+  line between them, for a long tree of a few large groups. An item may have a
+  `badge` before its label, such as its kind in a colour.
 - **`ModuleGroup`** puts a heading and a sentence above a `ModuleGrid`, for a
   page that gets its modules from a server page by page.
 - **`MapView`** has colours: a shape or a layer takes a `color` of the tags, a

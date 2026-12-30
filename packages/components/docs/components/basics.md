@@ -338,8 +338,9 @@ count)` (back only); `clampStep`; `settleCheck(result)` turns a
 
 WAI-ARIA tree from `nodes` (`id`, `label`, `text` for type-ahead and search
 when `label` is not a string, `code` an identifier shown in mono beside the
-label, `keywords`, `icon`, `aside`, `children`, `hasChildren` for branches
-loaded on demand, `disabled`). Expanded and selected are controlled
+label, `keywords`, `icon`, `badge` before the label for the kind of the item,
+`aside` at the end of the row, `children`, `hasChildren` for branches loaded on
+demand, `disabled`). Expanded and selected are controlled
 (`expanded` + `onExpandedChange`, `selected` + `onSelect`) or not
 (`defaultExpanded`, `defaultSelected`). One tab stop; Up/Down, Right (open,
 then enter), Left (close, then parent), Home/End, `*` (open all siblings),
@@ -357,6 +358,10 @@ For a tree beside which the chosen item is described, `selectOnFocus` chooses
 the item that the arrow keys, Home/End and the letters come to, so the
 description follows them. Without it the keys only move the focus, and
 Enter/Space choose.
+
+For a long tree of a few large groups, such as the permissions of each module,
+`sections` sets the top items apart: their names and icons stand out, a line
+runs between them, and a thin line leads along what is below an item.
 
 | Prop                                             | Notes                                                                                                                                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
