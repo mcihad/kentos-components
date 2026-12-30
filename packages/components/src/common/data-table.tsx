@@ -175,6 +175,26 @@ export function countTreeRows<T>(
   return rows.reduce((sum, row) => sum + 1 + countTreeRows(getSubRows(row) ?? [], getSubRows), 0);
 }
 
+/** The rows under one heading, and the place of the first of them among all rows. */
+export type RowGroup<T> = { group: string; rows: T[]; from: number };
+
+/** The rows of a table with headings: those of a group together, the groups in the order of their first rows. */
+export function groupRows<T>(rows: readonly T[], groupOf: (row: T) => string): RowGroup<T>[] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const group = groupOf(row);
+    const others = groups.get(group);
+    if (others) others.push(row);
+    else groups.set(group, [row]);
+  }
+  let from = 0;
+  return Array.from(groups, ([group, members]) => {
+    const start = from;
+    from += members.length;
+    return { group, rows: members, from: start };
+  });
+}
+
 /** How a table saves its records as a file, for `exportable`. */
 export type DataTableExport<T> = {
   /** The name of the file, without the day and the ending that it gets; the caption by default. */
@@ -320,6 +340,14 @@ export type DataTableProps<T> = {
    */
   exportable?: boolean | DataTableExport<T>;
   /**
+   * The heading under which a row stands, such as its subject: the rows of a group stand together below it,
+   * the groups in the order of their first rows, and a sort orders the rows within each. With `manual` the
+   * server keeps the rows of a group together. Not for tree rows, which stand below their parents.
+   */
+  groupOf?: (row: T) => string;
+  /** What the headings are ("Konu"): the name of the column that a file gets for them (default "Grup"). */
+  groupLabel?: string;
+  /**
    * Tree rows: the rows under a row, drawn indented below it while it is expanded, with a toggle in the
    * first column. Sorting orders each level, browser paging counts the top rows, and the count all rows.
    */
@@ -421,6 +449,8 @@ export function DataTable<T>({
   indicator,
   count = false,
   exportable = true,
+  groupOf: groupOfProp,
+  groupLabel = "Grup",
   getSubRows,
   expanded: expandedProp,
   defaultExpanded = [],
@@ -489,7 +519,11 @@ export function DataTable<T>({
       return sort?.desc ? out.reverse() : out;
     };
   }, [sort, manual, columns]);
-  const sorted = useMemo(() => order(rows), [rows, order]);
+  const groupOf = getSubRows ? undefined : groupOfProp;
+  const sorted = useMemo(
+    () => (groupOf ? groupRows(rows, groupOf).flatMap((group) => order(group.rows)) : order(rows)),
+    [rows, order, groupOf],
+  );
 
   const [innerExpanded, setInnerExpanded] = useState<readonly string[]>(defaultExpanded);
   const expandedIds = expandedProp ?? innerExpanded;
@@ -522,6 +556,7 @@ export function DataTable<T>({
     [shown, getSubRows, getRowId, expandedIds, order],
   );
   const drawn = flat ? flat.map((entry) => entry.row) : shown;
+  const groups = groupOf ? groupRows(drawn, groupOf) : undefined;
   const tree: TreeDraw | undefined = flat
     ? {
         info: new Map(flat.map((entry) => [entry.id, entry.info])),
@@ -658,9 +693,11 @@ export function DataTable<T>({
     );
   }
 
-  // What a file holds: its own columns, those on the screen that have a value, and, of a tree, the level of each row.
+  // What a file holds: the heading of each row, its own columns, those on the screen that have a value, and, of a tree,
+  // the level of each row.
   const saving = exportable === true ? {} : exportable;
   const fields = [
+    ...(groupOf ? [{ header: groupLabel, get: groupOf }] : []),
     ...(saving ? (saving.columns ?? []) : []).map(({ header, value }) => ({ header, get: value })),
     ...visible.flatMap((c) => {
       const get = c.exportValue === undefined ? c.value : c.exportValue;
@@ -821,6 +858,7 @@ export function DataTable<T>({
       <MobileList
         columns={visible}
         rows={drawn}
+        groups={groups}
         tree={tree}
         checking={checking}
         totals={totals}
@@ -852,6 +890,7 @@ export function DataTable<T>({
       <WideTable
         columns={visible}
         rows={drawn}
+        groups={groups}
         tree={tree}
         checking={checking}
         totals={totals}
@@ -1074,9 +1113,11 @@ function CheckedBar({
 // (flush), so the first column lines up with the card's title.
 const edgeCell = "first:pl-(--cell-edge) last:pr-(--cell-edge)";
 // The last row keeps the room of its rule, where the line above the footer lies.
-const rowRule = "border-(--border-subtle) border-b [tr:last-child>&]:border-transparent";
+const rowRule = "border-(--border-subtle) border-b [tbody:last-of-type>tr:last-child>&]:border-transparent";
 const bodyCell = cn(rowRule, tdClass, edgeCell);
 const headCell = cn(thClass, "border-(--border-default) border-b bg-(--table-header-bg)");
+// The heading of a group of rows: a quiet band, darker in its words than the labels of the columns above it.
+const groupBand = "border-(--border-subtle) border-b bg-(--table-header-bg) font-medium text-strong text-xs";
 // The indicator column is as narrow as its button allows, a finger's width on a touch screen; the first
 // column starts close after it and, in a table that scrolls sideways, stays in place beside it.
 const indicatorWidth = "w-7 min-w-7 pointer-coarse:w-9 pointer-coarse:min-w-9";
@@ -1168,6 +1209,7 @@ function WideTable<T>({
   freezeFirstColumn,
   indicator,
   indicatorHead,
+  groups,
   tree,
   checking,
   totals,
@@ -1176,6 +1218,7 @@ function WideTable<T>({
   columns: DataColumn<T>[];
   rows: readonly T[];
   getRowId: (row: T) => string;
+  groups?: readonly RowGroup<T>[];
   tree?: TreeDraw;
   checking?: CheckDraw;
   totals?: Totals;
@@ -1213,10 +1256,8 @@ function WideTable<T>({
   }, [freezeFirstColumn]);
   const frozen = freezeFirstColumn && wide;
   // The first column stays in place after the indicator column, which stays too; the edge's shadow is its.
-  const sticky = (first: boolean) =>
-    first && frozen
-      ? cn("sticky z-[1]", checking ? "left-(--lead)" : indicator ? afterIndicator : "left-0", slidEdge)
-      : undefined;
+  const stickyLeft = checking ? "left-(--lead)" : indicator ? afterIndicator : "left-0";
+  const sticky = (first: boolean) => (first && frozen ? cn("sticky z-[1]", stickyLeft, slidEdge) : undefined);
   const opens = !!onRowClick || !!renderLink;
   // After the indicator or the check boxes the first column needs no edge of its own.
   const led = indicator || !!checking;
@@ -1282,6 +1323,102 @@ function WideTable<T>({
       c.className,
     ),
   );
+  const bodyClass = cn(
+    "transition-opacity duration-(--duration-base)",
+    refreshing && "pointer-events-none opacity-55",
+  );
+  const drawRow = (row: T, at: number) => {
+    const id = getRowId(row);
+    const place = tree?.info.get(id);
+    const togglesHere = !!tree?.togglesBranches && !!place?.branch;
+    const current = selectedRowId === id;
+    const checked = !!checking?.ids.has(id);
+    const checks = checking?.free.has(id);
+    return (
+      <tr
+        key={id}
+        aria-current={current || undefined}
+        data-current={current || undefined}
+        data-checked={checked || undefined}
+        // A row link takes the focus itself.
+        tabIndex={onRowClick && !renderLink ? 0 : undefined}
+        onClick={
+          renderLink || onRowClick
+            ? (e) => {
+                if (fromControl(e)) return;
+                if (togglesHere) tree?.toggle(id, !place?.open);
+                else if (renderLink) followRowLink(e);
+                else onRowClick?.(row);
+              }
+            : undefined
+        }
+        onKeyDown={
+          onRowClick || place?.branch
+            ? (e) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter") {
+                  if (togglesHere) tree?.toggle(id, !place?.open);
+                  else onRowClick?.(row);
+                }
+                if (e.key === " " && checks) {
+                  e.preventDefault();
+                  checking?.check(id, !checked, e.shiftKey);
+                }
+                // The arrows open and close the rows below, as in a tree.
+                if (place?.branch && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+                  e.preventDefault();
+                  tree?.toggle(id, e.key === "ArrowRight");
+                }
+              }
+            : undefined
+        }
+        className={cn(
+          "group/row",
+          trClass,
+          (onRowClick || renderLink) && ["cursor-pointer", focusedRow],
+          (current || checked) && "bg-(--surface-selected) hover:bg-(--surface-selected)",
+          rowClassName?.(row),
+        )}
+      >
+        {indicator ? (
+          <td className={cn(rowRule, indicatorCell, frozen && frozenRow)}>
+            {opens || current ? (
+              // The row the pointer or the focus is on, where a click goes; it stays on the current row.
+              <span
+                aria-hidden
+                className={cn(
+                  "mx-auto block h-4 w-1 rounded-full bg-primary transition-[opacity,scale] duration-(--duration-fast) motion-reduce:transition-none",
+                  current
+                    ? "scale-y-100 opacity-100"
+                    : "scale-y-50 opacity-0 group-focus-within/row:scale-y-100 group-focus-within/row:opacity-100 group-hover/row:scale-y-100 group-hover/row:opacity-100 group-focus-visible/row:scale-y-100 group-focus-visible/row:opacity-100",
+                )}
+              />
+            ) : null}
+          </td>
+        ) : null}
+        {checking ? (
+          <td data-slot="data-table-check" className={cn(rowRule, checkCell, frozen && frozenRow)}>
+            <RowCheck
+              checking={checking}
+              id={id}
+              checked={checked}
+              disabled={!checks}
+              nameId={`${nameId}-${at}`}
+            />
+          </td>
+        ) : null}
+        {columns.map((c, index) => (
+          <td
+            key={c.id}
+            id={checking && !place && index === 0 ? `${nameId}-${at}` : undefined}
+            className={cellClasses[index]}
+          >
+            {cell(c, row, index === 0, checking ? `${nameId}-${at}` : undefined)}
+          </td>
+        ))}
+      </tr>
+    );
+  };
   // With a width for every column, the room that is left goes to the one that names the row, not to all.
   const widths = columns.every((c) => c.width) ? columns.map((c, i) => (i ? c.width : undefined)) : null;
 
@@ -1404,130 +1541,56 @@ function WideTable<T>({
               })}
             </tr>
           </thead>
-          <tbody
-            className={cn(
-              "transition-opacity duration-(--duration-base)",
-              refreshing && "pointer-events-none opacity-55",
-            )}
-          >
-            {loading
-              ? skeletonRows.map((i) => (
-                  <tr key={i} className="h-(--row-h)">
-                    {indicator ? <td className={cn(rowRule, indicatorCell, frozen && "bg-card")} /> : null}
-                    {checking ? <td className={cn(rowRule, checkCell, frozen && "bg-card")} /> : null}
-                    {columns.map((c, index) => (
-                      <td
-                        key={c.id}
-                        className={cn(
-                          bodyCell,
-                          index === 0 && led && "pl-2",
-                          sticky(index === 0),
-                          frozen && "bg-card",
-                        )}
-                      >
-                        <Skeleton
-                          className={cn("h-4", i % 2 ? "w-3/5" : "w-4/5", c.align === "end" && "ml-auto")}
-                        />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              : rows.map((row, at) => {
-                  const id = getRowId(row);
-                  const place = tree?.info.get(id);
-                  const togglesHere = !!tree?.togglesBranches && !!place?.branch;
-                  const current = selectedRowId === id;
-                  const checked = !!checking?.ids.has(id);
-                  const checks = checking?.free.has(id);
-                  return (
-                    <tr
-                      key={id}
-                      aria-current={current || undefined}
-                      data-current={current || undefined}
-                      data-checked={checked || undefined}
-                      // A row link takes the focus itself.
-                      tabIndex={onRowClick && !renderLink ? 0 : undefined}
-                      onClick={
-                        renderLink || onRowClick
-                          ? (e) => {
-                              if (fromControl(e)) return;
-                              if (togglesHere) tree?.toggle(id, !place?.open);
-                              else if (renderLink) followRowLink(e);
-                              else onRowClick?.(row);
-                            }
-                          : undefined
-                      }
-                      onKeyDown={
-                        onRowClick || place?.branch
-                          ? (e) => {
-                              if (e.target !== e.currentTarget) return;
-                              if (e.key === "Enter") {
-                                if (togglesHere) tree?.toggle(id, !place?.open);
-                                else onRowClick?.(row);
-                              }
-                              if (e.key === " " && checks) {
-                                e.preventDefault();
-                                checking?.check(id, !checked, e.shiftKey);
-                              }
-                              // The arrows open and close the rows below, as in a tree.
-                              if (place?.branch && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-                                e.preventDefault();
-                                tree?.toggle(id, e.key === "ArrowRight");
-                              }
-                            }
-                          : undefined
-                      }
+          {loading ? (
+            <tbody className={bodyClass}>
+              {skeletonRows.map((i) => (
+                <tr key={i} className="h-(--row-h)">
+                  {indicator ? <td className={cn(rowRule, indicatorCell, frozen && "bg-card")} /> : null}
+                  {checking ? <td className={cn(rowRule, checkCell, frozen && "bg-card")} /> : null}
+                  {columns.map((c, index) => (
+                    <td
+                      key={c.id}
                       className={cn(
-                        "group/row",
-                        trClass,
-                        (onRowClick || renderLink) && ["cursor-pointer", focusedRow],
-                        (current || checked) && "bg-(--surface-selected) hover:bg-(--surface-selected)",
-                        rowClassName?.(row),
+                        bodyCell,
+                        index === 0 && led && "pl-2",
+                        sticky(index === 0),
+                        frozen && "bg-card",
                       )}
                     >
-                      {indicator ? (
-                        <td className={cn(rowRule, indicatorCell, frozen && frozenRow)}>
-                          {opens || current ? (
-                            // The row the pointer or the focus is on, where a click goes; it stays on the current row.
-                            <span
-                              aria-hidden
-                              className={cn(
-                                "mx-auto block h-4 w-1 rounded-full bg-primary transition-[opacity,scale] duration-(--duration-fast) motion-reduce:transition-none",
-                                current
-                                  ? "scale-y-100 opacity-100"
-                                  : "scale-y-50 opacity-0 group-focus-within/row:scale-y-100 group-focus-within/row:opacity-100 group-hover/row:scale-y-100 group-hover/row:opacity-100 group-focus-visible/row:scale-y-100 group-focus-visible/row:opacity-100",
-                              )}
-                            />
-                          ) : null}
-                        </td>
-                      ) : null}
-                      {checking ? (
-                        <td
-                          data-slot="data-table-check"
-                          className={cn(rowRule, checkCell, frozen && frozenRow)}
-                        >
-                          <RowCheck
-                            checking={checking}
-                            id={id}
-                            checked={checked}
-                            disabled={!checks}
-                            nameId={`${nameId}-${at}`}
-                          />
-                        </td>
-                      ) : null}
-                      {columns.map((c, index) => (
-                        <td
-                          key={c.id}
-                          id={checking && !place && index === 0 ? `${nameId}-${at}` : undefined}
-                          className={cellClasses[index]}
-                        >
-                          {cell(c, row, index === 0, checking ? `${nameId}-${at}` : undefined)}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-          </tbody>
+                      <Skeleton
+                        className={cn("h-4", i % 2 ? "w-3/5" : "w-4/5", c.align === "end" && "ml-auto")}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          ) : groups ? (
+            // Each group has a body of its own, so its heading counts for its rows alone.
+            groups.map(({ group, rows: members, from }) => (
+              <tbody key={group} className={bodyClass}>
+                <tr data-slot="data-table-group">
+                  {indicator ? <td className={cn(groupBand, indicatorCell)} /> : null}
+                  {checking ? <td className={cn(groupBand, checkCell)} /> : null}
+                  <th scope="rowgroup" colSpan={columns.length} className={cn(groupBand, "p-0 text-left")}>
+                    {/* The words stay in sight while a wide table scrolls sideways. */}
+                    <div
+                      className={cn(
+                        "w-fit py-1.5 pr-4",
+                        led ? "pl-2" : "pl-(--cell-edge)",
+                        frozen && ["sticky", stickyLeft],
+                      )}
+                    >
+                      {group}
+                    </div>
+                  </th>
+                </tr>
+                {members.map((row, index) => drawRow(row, from + index))}
+              </tbody>
+            ))
+          ) : (
+            <tbody className={bodyClass}>{rows.map(drawRow)}</tbody>
+          )}
           {totals ? (
             <tfoot>
               <tr data-slot="data-table-total" className="h-(--row-h)">
@@ -1713,6 +1776,7 @@ function MobileList<T>({
   detailLimit,
   skipEmpty,
   chevron,
+  groups,
   tree,
   checking,
   totals,
@@ -1721,6 +1785,7 @@ function MobileList<T>({
   columns: DataColumn<T>[];
   rows: readonly T[];
   getRowId: (row: T) => string;
+  groups?: readonly RowGroup<T>[];
   tree?: TreeDraw;
   checking?: CheckDraw;
   totals?: Totals;
@@ -1786,6 +1851,153 @@ function MobileList<T>({
       return next;
     });
 
+  const listClass = cn(
+    "divide-y divide-(--border-subtle) transition-opacity duration-(--duration-base)",
+    refreshing && "pointer-events-none opacity-55",
+  );
+  const drawRow = (row: T, at: number) => {
+    const id = getRowId(row);
+    const place = tree?.info.get(id);
+    const current = selectedRowId === id;
+    const checked = !!checking?.ids.has(id);
+    const lead = leading.length > 0 || !!place || !!checking;
+    const togglesHere = !!tree?.togglesBranches && !!place?.branch;
+    const rowTrailing = trailing.filter(filled(row));
+    const rowSubtitles = subtitles.filter(filled(row));
+    const expanded = open.has(id);
+    const fields = skipEmpty ? details.filter(filled(row)) : details;
+    const folded = fields.length - detailLimit;
+    const rowDetails = expanded || folded <= 1 ? fields : fields.slice(0, detailLimit);
+    const heading = title ? cell(title, row) : null;
+    // A row that has nothing to do gets no empty line for it.
+    const rowActions = actions
+      .map((c) => [c.id, cell(c, row)] as const)
+      .filter(([, action]) => action !== null && action !== undefined && action !== false);
+    return (
+      <li
+        key={id}
+        aria-current={current || undefined}
+        className={cn(
+          "relative px-(--cell-edge) py-3.5",
+          // A leading column (a check box, an avatar, a tree's toggle) runs down the row's start; the
+          // rest stacks beside it.
+          lead ? "flex items-start gap-3" : "grid gap-3",
+          (current || checked) && "bg-(--surface-selected)",
+          // Links and buttons in any cell rise above the row's stretched button.
+          "[&_a:not([data-row-open])]:relative [&_a:not([data-row-open])]:z-[1] [&_button:not([data-row-open])]:relative [&_button:not([data-row-open])]:z-[1]",
+          onRowClick &&
+            "transition-colors duration-(--duration-fast) has-[[data-row-open]:active]:bg-(--table-row-hover) has-[[data-row-open]:focus-visible]:bg-(--table-row-hover)",
+          // The opener fills the row, so the row shows its focus.
+          "has-[[data-row-open]:focus-visible]:shadow-(--focus-shadow-inset)",
+          rowClassName?.(row),
+        )}
+      >
+        {checking ? (
+          <div className="relative z-[1] flex shrink-0 items-center">
+            <RowCheck
+              checking={checking}
+              id={id}
+              checked={checked}
+              disabled={!checking.free.has(id)}
+              nameId={`${nameId}-${at}`}
+              size="default"
+            />
+          </div>
+        ) : null}
+        {place && tree ? (
+          <div className="relative z-[1] -my-2.5 -ml-2.5 flex shrink-0 self-stretch">
+            <TreePlace place={place} label={tree.label} onToggle={(o) => tree.toggle(id, o)} phone />
+          </div>
+        ) : null}
+        {leading.length ? (
+          <div className="relative z-[1] flex shrink-0 items-center gap-2 pt-0.5">
+            {leading.map((c) => (
+              <Fragment key={c.id}>{cell(c, row)}</Fragment>
+            ))}
+          </div>
+        ) : null}
+        <RowBody stacked={lead}>
+          {/* A branch is one line: its name stands level with its toggle and its actions. */}
+          <div className={cn("flex min-w-0 gap-3", togglesHere ? "items-center" : "items-start")}>
+            <div className="min-w-0 flex-1">
+              <div id={checking ? `${nameId}-${at}` : undefined}>
+                {renderLink ? (
+                  renderLink(row, { className: rowOpener, children: heading, "data-row-open": "" })
+                ) : onRowClick ? (
+                  <button
+                    type="button"
+                    data-row-open=""
+                    aria-expanded={togglesHere ? place?.open : undefined}
+                    onClick={() => (togglesHere ? tree?.toggle(id, !place?.open) : onRowClick(row))}
+                    className={rowOpener}
+                  >
+                    {heading}
+                  </button>
+                ) : heading !== null ? (
+                  <div className="break-words font-medium text-md text-strong leading-snug">{heading}</div>
+                ) : null}
+              </div>
+              {rowSubtitles.length ? (
+                <div className="mt-0.5 grid gap-0.5 text-muted-foreground text-sm">
+                  {rowSubtitles.map((c) => (
+                    <div key={c.id} className={lines(c)}>
+                      {cell(c, row)}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            {rowTrailing.length ? (
+              // Two badges stand one under the other before the name beside them breaks inside its words.
+              <div className="relative z-[1] -my-0.5 flex max-w-1/2 shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
+                {rowTrailing.map((c) => (
+                  <Fragment key={c.id}>{cell(c, row)}</Fragment>
+                ))}
+              </div>
+            ) : null}
+            {(onRowClick || renderLink) && chevron && !togglesHere ? (
+              <ChevronRightIcon aria-hidden className="mt-0.5 -mr-1 size-4 shrink-0 text-subtle" />
+            ) : null}
+          </div>
+          {rowDetails.length ? (
+            <dl className="-mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+              {rowDetails.map((c) => (
+                <div key={c.id} className="flex min-w-0 max-w-full items-baseline gap-1.5">
+                  <dt className="shrink-0 text-muted-foreground">{c.header}</dt>
+                  <dd className={cn(lines(c), c.align === "end" && "tabular")}>{cell(c, row)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {folded > 1 ? (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => toggle(id)}
+              className="relative z-[1] -my-1 inline-flex min-h-8 items-center gap-1 justify-self-start rounded-md text-brand-ink text-sm outline-none after:absolute after:-inset-x-2 after:-inset-y-1 after:content-[''] focus-visible:shadow-(--focus-shadow)"
+            >
+              <ChevronDownIcon
+                aria-hidden
+                className={cn(
+                  "size-4 transition-transform duration-(--duration-fast)",
+                  expanded && "rotate-180",
+                )}
+              />
+              {expanded ? "Daha az göster" : `${formatNumber(folded)} alan daha`}
+            </button>
+          ) : null}
+          {rowActions.length ? (
+            <div className="relative z-[1] flex flex-wrap items-center justify-end gap-2">
+              {rowActions.map(([id, action]) => (
+                <Fragment key={id}>{action}</Fragment>
+              ))}
+            </div>
+          ) : null}
+        </RowBody>
+      </li>
+    );
+  };
+
   return (
     <div>
       {count || sortable.length || checking ? (
@@ -1836,158 +2048,24 @@ function MobileList<T>({
         </ul>
       ) : rows.length === 0 ? (
         empty
+      ) : groups ? (
+        groups.map(({ group, rows: members, from }) => (
+          // biome-ignore lint/a11y/useSemanticElements: a group of rows, not of fields
+          <div
+            key={group}
+            role="group"
+            aria-labelledby={`${nameId}-group-${from}`}
+            data-slot="data-table-group"
+            className="border-t first:border-t-0"
+          >
+            <p id={`${nameId}-group-${from}`} className={cn(groupBand, "px-(--cell-edge) py-1.5")}>
+              {group}
+            </p>
+            <ul className={listClass}>{members.map((row, index) => drawRow(row, from + index))}</ul>
+          </div>
+        ))
       ) : (
-        <ul
-          className={cn(
-            "divide-y divide-(--border-subtle) transition-opacity duration-(--duration-base)",
-            refreshing && "pointer-events-none opacity-55",
-          )}
-        >
-          {rows.map((row, at) => {
-            const id = getRowId(row);
-            const place = tree?.info.get(id);
-            const current = selectedRowId === id;
-            const checked = !!checking?.ids.has(id);
-            const lead = leading.length > 0 || !!place || !!checking;
-            const togglesHere = !!tree?.togglesBranches && !!place?.branch;
-            const rowTrailing = trailing.filter(filled(row));
-            const rowSubtitles = subtitles.filter(filled(row));
-            const expanded = open.has(id);
-            const fields = skipEmpty ? details.filter(filled(row)) : details;
-            const folded = fields.length - detailLimit;
-            const rowDetails = expanded || folded <= 1 ? fields : fields.slice(0, detailLimit);
-            const heading = title ? cell(title, row) : null;
-            // A row that has nothing to do gets no empty line for it.
-            const rowActions = actions
-              .map((c) => [c.id, cell(c, row)] as const)
-              .filter(([, action]) => action !== null && action !== undefined && action !== false);
-            return (
-              <li
-                key={id}
-                aria-current={current || undefined}
-                className={cn(
-                  "relative px-(--cell-edge) py-3.5",
-                  // A leading column (a check box, an avatar, a tree's toggle) runs down the row's start; the
-                  // rest stacks beside it.
-                  lead ? "flex items-start gap-3" : "grid gap-3",
-                  (current || checked) && "bg-(--surface-selected)",
-                  // Links and buttons in any cell rise above the row's stretched button.
-                  "[&_a:not([data-row-open])]:relative [&_a:not([data-row-open])]:z-[1] [&_button:not([data-row-open])]:relative [&_button:not([data-row-open])]:z-[1]",
-                  onRowClick &&
-                    "transition-colors duration-(--duration-fast) has-[[data-row-open]:active]:bg-(--table-row-hover) has-[[data-row-open]:focus-visible]:bg-(--table-row-hover)",
-                  // The opener fills the row, so the row shows its focus.
-                  "has-[[data-row-open]:focus-visible]:shadow-(--focus-shadow-inset)",
-                  rowClassName?.(row),
-                )}
-              >
-                {checking ? (
-                  <div className="relative z-[1] flex shrink-0 items-center">
-                    <RowCheck
-                      checking={checking}
-                      id={id}
-                      checked={checked}
-                      disabled={!checking.free.has(id)}
-                      nameId={`${nameId}-${at}`}
-                      size="default"
-                    />
-                  </div>
-                ) : null}
-                {place && tree ? (
-                  <div className="relative z-[1] -my-2.5 -ml-2.5 flex shrink-0 self-stretch">
-                    <TreePlace place={place} label={tree.label} onToggle={(o) => tree.toggle(id, o)} phone />
-                  </div>
-                ) : null}
-                {leading.length ? (
-                  <div className="relative z-[1] flex shrink-0 items-center gap-2 pt-0.5">
-                    {leading.map((c) => (
-                      <Fragment key={c.id}>{cell(c, row)}</Fragment>
-                    ))}
-                  </div>
-                ) : null}
-                <RowBody stacked={lead}>
-                  {/* A branch is one line: its name stands level with its toggle and its actions. */}
-                  <div className={cn("flex min-w-0 gap-3", togglesHere ? "items-center" : "items-start")}>
-                    <div className="min-w-0 flex-1">
-                      <div id={checking ? `${nameId}-${at}` : undefined}>
-                        {renderLink ? (
-                          renderLink(row, { className: rowOpener, children: heading, "data-row-open": "" })
-                        ) : onRowClick ? (
-                          <button
-                            type="button"
-                            data-row-open=""
-                            aria-expanded={togglesHere ? place?.open : undefined}
-                            onClick={() => (togglesHere ? tree?.toggle(id, !place?.open) : onRowClick(row))}
-                            className={rowOpener}
-                          >
-                            {heading}
-                          </button>
-                        ) : heading !== null ? (
-                          <div className="break-words font-medium text-md text-strong leading-snug">
-                            {heading}
-                          </div>
-                        ) : null}
-                      </div>
-                      {rowSubtitles.length ? (
-                        <div className="mt-0.5 grid gap-0.5 text-muted-foreground text-sm">
-                          {rowSubtitles.map((c) => (
-                            <div key={c.id} className={lines(c)}>
-                              {cell(c, row)}
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                    {rowTrailing.length ? (
-                      // Two badges stand one under the other before the name beside them breaks inside its words.
-                      <div className="relative z-[1] -my-0.5 flex max-w-1/2 shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
-                        {rowTrailing.map((c) => (
-                          <Fragment key={c.id}>{cell(c, row)}</Fragment>
-                        ))}
-                      </div>
-                    ) : null}
-                    {(onRowClick || renderLink) && chevron && !togglesHere ? (
-                      <ChevronRightIcon aria-hidden className="mt-0.5 -mr-1 size-4 shrink-0 text-subtle" />
-                    ) : null}
-                  </div>
-                  {rowDetails.length ? (
-                    <dl className="-mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-                      {rowDetails.map((c) => (
-                        <div key={c.id} className="flex min-w-0 max-w-full items-baseline gap-1.5">
-                          <dt className="shrink-0 text-muted-foreground">{c.header}</dt>
-                          <dd className={cn(lines(c), c.align === "end" && "tabular")}>{cell(c, row)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  ) : null}
-                  {folded > 1 ? (
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      onClick={() => toggle(id)}
-                      className="relative z-[1] -my-1 inline-flex min-h-8 items-center gap-1 justify-self-start rounded-md text-brand-ink text-sm outline-none after:absolute after:-inset-x-2 after:-inset-y-1 after:content-[''] focus-visible:shadow-(--focus-shadow)"
-                    >
-                      <ChevronDownIcon
-                        aria-hidden
-                        className={cn(
-                          "size-4 transition-transform duration-(--duration-fast)",
-                          expanded && "rotate-180",
-                        )}
-                      />
-                      {expanded ? "Daha az göster" : `${formatNumber(folded)} alan daha`}
-                    </button>
-                  ) : null}
-                  {rowActions.length ? (
-                    <div className="relative z-[1] flex flex-wrap items-center justify-end gap-2">
-                      {rowActions.map(([id, action]) => (
-                        <Fragment key={id}>{action}</Fragment>
-                      ))}
-                    </div>
-                  ) : null}
-                </RowBody>
-              </li>
-            );
-          })}
-        </ul>
+        <ul className={listClass}>{rows.map(drawRow)}</ul>
       )}
       {totals ? (
         <div

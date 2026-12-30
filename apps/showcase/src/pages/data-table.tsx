@@ -900,6 +900,35 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
       </Demo>
 
       <Demo
+        title="Başlıklı satırlar"
+        description="groupOf ile bir konunun satırları, konunun adı altında bir arada durur; ağaçtaki gibi açılması gerekmez. Sıralama her başlığın kendi satırlarını dizer, dosyada başlıklar ayrı bir sütundur (groupLabel)."
+        className="block p-0 md:p-0"
+        code={`<DataTable
+  caption="Aylara göre hakedişler"
+  columns={columns}
+  rows={payments}
+  getRowId={(p) => p.id}
+  groupOf={(p) => p.period}
+  groupLabel="Dönem"
+  count
+  itemLabel="hakediş"
+/>`}
+      >
+        <DataTable
+          caption="Aylara göre hakedişler"
+          columns={paymentColumns.filter((c) => c.id !== "period")}
+          rows={payments}
+          getRowId={(p) => p.id}
+          groupOf={(p) => p.period}
+          groupLabel="Dönem"
+          count
+          itemLabel="hakediş"
+          flush
+          onRowClick={(p) => toast(p.firm)}
+        />
+      </Demo>
+
+      <Demo
         title="Ağaç satırları"
         description="getSubRows ile bir satırın alt satırları, açıkken altında girintili durur; ilk sütunda her üst düzey için bir kılavuz çizgisi ve açıp kapatan düğme vardır, odaktaki satırda sağ ve sol ok tuşları da açar ve kapatır. Arama, eşleşen satırları üst satırlarıyla birlikte açık gösterir ve MarkedText bulunan sözcükleri işaretler. Seçili satır (selectedRowId) yanındaki panelin gösterdiğidir; count bütün satırları sayar."
         className="block p-0 md:p-0"

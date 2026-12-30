@@ -131,7 +131,9 @@ and `compact` density.
   and dates end-aligned and tabular, the primary column
   `font-medium text-strong`, row actions as ghost buttons or `ActionMenu`;
   toolbar, header and cells share one 16px inset; wide tables freeze the
-  first column. A cell is one line, its "…" whole under the pointer. The
+  first column. A cell is one line, its "…" whole under the pointer. A list
+  that people read by its subjects has them as headings between the rows
+  (`groupOf`), not as branches that somebody must open first. The
   download of the records is the table's own, at the start of its footer,
   never an action of the page. On phones a list: title, "label value"
   pairs, a sort sheet.

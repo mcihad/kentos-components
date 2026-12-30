@@ -121,6 +121,36 @@ describe("DataTable", () => {
     expect(table).toMatch(/4 birim<\/p>/);
   });
 
+  it("draws a heading above the rows of each group, and sorts the rows within it", () => {
+    const people: Row[] = [
+      ...rows,
+      { id: "3", name: "Zeki", city: "Ankara", phone: "3" },
+      { id: "4", name: "Can", city: "İzmir", phone: "4" },
+    ];
+    const props = {
+      rows: people,
+      groupOf: (row: Row) => row.city,
+      columns: columns.filter((c) => c.id !== "city"),
+      defaultSort: { id: "name", desc: true },
+    };
+    const table = html({ ...props, onRowClick: () => {} });
+    // A body for each group, so its heading counts for its rows alone. It spans the columns beside the indicator.
+    expect(table.match(/<tbody/g)).toHaveLength(2);
+    expect(table.match(/<th scope="rowgroup" colSpan="2"/g)).toHaveLength(2);
+    const order = (page: string) => page.match(/Ankara|İzmir|Ayşe|Ali|Zeki|Can(?=<)/g);
+    expect(order(table)).toEqual(["Ankara", "Zeki", "Ayşe", "İzmir", "Can", "Ali"]);
+
+    const phone = html({ ...props, mobile: true });
+    expect(order(phone)).toEqual(["Ankara", "Zeki", "Ayşe", "İzmir", "Can", "Ali"]);
+    expect(phone.match(/role="group" aria-labelledby/g)).toHaveLength(2);
+
+    // A page that begins within a group names it again, and a table without rows has no heading.
+    expect(order(html({ ...props, pageSize: 1 }))).toEqual(["Ankara", "Zeki"]);
+    expect(html({ ...props, rows: [] })).not.toContain("data-table-group");
+    // Tree rows stand below their parents instead.
+    expect(html({ ...props, getSubRows: () => undefined })).not.toContain("data-table-group");
+  });
+
   it("keeps a cell on one line, lets a long text give way first, and wraps only on request", () => {
     const long = "Yağmur suyu ızgarasının tıkanması nedeniyle caddede su birikmesi";
     const cells = (props: Partial<DataColumn<Row>>) =>

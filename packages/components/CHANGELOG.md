@@ -4,6 +4,14 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## Unreleased
+
+### New
+
+- **`DataTable`** puts the rows of a subject under its name with `groupOf`, on a phone too. Every
+  row stays in sight, a sort orders the rows within each group, and a file gets the names as a
+  column of its own (`groupLabel`).
+
 ## 0.7.0 — 2026-12-30
 
 ### New
