@@ -217,7 +217,7 @@ type ComboboxOption = {
 | `clearable`, `clearLabel`                                   | Combobox: × that sets `null`                                                                                                |
 | `maxBadges`, `removeLabel`, `clearLabel`                    | MultiSelect: badges before "+n"; per-badge and clear-all labels                                                             |
 | `onSearchChange`, `loading`                                 | server-side search                                                                                                          |
-| `onCreate(query)`, `createLabel(query)`                     | Combobox: a last row that takes the typed text, as in `ComboboxList` (the list closes)                                      |
+| `onCreate(query)`, `createLabel(query)`                     | Combobox: a last row that takes the typed text, as in `ComboboxList` (the list closes); a `createLabel` of null offers none |
 | `valueText`                                                 | Combobox: the field's text while `value` is set but no option stands for it (a server search that moved on, a typed text)   |
 | `open`, `onOpenChange`                                      | Combobox: open the list from outside, such as the next field after a choice; `onOpenChange` hears every opening and closing |
 | `id`, `disabled`, `aria-label`, `aria-invalid`, `className` | on the field; a width in `className` (`md:w-60`) is its width in a row of filters too, and that of its list                 |

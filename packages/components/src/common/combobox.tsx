@@ -120,7 +120,7 @@ export type ComboboxListProps = {
    * "“Koli” ekle" calls this with the trimmed query.
    */
   onCreate?: (query: string) => void;
-  /** Text of the add row; `“{query}” ekle` by default. */
+  /** Text of the add row; `“{query}” ekle` by default. Null offers no row, for a text that cannot be added. */
   createLabel?: (query: string) => ReactNode;
 };
 
@@ -154,8 +154,11 @@ export function ComboboxList({
   const [query, setQuery] = useState("");
   const groups = useFiltered(options, query, !!onSearchChange);
   const typed = query.trim();
-  const canCreate =
-    !!onCreate && !!typed && !loading && !options.some((o) => foldText(o.label) === foldText(typed));
+  const addText =
+    onCreate && typed && !loading && !options.some((o) => foldText(o.label) === foldText(typed))
+      ? createLabel(typed)
+      : null;
+  const canCreate = addText !== null && addText !== undefined && addText !== false;
   const createValue = `__create__${typed}`;
   // The highlighted row. cmdk loses it when rows arrive after typing (a server search) or
   // change under it; keep it on a row that exists: the picked one while nothing is typed (so
@@ -275,7 +278,7 @@ export function ComboboxList({
               )}
             >
               <PlusIcon className="text-current" />
-              <span className="min-w-0 flex-1 truncate">{createLabel(typed)}</span>
+              <span className="min-w-0 flex-1 truncate">{addText}</span>
             </CommandItem>
           </CommandGroup>
         ) : null}
@@ -418,7 +421,7 @@ export function Combobox({
    * query, and the list closes. Set `value` to something that no option has, and its text as `valueText`.
    */
   onCreate?: (query: string) => void;
-  /** Text of the last row of `onCreate`; `“{query}” ekle` by default. */
+  /** Text of the last row of `onCreate`; `“{query}” ekle` by default. Null offers no row, for a text that cannot be taken. */
   createLabel?: (query: string) => ReactNode;
   /**
    * What the field shows while `value` is set but no option stands for it: a place that a server search no longer

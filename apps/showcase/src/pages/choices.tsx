@@ -280,7 +280,8 @@ function ComboboxTypedDemo() {
             setTyped(text);
             setDoorOpen(true);
           }}
-          createLabel={(text) => `“${text}” olarak yaz`}
+          // A single letter is no name of a street.
+          createLabel={(text) => (text.length > 1 ? `“${text}” olarak yaz` : null)}
           valueText={typed}
           open={streetOpen}
           onOpenChange={setStreetOpen}

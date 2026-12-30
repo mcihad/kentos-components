@@ -724,6 +724,9 @@ test.describe("Combobox that takes typed text", () => {
     const street = card.locator("#cb-street");
     await street.click();
     const search = page.getByRole("combobox", { name: "Sokak ara", exact: true });
+    // A text that cannot be taken gets no row.
+    await search.fill("ğ");
+    await expect(page.getByRole("option")).toHaveCount(0);
     await search.fill("gül");
     await expect(page.getByRole("option", { name: "“gül” olarak yaz" })).toBeVisible();
     await search.press("Enter");
