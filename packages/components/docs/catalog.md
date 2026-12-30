@@ -46,7 +46,7 @@ Shared conventions:
 | Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)                          |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
 | Folders to go through              | `Explorer` + `ExplorerPath` (tiles, dragging, keys); as one list: `DataTable` `getSubRows`    |
-| Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`                          |
+| Attach files or photos             | `FileUpload` (tap box, camera, progress, retry); view: `ImageViewer`, one: `ImagePreview`     |
 | Show something on a picture        | `PictureEditor` (pen, arrow, frame, note, cover, crop); of the page itself: `takePagePicture` |
 | Money amount                       | `CurrencyInput` (optional calculator); display: `formatMoney`                                 |
 | Amount in words on a paper         | `amountInWords` (one word, as on a cheque; `joined: false` in running text)                   |
@@ -307,7 +307,7 @@ Shared conventions:
 
 - `common/explorer` Explorer, ExplorerItem, ExplorerPath, ExplorerMoves, FolderGlyph, SheetGlyph — folders and what is in them as tiles that are entered in place, with the path above, a menu on each, moving by dragging, and pictures of folders and kinds of pages.
 - `common/file-upload` FileUpload, validateFiles, matchesAccept, describeAccept… — attach files: tap box (drop zone on desktop), camera, type/size/count checks, per-file progress, retry, cancel.
-- `common/image-viewer` ImageViewer, ImageGallery, clampView, zoomAt, swipeDecision… — full-screen photo viewer (swipe, pinch, double-tap, keys) and a thumbnail grid that opens it.
+- `common/image-viewer` ImageViewer, ImageGallery, ImagePreview, clampView, zoomAt, swipeDecision… — full-screen photo viewer (swipe, pinch, double-tap, keys), a thumbnail grid that opens it, and one picture shown whole that opens it.
 - `common/photo-capture` PhotoCapture — field photos from the camera, stamped with time, location and a note, scaled before upload; tiles open full screen.
 - `common/barcode-scanner` BarcodeScanner, BarcodeFallback — read QR codes and barcodes with the camera (browser `BarcodeDetector`); torch, camera switch, typed code and photo fallback; sheet on phones.
 - `common/picture-editor` PictureEditor — a picture to show something on: pen, arrow, frame, numbered note, cover, crop, with undo; what is drawn is data.
@@ -455,6 +455,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/table` theadClass, thClass, trClass, tdClass — classes for native tables.
 - `ui/avatar` Avatar… — picture/initials, status, groups.
 - `common/user-avatar` UserAvatar, UserAvatarGroup — avatar from a person.
+- `lib/clipboard` writeClipboard — copies a text, on a page without https too, and says whether it did.
 - `common/copy-button` CopyButton, SecretValue, WholeWords, copyText — copy with toast; a secret in a code box (`wrap` shows a long one whole); the letters of a command that wraps at its spaces.
 
 ## Reports — [components/reports.md](components/reports.md)

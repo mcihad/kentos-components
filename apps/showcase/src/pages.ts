@@ -1069,9 +1069,9 @@ const sections: Section[] = [
             "image-viewer",
             "Galeri ve görüntüleyici",
             "Resimleri büyütür, kaydırarak gezdirir.",
-            "ImageViewer, ImageGallery, galeri, yakınlaştır",
+            "ImageViewer, ImageGallery, ImagePreview, galeri, yakınlaştır, büyüt",
             FilesPage,
-            ["Galeri ve görüntüleyici"],
+            ["Galeri ve görüntüleyici", "Tek görsel"],
           ),
           part(
             "photo-capture",

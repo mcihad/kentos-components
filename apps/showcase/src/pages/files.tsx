@@ -6,7 +6,12 @@ import {
   type FileUploadItem,
   validateFiles,
 } from "@kentos/components/common/file-upload";
-import { ImageGallery, ImageViewer, type ImageViewerImage } from "@kentos/components/common/image-viewer";
+import {
+  ImageGallery,
+  ImagePreview,
+  ImageViewer,
+  type ImageViewerImage,
+} from "@kentos/components/common/image-viewer";
 import { PdfViewer } from "@kentos/components/common/pdf-viewer";
 import { PhotoCapture } from "@kentos/components/common/photo-capture";
 import { type BarcodeScanFormat, barcodeFormatLabel } from "@kentos/components/lib/barcode";
@@ -420,6 +425,19 @@ export function FilesPage() {
           open={open}
           onOpenChange={setOpen}
         />
+      </Demo>
+
+      <Demo
+        title="Tek görsel"
+        description="Görsel kırpılmadan, yerine sığdığı kadar büyük gösterilir ve çerçevesi onu tam sarar; dokununca görüntüleyicide açılır ve yakınlaştırılır. Yüklenirken aynı yeri tutar."
+        className="grid w-full max-w-xl gap-5"
+        code={`<ImagePreview image={{ src, alt: "Örnek fotoğraf 1" }} />
+<ImagePreview image={{ src, alt: "Örnek fotoğraf 2" }} maxHeight="10rem" />
+<ImagePreview image={undefined} maxHeight="8rem" />`}
+      >
+        <ImagePreview image={photos[0]} />
+        <ImagePreview image={photos[1]} maxHeight="10rem" />
+        <ImagePreview image={undefined} maxHeight="8rem" />
       </Demo>
 
       <Demo

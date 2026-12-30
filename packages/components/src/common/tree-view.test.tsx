@@ -185,6 +185,19 @@ describe("TreeView", () => {
     expect(html.match(/aria-expanded="true"/g)).toHaveLength(2);
   });
 
+  it("says during a search how much of the whole branch is checked", () => {
+    const tree = (checked: string[]) =>
+      checks(
+        renderToStaticMarkup(
+          <TreeView label="İzinler" nodes={permissions} checkable checked={checked} query="onayla" />,
+        ),
+      );
+    // ruhsat, basvuru, onayla: the search hides "listele", which belongs to both branches.
+    expect(tree(["ruhsat.basvuru.onayla"])).toEqual(["mixed", "mixed", "true"]);
+    expect(tree(["ruhsat.basvuru.listele"])).toEqual(["mixed", "mixed", "false"]);
+    expect(tree(["ruhsat.basvuru.listele", "ruhsat.basvuru.onayla"])).toEqual(["true", "true", "true"]);
+  });
+
   it("shows the empty slot when nothing matches", () => {
     const html = renderToStaticMarkup(
       <TreeView label="İzinler" nodes={permissions} query="yok" empty={<p>Eşleşen izin yok</p>} />,

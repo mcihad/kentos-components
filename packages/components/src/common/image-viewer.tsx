@@ -18,6 +18,7 @@ import {
 } from "react";
 import { usePortalContainer } from "../lib/fullscreen";
 import { cn } from "../lib/utils";
+import { Skeleton } from "../ui/skeleton";
 import { Spinner } from "./spinner";
 
 /*
@@ -29,6 +30,7 @@ import { Spinner } from "./spinner";
  *
  *   <ImageViewer images={photos} index={index} onIndexChange={setIndex} open={open} onOpenChange={setOpen} />
  *   <ImageGallery images={photos} maxVisible={6} />
+ *   <ImagePreview image={{ src: "/pafta.png", alt: "Pafta" }} />
  *
  * The maths (fit, clamp, zoom around a point, pinch, swipe, double tap) lives
  * in plain functions below so it is tested without a browser.
@@ -474,7 +476,7 @@ function ViewerBody({
         className="flex shrink-0 items-center gap-1 pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-2 pl-[max(1rem,env(safe-area-inset-left))]"
       >
         <span aria-hidden className="tabular min-w-0 flex-1 font-medium text-sm">
-          {index + 1} / {count}
+          {count > 1 ? `${index + 1} / ${count}` : null}
         </span>
         <ViewerButton
           label={texts.zoomOutLabel}
@@ -578,14 +580,14 @@ function ViewerBody({
         data-slot="image-viewer-caption"
         className={cn(
           "relative shrink-0 overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-sm text-(--media-fg-muted)",
-          reserveCaption ? "max-h-[30dvh] min-h-16" : "max-h-0 p-0 pb-[env(safe-area-inset-bottom)]",
+          reserveCaption ? "max-h-[30dvh] min-h-16" : "p-0 pb-[max(0.5rem,env(safe-area-inset-bottom))]",
         )}
       >
         {image.caption}
       </div>
 
       <p aria-live="polite" role="status" className="sr-only">
-        {heading}. {image.alt}
+        {count > 1 ? `${heading}. ${image.alt}` : image.alt}
       </p>
     </div>
   );
@@ -627,7 +629,7 @@ export function ImageViewer({
     loop?: boolean;
     /** Largest zoom (default 4×). */
     maxZoom?: number;
-    /** The hidden dialog title; default "Görsel 3 / 12". */
+    /** The hidden dialog title; default "Görsel 3 / 12", and of a single picture what it shows. */
     title?: ViewerTexts["title"];
   }) {
   const content = useRef<HTMLDivElement | null>(null);
@@ -641,7 +643,7 @@ export function ImageViewer({
   const heading =
     typeof title === "function"
       ? title(position, images.length)
-      : (title ?? `Görsel ${position} / ${images.length}`);
+      : (title ?? (images.length > 1 ? `Görsel ${position} / ${images.length}` : image.alt));
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -776,6 +778,65 @@ export function ImageGallery({
         loop={loop}
         maxZoom={maxZoom}
       />
+    </div>
+  );
+}
+
+/**
+ * One picture, whole and as large as its place, in a frame that lies close around it: a picture of a screen, a scanned page,
+ * a map sheet. A press opens it in the viewer, where it can be zoomed. Without an `image` it keeps the place of one that
+ * still loads.
+ */
+export function ImagePreview({
+  image,
+  maxHeight = "80svh",
+  openLabel = (alt) => `Görseli büyüt: ${alt}`,
+  maxZoom,
+  className,
+  ...props
+}: Omit<ComponentProps<"div">, "children"> & {
+  image: ImageViewerImage | undefined;
+  /** CSS max-height of the picture, so that a high one does not push away what stands below it. */
+  maxHeight?: string;
+  openLabel?: (alt: string) => string;
+  maxZoom?: number;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      data-slot="image-preview"
+      className={cn("min-w-0 max-w-full", image ? "w-fit" : "w-full", className)}
+      {...props}
+    >
+      {image ? (
+        <>
+          <button
+            type="button"
+            aria-label={openLabel(image.alt)}
+            onClick={() => setOpen(true)}
+            className="block max-w-full cursor-zoom-in overflow-hidden rounded-md border outline-none focus-visible:shadow-(--focus-shadow)"
+          >
+            <img
+              src={image.src}
+              alt=""
+              decoding="async"
+              draggable={false}
+              className="block max-w-full"
+              style={{ maxHeight }}
+            />
+          </button>
+          <ImageViewer
+            images={[image]}
+            index={0}
+            onIndexChange={() => undefined}
+            open={open}
+            onOpenChange={setOpen}
+            maxZoom={maxZoom}
+          />
+        </>
+      ) : (
+        <Skeleton className="aspect-video w-full rounded-md" style={{ maxHeight }} />
+      )}
     </div>
   );
 }

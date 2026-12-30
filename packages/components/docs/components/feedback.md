@@ -235,8 +235,9 @@ same `parts`, in the same order: first by group, and what nobody knows last.
 | `noteTitle`, `valueTitle` (list) | what the two numbers are; without `valueTitle` screen readers hear `title`, and without `noteTitle` there is no `note`                                                   |
 
 The bars of a list are as long as their value beside that of the largest part. They and
-the `note` go where the list is narrower than `28rem`, so that the names keep their room. For parts that change over time, or for more
-than about a dozen, use a chart.
+the `note` go where the list is narrower than `28rem`, and the share stands below the value
+where it is narrower than `18rem`, so that the names keep their room. For parts that change
+over time, or for more than about a dozen, use a chart.
 
 ## `common/states` — `EmptyState`, `ErrorState`, `SuccessState`
 

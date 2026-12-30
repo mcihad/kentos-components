@@ -16,11 +16,29 @@ outside the kit sees, and versions before 0.4.0, are in the git history.
 - **`takePagePicture`** (`lib/page-picture`) takes a picture of the page as somebody sees it,
   without a question of the browser and without sharing a screen. A `MapView` asks for its
   tiles so that its ground is in it.
+- **`ImagePreview`** (`common/image-viewer`): one picture, whole and as large as its place, that
+  opens in the viewer when somebody presses it.
 - **`AppShellAction`**: an icon button for `AppShellActions` in the colours of the app bar or
   of the frame around the tabs, whose line `AppShellActions` now shares.
 - **`WindowDialogAction`**, a small button for the header of a window, and
   **`WindowDialogActions`**, which puts one into the header of every window.
 - `startPointerDrag` hands over every place that a fast pointer went through (`through`).
+- **`MarkdownViewer`** takes the whole room around it with `fill`, such as the body of a window.
+- **`SecretValue`** names its button with `copyLabel`, for a window in which another one copies too.
+
+### Fixed
+
+- **`CopyButton`**, **`SecretValue`**, and **`copyText`** copy on a page without https too, where a
+  browser has no `navigator.clipboard`. They only said there that it did not work. The link of a
+  **`ReportViewer`** does too; it said nothing. **`writeClipboard`** (`lib/clipboard`) is new for that.
+- A **`Badge`** in a line of text or a cell of a table stands in the middle of its line. One with a
+  dot stood two pixels lower than one with an icon beside it.
+- **`ImageViewer`** shows no "1 / 1" for a single picture, and keeps some room below it.
+- A very narrow **`ShareList`**, as on a phone with the largest text, puts the share below the
+  value. The two columns left the names so little room that they broke into pieces.
+- A **`TreeView`** with check boxes says during a search how much of the whole branch is checked.
+  The box said "all" as soon as everything that the search shows was checked, although the rest of
+  the branch was not. A press still changes only what the search shows.
 
 ## 0.6.0 — 2026-12-30
 

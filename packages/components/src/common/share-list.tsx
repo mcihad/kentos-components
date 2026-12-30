@@ -125,7 +125,10 @@ export function ShareList({
   /** What the rows are, "Zemin", at the head of their column. */
   title: string;
   parts: readonly SharePart[];
-  /** The whole, which adds the share of each part in percent. Leave it out where only the numbers count. */
+  /**
+   * The whole, which adds the share of each part in percent, in a very narrow list below the value. Leave it out where
+   * only the numbers count.
+   */
   total?: number;
   /** What `note` counts, "Adet". The rows have none without it, and a narrow list leaves it out, as the bars. */
   noteTitle?: string;
@@ -156,7 +159,7 @@ export function ShareList({
             className="w-(--share-value) @md:w-[max(6.5rem,var(--share-value))]"
             style={{ "--share-value": `calc(${longest}ch + 0.75rem)` } as CSSProperties}
           />
-          {total ? <col className="w-14 @md:w-16" /> : null}
+          {total ? <col className="w-14 @max-2xs:hidden @md:w-16" /> : null}
         </colgroup>
         <thead>
           <tr>
@@ -174,7 +177,7 @@ export function ShareList({
               {valueTitle ?? <span className="sr-only">{title}</span>}
             </th>
             {total ? (
-              <th scope="col" className={cn(head, "pl-3")}>
+              <th scope="col" className={cn(head, "pl-3 @max-2xs:hidden")}>
                 {say("Pay")}
               </th>
             ) : null}
@@ -218,9 +221,15 @@ export function ShareList({
               ) : null}
               <td className="whitespace-nowrap py-1.5 pl-3 text-right font-medium tabular">
                 {saidValue(part)}
+                {/* A phone with the largest text has no room for both columns beside a name. */}
+                {total ? (
+                  <span className="hidden font-normal text-muted-foreground @max-2xs:block">
+                    {formatPercent(part.value / total)}
+                  </span>
+                ) : null}
               </td>
               {total ? (
-                <td className="whitespace-nowrap py-1.5 pl-3 text-right text-muted-foreground tabular">
+                <td className="whitespace-nowrap py-1.5 pl-3 text-right text-muted-foreground tabular @max-2xs:hidden">
                   {formatPercent(part.value / total)}
                 </td>
               ) : null}

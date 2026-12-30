@@ -183,11 +183,12 @@ them on submit; `maxSize` and `accept` are for the user's convenience, check
 again on the server; keep `onUpload` free of application toasts (the row shows
 the state); one `FileUpload` per kind of document (give each its own `Field`).
 
-## `common/image-viewer` — `ImageViewer`, `ImageGallery`, `ImageViewerImage`, `ViewTransform`, `ViewBounds`, `PinchStart`, `ViewerTap`, `containSize`, `clampView`, `zoomAt`, `stepScale`, `pinchView`, `swipeDecision`, `isDoubleTap`
+## `common/image-viewer` — `ImageViewer`, `ImageGallery`, `ImagePreview`, `ImageViewerImage`, `ViewTransform`, `ViewBounds`, `PinchStart`, `ViewerTap`, `containSize`, `clampView`, `zoomAt`, `stepScale`, `pinchView`, `swipeDecision`, `isDoubleTap`
 
-A full-screen picture viewer on Radix Dialog, and a thumbnail grid that opens
-it. Use it for photos and scanned pages (attachments, field photos); for a
-single inline picture use a plain `img`.
+A full-screen picture viewer on Radix Dialog, a thumbnail grid that opens it,
+and one picture that is shown whole and opens it too. Use them for photos and
+scanned pages (attachments, field photos); for a picture that nobody needs
+larger use a plain `img`.
 
 ```tsx
 const [open, setOpen] = useState(false);
@@ -197,22 +198,29 @@ const photos: ImageViewerImage[] = [{ src: "/foto-1.jpg", alt: "Cadde girişi", 
 <ImageViewer images={photos} index={index} onIndexChange={setIndex} open={open} onOpenChange={setOpen} />
 
 <ImageGallery images={photos} maxVisible={6} />
+
+<ImagePreview image={{ src: "/ekran.png", alt: "Ekran görüntüsü" }} maxHeight="24rem" />
 ```
 
-| Prop (`ImageViewer`)     | Notes                                                                                                                |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `images`                 | `ImageViewerImage[]`: `src`, `alt`, optional `caption` (`ReactNode`) and `thumbnail` (gallery tile)                  |
-| `index`, `onIndexChange` | 0-based position of the shown picture; controlled                                                                    |
-| `open`, `onOpenChange`   | Radix Dialog state; Esc and the close button call `onOpenChange(false)`                                              |
-| `loop`                   | previous on the first picture shows the last, and the reverse                                                        |
-| `maxZoom`                | default `4`                                                                                                          |
-| `title`                  | hidden dialog title: a string or `(position, total) => string`; default "Görsel 3 / 12"                              |
-| labels                   | `closeLabel`, `previousLabel`, `nextLabel`, `zoomInLabel`, `zoomOutLabel`, `errorText`, `retryLabel`, `loadingLabel` |
+| Prop (`ImageViewer`)     | Notes                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `images`                 | `ImageViewerImage[]`: `src`, `alt`, optional `caption` (`ReactNode`) and `thumbnail` (gallery tile)                    |
+| `index`, `onIndexChange` | 0-based position of the shown picture; controlled                                                                      |
+| `open`, `onOpenChange`   | Radix Dialog state; Esc and the close button call `onOpenChange(false)`                                                |
+| `loop`                   | previous on the first picture shows the last, and the reverse                                                          |
+| `maxZoom`                | default `4`                                                                                                            |
+| `title`                  | hidden dialog title: a string or `(position, total) => string`; default "Görsel 3 / 12", of a single picture its `alt` |
+| labels                   | `closeLabel`, `previousLabel`, `nextLabel`, `zoomInLabel`, `zoomOutLabel`, `errorText`, `retryLabel`, `loadingLabel`   |
 
 `ImageGallery` takes `images`, `maxVisible` (the last tile then shows "+N"),
 `openLabel(alt)`, `moreLabel(n)`, `loop`, `maxZoom`; as many tiles stand in a
 row as the gallery has room for, 3 on phones and 6 at most (override with
 `className="grid-cols-4"`). It keeps the viewer's state itself.
+
+`ImagePreview` takes one `image`, or `undefined` while it still loads,
+`maxHeight` (default `80svh`), `openLabel(alt)`, and `maxZoom`. The picture is
+never cropped or enlarged, and its frame is as wide as the picture: what stands
+beside it in a flex row, such as its notes, gets the rest.
 
 Gestures: swipe sideways changes the picture; pinch or double-tap zooms; drag
 pans when zoomed; the mouse wheel zooms around the cursor. Every gesture has a

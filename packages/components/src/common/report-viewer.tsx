@@ -42,6 +42,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { writeClipboard } from "../lib/clipboard";
 import { formatNumber } from "../lib/format";
 import {
   asReportError,
@@ -912,13 +913,11 @@ export function ReportViewer({
 
   const copyLink = useCallback(() => {
     if (!shareUrl) return;
-    void navigator.clipboard
-      ?.writeText(shareUrl)
-      .then(() => {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => undefined);
+    void writeClipboard(shareUrl).then((isCopied) => {
+      if (!isCopied) return;
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    });
   }, [shareUrl]);
 
   const stepZoom = useCallback((direction: 1 | -1) => setZoom(stepReportZoom(scale, direction)), [scale]);

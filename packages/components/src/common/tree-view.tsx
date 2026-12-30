@@ -360,11 +360,16 @@ export function TreeView({
   const checkedList = checkedProp ?? checkedState;
   const expanded = useMemo(() => new Set(expandedList), [expandedList]);
   const visible = useMemo(() => flatten(shown, expanded), [shown, expanded]);
-  // While searching, a branch counts and toggles only the leaves shown.
-  const checks = useMemo(
-    () => (checkable ? checkInfo(shown, new Set(checkedList)) : null),
-    [checkable, shown, checkedList],
-  );
+  const checks = useMemo(() => {
+    if (!checkable) return null;
+    const on = new Set(checkedList);
+    const info = checkInfo(shown, on);
+    if (shown === nodes) return info;
+    // While searching, a box still says how much of its whole branch is checked. A press changes only the leaves shown.
+    const whole = checkInfo(nodes, on);
+    for (const [id, part] of info) info.set(id, { ...part, state: whole.get(id)?.state ?? part.state });
+    return info;
+  }, [checkable, nodes, shown, checkedList]);
   const [focused, setFocused] = useState<string | null>(null);
   const rows = useRef(new Map<string, HTMLElement>());
   const typed = useRef({ text: "", at: 0 });
@@ -412,10 +417,9 @@ export function TreeView({
     const leaves = freeLeaves(node, checks);
     if (leaves.length === 0) return;
     const have = new Set(checkedList);
-    const next =
-      info.state === true
-        ? checkedList.filter((id) => !leaves.includes(id))
-        : [...checkedList, ...leaves.filter((id) => !have.has(id))];
+    const next = leaves.every((id) => have.has(id))
+      ? checkedList.filter((id) => !leaves.includes(id))
+      : [...checkedList, ...leaves.filter((id) => !have.has(id))];
     if (checkedProp === undefined) setCheckedState(next);
     onCheckedChange?.(next);
   };

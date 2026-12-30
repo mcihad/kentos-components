@@ -149,6 +149,30 @@ test.describe("ImageViewer", () => {
     await expect(viewer).toBeHidden();
     await expect(opener).toBeFocused();
   });
+
+  test("a picture that is shown whole opens in the viewer", async ({ page }) => {
+    await openPage(page, "image-viewer");
+    const previews = demo(page, "Tek görsel").locator('[data-slot="image-preview"]');
+    const picture = previews.first().getByRole("button", { name: "Görseli büyüt: Örnek fotoğraf 1" });
+    const low = previews.nth(1).getByRole("button", { name: "Görseli büyüt: Örnek fotoğraf 2" });
+    await low.scrollIntoViewIfNeeded();
+    // Whole, 1200 by 800, and its frame lies close around it, also where its height is limited.
+    for (const [preview, button] of [
+      [previews.first(), picture],
+      [previews.nth(1), low],
+    ] as const) {
+      const [frame, shown] = [await boxOf(preview), await boxOf(button.locator("img"))];
+      expect(shown.width / shown.height).toBeCloseTo(1.5, 1);
+      expect(frame.width - shown.width).toBeLessThanOrEqual(2.5);
+    }
+    expect((await boxOf(low)).height).toBeLessThanOrEqual(162.5);
+    await picture.click();
+    const viewer = page.getByRole("dialog");
+    await expect(viewer.locator('[data-slot="image-viewer-stage"] img')).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+    await expect(picture).toBeFocused();
+  });
 });
 
 test.describe("FileUpload", () => {
@@ -4271,7 +4295,7 @@ test.describe("TreeView", () => {
 });
 
 test.describe("TreeView with check boxes", () => {
-  test("Space, a leaf row and a branch box check; a search counts only what it shows", async ({
+  test("Space, a leaf row and a branch box check; during a search the box sets only what it shows", async ({
     page,
     isMobile,
   }) => {
@@ -4299,11 +4323,18 @@ test.describe("TreeView with check boxes", () => {
       await expect(card.getByText("0 izin seçili")).toBeVisible();
     }
 
-    // While searching, a branch box sets only the leaves shown.
+    // While searching, a branch box sets only the leaves shown, and says that the others are not checked.
     await card.getByRole("searchbox").fill("listele");
     const zabita = tree.locator('[role="treeitem"][aria-level="1"]', { hasText: "Zabıta" }).first();
-    await press(zabita.locator('[data-slot="tree-view-check"]').first(), isMobile);
-    await expect(zabita).toHaveAttribute("aria-checked", "true");
+    const box = zabita.locator('[data-slot="tree-view-check"]').first();
+    const leaf = zabita.locator('[role="treeitem"][aria-level="3"]').first();
+    await press(box, isMobile);
+    await expect(leaf).toHaveAttribute("aria-checked", "true");
+    await expect(zabita).toHaveAttribute("aria-checked", "mixed");
+    await press(box, isMobile);
+    await expect(leaf).toHaveAttribute("aria-checked", "false");
+    await expect(zabita).toHaveAttribute("aria-checked", "false");
+    await press(box, isMobile);
     await card.getByRole("searchbox").fill("");
     await expect(zabita).toHaveAttribute("aria-checked", "mixed");
 
@@ -6278,6 +6309,32 @@ test.describe("Code", () => {
     const secrets = demo(page, "Kopyalanabilir değerler").locator("[data-slot=secret-value]");
     await check(secrets.nth(1), "code", "key");
     await check(secrets.nth(2), "code", "command with a key");
+  });
+});
+
+test.describe("CopyButton", () => {
+  test("copies on a page without https too, where a browser has no clipboard of its own", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(Navigator.prototype, "clipboard", { get: () => undefined }),
+    );
+    await openPage(page, "copy-button");
+    const card = demo(page, "Kopyalanabilir değerler");
+    await press(card.getByRole("button", { name: "Kısa kimliği kopyala" }), isMobile);
+    await expect(page.getByText("Kopyalandı", { exact: true })).toBeVisible();
+
+    // Somebody pastes it into a field, and nothing of the page is selected any more.
+    await page.evaluate(() => {
+      const field = document.createElement("textarea");
+      field.setAttribute("aria-label", "Yapıştırılan");
+      document.body.append(field);
+      field.focus();
+    });
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.getByRole("textbox", { name: "Yapıştırılan" })).toHaveValue("KALEM-1A");
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe("");
   });
 });
 

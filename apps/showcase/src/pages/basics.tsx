@@ -914,7 +914,7 @@ export function BasicsPage() {
 
       <Demo
         title="Ağaç görünümü: işaret kutuları"
-        description="checkable her öğeye bir işaret kutusu koyar; değer işaretli yaprakların kimlikleridir. Dal kutusu, kullanılabilir yapraklarının hepsi işaretliyse işaretli, bir kısmıysa yarım görünür; ona basmak hepsini işaretler ya da kaldırır. Kullanılamayan yapraklar (disabled) durumlarını korur, nedenleri aside'da yazar. Boşluk tuşu kutuyu değiştirir, Enter dalı açar ya da yaprağı işaretler; yaprak satırına basmak da işaretler. Arama sürerken dal kutusu yalnız görünen yaprakları sayar ve değiştirir. Telefonda izin adı ile kodu iki satıra iner."
+        description="checkable her öğeye bir işaret kutusu koyar; değer işaretli yaprakların kimlikleridir. Dal kutusu, kullanılabilir yapraklarının hepsi işaretliyse işaretli, bir kısmıysa yarım görünür; ona basmak hepsini işaretler ya da kaldırır. Kullanılamayan yapraklar (disabled) durumlarını korur, nedenleri aside'da yazar. Boşluk tuşu kutuyu değiştirir, Enter dalı açar ya da yaprağı işaretler; yaprak satırına basmak da işaretler. Arama sürerken dal kutusu yine bütün dalın ne kadarının işaretli olduğunu gösterir, ona basmak ise yalnız görünen yaprakları değiştirir. Telefonda izin adı ile kodu iki satıra iner."
         className="grid w-full max-w-2xl grid-cols-1"
         code={`<SearchInput value={query} onValueChange={setQuery} placeholder="İzin ara" aria-label="İzin ara" />
 <TreeView

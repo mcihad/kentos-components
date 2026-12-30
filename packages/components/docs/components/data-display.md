@@ -450,13 +450,15 @@ the name and status on hover, or on a tap on touch screens. `UserAvatarGroup` sh
 the rest into "+N" with their names in its tooltip, and leaves status dots
 out (they would be covered).
 
-## `common/copy-button` — `CopyButton`, `SecretValue`, `WholeWords`, `copyText`
+## `common/copy-button`, `lib/clipboard` — `CopyButton`, `SecretValue`, `WholeWords`, `copyText`, `writeClipboard`
 
 `CopyButton value label?` copies and toasts "Kopyalandı"; `SecretValue value
-wrap?` shows a key/DSN in a code box with a copy button and cuts a long value
-with an ellipsis, or with `wrap` breaks it over lines, for a key or a command
-that is shown once and must be read whole; `copyText(text, done?)` for custom
-triggers. `WholeWords text` is the letters of a command for a view that wraps it
-itself, in an element with `whitespace-pre-wrap wrap-anywhere`: a line ends at a
-space, not behind a hyphen, and inside a word only where that word alone is longer
-than a line.
+copyLabel? wrap?` shows a key/DSN in a code box with a copy button and cuts a
+long value with an ellipsis, or with `wrap` breaks it over lines, for a key or a
+command that is shown once and must be read whole; `copyText(text, done?)` for
+custom triggers, and `writeClipboard(text)` copies without a message and answers
+whether it did. All of them work on a page without https too, where a browser has
+no `navigator.clipboard`. `WholeWords text` is the letters of a command for a view that
+wraps it itself, in an element with `whitespace-pre-wrap wrap-anywhere`: a line
+ends at a space, not behind a hyphen, and inside a word only where that word
+alone is longer than a line.

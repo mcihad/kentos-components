@@ -53,15 +53,16 @@ position. With `onSourceChange` the source view is a `MarkdownEditor`
 <MarkdownViewer source={guide} filename="kilavuz.md" maxHeight="70dvh" />;
 ```
 
-| Prop                                                      | Behaviour                                                                                |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `source`                                                  | The Markdown text.                                                                       |
-| `onSourceChange`                                          | Makes the source view an editor.                                                         |
-| `title`, `filename`                                       | Header; the title defaults to the first `#` heading.                                     |
-| `maxHeight`                                               | Scrolls inside with a progress line; without it the page scrolls and the contents stick. |
-| `toc`, `tocDepth`                                         | Contents (default on, to level 3); shown from two sections up.                           |
-| `sourceView`, `copy`, `actions`, `emptyText`              | The preview / source switch, the copy button, extra header buttons, the empty text.      |
-| `headingOffset`, `idPrefix`, `renderLink`, `resolveImage` | As on `Markdown`.                                                                        |
+| Prop                                                      | Behaviour                                                                                                                  |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `source`                                                  | The Markdown text.                                                                                                         |
+| `onSourceChange`                                          | Makes the source view an editor.                                                                                           |
+| `title`, `filename`                                       | Header; the title defaults to the first `#` heading.                                                                       |
+| `maxHeight`                                               | Scrolls inside with a progress line; without it the page scrolls and the contents stick.                                   |
+| `fill`                                                    | Takes the room of the flex column around it, such as the body of a window, and scrolls inside, without a frame of its own. |
+| `toc`, `tocDepth`                                         | Contents (default on, to level 3); shown from two sections up.                                                             |
+| `sourceView`, `copy`, `actions`, `emptyText`              | The preview / source switch, the copy button, extra header buttons, the empty text.                                        |
+| `headingOffset`, `idPrefix`, `renderLink`, `resolveImage` | As on `Markdown`.                                                                                                          |
 
 Layout follows the viewer's own width (container query): a side column when
 wide; otherwise an "İçindekiler" button that opens a menu, or a bottom sheet

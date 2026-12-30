@@ -1,6 +1,7 @@
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { writeClipboard } from "../lib/clipboard";
 import { cn } from "../lib/utils";
 import { type KitSay, sayTurkish, useKitWords } from "../lib/words";
 import { Button } from "../ui/button";
@@ -8,14 +9,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 /** Copies a text and says so; a component passes `say` for the words of its language. */
 export async function copyText(text: string, done?: string, say: KitSay = sayTurkish) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success(done ?? say("Kopyalandı"));
-    return true;
-  } catch {
-    toast.error(say("Panoya kopyalanamadı. Metni seçip elle kopyalayın."));
-    return false;
-  }
+  const isCopied = await writeClipboard(text);
+  if (isCopied) toast.success(done ?? say("Kopyalandı"));
+  else toast.error(say("Panoya kopyalanamadı. Metni seçip elle kopyalayın."));
+  return isCopied;
 }
 
 /** Icon button that copies a value and confirms with a check mark. */
@@ -87,10 +84,13 @@ export function WholeWords({ text }: { text: string }) {
 /** A secret or snippet shown once, with a copy button. */
 export function SecretValue({
   value,
+  copyLabel,
   wrap = false,
   className,
 }: {
   value: string;
+  /** What the button copies, "Adresi kopyala", where another one near it says "Kopyala" too. */
+  copyLabel?: string;
   /**
    * Breaks a long value over lines instead of cutting it, so that all of it can be read and checked. A command breaks at
    * its spaces.
@@ -111,7 +111,7 @@ export function SecretValue({
       >
         {wrap ? <WholeWords text={value} /> : value}
       </code>
-      <CopyButton value={value} />
+      <CopyButton value={value} label={copyLabel} />
     </div>
   );
 }

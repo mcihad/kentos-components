@@ -29,7 +29,8 @@ import { Segmented } from "./segmented";
  * time, a preview / source switch, a copy button and a table of contents that
  * follows the reading position (a side column when there is room, a menu or
  * bottom sheet otherwise). It grows with the page, or scrolls inside
- * `maxHeight` with a reading progress line.
+ * `maxHeight` with a reading progress line. With `fill` it takes the room of
+ * the flex column around it, such as the body of a window, without a frame.
  *
  *   <MarkdownViewer source={guide} filename="kilavuz.md" maxHeight="70dvh" />
  *
@@ -104,6 +105,7 @@ export function MarkdownViewer({
   sourceView = true,
   copy = true,
   maxHeight,
+  fill = false,
   actions,
   headingOffset,
   idPrefix = "",
@@ -130,6 +132,8 @@ export function MarkdownViewer({
     copy?: boolean;
     /** CSS max-height of the reading area, e.g. "70dvh"; otherwise the page scrolls. */
     maxHeight?: string;
+    /** Takes all the room of the flex column around it and scrolls inside, without a frame of its own. */
+    fill?: boolean;
     /** Extra header buttons. */
     actions?: ReactNode;
     emptyText?: string;
@@ -166,7 +170,7 @@ export function MarkdownViewer({
   const editing = editable && view === "source";
   const area = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLSpanElement>(null);
-  const inner = maxHeight !== undefined;
+  const inner = fill || maxHeight !== undefined;
   const reading = view === "preview" && blocks.length > 0;
   const contents = toc && reading && sections.length > 1;
   const { active, setActive } = useReading(area, line, sections, idPrefix, inner, reading);
@@ -185,7 +189,11 @@ export function MarkdownViewer({
       data-slot="markdown-viewer"
       aria-label={heading}
       // overflow-clip, not hidden: the contents column stays sticky on a page.
-      className={cn("card @container min-w-0 overflow-clip", className)}
+      className={cn(
+        "card @container min-w-0 overflow-clip",
+        fill && "flex min-h-0 flex-1 flex-col rounded-none border-0 shadow-none",
+        className,
+      )}
       {...props}
     >
       <header className="relative flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2.5 @md:px-4">
@@ -257,9 +265,14 @@ export function MarkdownViewer({
         <div
           ref={area}
           data-markdown-scroll={inner ? "" : undefined}
-          style={inner ? { maxHeight } : undefined}
+          style={maxHeight === undefined ? undefined : { maxHeight }}
           // The page carries on scrolling once the document ends.
-          className={cn("relative", inner && "overflow-y-auto")}
+          className={cn(
+            "relative",
+            inner && "overflow-y-auto",
+            // The contents beside the text measure their height by it (`cqh`).
+            fill && "min-h-0 flex-1 [container-type:size]",
+          )}
         >
           {view === "source" ? (
             <CodeBlock code={source} wrap copy={false} className="rounded-none border-0" />
@@ -282,7 +295,7 @@ export function MarkdownViewer({
                         ? "top-4"
                         : "top-[calc(var(--topbar-h)+1rem)] max-h-[calc(100dvh-var(--topbar-h)-2rem)]",
                     )}
-                    style={inner ? { maxHeight: `calc(${maxHeight} - 2rem)` } : undefined}
+                    style={inner ? { maxHeight: `calc(${maxHeight ?? "100cqh"} - 2rem)` } : undefined}
                   >
                     <p className="mb-2 font-semibold text-2xs text-muted-foreground uppercase tracking-(--tracking-caps)">
                       İçindekiler
@@ -314,17 +327,17 @@ export function MarkdownViewer({
         </div>
       )}
       {editable && edited ? (
-        <div hidden={!editing}>
+        <div hidden={!editing} className={cn(fill && "flex min-h-0 flex-1 flex-col")}>
           <MarkdownEditor
             value={source}
             onValueChange={onSourceChange}
             views={["write", "split"]}
-            height={maxHeight ?? "32rem"}
+            height={fill ? "auto" : (maxHeight ?? "32rem")}
             headingOffset={headingOffset}
             idPrefix={`${idPrefix}duzenle-`}
             renderLink={renderLink}
             resolveImage={resolveImage}
-            className="rounded-none border-0 shadow-none"
+            className={cn("rounded-none border-0 shadow-none", fill && "min-h-0 flex-1")}
           />
         </div>
       ) : null}

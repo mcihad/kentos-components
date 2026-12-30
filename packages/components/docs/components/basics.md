@@ -393,8 +393,9 @@ top down to one, for a breadcrumb or a summary. In a form field: `TreeSelect`.
 
 Rules: `checked` holds leaf ids only, branches are derived. A disabled item
 keeps its state and its aside stays readable: say there why it is locked; a
-disabled branch locks the boxes below it. While a query is active a branch
-counts and toggles only the leaves shown. With `checkable`, `selected` and
+disabled branch locks the boxes below it. While a query is active the box of
+a branch still says how much of the whole branch is checked, and a press
+changes only the leaves shown. With `checkable`, `selected` and
 `onSelect` are unused. Lazy branches (`hasChildren` without `children`)
 cannot be checked until loaded. Rows with `code` take two lines on phones;
 an aside too wide to sit beside the label drops under it (wrap long badge

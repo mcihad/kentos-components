@@ -15,7 +15,8 @@ import { cn } from "../lib/utils";
  */
 
 const badgeVariants = cva(
-  "inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap border font-medium tabular leading-none [&_.truncate]:leading-normal transition-[color,background-color,box-shadow] duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none [&>svg]:pointer-events-none [&>svg]:shrink-0",
+  // In the middle of its line: a badge that begins with a dot would stand lower than one that begins with an icon.
+  "inline-flex w-fit max-w-full shrink-0 items-center align-middle justify-center gap-1 overflow-hidden whitespace-nowrap border font-medium tabular leading-none [&_.truncate]:leading-normal transition-[color,background-color,box-shadow] duration-(--duration-fast) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none [&>svg]:pointer-events-none [&>svg]:shrink-0",
   {
     variants: {
       variant: {
