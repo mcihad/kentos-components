@@ -142,9 +142,10 @@ prevents the default). `WindowDialogHeader` is one line, 44px high: `icon`,
 after it, such as the name of the record, and small `actions`, each a
 `WindowDialogAction` with `icon` and `label`. What every window of an application
 has, such as a button that sends a message about it, comes from one place:
-`<WindowDialogActions value={<WindowDialogAction … />}>` around the pages. On a phone a
-long title takes a second line, never a third, and a description of which only a
-letter or two would show beside it is only read out. Its icon begins
+`<WindowDialogActions value={<WindowDialogAction … />}>` around the pages. A
+description of which only a letter or two would show beside the title is only
+read out. A phone gives a long title a second line, never a third, and a
+description that does not fit beside it one or two lines below it. Its icon begins
 where the fields do: 20px from the edge of the window, 16px on a phone. `WindowDialogFooter` keeps the buttons at the bottom;
 its `status` is a few words beside them, such as "3 hatalı alan", and on a
 phone a line above them. On opening, the first field of the body gets the

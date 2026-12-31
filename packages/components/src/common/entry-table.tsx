@@ -793,7 +793,8 @@ function EntryGrid<T>({
         className={cn(
           className,
           "text-right tabular",
-          !column.editable && "font-normal",
+          // What the table is about counts as much where nobody types it, such as the rest that the typed parts leave.
+          column.editable === undefined && "font-normal",
           column.note && noteSum,
         )}
       >
@@ -803,6 +804,11 @@ function EntryGrid<T>({
   const style = (at: number, column: EntryColumn<T>): CSSProperties => ({
     width: widths ? widths[at] : column.width,
   });
+  /** Whether somebody types into a column, as far as the rows that are there say. */
+  const isTyped = (column: EntryColumn<T>) =>
+    loading
+      ? Boolean(column.editable)
+      : groups.some(({ rows }) => rows.some((row) => isEditable(column, row)));
   return (
     <>
       <table
@@ -826,7 +832,8 @@ function EntryGrid<T>({
                   className={cn(
                     headCell,
                     alignClass[alignOf(column)],
-                    column.editable && "bg-(--table-entry-head-bg) font-semibold text-strong",
+                    column.editable !== undefined && "font-semibold text-strong",
+                    isTyped(column) && "bg-(--table-entry-head-bg)",
                   )}
                 >
                   {column.header || <span className="sr-only">{say("İşlemler")}</span>}
@@ -883,7 +890,6 @@ function EntryGrid<T>({
                           edge,
                           alignClass[alignOf(column)],
                           column.value && "tabular",
-                          column.editable && "bg-(--table-entry-bg)",
                           column.width ? "text-muted-foreground" : "text-strong",
                           !column.header && menuCell,
                         )}

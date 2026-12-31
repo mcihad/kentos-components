@@ -4,6 +4,15 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## Unreleased
+
+### Changed
+
+- `WindowDialogHeader`: on a phone, a description that does not fit beside the title stands below
+  it, in two lines at most, instead of ending after a word.
+- `EntryTable`: only the cells that people type into are tinted, no longer those of other rows in
+  the same column, and the sums of a column with `editable: false` are as strong as the others.
+
 ## 0.13.0 — 2026-12-31
 
 ### New

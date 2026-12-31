@@ -2265,6 +2265,7 @@ test.describe("Window dialog", () => {
     page,
     isMobile,
   }) => {
+    test.skip(isMobile, "a phone gives it a line of its own");
     const dialog = await openWindow(page, isMobile);
     const header = dialog.locator('[data-slot="window-dialog-header"]');
     const heightBefore = (await boxOf(header)).height;
@@ -2473,6 +2474,34 @@ test.describe("Window dialog", () => {
     await dialog.getByRole("button", { name: "Kaydet" }).click();
     await expect(dialog.getByText("Açıklama yazılmalıdır.")).toBeAttached();
     await expect(inside).toPass();
+  });
+
+  test("a phone gives a description that does not fit beside the title one or two lines below it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a desktop has one line");
+    const dialog = await openWindow(page, isMobile);
+    const header = dialog.locator('[data-slot="window-dialog-header"]');
+    const placeOf = (text: string) =>
+      header.evaluate((el, name) => {
+        const title = el.querySelector("h2");
+        const words = title?.nextElementSibling?.firstElementChild;
+        if (!title || !words) throw new Error("The header has no title with a description.");
+        words.textContent = name;
+        const [above, box] = [title.getBoundingClientRect(), words.getBoundingClientRect()];
+        const lines = Math.round(box.height / Number.parseFloat(getComputedStyle(words).lineHeight));
+        return {
+          isBelow: box.top >= above.bottom - 1,
+          lines,
+          isWhole: words.scrollHeight - words.clientHeight <= 1,
+        };
+      }, text);
+    expect(await placeOf("1284/7")).toEqual({ isBelow: false, lines: 1, isWhole: true });
+    const name = "Ağaçlandırma, Fidan ve Tohum Üretimi";
+    expect(await placeOf(name)).toEqual({ isBelow: true, lines: 1, isWhole: true });
+    expect(await placeOf(`${name}, Kent Ormanı`)).toEqual({ isBelow: true, lines: 2, isWhole: true });
+    expect(await placeOf(`${name}, ${name}, ${name}`)).toEqual({ isBelow: true, lines: 2, isWhole: false });
   });
 
   test("a phone opens it from edge to edge at the bottom, with its handle above the header", async ({

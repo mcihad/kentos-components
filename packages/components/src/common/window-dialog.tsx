@@ -803,9 +803,10 @@ export function WindowDialogHeader({
     >
       {Icon ? <Icon aria-hidden className="size-4.5 shrink-0 opacity-80" /> : null}
       {/* One line: the title first, 2px larger than the text of the fields, on a phone too, then as much of the
-          description as fits. A phone gives a long title a second line: its end often tells two records apart. A
-          description of which only a letter or two would show ("P…") wraps to a line of no height, which is cut off, so
-          it is only read out. The ellipsis, which a flex box never draws, says that this cut is meant. */}
+          description as fits. A description of which only a letter or two would show ("P…") wraps to a line of no
+          height, which is cut off, so it is only read out. The ellipsis, which a flex box never draws, says that this
+          cut is meant. A phone gives both of them two lines where they need them, because the end of a name often tells
+          two records apart: there a description that does not fit beside the title stands below it. */}
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 overflow-clip text-ellipsis">
         <DialogTitle className="max-w-full shrink-0 font-semibold text-current text-lg leading-snug tracking-tight max-md:line-clamp-2 max-md:break-words md:truncate md:text-base">
           {title}
@@ -813,13 +814,18 @@ export function WindowDialogHeader({
         {described ? (
           <DialogDescription
             className={cn(
-              "h-0 min-w-0 flex-1 text-sm leading-snug",
+              "min-w-0 text-sm leading-snug",
               // The number of the step needs less room than words do.
-              steps ? "basis-8" : "basis-12",
+              steps ? "h-0 flex-1 basis-8" : "max-md:max-w-full max-md:pb-1 md:h-0 md:flex-1 md:basis-12",
               state.variant === "neutral" ? "text-muted-foreground" : "text-current opacity-85",
             )}
           >
-            <span className="relative block truncate">
+            <span
+              className={cn(
+                "relative block",
+                steps ? "truncate" : "max-md:line-clamp-2 max-md:break-words md:truncate",
+              )}
+            >
               {steps ? (
                 <>
                   <span className="sr-only">
