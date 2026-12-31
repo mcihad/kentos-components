@@ -10,7 +10,8 @@ import { type ZipEntry, zip } from "./zip";
  *   const file = await tableFile("xlsx", { title: "Projeler", columns: ["Ad", "Olay"], rows: [["Kent kart", 48]] });
  *   saveFile(tableFileName("Projeler", "xlsx"), file);
  *
- * Numbers and dates stay numbers and dates in the spreadsheets, so they sort and add up there.
+ * Numbers and dates stay numbers and dates in the spreadsheets, so they sort and add up there. A file is plain black on
+ * white, so it prints as it looks: the header row is bold over a thin line.
  */
 
 /**
@@ -232,7 +233,7 @@ function xlsx(title: string, columns: Column[], count: number): ZipEntry[] {
     },
     {
       name: "xl/styles.xml",
-      content: `${xmlHead}<styleSheet xmlns="${xlsxMain}"><numFmts count="3"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy"/><numFmt numFmtId="165" formatCode="dd\\.mm\\.yyyy\\ hh:mm"/><numFmt numFmtId="166" formatCode="dd\\.mm\\.yyyy\\ hh:mm:ss"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EDF3"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="right"/></xf>${[
+      content: `${xmlHead}<styleSheet xmlns="${xlsxMain}"><numFmts count="3"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy"/><numFmt numFmtId="165" formatCode="dd\\.mm\\.yyyy\\ hh:mm"/><numFmt numFmtId="166" formatCode="dd\\.mm\\.yyyy\\ hh:mm:ss"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>${[
         164, 165, 166,
       ]
         .map(
@@ -299,7 +300,7 @@ function ods(title: string, columns: Column[], count: number): ZipEntry[] {
   const dateStyle = (style: DateStyle, format: string) =>
     `<number:date-style style:name="${style}-format">${format}</number:date-style><style:style style:name="${style}" style:family="table-cell" style:data-style-name="${style}-format"/>`;
   const headerStyle = (style: string, more = "") =>
-    `<style:style style:name="${style}" style:family="table-cell"><style:table-cell-properties fo:background-color="#e8edf3"/>${more}<style:text-properties fo:font-weight="bold" style:font-weight-asian="bold" style:font-weight-complex="bold"/></style:style>`;
+    `<style:style style:name="${style}" style:family="table-cell"><style:table-cell-properties fo:border-bottom="0.5pt solid #000000"/>${more}<style:text-properties fo:font-weight="bold" style:font-weight-asian="bold" style:font-weight-complex="bold"/></style:style>`;
   const config = (key: string, type: string, value: string | number) =>
     `<config:config-item config:name="${key}" config:type="${type}">${value}</config:config-item>`;
 

@@ -212,7 +212,8 @@ or `txt`. `DataTable` and `TableExport` use both.
 A `TableFileValue` is a text, number, bigint, boolean ("Evet", "Hayır"),
 `Date` or nothing; a text that is an ISO day or time, as JSON brings it,
 counts as a date in the reader's time zone. A spreadsheet holds 1.048.575
-records; with more `tableFile` fails with a Turkish message.
+records; with more `tableFile` fails with a Turkish message. Every file is
+plain black on white: the header row of a spreadsheet is bold over a thin line.
 
 | Format | What it holds                                                                                                                                                               |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

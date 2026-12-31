@@ -69,6 +69,15 @@ describe("an Excel workbook", () => {
     );
   });
 
+  it("is plain black on white: the header row is bold over a thin line", async () => {
+    const styles = await part("xlsx", "styles.xml", table(["Ad"], ["a"]));
+    expect(styles).toContain('<bottom style="thin"><color auto="1"/></bottom>');
+    expect(styles).not.toMatch(/rgb=|theme=|solid/);
+    const document = await part("ods", "content.xml", table(["Ad"], ["a"]));
+    expect(document).toContain('fo:border-bottom="0.5pt solid #000000"');
+    expect(document).not.toContain("background-color");
+  });
+
   it("writes as a text what Excel cannot hold as a number or a date", async () => {
     const texts = await shared(
       table(["Değer"], ["1890-01-05"], [12345678901234567890n], ["ab_x0041_\u0007<&"], ["x".repeat(40_000)]),
