@@ -4,7 +4,7 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
-## Unreleased
+## 0.16.1 — 2026-12-31
 
 ### Changed
 
