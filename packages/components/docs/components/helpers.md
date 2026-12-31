@@ -229,6 +229,12 @@ spreadsheets keep such texts, so the menu of `TableExport` names them first.
 
 `saveFile(name, blob)` puts a file made in the browser in the user's downloads.
 
+## `lib/print-file` — `printFile`, `canPrintPdfInFrame`
+
+`printFile(blob)` prints a PDF that the application holds: the print window of the
+browser opens over the page. Safari and phones cannot print a frame, so there the
+file opens in a tab of its own. `canPrintPdfInFrame()` says which of both it will be.
+
 ## `lib/zip` — `zip`, `unzip`, `crc32`, types `ZipEntry`, `UnzippedFile`
 
 `zip(entries)` packs files (`{ name, content, stored? }`) into a ZIP archive

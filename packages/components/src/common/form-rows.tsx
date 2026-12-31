@@ -39,6 +39,8 @@ export type FormRowsColumn<T> = {
   short?: boolean;
   /** The control is a check box or switch. */
   check?: boolean;
+  /** The heading stands over what the control shows: `"end"` for amounts, which stand at the right of their column. */
+  align?: "start" | "end";
   /** Under the column in the table, under the cards on phones: a total. */
   footer?: ReactNode;
 };
@@ -55,7 +57,8 @@ export function FormRows<T>({
   addLabel = "Satır ekle",
   removeLabel = "Satırı sil",
   duplicateLabel = "Satırı çoğalt",
-  rowTitle = (_row, index) => `${index + 1}. satır`,
+  firstNumber = 1,
+  rowTitle = (_row, index) => `${index + firstNumber}. satır`,
   emptyLabel = "Henüz satır yok.",
   minRows = 0,
   maxRows,
@@ -75,6 +78,8 @@ export function FormRows<T>({
   addLabel?: string;
   removeLabel?: string;
   duplicateLabel?: string;
+  /** The number of the first record, for rows that go on with a list, such as the articles after the third one. */
+  firstNumber?: number;
   /** Names a record: the heading of its card, and for screen readers. */
   rowTitle?: (row: T, index: number) => string;
   emptyLabel?: ReactNode;
@@ -128,7 +133,13 @@ export function FormRows<T>({
         >
           <span />
           {columns.map((c) => (
-            <span key={c.id} className="min-w-0 truncate py-2 pr-2.5 pl-3">
+            <span
+              key={c.id}
+              className={cn(
+                "min-w-0 truncate py-2 pl-3",
+                c.align === "end" ? "pr-[11px] text-end" : "pr-2.5",
+              )}
+            >
               {c.header}
               {c.required ? <span className="text-destructive"> *</span> : null}
             </span>
@@ -156,7 +167,7 @@ export function FormRows<T>({
                     aria-hidden
                     className="tabular hidden text-muted-foreground text-xs @min-[44rem]:inline"
                   >
-                    {index + 1}
+                    {index + firstNumber}
                   </span>
                   <span className="-my-1 flex gap-1 @min-[44rem]:hidden">
                     <RowButtons

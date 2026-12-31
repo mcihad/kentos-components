@@ -247,7 +247,7 @@ export function PdfViewer({
   className,
   ...props
 }: Omit<ComponentProps<"div">, "children" | "onError" | "onLoad"> & {
-  /** The PDF: a URL (same origin or CORS-enabled) or its bytes. Keep it stable between renders. */
+  /** The PDF: a URL (same origin or CORS-enabled), its bytes, or a `Blob`. Keep it stable between renders. */
   src: PdfSource;
   /** The name the download link saves under. */
   fileName?: string;

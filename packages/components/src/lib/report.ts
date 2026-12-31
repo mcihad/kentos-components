@@ -941,16 +941,4 @@ export function normalizePageRange(text: string, pageCount: number): string | nu
   return out.join(",");
 }
 
-/** True when a PDF can be printed from a hidden frame (not Safari, and a PDF viewer is on). */
-export function canPrintPdfInFrame(
-  nav: (Pick<Navigator, "userAgent"> & { pdfViewerEnabled?: boolean }) | undefined = typeof navigator ===
-  "undefined"
-    ? undefined
-    : navigator,
-): boolean {
-  const agent = nav?.pdfViewerEnabled === true ? nav.userAgent : null;
-  if (agent === null) {
-    return false;
-  }
-  return !(/safari/i.test(agent) && !/(chrome|chromium|crios|fxios|edg|android)/i.test(agent));
-}
+export { canPrintPdfInFrame } from "./print-file";

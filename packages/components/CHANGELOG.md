@@ -4,6 +4,23 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## Unreleased
+
+### New
+
+- `SheetTable`: an official table to read, with headings in two levels, lines between the cells, sums in bold, and its
+  first columns in place while the others scroll. Thousands of rows stay quick.
+- `printFile`: prints a PDF that the application holds, without a detour over the downloads.
+- `FormRows` counts its rows from `firstNumber`, for those that go on with a list, and `align: "end"` puts the heading of a
+  column over the amounts at its right.
+- `PdfViewer` also takes a `Blob`, such as the answer of a request.
+
+### Changed
+
+- `FormRows`: numbers and days stand on one line with the texts beside them, no longer a pixel higher.
+- `PdfViewer`: a page that fits the width gets no larger than 1¼ of its size on paper, so a letter in a wide window is read
+  and not looked at.
+
 ## 0.15.0 — 2026-12-31
 
 ### New

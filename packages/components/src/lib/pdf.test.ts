@@ -90,6 +90,14 @@ describe("pageBox and canvasScale", () => {
     expect(pageBox(a4, 344, 2)).toEqual({ width: 688, height: 974 });
   });
 
+  it("does not blow a page up on a wide screen", () => {
+    // 595 points are 793 pixels on paper.
+    expect(pageBox(a4, 1600, 1).width).toBe(992);
+    expect(pageBox(a4, 1600, 2).width).toBe(1983);
+    // A page across the paper may be wider.
+    expect(pageBox({ width: 842, height: 595 }, 1600, 1).width).toBe(1403);
+  });
+
   it("is empty until the viewer's width is known", () => {
     expect(pageBox(a4, 0, 1)).toEqual({ width: 0, height: 0 });
     expect(pageBox({ width: 0, height: 0 }, 300, 1)).toEqual({ width: 0, height: 0 });

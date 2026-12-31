@@ -79,6 +79,7 @@ const DesignToolsPage = area(() => import("./pages/design-tools"), "DesignToolsP
 const DialogsPage = area(() => import("./pages/dialogs"), "DialogsPage");
 const DrawerPage = area(() => import("./pages/drawer"), "DrawerPage");
 const EntryTablePage = area(() => import("./pages/entry-table"), "EntryTablePage");
+const SheetTablePage = area(() => import("./pages/sheet-table"), "SheetTablePage");
 const ExplorerPage = area(() => import("./pages/explorer"), "ExplorerPage");
 const FeedbackPage = area(() => import("./pages/feedback"), "FeedbackPage");
 const FieldWorkPage = area(() => import("./pages/field-work"), "FieldWorkPage");
@@ -908,6 +909,12 @@ const sections: Section[] = [
             "Tutar yazma tablosu",
             "EntryTable, tutar girişi, toplu giriş, bütçe, tahmin, Excel gibi, yapıştır, Enter ile alt satır, klavye",
             EntryTablePage,
+          ),
+          whole(
+            "sheet-table",
+            "Resmî tablo",
+            "SheetTable, cetvel, icmal, rapor, iki katlı başlık, geniş tablo, ızgara, grid, sabit sütun, binlerce satır",
+            SheetTablePage,
           ),
           part(
             "record-list",

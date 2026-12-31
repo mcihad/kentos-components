@@ -480,10 +480,10 @@ it is a chunk of its own (see [integration.md](../integration.md)).
 
 | Prop                                  | Notes                                                                                                                                                             |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src`                                 | a URL (same origin or CORS-enabled) or the bytes (`Uint8Array`, `ArrayBuffer`); keep it stable between renders                                                    |
+| `src`                                 | a URL (same origin or CORS-enabled), the bytes (`Uint8Array`, `ArrayBuffer`), or a `Blob`, such as the answer of a request; keep it stable between renders        |
 | `fileName`, `downloadUrl`             | the download link's file name; its target, which is `src` when that is a URL                                                                                      |
 | `page`, `onPageChange`, `defaultPage` | 1-based; setting `page` scrolls to that page, and scrolling reports the page in view                                                                              |
-| `defaultZoom`, `minZoom`, `maxZoom`   | zoom 1 fits the page to the width; 0.5 to 4 by default                                                                                                            |
+| `defaultZoom`, `minZoom`, `maxZoom`   | zoom 1 fits the page to the width, or to 1¼ of its size on paper in a wide frame; 0.5 to 4 by default                                                             |
 | `loadOptions`                         | `PdfLoadOptions`: `workerSrc`, `cMapUrl`, `standardFontDataUrl`, `wasmUrl` (see `lib/pdf`)                                                                        |
 | `onLoad`, `onError`                   | `({ pages })` once the document opened; the pdf.js error when it did not                                                                                          |
 | `errorText`                           | replaces the sentence of the error state                                                                                                                          |

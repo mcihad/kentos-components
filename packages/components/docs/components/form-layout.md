@@ -151,14 +151,15 @@ Repeating records inside a form (hissedarlar, bağımsız bölümler, kalemler):
 table whose cells are the fields from 44rem of width, a card per record below.
 For records that are only shown use `DataTable`.
 
-| Prop                                                      | Type / values                    | Notes                                                                                                                |
-| --------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `label`, `rows`, `rowKey`                                 | `string`, `T[]`, `(row, i) => …` | required; `rowKey` must be stable, not the index                                                                     |
-| `columns`                                                 | `FormRowsColumn<T>[]`            | `id`, `header`, `cell(row, i)`, `width` (`"2fr"`, `"7rem"`), `error(row, i)`, `required`, `short`, `check`, `footer` |
-| `rowTitle`                                                | `(row, i) => string`             | names a record ("3. satır")                                                                                          |
-| `onAdd`, `onRemove`, `onDuplicate`                        | `() => void`, `(i) => void`      | each shows its button; a new record takes the focus                                                                  |
-| `minRows`, `maxRows`, `disabled`                          |                                  |                                                                                                                      |
-| `addLabel`, `removeLabel`, `duplicateLabel`, `emptyLabel` | `string`                         |                                                                                                                      |
+| Prop                                                      | Type / values                    | Notes                                                                                                                                                               |
+| --------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`, `rows`, `rowKey`                                 | `string`, `T[]`, `(row, i) => …` | required; `rowKey` must be stable, not the index                                                                                                                    |
+| `columns`                                                 | `FormRowsColumn<T>[]`            | `id`, `header`, `cell(row, i)`, `width` (`"2fr"`, `"7rem"`), `error(row, i)`, `required`, `short`, `check`, `align` of the heading (`"end"` over amounts), `footer` |
+| `rowTitle`                                                | `(row, i) => string`             | names a record ("3. satır")                                                                                                                                         |
+| `firstNumber`                                             | `1`, `number`                    | the number of the first record, for rows that go on with a list                                                                                                     |
+| `onAdd`, `onRemove`, `onDuplicate`                        | `() => void`, `(i) => void`      | each shows its button; a new record takes the focus                                                                                                                 |
+| `minRows`, `maxRows`, `disabled`                          |                                  |                                                                                                                                                                     |
+| `addLabel`, `removeLabel`, `duplicateLabel`, `emptyLabel` | `string`                         |                                                                                                                                                                     |
 
 ## `common/form-view-menu` — `FormViewMenu`, `FormViewOptions`, type `FormViewTexts`
 

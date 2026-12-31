@@ -44,6 +44,7 @@ Shared conventions:
 | Compare two versions               | of a text or a script: `TextDiff`; of a record: `AuditViewer`; two photos: `BeforeAfter`      |
 | Records typed in inside a form     | `FormRows` (a table of fields; cards on phones)                                               |
 | Many numbers one after the other   | `EntryTable` (keys of a spreadsheet, paste a column, each number saves itself)                |
+| An official table with 20 columns  | `SheetTable` (headings in two levels, lines between cells, sums, thousands of rows)           |
 | Signature (receipts, records)      | `SignaturePad` (finger, pen or mouse; stroke data, `signatureToSvg`)                          |
 | Field with buttons (search, send)  | `ButtonInput` (left/right actions, keyboard shortcuts)                                        |
 | Records under their subjects       | `DataTable` `groupOf`: headings between the rows, nothing to open                             |
@@ -451,6 +452,8 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/permission-matrix` PermissionMatrix — role × permission table for hundreds of both: windowed, sticky names, groups, search, unsaved changes; one role at a time on phones.
 - `common/data-table` DataTable, DataColumn, groupRows, treeRows — sortable records table: frozen first column and fixed header for wide tables, headings between the rows (`groupOf`), tree rows (`getSubRows`), a current row, checked rows with a bar for bulk actions (`checkable`, `bulkActions`), totals (`total` of a column); one-line cells, whole under the pointer; download in the footer; a native-style list with a sort sheet on phones.
 - `common/entry-table` EntryTable, EntryColumn, EntryChange — many numbers typed one after the other: Enter goes to the next row, a copied column fills the rows below, each number saves itself, sums in the headings and at the end; a list with one field a row on phones.
+- `common/sheet-table` SheetTable, SheetColumn, SheetRow — an official table to read: headings in two levels, lines between the cells, sums in bold, the first columns in place while the others scroll, only the rows in view drawn.
+- `lib/sheet-layout` sheetHeadings, pinnedOffsets, sheetPlaces, rowsInView — the headings, the places, and the rows in view of a sheet, without a page.
 - `lib/entry-grid` columnsThatFit, columnWidths, headedRows, pastedCells, entryMove — the columns, the headings, the paste, and the keys of `EntryTable`.
 - `lib/entry-queue` createEntryQueue, isUnsaved — values that save themselves, one save after the other, with those that failed.
 - `common/table-export` TableExport, TableExportProvider — "Dışa aktar": the records on the screen or all of them as an Excel, OpenOffice, CSV or text file.
@@ -499,6 +502,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `lib/layers` stopSubmitAtEdge, keepOpenOnToast — a form in a layer never submits the one below, and a toast press never closes a layer.
 - `lib/table-file` tableFile, tableFileName — a table as an Excel, OpenOffice, CSV or text file, without a library.
 - `lib/save-file` saveFile — puts a file made in the browser in the downloads.
+- `lib/print-file` printFile, canPrintPdfInFrame — prints a PDF that the application holds, in the print window of the browser or in a tab of its own.
 - `lib/zip` zip, unzip, crc32 — a ZIP archive, for formats that are one inside.
 
 Tokens: [tokens.md](tokens.md). Appearance: [theming.md](theming.md).

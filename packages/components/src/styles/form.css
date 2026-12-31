@@ -599,6 +599,11 @@
       --shadow-focus-danger-bordered: 0 0 transparent;
       padding-block: 1px;
     }
+    /* The texts of a row stand on one line. With the 21px of ordinary text half a pixel would be left over in a control of an
+       even height, and the browser rounds it up in one kind of control and down in the one beside it. */
+    .form-rows-row > [data-slot="field"] > [data-slot="field-control"] :is(input, button) {
+      --tw-leading: 1.25rem;
+    }
     .form-rows-row > [data-slot="field"][data-check] > [data-slot="field-control"] {
       justify-content: center;
       min-height: calc(var(--control-h-md) + 2px);

@@ -15,8 +15,8 @@
 
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
-/** A PDF as a URL (same origin or CORS-enabled) or as its bytes. */
-export type PdfSource = string | URL | Uint8Array | ArrayBuffer;
+/** A PDF as a URL (same origin or CORS-enabled), as its bytes, or as the file that a request answered. */
+export type PdfSource = string | URL | Uint8Array | ArrayBuffer | Blob;
 
 /** How pdf.js is set up; every field is optional. */
 export type PdfLoadOptions = {
@@ -44,9 +44,10 @@ export type { PDFDocumentProxy as PdfDocument, PDFPageProxy as PdfPage };
 /** The size of a page in PDF points at scale 1. */
 export type PdfPageSize = { width: number; height: number };
 
-function toInput(source: PdfSource): { url: string } | { data: Uint8Array } {
+async function toInput(source: PdfSource): Promise<{ url: string } | { data: Uint8Array }> {
   if (typeof source === "string") return { url: source };
   if (source instanceof URL) return { url: source.href };
+  if (source instanceof Blob) return { data: new Uint8Array(await source.arrayBuffer()) };
   // pdf.js takes ownership of the bytes it is given; a copy leaves the caller's intact.
   return { data: source instanceof ArrayBuffer ? new Uint8Array(source.slice(0)) : source.slice() };
 }
@@ -56,6 +57,8 @@ function toInput(source: PdfSource): { url: string } | { data: Uint8Array } {
  * pdf.js' error; `pdfProblem` tells which kind. Call `destroy` when done.
  */
 export async function openPdf(source: PdfSource, options: PdfLoadOptions = {}): Promise<PdfHandle> {
+  // Read before the worker starts, so a file that cannot be read leaves none behind.
+  const input = await toInput(source);
   const pdfjs = await import("pdfjs-dist");
   let worker: InstanceType<typeof pdfjs.PDFWorker> | undefined;
   let port: Worker | undefined;
@@ -66,7 +69,7 @@ export async function openPdf(source: PdfSource, options: PdfLoadOptions = {}): 
     worker = pdfjs.PDFWorker.create({ port });
   }
   const task = pdfjs.getDocument({
-    ...toInput(source),
+    ...input,
     ...(worker ? { worker } : {}),
     ...(options.cMapUrl ? { cMapUrl: options.cMapUrl, cMapPacked: true } : {}),
     ...(options.standardFontDataUrl ? { standardFontDataUrl: options.standardFontDataUrl } : {}),
@@ -168,14 +171,21 @@ export function anchorScroll(scroll: number, focal: number, oldSize: number, new
   return Math.max(0, (scroll + focal) * (newSize / oldSize) - focal);
 }
 
+/** A page that fits the width is at most so many times as large as on paper: letters larger than that read no better. */
+const largestFit = 1.25;
+
+/** CSS pixels in a point, in which a PDF measures. */
+const pixelsPerPoint = 96 / 72;
+
 /**
  * The on-screen size (CSS px) of a page: `fitWidth` is the width that fills
- * the viewer, `zoom` 1 shows the page that wide; the height keeps the page's
+ * the viewer, `zoom` 1 shows the page that wide, or 1¼ of its size on paper
+ * where the viewer is wider than that; the height keeps the page's
  * proportions.
  */
 export function pageBox(natural: PdfPageSize, fitWidth: number, zoom: number): PdfPageSize {
   if (natural.width <= 0 || natural.height <= 0 || fitWidth <= 0) return { width: 0, height: 0 };
-  const width = Math.round(fitWidth * zoom);
+  const width = Math.round(Math.min(fitWidth, natural.width * pixelsPerPoint * largestFit) * zoom);
   return { width, height: Math.round((width * natural.height) / natural.width) };
 }
 

@@ -379,6 +379,48 @@ Phones, and a place too narrow for the columns that are not `optional`, get a
 list: one typed column stands beside the name, or below it where large letters
 leave no room, and several stand below it, two in a row.
 
+## `common/sheet-table` — `SheetTable`, types `SheetColumn`, `SheetRow`
+
+An official table to read, such as the forms of a budget or a trial balance: many narrow columns with lines between
+them, headings in two levels, and sums in bold. It fills its box and scrolls in it. The headings stay at the top, `total`
+at the bottom, and the `pinned` columns at the left. Where these would take the room of the others, such as on a phone, only the one that `grows` stays, a little narrower: the codes slide away, and the name of a row stops at the edge. Where the codes alone would fill the view, it begins with the names, and the codes wait to the left. Beyond 200 rows it
+only draws those in view.
+
+```tsx
+<SheetTable
+  caption="Program sınıflandırması"
+  columns={[
+    { id: "code", group: "Kod", header: "Program", width: 72, align: "center", pinned: true },
+    { id: "name", header: "Açıklama", width: 260, grows: true, pinned: true },
+    { id: "budget", group: "2026", header: "Bütçe ödeneği", width: 116, align: "end" },
+    { id: "spent", group: "2026", header: "Harcama", width: 116, align: "end" },
+  ]}
+  rows={[{ id: "2", tone: "sum", cells: ["2", "Şehircilik", "48.200.000", "31.450.000"] }]}
+  total={{ id: "total", cells: ["", "Genel toplam", "48.200.000", "31.450.000"] }}
+  className="h-[32rem]"
+/>;
+```
+
+| Prop      | Type / values                                                                     | Notes                                                                                                                                                                                                                              |
+| --------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `caption` | `string`                                                                          | the name of the table for a screen reader                                                                                                                                                                                          |
+| `columns` | `SheetColumn[]`: `id`, `header`, `group?`, `width`, `grows?`, `align?`, `pinned?` | `width` in pixels for text of the usual size; larger text makes the columns wider. Neighbours with the same `group` stand under one heading. One column `grows` into the room that is left. Only the first columns can be `pinned` |
+| `rows`    | `SheetRow[]`: `id`, `cells`, `tone?`                                              | a cell for each column, already formatted. In a row with fewer cells the last one spans the columns that are left, for a heading or a note. `tone`: `"sum"` adds up others, `"heading"` names what stands below                    |
+| `total`   | `SheetRow`                                                                        | the sum of all rows                                                                                                                                                                                                                |
+| `loading` | `boolean`                                                                         | grey bars in place of the rows                                                                                                                                                                                                     |
+| `empty`   | `ReactNode`                                                                       | what stands there without rows                                                                                                                                                                                                     |
+
+Every row has one line, 32 pixels high; a text that does not fit ends in an ellipsis, and a pointer on it shows the whole.
+Where the names give way to the numbers, such as on a phone, each has two lines. In a wide view the column that `grows` takes a
+part of the room that is left, and the others share the rest, so the numbers stay near their names.
+Give the box a height with a class. Records that people sort, filter, and open are a `DataTable`, and numbers that
+somebody types an `EntryTable`.
+
+## `lib/sheet-layout` — `sheetHeadings`, `pinnedOffsets`, `sheetPlaces`, `rowsInView`, types `SheetPlace`, `SheetPlaces`, `SheetHeading`
+
+What `SheetTable` works out without a page: which heading stands over which columns, where the pinned columns begin, and
+which rows are in view at a place of the scroll bar.
+
 ## `lib/entry-grid` — `columnsThatFit`, `columnWidths`, `headedRows`, `pastedCells`, `entryMove`, types `FitColumn`, `EntryHeading`, `EntryBlock`, `EntryMove`
 
 What `EntryTable` works out without a page: which columns have room beside the
