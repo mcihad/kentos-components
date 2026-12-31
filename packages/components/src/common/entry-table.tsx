@@ -96,10 +96,13 @@ export type EntryColumn<T> = {
   editable?: boolean | ((row: T) => boolean);
   /** Digits after the comma (0 by default). */
   decimals?: number;
-  /** A typed number below it becomes it (0 by default; a lower one allows a minus). */
-  min?: number;
-  /** A typed number above it becomes it. */
-  max?: number;
+  /** A typed number below it becomes it (0 by default; a lower one allows a minus); a function says it for each row. */
+  min?: number | ((row: T) => number);
+  /**
+   * A typed number above it becomes it; a function says it for each row. Where nothing above zero fits, such as for a
+   * refund among the income, a number that is typed or pasted without its minus gets it by itself.
+   */
+  max?: number | ((row: T) => number);
   /**
    * A sum in the heading of each group and at the end, empty where none of its rows has a number; a function works it out
    * from the sums of other columns. `isFilled` says whether every row has a number in a column, for a comparison that means
@@ -154,6 +157,18 @@ const isEditable = <T,>(column: EntryColumn<T>, row: T) =>
   typeof column.editable === "function" ? column.editable(row) : (column.editable ?? false);
 
 const alignOf = <T,>(column: EntryColumn<T>) => column.align ?? (column.value ? "end" : "start");
+
+/** The lowest and the highest number that a cell takes. */
+type Limits = { min: number; max: number };
+
+const limitsOf = <T,>({ min = 0, max = Number.POSITIVE_INFINITY }: EntryColumn<T>, row: T): Limits => ({
+  min: typeof min === "function" ? min(row) : min,
+  max: typeof max === "function" ? max(row) : max,
+});
+
+/** The number that a cell takes for a typed one, which gets the minus that people leave out where it can be no other. */
+const within = (value: number, { min, max }: Limits) =>
+  Math.min(max, Math.max(min, max <= 0 && value > 0 ? -value : value));
 
 /** Many numbers typed one after the other, each saved as its cell is left; see the notes at the top of this file. */
 export function EntryTable<T>({
@@ -257,7 +272,7 @@ export function EntryTable<T>({
         if (to.column && value === null) continue;
         if (to.row === undefined || !to.column || value === null) left += 1;
         else if (isEditable(to.column, to.row)) {
-          values.set(cellKey(getRowId(to.row), to.column.id), clamp(value, to.column));
+          values.set(cellKey(getRowId(to.row), to.column.id), within(value, limitsOf(to.column, to.row)));
         }
       }
     }
@@ -270,7 +285,8 @@ export function EntryTable<T>({
       card={card}
       label={`${rowName(row)}, ${column.header}`}
       rowId={getRowId(row)}
-      column={column}
+      columnId={column.id}
+      limits={limitsOf(column, row)}
       format={formatOf(column)}
       value={held(row, column.id)}
       fallback={written(column, column.fallback?.(row) ?? null)}
@@ -383,9 +399,6 @@ type EntryParts<T> = {
   box: RefObject<HTMLDivElement | null>;
 };
 
-const clamp = (value: number, { min = 0, max = Number.POSITIVE_INFINITY }: { min?: number; max?: number }) =>
-  Math.min(max, Math.max(min, value));
-
 /** The width of an element, and the pixels of a rem, which the size of the text changes. */
 function useWidth(element: RefObject<HTMLElement | null>) {
   const [size, setSize] = useState({ width: 0, rem: 16 });
@@ -451,11 +464,12 @@ const cellField = cn(
 );
 
 /** One number that people type. It is shown as it is saved until somebody types. */
-function EntryField<T>({
+function EntryField({
   card,
   label,
   rowId,
-  column,
+  columnId,
+  limits,
   format,
   value,
   fallback,
@@ -468,7 +482,8 @@ function EntryField<T>({
   card: boolean;
   label: string;
   rowId: string;
-  column: EntryColumn<T>;
+  columnId: string;
+  limits: Limits;
   format: AmountFormat;
   value: number | null;
   /** What the empty field shows, written like a number of it. */
@@ -482,7 +497,7 @@ function EntryField<T>({
   const say = useKitWords();
   const reason = useId();
   const input = useRef<HTMLInputElement>(null);
-  const allowNegative = (column.min ?? 0) < 0;
+  const allowNegative = limits.min < 0;
   // The text that somebody is typing, null while nobody does. The ref is read by the events of one key press, which come
   // before the next drawing.
   const typing = useRef<string | null>(null);
@@ -494,12 +509,18 @@ function EntryField<T>({
   const saved = value === null ? "" : formatAmount(value, format);
   const shown = text ?? saved;
   const failed = state === "failed";
+  // Enter in the last row stays in its field, whose number may get its minus or its limit now: it is chosen again, so
+  // that typing still replaces it.
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (text === null && shown && field === document.activeElement) field?.select();
+  }, [text, shown]);
 
   const commit = () => {
     if (typing.current === null) return false;
     const read = maskAmount(typing.current, 0, { ...format, allowNegative }).value;
     write(null);
-    const next = read === null ? null : clamp(read, column);
+    const next = read === null ? null : within(read, limits);
     if (next === value && !failed) return false;
     onCommit(next);
     return true;
@@ -552,10 +573,12 @@ function EntryField<T>({
 
   const own: ComponentProps<"input"> & Record<`data-${string}`, string | undefined> = {
     type: "text",
-    "data-entry": column.id,
+    "data-entry": columnId,
     "data-row": rowId,
     "data-changed": text !== null || failed ? "" : undefined,
-    inputMode: allowNegative ? undefined : format.fractionDigits > 0 ? "decimal" : "numeric",
+    // The digits of a phone have no minus, which a cell for numbers below zero writes by itself.
+    inputMode:
+      allowNegative && limits.max > 0 ? undefined : format.fractionDigits > 0 ? "decimal" : "numeric",
     enterKeyHint: "next",
     autoComplete: "off",
     "aria-label": label,

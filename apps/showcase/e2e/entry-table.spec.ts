@@ -181,6 +181,36 @@ test.describe("A table that people type numbers into", () => {
     await expect(sums).toContainText("31.656.400");
   });
 
+  test("writes the minus of a refund by itself, and takes none in the other rows", async ({ page }) => {
+    const incomes = demo(page, "Toplamdan düşen satırlar");
+    const sum = incomes.locator('[data-slot="entry-table-total"]');
+    const refund = incomes.getByRole("textbox", { name: "İade edilen biletler, 2028 tahmini" });
+    await refund.focus();
+    await page.keyboard.type("60000");
+    await page.keyboard.press("Enter");
+    await expect(refund).toHaveValue("-60.000");
+    await expect(sum).toContainText("2.490.000");
+    // Its field is the last one, so it keeps the focus: what comes next replaces the number.
+    await expect.poll(() => isAllChosen(refund)).toBe(true);
+    await paste(refund, "70.000");
+    await refund.blur();
+    await expect(refund).toHaveValue("-70.000");
+    // Whoever writes the minus gets no second one.
+    await refund.fill("-80000");
+    await refund.blur();
+    await expect(refund).toHaveValue("-80.000");
+    await expect(sum).toContainText("2.470.000");
+    const rent = incomes.getByRole("textbox", { name: "Kira gelirleri, 2028 tahmini" });
+    await rent.focus();
+    await page.keyboard.type("-1800000");
+    await page.keyboard.press("Enter");
+    await expect(rent).toHaveValue("1.800.000");
+    // A copied column brings the refund without its minus.
+    await paste(rent, "1.900.000\n850.000\n90.000");
+    await expect(refund).toHaveValue("-90.000");
+    await expect(sum).toContainText("2.660.000");
+  });
+
   test("gives the number back with Escape before the window around it closes", async ({ page, isMobile }) => {
     const open = page.getByRole("button", { name: "Tahminleri yaz" });
     await (isMobile ? open.tap() : open.click());

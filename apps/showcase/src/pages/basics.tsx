@@ -746,7 +746,7 @@ export function BasicsPage() {
 
       <Demo
         title="Adımlar"
-        description="Çok adımlı akışlar: kurulum sihirbazı, içe aktarma. current'tan önceki adımlar tamamlanmış sayılır; state ile tek tek değiştirilebilir (hata). Telefonda yatay adımların yalnızca daireleri kalır, şu anki adımın başlığı altta yazar. Dikey adımlar şu anki adımın altında içerik gösterebilir."
+        description="Çok adımlı akışlar: kurulum sihirbazı, içe aktarma. current'tan önceki adımlar tamamlanmış sayılır; state ile tek tek değiştirilebilir (hata). Telefonda yatay adımların yalnızca daireleri kalır, şu anki adımın başlığı ve açıklaması altta yazar. Dikey adımlar şu anki adımın altında içerik gösterebilir."
         className="grid w-full gap-8"
         code={`<Stepper current={step}>
   <Step title="Proje" description="Ad ve platform" />

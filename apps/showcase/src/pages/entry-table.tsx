@@ -79,6 +79,14 @@ const lines: Line[] = [
   line("03.07.30", "Bakım ve onarım", lights, [260_000, 300_000, null]),
 ];
 
+/** What comes in, less what is paid back: these amounts lie below zero, so the sum is a plain sum. */
+const income: Line[] = [
+  line("01.10", "Kira gelirleri", "", [1_180_000, 1_400_000, 1_750_000]),
+  line("01.20", "Bilet gelirleri", "", [540_000, 620_000, 800_000]),
+  line("09.10", "İade edilen biletler", "", [-38_000, -45_000, null]),
+];
+const isRefund = (row: Line) => row.code.startsWith("09");
+
 const rise = (before: number | null, now: number | null) => {
   if (!before || !now) return "";
   const percent = Math.round((now / before - 1) * 100);
@@ -180,6 +188,15 @@ const years: EntryColumn<Line>[] = [
   },
 ];
 
+const estimate: EntryColumn<Line>[] = columns
+  .filter(({ id }) => ["code", "name", "before", "next"].includes(id))
+  .map((column) => ({
+    ...column,
+    header: { name: "Gelir", before: "2027 tahmini", next: "2028 tahmini" }[column.id] ?? column.header,
+    min: (row) => (isRefund(row) ? -999_999_999 : 0),
+    max: (row) => (isRefund(row) ? 0 : 999_999_999),
+  }));
+
 /** The proposal without a menu, which nobody changes any more once it is sent. */
 const finished = (isSent: boolean): EntryColumn<Line>[] =>
   columns
@@ -189,8 +206,8 @@ const finished = (isSent: boolean): EntryColumn<Line>[] =>
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The rows of an application, with a server that takes a moment, and that can be out of reach. */
-function useLines({ fails = false }: { fails?: boolean } = {}) {
-  const [rows, setRows] = useState(lines);
+function useLines({ fails = false, start = lines }: { fails?: boolean; start?: Line[] } = {}) {
+  const [rows, setRows] = useState(start);
   const save = async (changes: EntryChange<Line>[]) => {
     await wait(400);
     if (fails) {
@@ -222,6 +239,7 @@ export function EntryTablePage() {
   const proposal = useLines({ fails });
   const sending = useLines();
   const estimates = useLines();
+  const incomes = useLines({ start: income });
   const inWindow = useLines();
   const states = useLines();
   const table = useRef<HTMLDivElement>(null);
@@ -299,6 +317,25 @@ export function EntryTablePage() {
 />`}
       >
         <EntryTable {...estimates} caption="Tahminler" columns={years} rows={estimates.rows.slice(0, 5)} />
+      </Demo>
+
+      <Demo
+        title="Toplamdan düşen satırlar"
+        description="İade gibi satırların tutarı eksidir, bu yüzden toplam düz bir toplamadır. min ve max satıra göre değişir; en çok 0 alan hücre eksi işaretini kendisi koyar, yazılmasa da yapıştırılmasa da."
+        className="block p-0 md:p-0"
+        code={`<EntryTable
+  columns={[
+    { id: "name", header: "Gelir", cell: (line) => line.name, mobile: "title" },
+    {
+      id: "next", header: "2028 tahmini", width: "7.5rem", value: (line) => line.next, editable: true, total: true,
+      min: (line) => (line.isRefund ? -999_999_999 : 0),
+      max: (line) => (line.isRefund ? 0 : 999_999_999),
+    },
+  ]}
+  …
+/>`}
+      >
+        <EntryTable {...incomes} caption="Gelirler" columns={estimate} />
       </Demo>
 
       <Demo

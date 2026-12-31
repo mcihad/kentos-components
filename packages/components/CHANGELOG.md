@@ -4,6 +4,17 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## Unreleased
+
+### New
+
+- `EntryTable`: `min` and `max` of a column may ask the row, and a cell that takes nothing above zero writes the minus by
+  itself, for rows that count against the others, such as the refunds among the income.
+
+### Changed
+
+- `Stepper`: on a phone the description of the current step stands under its title, such as the day on which it ends.
+
 ## 0.11.0 — 2026-12-31
 
 ### New

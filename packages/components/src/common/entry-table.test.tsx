@@ -176,4 +176,19 @@ describe("EntryTable", () => {
     expect(html).not.toContain("inputMode");
     expect(draw()).toContain('inputMode="numeric"');
   });
+
+  it("asks the row for its limits, and leaves out the minus of a phone where the cell writes it", () => {
+    const signed: EntryColumn<Line> = {
+      ...amount,
+      editable: true,
+      min: (line) => (line.name === "Su" ? 0 : -1_000),
+      max: (line) => (line.name === "Yakıt" ? 0 : 1_000),
+    };
+    const html = draw({ columns: [...columns.slice(0, 2), signed] });
+    const keyboards = Array.from(
+      html.matchAll(/<input[^>]*>/g),
+      ([tag]) => /inputMode="(\w+)"/.exec(tag)?.[1],
+    );
+    expect(keyboards).toEqual(["numeric", undefined, "numeric"]);
+  });
 });

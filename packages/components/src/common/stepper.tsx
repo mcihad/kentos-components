@@ -7,9 +7,9 @@ import { cn } from "../lib/utils";
  * Steps of a multi-step flow: setup wizards, onboarding, an import. Each
  * step is complete, current, upcoming or failed. Horizontal steppers show
  * numbered circles joined by lines; on phones, and where the titles have no
- * room beside them, only the circles stay, with the current step's title under
- * them. Vertical steppers carry a description and any content under the current
- * step.
+ * room beside them, only the circles stay, with the current step's title and
+ * description under them. Vertical steppers carry a description and any content
+ * under the current step.
  *
  * Steps are links or buttons when given `href` or `onClick` (going back to
  * a finished step), otherwise plain text. The current step has
@@ -98,12 +98,17 @@ export function Stepper({
         })}
       </ol>
       {circlesOnly && currentStep ? (
-        <p className="mt-3 text-center font-medium text-sm text-strong">
-          <span className="text-muted-foreground">
-            Adım {current + 1}/{steps.length}:{" "}
-          </span>
-          {currentStep.title}
-        </p>
+        <div className="mt-3 grid gap-0.5 text-center">
+          <p className="font-medium text-sm text-strong">
+            <span className="text-muted-foreground">
+              Adım {current + 1}/{steps.length}:{" "}
+            </span>
+            {currentStep.title}
+          </p>
+          {currentStep.description ? (
+            <p className="text-muted-foreground text-xs leading-snug">{currentStep.description}</p>
+          ) : null}
+        </div>
       ) : null}
     </nav>
   );

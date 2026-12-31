@@ -112,6 +112,8 @@ test.describe("A part beside the menu of a tablet goes by its own width, not by 
     await openPage(page, "stepper");
     const steps = page.locator('main [data-slot="stepper"][data-orientation="horizontal"]').first();
     await expect(steps.getByText(/^Adım \d\/\d:/)).toBeVisible();
+    // What the step is about, such as its last day, stands nowhere else on a phone.
+    await expect(steps.locator("p").nth(1)).toBeVisible();
     await widen(page);
     await expect(steps.getByText(/^Adım \d\/\d:/)).toHaveCount(0);
   });

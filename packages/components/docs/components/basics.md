@@ -266,7 +266,8 @@ the derived one), `href` or `onClick` (a link or button, e.g. back to a
 finished step) and, in vertical steppers, children shown under the current
 step. The current step has `aria-current="step"`; each step announces its
 state. On phones, and with less than 8.5rem for each step, a horizontal stepper
-keeps only the numbered circles and writes "Adım 2/4: …" underneath.
+keeps only the numbered circles and writes "Adım 2/4: …" underneath, with the
+description of this step.
 
 Type: `StepState` (`complete | current | upcoming | error`).
 
