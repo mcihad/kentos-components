@@ -93,6 +93,15 @@ test.describe("A table that people type numbers into", () => {
     await expect(field(page, "Bakım ve onarım")).toHaveValue("350.000");
   });
 
+  test("hands its box to the page, which leads into the first empty cell", async ({ page, isMobile }) => {
+    const button = card(page).getByRole("button", { name: "Boş tutara git" });
+    await (isMobile ? button.tap() : button.click());
+    await expect(field(page, "Zirai malzeme ve ilaç")).toBeFocused();
+    // The table keeps the box for itself too: its keys still find the rows.
+    await page.keyboard.press("Enter");
+    await expect(field(page, "Personel çalıştırılan bakım ve onarım hizmetleri")).toBeFocused();
+  });
+
   test("keeps a number that could not be saved, and tries it again", async ({ page, isMobile }) => {
     await refuse(page, isMobile);
     const water = field(page, "Su");
@@ -113,7 +122,14 @@ test.describe("A table that people type numbers into", () => {
     await water.blur();
     await expect(water).toHaveAttribute("aria-invalid", "true");
     await refuse(page, isMobile);
-    await status.getByRole("button", { name: "Yeniden dene" }).click();
+    const again = status.getByRole("button", { name: "Yeniden dene" });
+    // A finger finds it a little above and below its letters too.
+    const reaches = await again.evaluate((el) => {
+      const { left, top, bottom } = el.getBoundingClientRect();
+      return [top - 6, bottom + 6].map((y) => el.contains(document.elementFromPoint(left + 4, y)));
+    });
+    expect(reaches).toEqual([true, true]);
+    await again.click();
     await expect(water).not.toHaveAttribute("aria-invalid", "true");
     await expect(water).toHaveValue("4.200.000");
     await expect(status).toHaveText("Kaydedildi");
@@ -139,6 +155,32 @@ test.describe("A table that people type numbers into", () => {
     await expect(cell("Su, 2030 tahmini")).toHaveValue("4");
   });
 
+  test("shows the number in force until somebody types one, and again once it is deleted", async ({
+    page,
+  }) => {
+    const years = demo(page, "Birden çok sütuna yazmak");
+    const cell = (name: string) => years.getByRole("textbox", { name });
+    const sums = years.locator('[data-slot="entry-table-total"]');
+    const water = cell("Su, 2029 tahmini");
+    await expect(water).toHaveValue("");
+    await expect(water).toHaveAttribute("placeholder", "4.640.000");
+    await expect(sums).toContainText("31.656.400");
+    // Looking at it changes nothing.
+    await water.focus();
+    await page.keyboard.press("Enter");
+    await expect(water).toHaveValue("");
+    await water.focus();
+    await page.keyboard.type("5000000");
+    await page.keyboard.press("Enter");
+    await expect(water).toHaveValue("5.000.000");
+    await expect(sums).toContainText("32.016.400");
+    await expect(cell("Su, 2030 tahmini")).toHaveAttribute("placeholder", "5.600.000");
+    await water.fill("");
+    await water.blur();
+    await expect(water).toHaveAttribute("placeholder", "4.640.000");
+    await expect(sums).toContainText("31.656.400");
+  });
+
   test("gives the number back with Escape before the window around it closes", async ({ page, isMobile }) => {
     const open = page.getByRole("button", { name: "Tahminleri yaz" });
     await (isMobile ? open.tap() : open.click());
@@ -147,7 +189,7 @@ test.describe("A table that people type numbers into", () => {
     await water.focus();
     await page.keyboard.type("5");
     await page.keyboard.press("Escape");
-    await expect(water).toHaveValue("4.640.000");
+    await expect(water).toHaveValue("");
     await expect(dialog).toBeVisible();
     // Nothing is left to give back, so the key belongs to the window.
     await page.keyboard.press("Escape");
@@ -184,6 +226,30 @@ test.describe("A table that people type numbers into", () => {
         for (const [column = 0, end] of cells.filter(([at = 0]) => at >= 2))
           expect(end).toBe(ends.get(column));
     }
+  });
+
+  test("keeps the numbers beside the names of a phone once nobody types them, above their sums", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "A wide table keeps all of its columns.");
+    const sending = demo(page, "Artık yazılmayan tutarlar");
+    /** Where the letters of a number end. */
+    const endOf = (part: Locator) =>
+      part.evaluate((node) => {
+        const { paddingRight, borderRightWidth } = getComputedStyle(node);
+        const inset = Number.parseFloat(paddingRight) + Number.parseFloat(borderRightWidth);
+        return node.getBoundingClientRect().right - inset;
+      });
+    const end = await endOf(
+      sending.locator('[data-slot="entry-table-total"]').getByText("31.890.000", { exact: true }),
+    );
+    const typed = await endOf(sending.getByRole("textbox", { name: "Su, 2028 teklifi" }));
+    expect(Math.abs(typed - end)).toBeLessThanOrEqual(1);
+    await sending.getByRole("switch", { name: "Teklif gönderildi" }).tap();
+    await expect(sending.getByRole("textbox")).toHaveCount(0);
+    const read = await endOf(sending.getByText("4.000.000", { exact: true }));
+    expect(Math.abs(read - end)).toBeLessThanOrEqual(1);
   });
 
   test("keeps the field in sight between the head and the sums", async ({ page, isMobile }) => {

@@ -4,6 +4,29 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## Unreleased
+
+### New
+
+- `EntryTable`: a column may have a `fallback`, the number in force while its cell is empty, such as an estimate that
+  follows from a rate. It stands pale in the field, counts in the sums, and comes back when what was typed is deleted.
+- `EntryTable`: a `total` that works itself out from other sums also learns with `isFilled("amount")` whether every row has a
+  number there, so a comparison such as "+%12" waits until the last amount is typed.
+
+### Changed
+
+- `EntryTable`: a sum of `total: true` is empty where none of its rows has a number, instead of 0.
+- `EntryTable`: a column with `editable: false` keeps its place on a phone, with its number instead of a field and with its
+  sums. A column that a phone should leave out has no `editable`.
+- `EntryTable`: on a phone the fields of a table without a menu reach the edge at which their sums end, and "Yeniden dene"
+  takes the finger a little above and below its letters.
+- `EntryTable`: a `ref` or an `onKeyDown` from outside no longer takes the place of its own, without which its columns and
+  its keys did not work.
+- `CardContent flush`: around an `EntryTable` it drops the padding above and below too, and the last row keeps inside the
+  round corners of the card, as around a `DataTable`.
+- `WindowDialog`: a window without a field takes the focus itself when it opens, and not the first button of its header.
+- `WindowDialogHeader`: a description of which only a letter or two would show beside its title is only read out.
+
 ## 0.10.1 — 2026-12-31
 
 ### Changed

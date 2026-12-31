@@ -26,13 +26,13 @@ padding.
 </Card>;
 ```
 
-| Part          | Props                                                                                                                                                     |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Card`        | `tone` (`default`, `muted`, `brand`), `interactive` (hover/focus for links), `asChild`                                                                    |
-| `CardHeader`  | `divider` (rule below; use before lists and tables); grid with `CardAction` top right                                                                     |
-| `CardTitle`   | `h3`; `asChild` for another heading level                                                                                                                 |
-| `CardContent` | `flush` (no side padding: tables, row lists that pad themselves with `px-(--card-p)`; around a `RecordList` or a `DataTable` none above and below either) |
-| `CardFooter`  | `divider` (rule above)                                                                                                                                    |
+| Part          | Props                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Card`        | `tone` (`default`, `muted`, `brand`), `interactive` (hover/focus for links), `asChild`                                                                                                                 |
+| `CardHeader`  | `divider` (rule below; use before lists and tables); grid with `CardAction` top right                                                                                                                  |
+| `CardTitle`   | `h3`; `asChild` for another heading level                                                                                                                                                              |
+| `CardContent` | `flush` (no side padding: tables, row lists that pad themselves with `px-(--card-p)`; around a `RecordList`, a `DataTable` or an `EntryTable` none above and below either, and its corners stay round) |
+| `CardFooter`  | `divider` (rule above)                                                                                                                                                                                 |
 
 A small control in the `CardAction` (`size="sm"`, `icon-sm`, a badge) stands
 level with the title and adds no height, so the cards of a row line up whether

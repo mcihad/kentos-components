@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useEffectEvent,
   useId,
@@ -83,7 +84,15 @@ export type EntryColumn<T> = {
   cell?: (row: T, shown: (columnId: string) => number | null) => ReactNode;
   /** The number of the cell, null for none. */
   value?: (row: T) => number | null;
-  /** Whether people type the number; a function says in which rows. */
+  /**
+   * The number in force while a cell is empty, such as an estimate that follows from a rate: it stands pale in the field,
+   * counts in the sums, and comes back when what somebody typed over it is deleted.
+   */
+  fallback?: (row: T) => number | null;
+  /**
+   * Whether people type the number; a function says in which rows. With `false` nobody types it any more, and a phone still
+   * has it in its rows, in the place of the field.
+   */
   editable?: boolean | ((row: T) => boolean);
   /** Digits after the comma (0 by default). */
   decimals?: number;
@@ -91,8 +100,12 @@ export type EntryColumn<T> = {
   min?: number;
   /** A typed number above it becomes it. */
   max?: number;
-  /** A sum in the heading of each group and at the end; a function works it out from the sums of other columns. */
-  total?: true | ((sum: (columnId: string) => number) => ReactNode);
+  /**
+   * A sum in the heading of each group and at the end, empty where none of its rows has a number; a function works it out
+   * from the sums of other columns. `isFilled` says whether every row has a number in a column, for a comparison that means
+   * nothing while half of them are still to come.
+   */
+  total?: true | ((sum: (columnId: string) => number, isFilled: (columnId: string) => boolean) => ReactNode);
   /** Leaves when the table has no room for it, the first one first. */
   optional?: boolean;
   /**
@@ -159,10 +172,20 @@ export function EntryTable<T>({
   flush = false,
   mobile,
   className,
+  ref,
+  onKeyDown,
   ...props
 }: EntryTableProps<T>) {
   const say = useKitWords();
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement | null>(null);
+  const setRoot = useCallback(
+    (element: HTMLDivElement | null) => {
+      root.current = element;
+      if (typeof ref === "function") ref(element);
+      else if (ref) ref.current = element;
+    },
+    [ref],
+  );
   const isMobile = useIsMobile(mobile);
   const { width, rem } = useWidth(root);
   const { drafts, queue } = useDrafts({ rows, getRowId, onSave });
@@ -182,10 +205,14 @@ export function EntryTable<T>({
 
   const byId = new Map(columns.map((column) => [column.id, column]));
   const draftOf = (row: T, columnId: string) => drafts.get(cellKey(getRowId(row), columnId));
-  const shown = (row: T, columnId: string) => {
+  /** The number in a cell, null in an empty one. */
+  const held = (row: T, columnId: string) => {
     const draft = draftOf(row, columnId);
     return draft ? draft.value : (byId.get(columnId)?.value?.(row) ?? null);
   };
+  /** The number in force: an empty cell has that of its `fallback`. */
+  const shown = (row: T, columnId: string) =>
+    held(row, columnId) ?? byId.get(columnId)?.fallback?.(row) ?? null;
   const formatOf = (column: EntryColumn<T>): AmountFormat => {
     const decimalSeparator = say(",");
     const groupSeparator = decimalSeparator === "," ? "." : ",";
@@ -197,10 +224,18 @@ export function EntryTable<T>({
     column.cell
       ? column.cell(row, (columnId) => shown(row, columnId))
       : written(column, shown(row, column.id));
+  /** The sum of a column, or null where none of the rows has a number. */
   const sumOf = (some: readonly T[], columnId: string) =>
-    some.reduce((sum, row) => sum + (shown(row, columnId) ?? 0), 0);
+    some.reduce<number | null>((sum, row) => {
+      const number = shown(row, columnId);
+      return number === null ? sum : (sum ?? 0) + number;
+    }, null);
   const totalOf = (some: readonly T[], column: EntryColumn<T>): ReactNode => {
-    if (typeof column.total === "function") return column.total((columnId) => sumOf(some, columnId));
+    if (typeof column.total === "function")
+      return column.total(
+        (columnId) => sumOf(some, columnId) ?? 0,
+        (columnId) => some.every((row) => shown(row, columnId) !== null),
+      );
     return column.total ? written(column, sumOf(some, column.id)) : null;
   };
 
@@ -237,7 +272,8 @@ export function EntryTable<T>({
       rowId={getRowId(row)}
       column={column}
       format={formatOf(column)}
-      value={shown(row, column.id)}
+      value={held(row, column.id)}
+      fallback={written(column, column.fallback?.(row) ?? null)}
       state={draftOf(row, column.id)?.state}
       onCommit={(value) => queue.add(new Map([[cellKey(getRowId(row), column.id), value]]))}
       onRetry={queue.retry}
@@ -300,14 +336,17 @@ export function EntryTable<T>({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the keys belong to the fields; the box only hears them all.
     <div
-      ref={root}
+      ref={setRoot}
       data-slot="entry-table"
       className={cn(
         "relative isolate min-w-0 overflow-clip",
         flush ? "[--cell-edge:var(--card-p)]" : "card [--cell-edge:--spacing(4)]",
         className,
       )}
-      onKeyDown={move}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        move(event);
+      }}
       {...props}
     >
       {error ??
@@ -399,9 +438,13 @@ function useDrafts<T>({ rows, getRowId, onSave }: Pick<EntryTableProps<T>, "rows
   return { drafts, queue };
 }
 
+// A number that people typed is strong, and one that stands there by itself pale.
+const typedNumber =
+  "text-right font-medium text-strong tabular placeholder:font-normal placeholder:text-muted-foreground";
+
 // The cells that people type into: the whole cell is the field, so there is no frame inside the lines of the table.
 const cellField = cn(
-  "block h-[calc(var(--row-h)-1px)] w-full bg-transparent px-2.5 pb-px text-right font-medium text-sm text-strong tabular outline-none [td:last-child_&]:pr-(--cell-edge)",
+  "block h-[calc(var(--row-h)-1px)] w-full bg-transparent px-2.5 pb-px text-right text-sm outline-none [td:last-child_&]:pr-(--cell-edge)",
   "hover:shadow-[inset_0_0_0_1px_var(--input-border-hover)]",
   "focus:bg-(--input-bg) focus:shadow-(--focus-shadow-inset)",
   "aria-invalid:bg-(--input-bg-invalid) aria-invalid:text-(--status-danger-fg) aria-invalid:shadow-[inset_0_0_0_1px_var(--input-border-invalid)] aria-invalid:focus:shadow-[inset_0_0_0_var(--border-w-focus)_var(--destructive)]",
@@ -415,6 +458,7 @@ function EntryField<T>({
   column,
   format,
   value,
+  fallback,
   state,
   onCommit,
   onRetry,
@@ -427,6 +471,8 @@ function EntryField<T>({
   column: EntryColumn<T>;
   format: AmountFormat;
   value: number | null;
+  /** What the empty field shows, written like a number of it. */
+  fallback: string;
   state: EntryState | undefined;
   onCommit: (value: number | null) => void;
   onRetry: () => void;
@@ -516,6 +562,7 @@ function EntryField<T>({
     "aria-invalid": failed || undefined,
     "aria-describedby": failed ? reason : undefined,
     value: shown,
+    placeholder: fallback || undefined,
     onChange: change,
     onPaste: paste,
     onKeyDown: press,
@@ -531,9 +578,9 @@ function EntryField<T>({
   return (
     <div data-slot="entry-field" className="relative min-w-0">
       {card ? (
-        <Input ref={input} {...own} className="scroll-my-24 text-right font-medium text-strong tabular" />
+        <Input ref={input} {...own} className={cn(typedNumber, "scroll-my-24")} />
       ) : (
-        <input ref={input} {...own} className={cn(cellField, "scroll-my-24")} />
+        <input ref={input} {...own} className={cn(typedNumber, cellField, "scroll-my-24")} />
       )}
       {state === "saving" || state === "waiting" ? <LateSpinner /> : null}
       {failed ? (
@@ -590,7 +637,7 @@ function EntryStatus({ states, onRetry }: { states: readonly EntryState[]; onRet
           <button
             type="button"
             onClick={onRetry}
-            className="relative rounded-sm font-medium text-brand-ink underline-offset-4 outline-none after:absolute after:-inset-x-1 after:-inset-y-2 hover:underline focus-visible:shadow-(--focus-shadow)"
+            className="relative rounded-sm font-medium text-brand-ink underline-offset-4 outline-none after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:underline focus-visible:shadow-(--focus-shadow)"
           >
             {say("Yeniden dene")}
           </button>
@@ -638,7 +685,8 @@ function StripCell({ className, children, ...props }: ComponentProps<"th">) {
   return (
     <th {...props} className={cn(className, "relative overflow-visible")}>
       <span aria-hidden className={cn("absolute -inset-y-px left-0 -z-1 w-screen", strongColor)} />
-      <span className="block truncate">{children}</span>
+      {/* A long name is cut off at its side only: above and below it stays the room that the button beside it needs. */}
+      <span className="-my-2 block truncate py-2">{children}</span>
     </th>
   );
 }
@@ -802,7 +850,8 @@ function EntryCards<T>({
   const title = columns.find((column) => column.mobile === "title") ?? columns[0];
   const subtitles = columns.filter((column) => column.mobile === "subtitle");
   const trailing = columns.filter((column) => column.mobile === "trailing");
-  const typed = columns.filter((column) => column.editable);
+  // Also those that nobody types any more: without them a phone would show the names of a finished list and no amounts.
+  const typed = columns.filter((column) => column.editable !== undefined);
   // One field stands beside the name where there is room for both; several stand below it, two in a row.
   const only = typed.length === 1 ? typed[0] : undefined;
   const beside = isNarrow ? undefined : only;
@@ -812,7 +861,16 @@ function EntryCards<T>({
   const line = cn(
     edges,
     "grid items-center gap-x-2",
-    beside ? "grid-cols-[minmax(0,1fr)_8.25rem_auto]" : "grid-cols-[minmax(0,1fr)_auto]",
+    // Without a menu there is no column for it, whose gap would push the fields away from the edge at which the sums end.
+    beside
+      ? ends
+        ? "grid-cols-[minmax(0,1fr)_var(--entry-w)_auto]"
+        : "grid-cols-[minmax(0,1fr)_var(--entry-w)]"
+      : ends
+        ? "grid-cols-[minmax(0,1fr)_auto]"
+        : "grid-cols-[minmax(0,1fr)]",
+    // A number that nobody types any more leaves the room of its field to the names.
+    beside?.editable === false ? "[--entry-w:auto]" : "[--entry-w:8.25rem]",
   );
   // What stands below a name ends at the edge of the text, not at that of the menu.
   const inset = ends && !beside && "pr-[calc(var(--cell-edge)-0.25rem)]";
@@ -854,7 +912,7 @@ function EntryCards<T>({
         ? ["70%", "45%", "60%", "35%", "55%", "65%"].map((long) => (
             <div key={long} className={cn(line, "border-b py-3")}>
               <Skeleton className="h-4" style={{ width: long }} />
-              <Skeleton className={cn("h-10", !beside && "w-0")} />
+              {beside ? <Skeleton className="h-10" /> : null}
               {end}
             </div>
           ))
@@ -890,11 +948,13 @@ function EntryCards<T>({
                     ) : (
                       <span className={cn(number, "pr-2.5")}>{contentOf(beside, row)}</span>
                     )}
-                    <div className="flex justify-end">
-                      {trailing.map((column) => (
-                        <Fragment key={column.id}>{contentOf(column, row)}</Fragment>
-                      ))}
-                    </div>
+                    {ends ? (
+                      <div className="flex justify-end">
+                        {trailing.map((column) => (
+                          <Fragment key={column.id}>{contentOf(column, row)}</Fragment>
+                        ))}
+                      </div>
+                    ) : null}
                     {beside ? null : (
                       <div className={cn(fields, "col-span-full mt-2")}>
                         {typed.map((column) => (

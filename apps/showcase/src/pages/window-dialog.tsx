@@ -1,5 +1,6 @@
 import { CheckboxGroup } from "@kentos/components/common/checkbox-group";
 import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { Field } from "@kentos/components/common/field";
 import { FormGroup, FormSection } from "@kentos/components/common/form-layout";
 import { LegalChip } from "@kentos/components/common/legal-chip";
@@ -232,6 +233,44 @@ function VariantsDemo() {
   );
 }
 
+function DetailsDemo() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Demo
+      title="Yalnız gösteren pencere"
+      description="Alanı olmayan pencerede odağı pencerenin kendisi alır; Tab ilk düğmeye geçer."
+      code={`<WindowDialog open={open} onOpenChange={setOpen} size="sm">
+  <WindowDialogHeader icon={LandPlotIcon} title="Parsel" description="1284 ada 7 parsel" />
+  <WindowDialogBody>
+    <DescriptionList layout="grid">…</DescriptionList>
+  </WindowDialogBody>
+  <WindowDialogFooter>…</WindowDialogFooter>
+</WindowDialog>`}
+    >
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        Parselin bilgileri
+      </Button>
+      <WindowDialog open={open} onOpenChange={setOpen} size="sm">
+        <WindowDialogHeader icon={LandPlotIcon} title="Parsel" description="1284 ada 7 parsel" />
+        <WindowDialogBody>
+          <DescriptionList layout="grid">
+            {parcelFields.slice(3, 7).map(([label, value]) => (
+              <DescriptionItem key={label} label={label}>
+                {value}
+              </DescriptionItem>
+            ))}
+          </DescriptionList>
+        </WindowDialogBody>
+        <WindowDialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Kapat
+          </Button>
+        </WindowDialogFooter>
+      </WindowDialog>
+    </Demo>
+  );
+}
+
 type BusStop = { id: string; name: string; district: string; meters: number };
 
 const busStops: readonly BusStop[] = [
@@ -417,6 +456,7 @@ export function WindowDialogPage() {
       <FormWindowDemo />
       <StepsDemo />
       <VariantsDemo />
+      <DetailsDemo />
     </Page>
   );
 }

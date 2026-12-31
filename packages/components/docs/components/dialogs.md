@@ -143,12 +143,13 @@ after it, such as the name of the record, and small `actions`, each a
 `WindowDialogAction` with `icon` and `label`. What every window of an application
 has, such as a button that sends a message about it, comes from one place:
 `<WindowDialogActions value={<WindowDialogAction … />}>` around the pages. On a phone a
-long title takes a second line, never a third. Its icon begins
+long title takes a second line, never a third, and a description of which only a
+letter or two would show beside it is only read out. Its icon begins
 where the fields do: 20px from the edge of the window, 16px on a phone. `WindowDialogFooter` keeps the buttons at the bottom;
 its `status` is a few words beside them, such as "3 hatalı alan", and on a
 phone a line above them. On opening, the first field of the body gets the
 focus, not a tab before it, the chip of a law beside its label, nor the line
-between two panes. Moving and resizing need a pointer; with the keyboard the
+between two panes; a window without a field takes the focus itself. Moving and resizing need a pointer; with the keyboard the
 full screen button gives the window more room.
 
 ### Work in steps

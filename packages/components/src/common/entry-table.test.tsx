@@ -84,13 +84,46 @@ describe("EntryTable", () => {
     expect(words(draw())).toContain("Yakıt 300.000 400.000 artar");
   });
 
+  it("has the number in force pale in an empty cell, and counts it in the sums", () => {
+    const [name, before, next, more] = columns as [EntryColumn<Line>, ...EntryColumn<Line>[]];
+    const html = draw({
+      columns: [
+        name,
+        before,
+        { ...next, fallback: (line: Line) => line.before },
+        more,
+      ] as EntryColumn<Line>[],
+    });
+    expect(fields(html)[1]).toEqual(["Elektrik, 2028 teklifi", ""]);
+    expect(html.match(/placeholder="[^"]*"/g)).toEqual(['placeholder="1.200.000"', 'placeholder="800.000"']);
+    expect(words(html)).toContain("Toplam 2.300.000 2.700.000");
+  });
+
   it("puts the rows of a group together, with their sums, and all sums at the end", () => {
     const text = words(draw({ groupOf: (line) => line.work }));
     expect(text.indexOf("Yakıt")).toBeLessThan(text.indexOf("Elektrik"));
     expect(text).toContain("Parklar 1.500.000 1.900.000 +400000");
-    expect(text).toContain("Aydınlatma 800.000 0 +-800000");
+    // Nobody typed a number there yet, which is not the same as nothing at all.
+    expect(text).toContain("Aydınlatma 800.000 +-800000");
     expect(text).toContain("Toplam 2.300.000 1.900.000 +-400000");
     expect(words(draw({ totalLabel: "Genel toplam" }))).toContain("Genel toplam 2.300.000");
+  });
+
+  it("tells a comparison of sums whether every row has its number", () => {
+    const [name, before, next, more] = columns as [EntryColumn<Line>, ...EntryColumn<Line>[]];
+    const compared: EntryColumn<Line> = {
+      ...(more as EntryColumn<Line>),
+      total: (_, isFilled) => (isFilled("amount") ? "tam" : "eksik"),
+    };
+    const drawWith = (amounts: EntryColumn<Line>) =>
+      words(
+        draw({ groupOf: (line) => line.work, columns: [name, before, amounts, compared] as typeof columns }),
+      );
+    expect(drawWith(next as EntryColumn<Line>)).toMatch(
+      /Parklar [\d. ]+tam .*Aydınlatma [\d. ]+eksik .*Toplam [\d. ]+eksik/,
+    );
+    // A number in force counts as well as a typed one.
+    expect(drawWith({ ...(next as EntryColumn<Line>), fallback: () => 1 })).not.toContain("eksik");
   });
 
   it("reads out the menu of a row under a name of its own", () => {
@@ -111,6 +144,20 @@ describe("EntryTable", () => {
     const html = draw({ mobile: true, columns: two });
     expect(words(html)).toContain("Su 2027: 1.200.000 2028 teklifi 2029 tahmini");
     expect(words(html)).toMatch(/Toplam 2028 teklifi 1.900.000 2029 tahmini 1.900.000$/);
+  });
+
+  it("keeps the numbers on a phone once nobody may type them, with their sums", () => {
+    const [name, before] = columns as [EntryColumn<Line>, EntryColumn<Line>];
+    const read = { ...amount, editable: false };
+    const html = draw({ mobile: true, columns: [name, before, read], groupOf: (line) => line.work });
+    expect(fields(html)).toEqual([]);
+    expect(words(html)).toContain("Parklar 1.900.000 Su 2027: 1.200.000 1.500.000 Yakıt");
+    expect(words(html)).toMatch(/Toplam 1.900.000$/);
+    const two = draw({
+      mobile: true,
+      columns: [name, before, read, { ...read, id: "next", header: "2029" }],
+    });
+    expect(words(two)).toContain("Su 2027: 1.200.000 2028 teklifi 1.500.000 2029 1.500.000");
   });
 
   it("shows what stands for the rows when there are none, and what went wrong", () => {

@@ -18,8 +18,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@kentos/components/ui/dialog";
-import { EllipsisVerticalIcon, ListPlusIcon, MessageSquareTextIcon, Trash2Icon } from "lucide-react";
-import { useState } from "react";
+import {
+  EllipsisVerticalIcon,
+  ListPlusIcon,
+  MessageSquareTextIcon,
+  TextCursorInputIcon,
+  Trash2Icon,
+} from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Demo, Page } from "../demo";
 
@@ -46,9 +52,15 @@ const line = (
   spent,
   before,
   next,
-  first: next === null ? null : Math.round(next * 1.16),
-  second: next === null ? null : Math.round(next * 1.3),
+  first: null,
+  second: null,
 });
+
+/** The estimate of a year that nobody typed: more than the year before it by a rate. */
+const grown = (amount: number | null, percent: number) =>
+  amount === null ? null : Math.round((amount * (100 + percent)) / 100);
+const firstOf = (row: Line) => grown(row.next, 16);
+const secondOf = (row: Line) => grown(row.first ?? firstOf(row), 12);
 
 const [gardens, lights] = ["Açık ve yeşil alanların bakımı", "Aydınlatma"];
 const lines: Line[] = [
@@ -107,7 +119,7 @@ const columns: EntryColumn<Line>[] = [
     width: "4.25rem",
     align: "end",
     cell: (_, shown) => rise(shown("before"), shown("next")),
-    total: (sum) => rise(sum("before"), sum("next")),
+    total: (sum, isFilled) => isFilled("next") && rise(sum("before"), sum("next")),
     optional: true,
   },
   {
@@ -153,6 +165,7 @@ const years: EntryColumn<Line>[] = [
     header: "2029 tahmini",
     width: "7.5rem",
     value: (row) => row.first,
+    fallback: firstOf,
     editable: true,
     total: true,
   },
@@ -161,10 +174,17 @@ const years: EntryColumn<Line>[] = [
     header: "2030 tahmini",
     width: "7.5rem",
     value: (row) => row.second,
+    fallback: secondOf,
     editable: true,
     total: true,
   },
 ];
+
+/** The proposal without a menu, which nobody changes any more once it is sent. */
+const finished = (isSent: boolean): EntryColumn<Line>[] =>
+  columns
+    .filter(({ id }) => ["code", "name", "before", "next"].includes(id))
+    .map((column) => (column.id === "next" ? { ...column, editable: !isSent } : column));
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -198,10 +218,17 @@ function useLines({ fails = false }: { fails?: boolean } = {}) {
 
 export function EntryTablePage() {
   const [fails, setFails] = useState(false);
+  const [isSent, setSent] = useState(false);
   const proposal = useLines({ fails });
+  const sending = useLines();
   const estimates = useLines();
   const inWindow = useLines();
   const states = useLines();
+  const table = useRef<HTMLDivElement>(null);
+  const goToEmpty = () =>
+    Array.from(table.current?.querySelectorAll("input") ?? [])
+      .find(({ value }) => value === "")
+      ?.focus();
   return (
     <Page
       title="Tutar yazma tablosu"
@@ -226,15 +253,25 @@ export function EntryTablePage() {
     {
       id: "rise", header: "Artış", width: "4.25rem", align: "end", optional: true,
       cell: (_, shown) => rise(shown("before"), shown("next")),
-      total: (sum) => rise(sum("before"), sum("next")),
+      total: (sum, isFilled) => isFilled("next") && rise(sum("before"), sum("next")),
     },
     { id: "menu", header: "", width: "2.75rem", mobile: "trailing", cell: (line) => <LineMenu line={line} /> },
   ]}
   onSave={(changes) => save(changes)}
 />`}
       >
-        <EntryTable {...proposal} caption="Giderler" columns={columns} groupOf={(row) => row.work} />
-        <div className="border-t p-4">
+        <EntryTable
+          {...proposal}
+          ref={table}
+          caption="Giderler"
+          columns={columns}
+          groupOf={(row) => row.work}
+        />
+        <div className="grid justify-items-start gap-4 border-t p-4">
+          <Button variant="outline" onClick={goToEmpty}>
+            <TextCursorInputIcon />
+            Boş tutara git
+          </Button>
           <SwitchList>
             <SwitchRow
               title="Sunucuya ulaşılamasın"
@@ -248,20 +285,45 @@ export function EntryTablePage() {
 
       <Demo
         title="Birden çok sütuna yazmak"
-        description="Sağ ve sol ok, sayının ucundayken yandaki hücreye geçer. Kopyalanan bir blok hem aşağı hem yana dolar. Telefonda alanlar adın altında durur."
+        description="Kimsenin yazmadığı tahmin oranla hesaplanır ve soluk durur; yazılan koyudur, silinince hesaplanan geri gelir. Sağ ve sol ok, sayının ucundayken yandaki hücreye geçer. Kopyalanan bir blok hem aşağı hem yana dolar. Telefonda alanlar adın altında durur."
         className="block p-0 md:p-0"
         code={`<EntryTable
   caption="Tahminler"
   columns={[
     { id: "name", header: "Gider", cell: (line) => line.name, mobile: "title" },
     { id: "next", header: "2028 teklifi", width: "7.5rem", value: (line) => line.next, total: true, mobile: "subtitle" },
-    { id: "first", header: "2029 tahmini", width: "7.5rem", value: (line) => line.first, editable: true, total: true },
-    { id: "second", header: "2030 tahmini", width: "7.5rem", value: (line) => line.second, editable: true, total: true },
+    { id: "first", header: "2029 tahmini", width: "7.5rem", value: (line) => line.first, fallback: (line) => line.estimate, editable: true, total: true },
+    { id: "second", header: "2030 tahmini", width: "7.5rem", value: (line) => line.second, fallback: (line) => line.laterEstimate, editable: true, total: true },
   ]}
   …
 />`}
       >
         <EntryTable {...estimates} caption="Tahminler" columns={years} rows={estimates.rows.slice(0, 5)} />
+      </Demo>
+
+      <Demo
+        title="Artık yazılmayan tutarlar"
+        description="editable={false} ile sütun yerinde kalır, rengi ve alanları gider. Telefonda sayı, alanın yerinde adın yanında durur."
+        className="block p-0 md:p-0"
+        code={`<EntryTable
+  columns={[
+    { id: "name", header: "Gider", cell: (line) => line.name, mobile: "title" },
+    { id: "next", header: "2028 teklifi", width: "7.5rem", value: (line) => line.next, editable: !isSent, total: true },
+  ]}
+  …
+/>`}
+      >
+        <EntryTable {...sending} caption="Gönderilen giderler" columns={finished(isSent)} />
+        <div className="border-t p-4">
+          <SwitchList>
+            <SwitchRow
+              title="Teklif gönderildi"
+              description="Tutarları artık kimse değiştirmez."
+              checked={isSent}
+              onCheckedChange={setSent}
+            />
+          </SwitchList>
+        </div>
       </Demo>
 
       <Demo

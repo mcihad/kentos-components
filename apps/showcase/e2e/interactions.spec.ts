@@ -2147,6 +2147,19 @@ test.describe("Window dialog", () => {
     await expect(isMobile ? dialog : dialog.getByRole("textbox", { name: "Mahalle" })).toBeFocused();
   });
 
+  test("takes the focus itself when it has no field", async ({ page, isMobile }) => {
+    await openPage(page, "window-dialog");
+    await press(
+      demo(page, "Yalnız gösteren pencere").getByRole("button", { name: "Parselin bilgileri" }),
+      isMobile,
+    );
+    const dialog = page.getByRole("dialog", { name: "Parsel" });
+    await expect(dialog).toBeFocused();
+    if (isMobile) return;
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("button").first()).toBeFocused();
+  });
+
   async function dragBy(page: Page, at: { x: number; y: number }, dx: number, dy: number) {
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
@@ -2246,6 +2259,29 @@ test.describe("Window dialog", () => {
     if (isMobile)
       expect(await title.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     expect(await linesOf(`${name}, ${name}, ${name}`)).toBe(isMobile ? 2 : 1);
+  });
+
+  test("a description of which only a letter or two would show leaves the title alone", async ({
+    page,
+    isMobile,
+  }) => {
+    const dialog = await openWindow(page, isMobile);
+    const header = dialog.locator('[data-slot="window-dialog-header"]');
+    const heightBefore = (await boxOf(header)).height;
+    // How much of the description shows beside a title that leaves it so much room.
+    const shown = (room: number) =>
+      header.evaluate((el, left) => {
+        const title = el.querySelector<HTMLElement>("h2");
+        const words = title?.nextElementSibling?.firstElementChild;
+        const row = title?.parentElement;
+        if (!title || !words || !row) throw new Error("The header has no title with a description.");
+        title.style.width = `${row.clientWidth - left}px`;
+        const [box, around] = [words.getBoundingClientRect(), row.getBoundingClientRect()];
+        return box.top < around.bottom - 1 ? Math.round(box.width) : 0;
+      }, room);
+    expect(await shown(110)).toBe(100);
+    expect(await shown(30)).toBe(0);
+    expect((await boxOf(header)).height).toBe(heightBefore);
   });
 
   test("a window as tall as the screen does not move when somebody presses something in it", async ({

@@ -287,17 +287,18 @@ each number is saved as its cell is left. Records that open a page are a
 | `flush`                     | `boolean`                                | without its own card, edge to edge in one; set the inset with `[--cell-edge:…]`, as in a dialog          |
 | `mobile`                    | `boolean`                                | forces the phone (true) or desktop (false) layout                                                        |
 
-| `EntryColumn`            | Type / values                             | Notes                                                                                              |
-| ------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `id`, `header`           | `string`                                  | an empty header is that of the menu of a row, read out as "İşlemler"                               |
-| `width`, `align`         | `"7.5rem"`, `start \| end`                | numbers stand at the end by themselves                                                             |
-| `value`                  | `(row) => number \| null`                 | the number of the cell                                                                             |
-| `cell`                   | `(row, shown) => ReactNode`               | anything else; `shown("amount")` is a number of its row as it stands on the screen, saved or not   |
-| `editable`               | `boolean`, `(row) => boolean`             | people type it; the column is tinted                                                               |
-| `decimals`, `min`, `max` | `number`                                  | 0 digits after the comma and 0 as the lowest by default; what is typed beyond a limit becomes it   |
-| `total`                  | `true`, `(sum) => ReactNode`              | a sum in every heading and at the end; a function works it out from other sums, `sum("before")`    |
-| `optional`               | `boolean`                                 | leaves when there is no room for it, the first one first                                           |
-| `mobile`, `short`        | `title \| subtitle \| trailing`, `string` | its place on a phone, where the others are left out; the shorter header for the line under a title |
+| `EntryColumn`            | Type / values                             | Notes                                                                                                                                                                                                |
+| ------------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `header`           | `string`                                  | an empty header is that of the menu of a row, read out as "İşlemler"                                                                                                                                 |
+| `width`, `align`         | `"7.5rem"`, `start \| end`                | numbers stand at the end by themselves                                                                                                                                                               |
+| `value`                  | `(row) => number \| null`                 | the number of the cell                                                                                                                                                                               |
+| `fallback`               | `(row) => number \| null`                 | the number in force while a cell is empty, such as an estimate from a rate: pale, part of the sums                                                                                                   |
+| `cell`                   | `(row, shown) => ReactNode`               | anything else; `shown("amount")` is a number of its row as it stands on the screen, saved or not                                                                                                     |
+| `editable`               | `boolean`, `(row) => boolean`             | people type it; the column is tinted. `false` once nobody may any more: a phone keeps the number in the place of its field                                                                           |
+| `decimals`, `min`, `max` | `number`                                  | 0 digits after the comma and 0 as the lowest by default; what is typed beyond a limit becomes it                                                                                                     |
+| `total`                  | `true`, `(sum, isFilled) => ReactNode`    | a sum in every heading and at the end, empty where no row has a number; a function works it out from other sums, `sum("before")`, and `isFilled("amount")` says whether every row has a number there |
+| `optional`               | `boolean`                                 | leaves when there is no room for it, the first one first                                                                                                                                             |
+| `mobile`, `short`        | `title \| subtitle \| trailing`, `string` | its place on a phone, where the others are left out; the shorter header for the line under a title                                                                                                   |
 
 ```tsx
 <EntryTable
@@ -348,6 +349,10 @@ fails, the number stays in its cell, in red: Enter or "Yeniden dene" tries
 again, Escape gives the saved one back, and the browser asks before the page
 closes. Say the reason yourself, in a toast. A number that was typed last is
 saved although the page is left.
+
+The other props of a `div` go to its box, such as a `ref` with which a page
+brings the table into sight or leads into its first empty cell. An `onKeyDown`
+hears a key before the table does.
 
 The head stays at the upper edge of the screen and the sums at the lower one
 while the page scrolls, so no box of its own may scroll around the table

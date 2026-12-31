@@ -505,9 +505,10 @@ export function WindowDialog({
             const first = root.current?.querySelector<HTMLElement>(
               `:is([data-slot=window-dialog-aside],[data-slot=window-dialog-body]) :is(${fields})`,
             );
-            if (!first) return;
             e.preventDefault();
-            first.focus({ preventScroll: true });
+            // A window that only shows something takes the focus itself: a ring around a button of its header would say
+            // that this one is meant.
+            (first ?? root.current)?.focus({ preventScroll: true });
           }}
           onSubmit={stopSubmitAtEdge(onSubmit)}
           onInteractOutside={keepOpenOnToast((e) => {
@@ -802,39 +803,45 @@ export function WindowDialogHeader({
     >
       {Icon ? <Icon aria-hidden className="size-4.5 shrink-0 opacity-80" /> : null}
       {/* One line: the title first, 2px larger than the text of the fields, on a phone too, then as much of the
-          description as fits. A phone gives a long title a second line: its end often tells two records apart. */}
-      <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
+          description as fits. A phone gives a long title a second line: its end often tells two records apart. A
+          description of which only a letter or two would show ("P…") wraps to a line of no height, which is cut off, so
+          it is only read out. The ellipsis, which a flex box never draws, says that this cut is meant. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 overflow-clip text-ellipsis">
         <DialogTitle className="max-w-full shrink-0 font-semibold text-current text-lg leading-snug tracking-tight max-md:line-clamp-2 max-md:break-words md:truncate md:text-base">
           {title}
         </DialogTitle>
         {described ? (
           <DialogDescription
             className={cn(
-              "relative min-w-0 truncate text-sm leading-snug",
+              "h-0 min-w-0 flex-1 text-sm leading-snug",
+              // The number of the step needs less room than words do.
+              steps ? "basis-8" : "basis-12",
               state.variant === "neutral" ? "text-muted-foreground" : "text-current opacity-85",
             )}
           >
-            {steps ? (
-              <>
-                <span className="sr-only">
-                  {say("Adım {0}/{1}: {2}", step + 1, steps.length, steps[step] ?? "")}
+            <span className="relative block truncate">
+              {steps ? (
+                <>
+                  <span className="sr-only">
+                    {say("Adım {0}/{1}: {2}", step + 1, steps.length, steps[step] ?? "")}
+                  </span>
+                  <span aria-hidden className="tabular @3xl/window:hidden">
+                    {`${step + 1}/${steps.length}`}
+                  </span>
+                </>
+              ) : null}
+              {steps && description ? (
+                // Beside the number of the step a phone has no room for it.
+                <span className="@max-lg/window:sr-only">
+                  <span aria-hidden className="@3xl/window:hidden">
+                    {" · "}
+                  </span>
+                  {description}
                 </span>
-                <span aria-hidden className="tabular @3xl/window:hidden">
-                  {`${step + 1}/${steps.length}`}
-                </span>
-              </>
-            ) : null}
-            {steps && description ? (
-              // Beside the number of the step a phone has no room for it.
-              <span className="@max-lg/window:sr-only">
-                <span aria-hidden className="@3xl/window:hidden">
-                  {" · "}
-                </span>
-                {description}
-              </span>
-            ) : (
-              description
-            )}
+              ) : (
+                description
+              )}
+            </span>
           </DialogDescription>
         ) : null}
       </div>
