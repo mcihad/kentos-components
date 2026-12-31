@@ -126,6 +126,24 @@ describe("EntryTable", () => {
     expect(drawWith({ ...(next as EntryColumn<Line>), fallback: () => 1 })).not.toContain("eksik");
   });
 
+  it("says beside a number what it amounts to, and adds that up instead", () => {
+    const share: EntryColumn<Line> = {
+      id: "share",
+      header: "İlk yarı",
+      width: "9rem",
+      value: (line) => (line.id === "a" ? 40 : null),
+      fallback: () => 50,
+      editable: (line) => !line.locked,
+      note: (line, shown) => String((line.before * (shown("share") ?? 0)) / 100),
+      total: (sum) => sum((line) => (line.before * (line.id === "a" ? 40 : 50)) / 100),
+    };
+    const html = draw({ columns: [columns[0] as EntryColumn<Line>, share] });
+    expect(words(html)).toContain("Su 480000 Elektrik 400000 Yakıt 150000 50 Toplam 1030000");
+    // A screen reader reads it after the number.
+    const [, about] = /<input[^>]*aria-describedby="([^"]*)"/.exec(html) ?? [];
+    expect(html).toMatch(new RegExp(`<span id="${about}"[^>]*>480000</span>`));
+  });
+
   it("reads out the menu of a row under a name of its own", () => {
     expect(draw()).toMatch(/<th[^>]*><span class="sr-only">İşlemler<\/span><\/th>/);
   });

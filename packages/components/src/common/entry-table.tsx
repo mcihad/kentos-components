@@ -90,6 +90,12 @@ export type EntryColumn<T> = {
    */
   fallback?: (row: T) => number | null;
   /**
+   * What the number amounts to, such as the money of a percentage: small and pale before it, in a column of its own above
+   * the sums. The number itself has room for three digits then, and for "100,00" in a column with `decimals`. `shown` says
+   * the numbers of its row, as in `cell`.
+   */
+  note?: (row: T, shown: (columnId: string) => number | null) => ReactNode;
+  /**
    * Whether people type the number; a function says in which rows. With `false` nobody types it any more, and a phone still
    * has it in its rows, in the place of the field.
    */
@@ -105,10 +111,11 @@ export type EntryColumn<T> = {
   max?: number | ((row: T) => number);
   /**
    * A sum in the heading of each group and at the end, empty where none of its rows has a number; a function works it out
-   * from the sums of other columns. `isFilled` says whether every row has a number in a column, for a comparison that means
-   * nothing while half of them are still to come.
+   * from the sums of other columns, or of what a function says about each row, such as the money of its percentages.
+   * `isFilled` says whether every row has a number in a column, for a comparison that means nothing while half of them are
+   * still to come.
    */
-  total?: true | ((sum: (columnId: string) => number, isFilled: (columnId: string) => boolean) => ReactNode);
+  total?: true | ((sum: EntrySum<T>, isFilled: (columnId: string) => boolean) => ReactNode);
   /** Leaves when the table has no room for it, the first one first. */
   optional?: boolean;
   /**
@@ -117,6 +124,9 @@ export type EntryColumn<T> = {
    */
   mobile?: "title" | "subtitle" | "trailing";
 };
+
+/** The sum of a column, or of what a function says about each row, over the rows of a group or of the whole table. */
+export type EntrySum<T> = (of: string | ((row: T) => number | null)) => number;
 
 export type EntryTableProps<T> = Omit<ComponentProps<"div">, "children" | "onChange"> & {
   columns: readonly EntryColumn<T>[];
@@ -235,20 +245,30 @@ export function EntryTable<T>({
   };
   const written = (column: EntryColumn<T>, value: number | null) =>
     value === null ? "" : formatAmount(value, formatOf(column));
-  const contentOf = (column: EntryColumn<T>, row: T): ReactNode =>
-    column.cell
-      ? column.cell(row, (columnId) => shown(row, columnId))
-      : written(column, shown(row, column.id));
-  /** The sum of a column, or null where none of the rows has a number. */
-  const sumOf = (some: readonly T[], columnId: string) =>
+  const noteOf = (column: EntryColumn<T>, row: T) => column.note?.(row, (columnId) => shown(row, columnId));
+  const contentOf = (column: EntryColumn<T>, row: T): ReactNode => {
+    if (column.cell) return column.cell(row, (columnId) => shown(row, columnId));
+    const number = written(column, shown(row, column.id));
+    const note = noteOf(column, row);
+    return note ? (
+      <span className="flex items-baseline justify-end" style={numberRoom(column, asCards)}>
+        <span className={cn(noteText, "truncate")}>{note}</span>
+        <span className="w-(--entry-number) shrink-0 text-right">{number}</span>
+      </span>
+    ) : (
+      number
+    );
+  };
+  /** The sum over some rows, or null where none of them has a number. */
+  const sumOf = (some: readonly T[], of: Parameters<EntrySum<T>>[0]) =>
     some.reduce<number | null>((sum, row) => {
-      const number = shown(row, columnId);
+      const number = typeof of === "string" ? shown(row, of) : of(row);
       return number === null ? sum : (sum ?? 0) + number;
     }, null);
   const totalOf = (some: readonly T[], column: EntryColumn<T>): ReactNode => {
     if (typeof column.total === "function")
       return column.total(
-        (columnId) => sumOf(some, columnId) ?? 0,
+        (of) => sumOf(some, of) ?? 0,
         (columnId) => some.every((row) => shown(row, columnId) !== null),
       );
     return column.total ? written(column, sumOf(some, column.id)) : null;
@@ -290,6 +310,7 @@ export function EntryTable<T>({
       format={formatOf(column)}
       value={held(row, column.id)}
       fallback={written(column, column.fallback?.(row) ?? null)}
+      note={noteOf(column, row)}
       state={draftOf(row, column.id)?.state}
       onCommit={(value) => queue.add(new Map([[cellKey(getRowId(row), column.id), value]]))}
       onRetry={queue.retry}
@@ -451,6 +472,17 @@ function useDrafts<T>({ rows, getRowId, onSave }: Pick<EntryTableProps<T>, "rows
   return { drafts, queue };
 }
 
+// What a number amounts to never looks like the number itself, which keeps a room of its own beside it. So all of them stand
+// in a column, and their sum below them, which may reach into that room where it needs more. A phone writes the numbers of its
+// fields larger.
+const numberRoom = ({ decimals }: Pick<EntryColumn<never>, "decimals">, card: boolean) =>
+  ({
+    "--entry-number": card ? (decimals ? "3.5rem" : "2.25rem") : decimals ? "2.875rem" : "1.875rem",
+  }) as CSSProperties;
+const noteText = "font-normal text-muted-foreground text-xs tabular";
+const noteSum =
+  "overflow-visible pr-[calc(0.625rem+var(--entry-number))] last:pr-[calc(var(--cell-edge)+var(--entry-number))]";
+
 // A number that people typed is strong, and one that stands there by itself pale.
 const typedNumber =
   "text-right font-medium text-strong tabular placeholder:font-normal placeholder:text-muted-foreground";
@@ -473,6 +505,7 @@ function EntryField({
   format,
   value,
   fallback,
+  note,
   state,
   onCommit,
   onRetry,
@@ -488,6 +521,8 @@ function EntryField({
   value: number | null;
   /** What the empty field shows, written like a number of it. */
   fallback: string;
+  /** What the number amounts to. */
+  note: ReactNode;
   state: EntryState | undefined;
   onCommit: (value: number | null) => void;
   onRetry: () => void;
@@ -495,7 +530,7 @@ function EntryField({
   onFill: (block: string[][]) => void;
 }) {
   const say = useKitWords();
-  const reason = useId();
+  const about = useId();
   const input = useRef<HTMLInputElement>(null);
   const allowNegative = limits.min < 0;
   // The text that somebody is typing, null while nobody does. The ref is read by the events of one key press, which come
@@ -583,7 +618,7 @@ function EntryField({
     autoComplete: "off",
     "aria-label": label,
     "aria-invalid": failed || undefined,
-    "aria-describedby": failed ? reason : undefined,
+    "aria-describedby": failed || note ? about : undefined,
     value: shown,
     placeholder: fallback || undefined,
     onChange: change,
@@ -599,15 +634,30 @@ function EntryField({
     },
   };
   return (
-    <div data-slot="entry-field" className="relative min-w-0">
+    <div
+      data-slot="entry-field"
+      className="relative min-w-0"
+      style={numberRoom({ decimals: format.fractionDigits }, card)}
+    >
       {card ? (
         <Input ref={input} {...own} className={cn(typedNumber, "scroll-my-24")} />
       ) : (
         <input ref={input} {...own} className={cn(typedNumber, cellField, "scroll-my-24")} />
       )}
+      {note ? (
+        <span
+          id={failed ? undefined : about}
+          className={cn(
+            noteText,
+            "pointer-events-none absolute inset-y-0 right-[calc(0.625rem+var(--entry-number))] my-auto h-fit [td:last-child_&]:right-[calc(var(--cell-edge)+var(--entry-number))]",
+          )}
+        >
+          {note}
+        </span>
+      ) : null}
       {state === "saving" || state === "waiting" ? <LateSpinner /> : null}
       {failed ? (
-        <span id={reason} className="sr-only">
+        <span id={about} className="sr-only">
           {say("Kaydedilemedi. Enter yeniden dener, Esc eski değeri geri verir.")}
         </span>
       ) : null}
@@ -737,7 +787,16 @@ function EntryGrid<T>({
   );
   const sums = (some: readonly T[], className: string) =>
     columns.slice(lead).map((column) => (
-      <td key={column.id} className={cn(className, "text-right tabular", !column.editable && "font-normal")}>
+      <td
+        key={column.id}
+        style={numberRoom(column, false)}
+        className={cn(
+          className,
+          "text-right tabular",
+          !column.editable && "font-normal",
+          column.note && noteSum,
+        )}
+      >
         {totalOf(some, column)}
       </td>
     ));
@@ -899,12 +958,21 @@ function EntryCards<T>({
   const inset = ends && !beside && "pr-[calc(var(--cell-edge)-0.25rem)]";
   const fields = cn("grid gap-x-3 gap-y-2", only ? "grid-cols-1" : "grid-cols-2", inset);
   const number = "text-right font-medium text-sm text-strong tabular";
+  // Beside fields, a number that nobody types stands as pale as on a desktop. Without any it is what the list is about.
+  const isTyped = groups.some(({ rows }) =>
+    rows.some((row) => typed.some((column) => isEditable(column, row))),
+  );
+  const written = cn(number, "pr-2.5", isTyped && "font-normal text-muted-foreground");
   /** The name of some rows with their sums: that of one typed column beside it, those of several below it. */
   const summed = (name: ReactNode, rows: readonly T[]) => (
     <>
       <span className={cn("flex items-baseline gap-x-2", inset)}>
         <span className="min-w-0 flex-1">{name}</span>
-        {only?.total ? <span className="pr-2.5 tabular">{totalOf(rows, only)}</span> : null}
+        {only?.total ? (
+          <span style={numberRoom(only, true)} className={cn("pr-2.5 tabular", only.note && noteSum)}>
+            {totalOf(rows, only)}
+          </span>
+        ) : null}
         {end}
       </span>
       {!only && typed.some((column) => column.total) ? (
@@ -912,7 +980,9 @@ function EntryCards<T>({
           {typed.map((column) => (
             <span key={column.id} className="grid min-w-0">
               <span className="truncate font-normal text-muted-foreground text-xs">{column.header}</span>
-              <span className={cn(number, "pr-2.5")}>{totalOf(rows, column)}</span>
+              <span style={numberRoom(column, true)} className={cn(number, "pr-2.5", column.note && noteSum)}>
+                {totalOf(rows, column)}
+              </span>
             </span>
           ))}
         </span>
@@ -969,7 +1039,7 @@ function EntryCards<T>({
                     {!beside ? null : isEditable(beside, row) ? (
                       field(row, beside, true)
                     ) : (
-                      <span className={cn(number, "pr-2.5")}>{contentOf(beside, row)}</span>
+                      <span className={written}>{contentOf(beside, row)}</span>
                     )}
                     {ends ? (
                       <div className="flex justify-end">
@@ -988,7 +1058,7 @@ function EntryCards<T>({
                             {isEditable(column, row) ? (
                               field(row, column, true)
                             ) : (
-                              <span className={cn(number, "pr-2.5")}>{contentOf(column, row)}</span>
+                              <span className={written}>{contentOf(column, row)}</span>
                             )}
                           </div>
                         ))}

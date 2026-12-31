@@ -266,7 +266,7 @@ line of text. A list for phones shows its texts whole instead. A part that has
 a tooltip of its own for its cut text says `data-own-tip`, as a `TagBadge` does,
 and is left out.
 
-## `common/entry-table` — `EntryTable`, types `EntryTableProps`, `EntryColumn`, `EntryChange`
+## `common/entry-table` — `EntryTable`, types `EntryTableProps`, `EntryColumn`, `EntryChange`, `EntrySum`
 
 Many numbers typed one after the other, with the keys of a spreadsheet, such
 as the amounts of a budget beside those of last year. There is no "Kaydet":
@@ -287,19 +287,20 @@ each number is saved as its cell is left. Records that open a page are a
 | `flush`                     | `boolean`                                | without its own card, edge to edge in one; set the inset with `[--cell-edge:…]`, as in a dialog          |
 | `mobile`                    | `boolean`                                | forces the phone (true) or desktop (false) layout                                                        |
 
-| `EntryColumn`     | Type / values                             | Notes                                                                                                                                                                                                |
-| ----------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`, `header`    | `string`                                  | an empty header is that of the menu of a row, read out as "İşlemler"                                                                                                                                 |
-| `width`, `align`  | `"7.5rem"`, `start \| end`                | numbers stand at the end by themselves                                                                                                                                                               |
-| `value`           | `(row) => number \| null`                 | the number of the cell                                                                                                                                                                               |
-| `fallback`        | `(row) => number \| null`                 | the number in force while a cell is empty, such as an estimate from a rate: pale, part of the sums                                                                                                   |
-| `cell`            | `(row, shown) => ReactNode`               | anything else; `shown("amount")` is a number of its row as it stands on the screen, saved or not                                                                                                     |
-| `editable`        | `boolean`, `(row) => boolean`             | people type it; the column is tinted. `false` once nobody may any more: a phone keeps the number in the place of its field                                                                           |
-| `decimals`        | `number`                                  | digits after the comma, 0 by default                                                                                                                                                                 |
-| `min`, `max`      | `number`, `(row) => number`               | 0 as the lowest by default; what is typed beyond a limit becomes it. With a `max` of 0 a number gets its minus by itself                                                                             |
-| `total`           | `true`, `(sum, isFilled) => ReactNode`    | a sum in every heading and at the end, empty where no row has a number; a function works it out from other sums, `sum("before")`, and `isFilled("amount")` says whether every row has a number there |
-| `optional`        | `boolean`                                 | leaves when there is no room for it, the first one first                                                                                                                                             |
-| `mobile`, `short` | `title \| subtitle \| trailing`, `string` | its place on a phone, where the others are left out; the shorter header for the line under a title                                                                                                   |
+| `EntryColumn`     | Type / values                             | Notes                                                                                                                                                                                                                                                             |
+| ----------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `header`    | `string`                                  | an empty header is that of the menu of a row, read out as "İşlemler"                                                                                                                                                                                              |
+| `width`, `align`  | `"7.5rem"`, `start \| end`                | numbers stand at the end by themselves                                                                                                                                                                                                                            |
+| `value`           | `(row) => number \| null`                 | the number of the cell                                                                                                                                                                                                                                            |
+| `fallback`        | `(row) => number \| null`                 | the number in force while a cell is empty, such as an estimate from a rate: pale, part of the sums                                                                                                                                                                |
+| `note`            | `(row, shown) => ReactNode`               | what the number amounts to, such as the money of a percentage: small and pale before it, in a column of its own above the sums; the number has room for "100" then, and for "100,00" with `decimals`                                                              |
+| `cell`            | `(row, shown) => ReactNode`               | anything else; `shown("amount")` is a number of its row as it stands on the screen, saved or not                                                                                                                                                                  |
+| `editable`        | `boolean`, `(row) => boolean`             | people type it; the column is tinted. `false` once nobody may any more: a phone keeps the number in the place of its field                                                                                                                                        |
+| `decimals`        | `number`                                  | digits after the comma, 0 by default                                                                                                                                                                                                                              |
+| `min`, `max`      | `number`, `(row) => number`               | 0 as the lowest by default; what is typed beyond a limit becomes it. With a `max` of 0 a number gets its minus by itself                                                                                                                                          |
+| `total`           | `true`, `(sum, isFilled) => ReactNode`    | a sum in every heading and at the end, empty where no row has a number; a function works it out from other sums, `sum("before")`, or from what a function says of each row, `sum((row) => …)`, and `isFilled("amount")` says whether every row has a number there |
+| `optional`        | `boolean`                                 | leaves when there is no room for it, the first one first                                                                                                                                                                                                          |
+| `mobile`, `short` | `title \| subtitle \| trailing`, `string` | its place on a phone, where the others are left out; the shorter header for the line under a title                                                                                                                                                                |
 
 ```tsx
 <EntryTable
@@ -344,6 +345,10 @@ Rows that count against the others, such as the refunds among the income of a
 budget, hold numbers below zero, so every sum is a plain sum. Give their cells
 `min={(line) => …}` and `max={(line) => (line.isRefund ? 0 : …)}`: people type or
 paste "250.000", and the cell takes −250.000.
+
+Percentages: a column whose numbers are shares says with `note` what each
+amounts to, and its `total` adds that up instead of the shares:
+`total: (sum) => formatNumber(sum((line) => partOf(line)))`.
 
 Saving: one save runs at a time, and what is typed meanwhile goes with the
 next one, so two numbers of one record never overtake each other. End the

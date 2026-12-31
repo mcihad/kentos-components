@@ -181,6 +181,29 @@ test.describe("A table that people type numbers into", () => {
     await expect(sums).toContainText("31.656.400");
   });
 
+  test("says what a percentage amounts to, and adds that up", async ({ page, isMobile }) => {
+    const box = demo(page, "Yüzde yazıp tutarı görmek");
+    const share = box.getByRole("textbox", { name: "Su, İlk yarı (%)" });
+    const sums = box.locator('[data-slot="entry-table-total"]');
+    await expect(share).toHaveAccessibleDescription("1.600.000");
+    await expect(sums).toContainText("4.270.000");
+    await (isMobile ? share.tap() : share.click());
+    await page.keyboard.type("40");
+    await page.keyboard.press("Enter");
+    await expect(share).toHaveAccessibleDescription("1.280.000");
+    await expect(sums).toContainText("3.950.000");
+    // More than everything is everything, and the other half has nothing left.
+    await share.fill("140");
+    await share.press("Enter");
+    await expect(share).toHaveValue("100");
+    await expect(share).toHaveAccessibleDescription("3.200.000");
+    // The part that nobody types follows from it, so it stands pale beside the fields of a phone too.
+    const rest = box.getByText("İkinci yarı (%)").first();
+    await expect(rest).toBeVisible();
+    if (isMobile) await expect(rest.locator("+ span")).toHaveCSS("font-weight", "400");
+    await expect(sums).toContainText("2.670.000");
+  });
+
   test("writes the minus of a refund by itself, and takes none in the other rows", async ({ page }) => {
     const incomes = demo(page, "Toplamdan düşen satırlar");
     const sum = incomes.locator('[data-slot="entry-table-total"]');
@@ -278,8 +301,10 @@ test.describe("A table that people type numbers into", () => {
     expect(Math.abs(typed - end)).toBeLessThanOrEqual(1);
     await sending.getByRole("switch", { name: "Teklif gönderildi" }).tap();
     await expect(sending.getByRole("textbox")).toHaveCount(0);
-    const read = await endOf(sending.getByText("4.000.000", { exact: true }));
-    expect(Math.abs(read - end)).toBeLessThanOrEqual(1);
+    const water = sending.getByText("4.000.000", { exact: true });
+    expect(Math.abs((await endOf(water)) - end)).toBeLessThanOrEqual(1);
+    // Now it is what the list is about, no longer something beside the fields.
+    await expect(water).toHaveCSS("font-weight", "500");
   });
 
   test("keeps the field in sight between the head and the sums", async ({ page, isMobile }) => {

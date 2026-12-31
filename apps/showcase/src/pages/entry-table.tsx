@@ -203,6 +203,40 @@ const finished = (isSent: boolean): EntryColumn<Line>[] =>
     .filter(({ id }) => ["code", "name", "before", "next"].includes(id))
     .map((column) => (column.id === "next" ? { ...column, editable: !isSent } : column));
 
+/** What two halves of a year get, of which people type the first in percent. */
+const halves: EntryColumn<Line>[] = [
+  { id: "name", header: "Gider", cell: (row) => row.name, mobile: "title" },
+  {
+    id: "before",
+    header: "2027 bütçe",
+    width: "7rem",
+    value: (row) => row.before,
+    total: true,
+    mobile: "subtitle",
+  },
+  {
+    id: "first",
+    header: "İlk yarı (%)",
+    width: "9rem",
+    value: (row) => row.first,
+    fallback: () => 50,
+    editable: true,
+    max: 100,
+    note: (row, shown) => formatNumber(halfOf(row, shown("first"))),
+    total: (sum) => formatNumber(sum((row) => halfOf(row, row.first ?? 50))),
+  },
+  {
+    id: "second",
+    header: "İkinci yarı (%)",
+    width: "9rem",
+    value: (row) => 100 - (row.first ?? 50),
+    editable: false,
+    note: (row, shown) => formatNumber(halfOf(row, shown("second"))),
+    total: (sum) => formatNumber(sum((row) => halfOf(row, 100 - (row.first ?? 50)))),
+  },
+];
+const halfOf = (row: Line, percent: number | null) => Math.round((row.before * (percent ?? 0)) / 100);
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The rows of an application, with a server that takes a moment, and that can be out of reach. */
@@ -241,6 +275,7 @@ export function EntryTablePage() {
   const estimates = useLines();
   const incomes = useLines({ start: income });
   const inWindow = useLines();
+  const spread = useLines();
   const states = useLines();
   const table = useRef<HTMLDivElement>(null);
   const goToEmpty = () =>
@@ -317,6 +352,26 @@ export function EntryTablePage() {
 />`}
       >
         <EntryTable {...estimates} caption="Tahminler" columns={years} rows={estimates.rows.slice(0, 5)} />
+      </Demo>
+
+      <Demo
+        title="Yüzde yazıp tutarı görmek"
+        description="note, sayının ne ettiğini onun önünde küçük ve soluk gösterir, toplamı da altında durur; ekran okuyucu onu sayıdan sonra okur. Toplam yüzdeleri değil, onların ettiğini toplar. Kimsenin yazmadığı sütun değer ve notla aynı görünür."
+        className="block p-0 md:p-0"
+        code={`<EntryTable
+  columns={[
+    { id: "name", header: "Gider", cell: (line) => line.name, mobile: "title" },
+    { id: "before", header: "2027 bütçe", width: "7rem", value: (line) => line.before, total: true, mobile: "subtitle" },
+    {
+      id: "first", header: "İlk yarı (%)", width: "9rem", value: (line) => line.first, fallback: () => 50, editable: true, max: 100,
+      note: (line, shown) => formatNumber(halfOf(line, shown("first"))),
+      total: (sum) => formatNumber(sum((line) => halfOf(line, line.first ?? 50))),
+    },
+  ]}
+  …
+/>`}
+      >
+        <EntryTable {...spread} caption="Yarıyıllar" columns={halves} rows={spread.rows.slice(0, 4)} />
       </Demo>
 
       <Demo

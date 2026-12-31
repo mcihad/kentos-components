@@ -4,6 +4,18 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## Unreleased
+
+### New
+
+- `EntryTable`: `note` of a column says before a number what it amounts to, such as the money of a
+  percentage, and the `sum` of a `total` also adds up what a function says of each row.
+
+### Changed
+
+- `EntryTable`: on a phone, a number that nobody types stands pale beside those that people type,
+  as on a desktop.
+
 ## 0.12.0 — 2026-12-31
 
 ### New
