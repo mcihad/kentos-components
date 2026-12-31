@@ -411,7 +411,7 @@ only draws those in view.
 | `empty`   | `ReactNode`                                                                       | what stands there without rows                                                                                                                                                                                                     |
 
 Every row has one line, 32 pixels high; a text that does not fit ends in an ellipsis, and a pointer on it shows the whole.
-Where the names give way to the numbers, such as on a phone, each has two lines. In a wide view the column that `grows` takes a
+Where the names give way to the numbers, such as on a phone, each has two lines, and in a table of up to 200 rows as many as it needs. In a wide view the column that `grows` takes a
 part of the room that is left, and the others share the rest, so the numbers stay near their names.
 Give the box a height with a class. Records that people sort, filter, and open are a `DataTable`, and numbers that
 somebody types an `EntryTable`.

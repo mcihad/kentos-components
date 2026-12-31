@@ -39,7 +39,12 @@ test("keeps the names in place where they leave room for the numbers", async ({ 
   else expect(after?.x).toBeCloseTo(before?.x ?? 0, 0);
   expect(after?.width).toBeLessThan((frame?.width ?? 0) / 2);
   // A note reaches over all columns, and its words stay in view.
-  await expect(table.getByText(/^12 mahallede zemin etüdü/)).toBeInViewport({ ratio: 0.9 });
+  const note = table.getByText(/^12 mahallede zemin etüdü/);
+  await note.evaluate((element) => {
+    const box = element.closest("section");
+    if (box) box.scrollTop = (element.closest("tr")?.offsetTop ?? 0) - 100;
+  });
+  await expect(note).toBeInViewport({ ratio: 0.9 });
   // The sum of everything stays at the bottom.
   await expect(table.getByRole("cell", { name: "Genel toplam" })).toHaveCount(1);
 });

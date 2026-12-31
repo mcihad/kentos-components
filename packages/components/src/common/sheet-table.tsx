@@ -200,7 +200,10 @@ export function SheetTable({
                 {cell}
               </div>
             ) : isName(index) ? (
-              <div className="line-clamp-2 [overflow-wrap:anywhere]">{cell}</div>
+              // Only where every row is drawn may one be higher than the others.
+              <div className={cn("[overflow-wrap:anywhere]", rows.length > few && "line-clamp-2")}>
+                {cell}
+              </div>
             ) : (
               cell
             )}
