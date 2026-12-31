@@ -237,6 +237,39 @@ const halves: EntryColumn<Line>[] = [
 ];
 const halfOf = (row: Line, percent: number | null) => Math.round((row.before * (percent ?? 0)) / 100);
 
+/** The first two levels of a code, under which the lines of one work stand. */
+const kindOf = ({ code }: Line) =>
+  code.startsWith("03.02") ? "Mal ve malzeme alımları" : "Hizmet alımları ve bakım";
+
+/** What is left of each amount, which nobody types. */
+const leftOver: EntryColumn<Line>[] = [
+  {
+    id: "code",
+    header: "Kod",
+    width: "6rem",
+    optional: true,
+    cell: (row) => <span className="tabular">{row.code}</span>,
+  },
+  { id: "name", header: "Gider", cell: (row) => row.name, mobile: "title" },
+  {
+    id: "before",
+    header: "2027 bütçe",
+    short: "2027",
+    width: "7rem",
+    value: (row) => row.before,
+    total: true,
+    mobile: "subtitle",
+  },
+  {
+    id: "left",
+    header: "Kalan",
+    width: "7.5rem",
+    value: (row) => row.before - row.spent,
+    editable: false,
+    total: true,
+  },
+];
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The rows of an application, with a server that takes a moment, and that can be out of reach. */
@@ -277,6 +310,7 @@ export function EntryTablePage() {
   const inWindow = useLines();
   const spread = useLines();
   const states = useLines();
+  const reading = useLines();
   const table = useRef<HTMLDivElement>(null);
   const goToEmpty = () =>
     Array.from(table.current?.querySelectorAll("input") ?? [])
@@ -416,6 +450,28 @@ export function EntryTablePage() {
             />
           </SwitchList>
         </div>
+      </Demo>
+
+      <Demo
+        title="İç içe başlıklar"
+        description="groupOf birden çok başlık döndürürse alt alta dururlar, her biri altındaki bütün satırların toplamıyla. Yalnız en dıştaki renkli şerittir. Kimsenin yazmadığı bir listede asıl bakılan sütun editable: false alır: toplamları koyu durur, telefonda adın yanına geçer."
+        className="block p-0 md:p-0"
+        code={`<EntryTable
+  groupOf={(line) => [line.work, kindOf(line)]}
+  columns={[
+    { id: "name", header: "Gider", cell: (line) => line.name, mobile: "title" },
+    { id: "before", header: "2027 bütçe", width: "7rem", value: (line) => line.before, total: true, mobile: "subtitle" },
+    { id: "left", header: "Kalan", width: "7.5rem", value: (line) => line.before - line.spent, editable: false, total: true },
+  ]}
+  …
+/>`}
+      >
+        <EntryTable
+          {...reading}
+          caption="Kalan tutarlar"
+          columns={leftOver}
+          groupOf={(row) => [row.work, kindOf(row)]}
+        />
       </Demo>
 
       <Demo

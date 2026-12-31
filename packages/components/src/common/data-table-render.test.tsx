@@ -167,6 +167,17 @@ describe("DataTable", () => {
     expect(subject).not.toContain("--cell-min:");
     const [, , wider] = cells({ minWidth: "18rem" });
     expect(wider).toContain("--cell-min:18rem");
+    // What is long depends on the room of the column: a name of 23 letters does not fit into 8rem, and one of 30 into 18rem.
+    const name23 = "Büro mefruşatı alımları";
+    const [, , narrow] = cells({ value: () => name23, minWidth: "8rem" });
+    expect(narrow).toContain(givesWay);
+    const [, , usual] = cells({ value: () => name23 });
+    expect(usual).not.toContain(givesWay);
+    const [, , fitting] = cells({ value: () => "Zirai malzeme ve ilaç alımları", minWidth: "18rem" });
+    expect(fitting).not.toContain(givesWay);
+    // A word that cannot be cut between two others, such as an address, keeps its room.
+    const [, , address] = cells({ value: () => "ayse.yilmazoglu@example.com", minWidth: "8rem" });
+    expect(address).not.toContain(givesWay);
     const [, , wrapped] = cells({ wrap: true });
     expect(wrapped).not.toContain("truncate");
     // Buttons are never cut.

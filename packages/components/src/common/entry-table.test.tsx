@@ -109,6 +109,21 @@ describe("EntryTable", () => {
     expect(words(draw({ totalLabel: "Genel toplam" }))).toContain("Genel toplam 2.300.000");
   });
 
+  it("puts headings below each other, each with the sums of all its rows", () => {
+    const groupOf = (line: Line) => [line.work, line.locked ? "Kapalı" : "Açık"];
+    for (const mobile of [false, true]) {
+      const html = draw({ groupOf, mobile });
+      const text = words(html);
+      expect(text.indexOf("Parklar")).toBeLessThan(text.indexOf("Açık"));
+      expect(html.match(/data-level="\d"/g)).toEqual(
+        ["0", "1", "1", "0", "1"].map((level) => `data-level="${level}"`),
+      );
+    }
+    const text = words(draw({ groupOf }));
+    expect(text).toContain("Parklar 1.500.000 1.900.000 +400000 Açık 1.200.000 1.500.000 +300000 Su");
+    expect(text).toContain("Kapalı 300.000 400.000 +100000 Yakıt");
+  });
+
   it("tells a comparison of sums whether every row has its number", () => {
     const [name, before, next, more] = columns as [EntryColumn<Line>, ...EntryColumn<Line>[]];
     const compared: EntryColumn<Line> = {

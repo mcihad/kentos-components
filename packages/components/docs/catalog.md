@@ -451,7 +451,7 @@ Every chart is Apache ECharts; do not draw one by hand or add a library.
 - `common/permission-matrix` PermissionMatrix — role × permission table for hundreds of both: windowed, sticky names, groups, search, unsaved changes; one role at a time on phones.
 - `common/data-table` DataTable, DataColumn, groupRows, treeRows — sortable records table: frozen first column and fixed header for wide tables, headings between the rows (`groupOf`), tree rows (`getSubRows`), a current row, checked rows with a bar for bulk actions (`checkable`, `bulkActions`), totals (`total` of a column); one-line cells, whole under the pointer; download in the footer; a native-style list with a sort sheet on phones.
 - `common/entry-table` EntryTable, EntryColumn, EntryChange — many numbers typed one after the other: Enter goes to the next row, a copied column fills the rows below, each number saves itself, sums in the headings and at the end; a list with one field a row on phones.
-- `lib/entry-grid` columnsThatFit, columnWidths, pastedCells, entryMove — the columns, the paste, and the keys of `EntryTable`.
+- `lib/entry-grid` columnsThatFit, columnWidths, headedRows, pastedCells, entryMove — the columns, the headings, the paste, and the keys of `EntryTable`.
 - `lib/entry-queue` createEntryQueue, isUnsaved — values that save themselves, one save after the other, with those that failed.
 - `common/table-export` TableExport, TableExportProvider — "Dışa aktar": the records on the screen or all of them as an Excel, OpenOffice, CSV or text file.
 - `common/overflow-tip` OverflowTip — the whole of the texts that "…" cuts, in one tooltip for a table or list.

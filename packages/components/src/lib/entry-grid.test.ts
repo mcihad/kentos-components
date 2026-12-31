@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { columnsThatFit, columnWidths, entryMove, type FitColumn, pastedCells } from "./entry-grid";
+import {
+  columnsThatFit,
+  columnWidths,
+  entryMove,
+  type FitColumn,
+  headedRows,
+  pastedCells,
+} from "./entry-grid";
 
 const code = { id: "code", width: "6rem" };
 const name: FitColumn & { id: string } = { id: "name" };
@@ -49,6 +56,41 @@ describe("columnWidths", () => {
   it("widens the numbers of a table without a column of names, and the names of one without numbers", () => {
     expect(columnWidths([code, first], 300)).toEqual([96, 204]);
     expect(columnWidths([code, name], 1000)).toEqual([96, 904]);
+  });
+});
+
+describe("headedRows", () => {
+  /** Each block as its headings, with their depth and how many rows they have, and its rows. */
+  const drawn = (rows: string[], groupOf?: (row: string) => string | readonly string[]) =>
+    headedRows(rows, groupOf).map(({ headings, rows: own }) => [
+      headings.map(({ level, text, rows: all }) => `${level} ${text} ${all.length}`).join(", "),
+      own.join(" "),
+    ]);
+
+  it("keeps the rows of a heading together, in the order of the first of them", () => {
+    expect(drawn(["a1", "b1", "a2"], (row) => row.charAt(0))).toEqual([
+      ["0 a 2", "a1 a2"],
+      ["0 b 1", "b1"],
+    ]);
+    expect(drawn(["a1", "b1"])).toEqual([["", "a1 b1"]]);
+    expect(drawn([], () => "a")).toEqual([]);
+  });
+
+  it("begins a heading only once, however many deeper ones it has", () => {
+    const groupOf = (row: string) => [row.charAt(0), row.slice(0, 2)];
+    expect(drawn(["a1x", "a2x", "b1x", "a1y"], groupOf)).toEqual([
+      ["0 a 3, 1 a1 2", "a1x a1y"],
+      ["1 a2 1", "a2x"],
+      ["0 b 1, 1 b1 1", "b1x"],
+    ]);
+  });
+
+  it("puts the rows without a deeper heading before those that have one", () => {
+    const groupOf = (row: string) => (row.length > 1 ? [row.charAt(0), row] : row);
+    expect(drawn(["a1", "a"], groupOf)).toEqual([
+      ["0 a 2", "a"],
+      ["1 a1 1", "a1"],
+    ]);
   });
 });
 

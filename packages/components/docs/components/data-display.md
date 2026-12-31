@@ -54,7 +54,8 @@ row's link has the keyboard's focus and, where a row opens nothing, after a
 tap. No cell asks for more than 28rem, though its column grows with the room
 there is. In a narrow table the columns of long texts give way first, down to
 12rem or their `minWidth`, and those of a `TagList` down to its first tag and
-the counter, then the table scrolls sideways. A cell of several parts writes them
+the counter, then the table scrolls sideways. A text is long when it does not
+fit into that room. A cell of several parts writes them
 like words, a text and an inline badge behind it, so they stay on one line
 here and wrap on a phone. `wrap` lets a column run over several lines, for
 the rare text that is the point of the table.
@@ -273,19 +274,19 @@ as the amounts of a budget beside those of last year. There is no "Kaydet":
 each number is saved as its cell is left. Records that open a page are a
 `DataTable`, and a few rows that are saved with their form are `FormRows`.
 
-| Prop                        | Type / values                            | Notes                                                                                                    |
-| --------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `columns`                   | `EntryColumn<T>[]`                       | see below; exactly one without a `width`, the names, which takes the room that is left                   |
-| `rows`, `getRowId`          | `T[]`, `(row) => string`                 | required                                                                                                 |
-| `rowName`                   | `(row) => string`                        | required: what people call a row; its fields are named after it, "Su, 2028 teklifi"                      |
-| `caption`                   | `string`                                 | required: what the table lists, for screen readers                                                       |
-| `onSave`                    | `(changes: EntryChange<T>[]) => unknown` | required; `{ row, columnId, value }`, `null` for an emptied cell. Return a promise                       |
-| `groupOf`                   | `(row) => string`                        | headings between the rows, each with the sums of its rows                                                |
-| `totalLabel`                | `string`                                 | the word before the sums at the end ("Toplam")                                                           |
-| `onUnsavedChange`           | `(count: number) => void`                | how many typed numbers are not saved, for a question before the page is left; the browser asks by itself |
-| `loading`, `empty`, `error` | `boolean`, `ReactNode`, `ReactNode`      | skeleton rows; instead of the rows; instead of the table                                                 |
-| `flush`                     | `boolean`                                | without its own card, edge to edge in one; set the inset with `[--cell-edge:…]`, as in a dialog          |
-| `mobile`                    | `boolean`                                | forces the phone (true) or desktop (false) layout                                                        |
+| Prop                        | Type / values                            | Notes                                                                                                          |
+| --------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `columns`                   | `EntryColumn<T>[]`                       | see below; exactly one without a `width`, the names, which takes the room that is left                         |
+| `rows`, `getRowId`          | `T[]`, `(row) => string`                 | required                                                                                                       |
+| `rowName`                   | `(row) => string`                        | required: what people call a row; its fields are named after it, "Su, 2028 teklifi"                            |
+| `caption`                   | `string`                                 | required: what the table lists, for screen readers                                                             |
+| `onSave`                    | `(changes: EntryChange<T>[]) => unknown` | required; `{ row, columnId, value }`, `null` for an emptied cell. Return a promise                             |
+| `groupOf`                   | `(row) => string \| string[]`            | headings between the rows, each with the sums of its rows; several stand below each other, the outermost first |
+| `totalLabel`                | `string`                                 | the word before the sums at the end ("Toplam")                                                                 |
+| `onUnsavedChange`           | `(count: number) => void`                | how many typed numbers are not saved, for a question before the page is left; the browser asks by itself       |
+| `loading`, `empty`, `error` | `boolean`, `ReactNode`, `ReactNode`      | skeleton rows; instead of the rows; instead of the table                                                       |
+| `flush`                     | `boolean`                                | without its own card, edge to edge in one; set the inset with `[--cell-edge:…]`, as in a dialog                |
+| `mobile`                    | `boolean`                                | forces the phone (true) or desktop (false) layout                                                              |
 
 | `EntryColumn`     | Type / values                             | Notes                                                                                                                                                                                                                                                             |
 | ----------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -365,6 +366,12 @@ The other props of a `div` go to its box, such as a `ref` with which a page
 brings the table into sight or leads into its first empty cell. An `onKeyDown`
 hears a key before the table does.
 
+Two levels of headings, such as a department and its projects: `groupOf`
+returns both, `groupOf={(line) => [line.department, line.project]}`. Only the
+outermost has a strip of colour, and the sums of each count every row below it.
+A list that nobody types into any more, whose headings people read, is an
+`EntryTable` as well: give the column that they come for `editable: false`.
+
 The head stays at the upper edge of the screen and the sums at the lower one
 while the page scrolls, so no box of its own may scroll around the table
 (`overflow-hidden` on a parent keeps them inside it; use `overflow-clip`).
@@ -372,10 +379,11 @@ Phones, and a place too narrow for the columns that are not `optional`, get a
 list: one typed column stands beside the name, or below it where large letters
 leave no room, and several stand below it, two in a row.
 
-## `lib/entry-grid` — `columnsThatFit`, `columnWidths`, `pastedCells`, `entryMove`, types `FitColumn`, `EntryMove`
+## `lib/entry-grid` — `columnsThatFit`, `columnWidths`, `headedRows`, `pastedCells`, `entryMove`, types `FitColumn`, `EntryHeading`, `EntryBlock`, `EntryMove`
 
 What `EntryTable` works out without a page: which columns have room beside the
-names and how wide each one is, the cells in a text that a spreadsheet copied
+names and how wide each one is, the rows under their headings (`headedRows`),
+the cells in a text that a spreadsheet copied
 (`pastedCells`, `null` for a single one), and where a key leads
 (`entryMove`, `null` where the field keeps it).
 

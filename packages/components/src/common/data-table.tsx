@@ -1151,8 +1151,14 @@ const frozenRow = cn(
 const oneLine = "max-w-md truncate";
 // In a narrow table the columns of long texts give way first, down to their minWidth; then the table scrolls sideways.
 const longText = "grid grid-cols-[minmax(var(--cell-min,12rem),max-content)] *:min-w-0";
-const isLongText = (value: SortValue) =>
-  typeof value === "string" && (value.length > 40 || (value.length > 26 && value.includes(" ")));
+// The least room of a column, 12rem unless it says another one, holds about 26 characters. What does not fit into it is long.
+const LEAST_ROOM = 12;
+const charactersIn = (rem: number) => (rem * 26) / LEAST_ROOM;
+const isLongText = (value: SortValue, minWidth?: string) => {
+  if (typeof value !== "string") return false;
+  const fits = charactersIn(Number(minWidth?.match(/^([\d.]+)rem$/)?.[1] ?? LEAST_ROOM));
+  return value.length > (value.includes(" ") ? fits : Math.max(fits, 40));
+};
 const rowLink =
   "inline-block max-w-full truncate rounded-sm align-bottom underline-offset-4 outline-none hover:underline focus-visible:shadow-(--focus-shadow)";
 
@@ -1266,7 +1272,7 @@ function WideTable<T>({
   // calls the check box of the row, without the toggle before it.
   const cell = (c: DataColumn<T>, row: T, first: boolean, named?: string) => {
     const text = content(c, row);
-    const long = !c.wrap && isLongText(c.value?.(row));
+    const long = !c.wrap && isLongText(c.value?.(row), c.minWidth);
     const place = first ? tree?.info.get(getRowId(row)) : undefined;
     const inner =
       first && renderLink ? (

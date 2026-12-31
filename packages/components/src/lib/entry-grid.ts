@@ -1,6 +1,6 @@
 /*
- * What `EntryTable` works out without a page: which of its columns have room, what a text from a spreadsheet says, and
- * which cell a key leads to.
+ * What `EntryTable` works out without a page: which of its columns have room, under which headings its rows stand, what a
+ * text from a spreadsheet says, and which cell a key leads to.
  */
 
 /** What a column takes of the width: a fixed one says it in rem or pixels, the one without, the names, takes the rest. */
@@ -55,6 +55,45 @@ export function columnWidths(columns: readonly FitColumn[], width: number, rem =
     if (size === null) return numbers > 0 ? names : rest;
     return column.align === "end" ? size + more : size;
   });
+}
+
+/** A heading between rows: how deep it stands, 0 for the outermost, and every row below it, also under deeper ones. */
+export type EntryHeading<T> = { level: number; text: string; rows: readonly T[] };
+
+/** Rows that follow each other, below the headings that begin with them. `id` tells it apart from the others. */
+export type EntryBlock<T> = { id: string; headings: readonly EntryHeading<T>[]; rows: readonly T[] };
+
+/**
+ * The rows under their headings, which `groupOf` names from the outermost to the innermost. The rows of a heading stand
+ * together, and the headings follow each other in the order of their first rows. Rows without a deeper one come first.
+ */
+export function headedRows<T>(
+  rows: readonly T[],
+  groupOf?: (row: T) => string | readonly string[],
+): EntryBlock<T>[] {
+  if (!groupOf) return [{ id: "", headings: [], rows }];
+  const paths = new Map(rows.map((row) => [row, [groupOf(row)].flat()]));
+  const blocks: EntryBlock<T>[] = [];
+  const divide = (some: readonly T[], above: readonly string[], begun: readonly EntryHeading<T>[]) => {
+    const own: T[] = [];
+    const below = new Map<string, T[]>();
+    for (const row of some) {
+      const text = paths.get(row)?.[above.length];
+      if (text === undefined) own.push(row);
+      else below.set(text, [...(below.get(text) ?? []), row]);
+    }
+    let headings = begun;
+    if (own.length > 0) {
+      blocks.push({ id: JSON.stringify(above), headings, rows: own });
+      headings = [];
+    }
+    for (const [text, members] of below) {
+      divide(members, [...above, text], [...headings, { level: above.length, text, rows: members }]);
+      headings = [];
+    }
+  };
+  divide(rows, [], []);
+  return blocks;
 }
 
 /**

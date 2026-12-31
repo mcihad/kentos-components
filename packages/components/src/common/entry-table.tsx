@@ -18,7 +18,14 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { guardUnload } from "../lib/dirty";
-import { columnsThatFit, columnWidths, entryMove, pastedCells } from "../lib/entry-grid";
+import {
+  columnsThatFit,
+  columnWidths,
+  type EntryBlock,
+  entryMove,
+  headedRows,
+  pastedCells,
+} from "../lib/entry-grid";
 import {
   createEntryQueue,
   type EntryDraft,
@@ -32,7 +39,6 @@ import { cn } from "../lib/utils";
 import { useKitWords } from "../lib/words";
 import { Input } from "../ui/input";
 import { Skeleton } from "../ui/skeleton";
-import { groupRows } from "./data-table";
 import { OverflowTip } from "./overflow-tip";
 import { Spinner } from "./spinner";
 import { tdClass, thClass, trClass } from "./table";
@@ -142,8 +148,11 @@ export type EntryTableProps<T> = Omit<ComponentProps<"div">, "children" | "onCha
    * was typed. Say the reason yourself, such as in a toast.
    */
   onSave: (changes: EntryChange<T>[]) => unknown;
-  /** The heading under which a row stands; groups follow each other in the order of their first rows. */
-  groupOf?: (row: T) => string;
+  /**
+   * The heading under which a row stands, with the sums of its rows; headings follow each other in the order of their first
+   * rows. Several stand below each other, from the outermost to the innermost, such as a department and its projects.
+   */
+  groupOf?: (row: T) => string | readonly string[];
   /** The word before the sums ("Toplam"). */
   totalLabel?: string;
   /** How many typed numbers are not saved, because their save runs or failed, for a question before the page is left. */
@@ -274,8 +283,8 @@ export function EntryTable<T>({
     return column.total ? written(column, sumOf(some, column.id)) : null;
   };
 
-  const groups = groupOf ? groupRows(rows, groupOf) : [{ group: "", rows: [...rows], from: 0 }];
-  const drawn = groups.flatMap((group) => group.rows);
+  const blocks = headedRows(rows, groupOf);
+  const drawn = blocks.flatMap((block) => block.rows);
   const hasTotals = columns.some((column) => column.total);
 
   /** A block of a spreadsheet fills the cells from the one that has the focus: down the rows, and over the typed columns. */
@@ -357,8 +366,7 @@ export function EntryTable<T>({
   const parts: EntryParts<T> = {
     caption,
     columns: visible,
-    groups,
-    grouped: groupOf !== undefined,
+    blocks,
     getRowId,
     contentOf,
     totalOf,
@@ -405,8 +413,7 @@ export function EntryTable<T>({
 type EntryParts<T> = {
   caption: string;
   columns: readonly EntryColumn<T>[];
-  groups: readonly { group: string; rows: T[] }[];
-  grouped: boolean;
+  blocks: readonly EntryBlock<T>[];
   getRowId: (row: T) => string;
   contentOf: (column: EntryColumn<T>, row: T) => ReactNode;
   totalOf: (rows: readonly T[], column: EntryColumn<T>) => ReactNode;
@@ -735,6 +742,8 @@ const groupCell = cn(
   edge,
   "truncate border-(--border-subtle) border-b font-medium text-sm text-strong",
 );
+// Below another heading a strip of colour would weigh as much as that one, so its text alone tells it from the rows.
+const innerGroupCell = cn(groupCell, "bg-transparent text-foreground");
 const bodyCell = cn(
   tdClass,
   cellX,
@@ -754,10 +763,17 @@ const alignClass = { start: "text-left", end: "text-right" } as const;
  * row behind all of its cells. A browser paints the colour of a row cell by cell, and on a screen at 125 or 150 % the base
  * would shine through as a line between two of them. The table cuts off what reaches beyond the row.
  */
-function StripCell({ className, children, ...props }: ComponentProps<"th">) {
+function StripCell({
+  bare = false,
+  className,
+  children,
+  ...props
+}: ComponentProps<"th"> & { bare?: boolean }) {
   return (
     <th {...props} className={cn(className, "relative overflow-visible")}>
-      <span aria-hidden className={cn("absolute -inset-y-px left-0 -z-1 w-screen", strongColor)} />
+      {bare ? null : (
+        <span aria-hidden className={cn("absolute -inset-y-px left-0 -z-1 w-screen", strongColor)} />
+      )}
       {/* A long name is cut off at its side only: above and below it stays the room that the button beside it needs. */}
       <span className="-my-2 block truncate py-2">{children}</span>
     </th>
@@ -768,8 +784,7 @@ function StripCell({ className, children, ...props }: ComponentProps<"th">) {
 function EntryGrid<T>({
   caption,
   columns,
-  groups,
-  grouped,
+  blocks,
   getRowId,
   contentOf,
   totalOf,
@@ -808,7 +823,7 @@ function EntryGrid<T>({
   const isTyped = (column: EntryColumn<T>) =>
     loading
       ? Boolean(column.editable)
-      : groups.some(({ rows }) => rows.some((row) => isEditable(column, row)));
+      : blocks.some(({ rows }) => rows.some((row) => isEditable(column, row)));
   return (
     <>
       <table
@@ -862,16 +877,24 @@ function EntryGrid<T>({
             ))}
           </tbody>
         ) : (
-          groups.map(({ group, rows }) => (
-            <tbody key={group}>
-              {grouped ? (
-                <tr data-slot="entry-table-group" className="h-9">
-                  <StripCell scope="rowgroup" colSpan={lead} className={cn(groupCell, "text-left")}>
-                    {group}
-                  </StripCell>
-                  {sums(rows, groupCell)}
-                </tr>
-              ) : null}
+          blocks.map(({ id, headings, rows }) => (
+            <tbody key={id}>
+              {headings.map(({ level, text, rows: all }) => {
+                const cell = level > 0 ? innerGroupCell : groupCell;
+                return (
+                  <tr key={level} data-slot="entry-table-group" data-level={level} className="h-9">
+                    <StripCell
+                      scope="rowgroup"
+                      colSpan={lead}
+                      bare={level > 0}
+                      className={cn(cell, "text-left")}
+                    >
+                      {text}
+                    </StripCell>
+                    {sums(all, cell)}
+                  </tr>
+                );
+              })}
               {rows.map((row) => (
                 <tr key={getRowId(row)} className={trClass}>
                   {columns.map((column) =>
@@ -924,8 +947,7 @@ function EntryGrid<T>({
 function EntryCards<T>({
   caption,
   columns,
-  groups,
-  grouped,
+  blocks,
   getRowId,
   contentOf,
   totalOf,
@@ -965,7 +987,7 @@ function EntryCards<T>({
   const fields = cn("grid gap-x-3 gap-y-2", only ? "grid-cols-1" : "grid-cols-2", inset);
   const number = "text-right font-medium text-sm text-strong tabular";
   // Beside fields, a number that nobody types stands as pale as on a desktop. Without any it is what the list is about.
-  const isTyped = groups.some(({ rows }) =>
+  const isTyped = blocks.some(({ rows }) =>
     rows.some((row) => typed.some((column) => isEditable(column, row))),
   );
   const written = cn(number, "pr-2.5", isTyped && "font-normal text-muted-foreground");
@@ -1015,20 +1037,23 @@ function EntryCards<T>({
               {end}
             </div>
           ))
-        : groups.map(({ group, rows }) => (
-            <div key={group}>
-              {grouped ? (
+        : blocks.map(({ id, headings, rows }) => (
+            <div key={id}>
+              {headings.map(({ level, text, rows: all }) => (
                 <p
+                  key={level}
+                  data-slot="entry-table-group"
+                  data-level={level}
                   className={cn(
-                    strongColor,
                     edges,
-                    "border-(--border-subtle) border-b py-2 font-medium text-sm text-strong",
+                    "border-(--border-subtle) border-b py-2 font-medium text-sm",
+                    level > 0 ? "text-foreground" : [strongColor, "text-strong"],
                   )}
                 >
-                  {summed(group, rows)}
+                  {summed(text, all)}
                 </p>
-              ) : null}
-              <ul aria-label={grouped ? group : caption} className="divide-y border-b">
+              ))}
+              <ul aria-label={headings.at(-1)?.text ?? caption} className="divide-y border-b">
                 {rows.map((row) => (
                   <li key={getRowId(row)} className={cn(line, "py-2.5")}>
                     <div className="min-w-0">
