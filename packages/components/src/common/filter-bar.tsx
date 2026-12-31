@@ -626,7 +626,7 @@ export function FilterBar({
           // Phones: one row that scrolls sideways, and fades at its end while more stands there; the padding keeps focus
           // rings unclipped.
           className={cn(
-            "relative -m-0.5 flex min-w-0 items-center gap-2 overflow-x-auto p-0.5 scrollbar-none md:m-0 md:flex-wrap md:overflow-visible md:p-0",
+            "relative -m-(--ring-w) flex min-w-0 items-center gap-2 overflow-x-auto p-(--ring-w) scrollbar-none md:m-0 md:flex-wrap md:overflow-visible md:p-0",
             strip.hidden && "fade-end md:[mask-image:none]!",
           )}
         >

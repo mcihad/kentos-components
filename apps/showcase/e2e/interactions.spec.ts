@@ -4442,6 +4442,24 @@ test.describe("TreeView with check boxes", () => {
   });
 });
 
+test.describe("FilterBar with its chips apart", () => {
+  test("the row that a phone scrolls leaves room for the ring of its first control", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Only the row of a phone clips what reaches out of it.");
+    await openPage(page, "filter-bar");
+    const row = demo(page, "Filtre çubuğu").locator('[data-slot="filter-bar"] > fieldset').first();
+    const room = await row.evaluate((element) => {
+      const { left, top, bottom } = element.getBoundingClientRect();
+      const first = (element.querySelector("button") as HTMLElement).getBoundingClientRect();
+      const ring = Number.parseFloat(getComputedStyle(element).getPropertyValue("--ring-w"));
+      return Math.min(first.left - left, first.top - top, bottom - first.bottom) - ring;
+    });
+    expect(room).toBeGreaterThanOrEqual(0);
+  });
+});
+
 test.describe("FilterBar joined", () => {
   test("a space typed before a pause stays when the app keeps the search trimmed", async ({ page }) => {
     await openPage(page, "filter-bar");
