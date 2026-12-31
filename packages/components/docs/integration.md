@@ -63,7 +63,7 @@ pnpm add @kentos/components@npm:@mcihad/kentos-components
 ```
 
 ```jsonc
-"@kentos/components": "npm:@mcihad/kentos-components@^0.16.1"
+"@kentos/components": "npm:@mcihad/kentos-components@^0.16.2"
 ```
 
 - Update with `pnpm update @kentos/components` (or a new range), and read what
