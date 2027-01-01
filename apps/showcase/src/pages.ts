@@ -899,6 +899,7 @@ const sections: Section[] = [
               "Satır düğmeleri",
               "Başlıklı satırlar",
               "Ağaç satırları",
+              "İçindekiler gibi okunan ağaç",
               "Durumlar",
               "Telefon görünümü",
               "Telefon satırı",

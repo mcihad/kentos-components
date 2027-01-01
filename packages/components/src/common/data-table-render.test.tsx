@@ -130,6 +130,64 @@ describe("DataTable", () => {
     expect(table).toMatch(/4 birim<\/p>/);
   });
 
+  it("draws a tree as an outline: a line between its top rows only, and dots to what the second column says", () => {
+    type Entry = { id: string; name: string; asks: string; below?: Entry[] };
+    const chart: Entry[] = [
+      {
+        id: "1",
+        name: "Dönen Varlıklar",
+        asks: "",
+        below: [
+          { id: "100", name: "Kasa", asks: "Vezne" },
+          { id: "106", name: "Döviz", asks: "" },
+        ],
+      },
+      { id: "2", name: "Duran Varlıklar", asks: "" },
+    ];
+    const draw = (outline: boolean, mobile = false) =>
+      renderToStaticMarkup(
+        <DataTable
+          columns={[
+            { id: "name", header: "Hesap", value: (row: Entry) => row.name },
+            { id: "asks", header: "Satırda sorulan", value: (row: Entry) => row.asks },
+          ]}
+          rows={chart}
+          getRowId={(row) => row.id}
+          getSubRows={(row) => row.below}
+          defaultExpanded={["1"]}
+          outline={outline}
+          mobile={mobile}
+        />,
+      );
+    const rowOf = (table: string, name: string) =>
+      table.match(/<tr[\s\S]*?<\/tr>/g)?.find((row) => row.includes(`>${name}<`)) ?? "";
+    const outline = draw(true);
+    // A row keeps its line where the next one is a top row.
+    expect(rowOf(outline, "Dönen Varlıklar")).toContain('data-within="true"');
+    expect(rowOf(outline, "Kasa")).toContain('data-within="true"');
+    expect(rowOf(outline, "Döviz")).not.toContain('data-within="true"');
+    expect(rowOf(outline, "Kasa")).toContain("border-dotted");
+    expect(rowOf(outline, "Döviz")).not.toContain("border-dotted");
+    expect(draw(false)).not.toMatch(/data-within="true"|border-dotted/);
+    expect(draw(true, true)).not.toContain("border-dotted");
+  });
+
+  it("counts the rows of a tree on a phone only when it should, because the closed ones are not missing", () => {
+    const list = (count: boolean) =>
+      renderToStaticMarkup(
+        <DataTable
+          columns={[{ id: "name", header: "Ad", value: (row: { id: string }) => row.id, sortable: false }]}
+          rows={[{ id: "a", below: [{ id: "a1" }] }] as { id: string; below?: { id: string }[] }[]}
+          getRowId={(row) => row.id}
+          getSubRows={(row) => row.below}
+          count={count}
+          mobile
+        />,
+      );
+    expect(list(true)).toContain("2 kayıt");
+    expect(list(false)).not.toContain("2 kayıt");
+  });
+
   it("keeps room for the text of the deepest rows on a phone", () => {
     type Node = { id: string; name: string; city: string; phone: string; children?: Node[] };
     const nest = (level: number): Node => ({

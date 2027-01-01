@@ -218,6 +218,7 @@ type TreeDraw = {
   info: ReadonlyMap<string, TreeRowInfo>;
   toggle: (id: string, open: boolean) => void;
   togglesBranches: boolean;
+  outline: boolean;
   label: string;
 };
 
@@ -364,6 +365,12 @@ export type DataTableProps<T> = {
   togglesBranches?: boolean;
   /** The name of the toggle that shows the rows under a row, for screen readers ("Alt departmanlar"). */
   subRowsLabel?: string;
+  /**
+   * Draws a tree as an outline, such as a chart of accounts or a table of contents: a line parts only its top rows, what hangs
+   * below one of them stands close together along unbroken guides, and dots lead from a name to what its second column says.
+   * Not for a tree with amounts, whose lines lead the eye from column to column.
+   */
+  outline?: boolean;
   /** The row that a panel beside the table shows: marked, and announced as the current one. */
   selectedRowId?: string | null;
   /**
@@ -458,6 +465,7 @@ export function DataTable<T>({
   onExpandedChange,
   togglesBranches = false,
   subRowsLabel = "Alt satırlar",
+  outline = false,
   selectedRowId = null,
   checkable = false,
   checked: checkedProp,
@@ -564,6 +572,7 @@ export function DataTable<T>({
         toggle: toggleRow,
         label: subRowsLabel,
         togglesBranches,
+        outline,
       }
     : undefined;
   const [innerChecked, setInnerChecked] = useState<readonly string[]>(defaultChecked);
@@ -878,9 +887,12 @@ export function DataTable<T>({
         sort={sort}
         sortable={phoneSortable}
         onSort={setSort}
-        // The count earns its bar when there is a sort beside it or rows beyond the ones shown.
+        // The count earns its bar when there is a sort beside it or rows beyond the ones shown. Those in the closed branches of a
+        // tree are no such rows, so a tree counts only where it should.
         count={
-          loading || total === undefined || (phoneSortable.length === 0 && total <= drawn.length)
+          loading ||
+          total === undefined ||
+          (phoneSortable.length === 0 && (total <= drawn.length || (!!flat && !count)))
             ? null
             : `${formatNumber(total)} ${noun}`
         }
@@ -1117,9 +1129,12 @@ function CheckedBar({
 // (flush), so the first column lines up with the card's title.
 const edgeCell = "first:pl-(--cell-edge) last:pr-(--cell-edge)";
 // The last row keeps the room of its rule, where the line above the footer lies.
-const rowRule = "border-(--border-subtle) border-b [tbody:last-of-type>tr:last-child>&]:border-transparent";
+const rowRule =
+  "border-(--border-subtle) border-b [tbody:last-of-type>tr:last-child>&]:border-transparent group-data-within/row:border-b-0";
 const bodyCell = cn(rowRule, tdClass, edgeCell);
 const headCell = cn(thClass, "border-(--border-default) border-b bg-(--table-header-bg)");
+// The height of the rows that hang below a top row of an outline, worked out above them, where --row-h is still that of the table.
+const outlineRow = "[--outline-row:calc(var(--row-h)-0.25rem)]";
 // The heading of a group of rows: a quiet band, darker in its words than the labels of the columns above it.
 const groupBand = "border-(--border-subtle) border-b bg-(--table-header-bg) font-medium text-strong text-xs";
 // The indicator column is as narrow as its button allows, a finger's width on a touch screen; the first
@@ -1286,11 +1301,14 @@ function WideTable<T>({
       ) : (
         text
       );
+    const says = tree?.outline ? columns[1]?.value?.(row) : undefined;
     const placed =
       place && tree ? (
         <TreePlace
           place={place}
           label={tree.label}
+          outline={tree.outline}
+          leads={says !== undefined && says !== null && says !== ""}
           contentId={named}
           onToggle={(open) => tree.toggle(getRowId(row), open)}
         >
@@ -1344,9 +1362,13 @@ function WideTable<T>({
     const current = selectedRowId === id;
     const checked = !!checking?.ids.has(id);
     const checks = checking?.free.has(id);
+    // In an outline only the line above a top row stays.
+    const next = tree?.outline ? rows[at + 1] : undefined;
+    const within = next !== undefined && (tree?.info.get(getRowId(next))?.depth ?? 0) > 0;
     return (
       <tr
         key={id}
+        data-within={within || undefined}
         aria-current={current || undefined}
         data-current={current || undefined}
         data-checked={checked || undefined}
@@ -1385,6 +1407,7 @@ function WideTable<T>({
         className={cn(
           "group/row",
           trClass,
+          tree?.outline && !!place?.depth && "[--row-h:var(--outline-row)]",
           (onRowClick || renderLink) && ["cursor-pointer", focusedRow],
           (current || checked) && "bg-(--surface-selected) hover:bg-(--surface-selected)",
           rowClassName?.(row),
@@ -1449,7 +1472,7 @@ function WideTable<T>({
         onScroll={(e) => e.currentTarget.toggleAttribute("data-slid", e.currentTarget.scrollLeft > 0)}
       >
         <table
-          className="w-full border-separate border-spacing-0 text-sm"
+          className={cn("w-full border-separate border-spacing-0 text-sm", tree?.outline && outlineRow)}
           aria-busy={loading || refreshing || undefined}
         >
           {caption ? <caption className="sr-only">{caption}</caption> : null}
@@ -1697,6 +1720,8 @@ function TreePlace({
   contentId,
   onToggle,
   phone = false,
+  outline = false,
+  leads = false,
   children,
 }: {
   place: TreeRowInfo;
@@ -1705,13 +1730,16 @@ function TreePlace({
   contentId?: string;
   onToggle: (open: boolean) => void;
   phone?: boolean;
+  outline?: boolean;
+  /** Dots lead from the content to the next column, as in a table of contents. */
+  leads?: boolean;
   children?: ReactNode;
 }) {
   const room = phone ? "w-[max(var(--touch-min),1.5rem)]" : "w-6";
   const ownId = useId();
   const nameId = contentId ?? ownId;
   return (
-    <div data-slot="data-table-tree" className="flex min-w-0 items-center">
+    <div data-slot="data-table-tree" className={cn("flex min-w-0 items-center", outline && "min-h-6")}>
       {Array.from({ length: place.depth }, (_, level) => (
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: the levels above a row never move.
@@ -1724,7 +1752,13 @@ function TreePlace({
               ? level < DEEP_ON_A_PHONE
                 ? "w-4"
                 : "w-1.5"
-              : "-my-(--cell-y) w-6 before:absolute before:inset-y-0 before:left-1/2 before:w-px before:bg-(--border-subtle)",
+              : [
+                  "-my-(--cell-y) w-6 before:absolute before:left-1/2 before:w-px",
+                  // The guides of an outline meet from row to row, over the last pixel that a row has beyond its content.
+                  outline
+                    ? "before:-inset-y-px before:bg-(--border-default)"
+                    : "before:inset-y-0 before:bg-(--border-subtle)",
+                ],
           )}
         />
       ))}
@@ -1742,8 +1776,11 @@ function TreePlace({
           className={cn(
             room,
             "relative z-[1] inline-flex shrink-0 items-center justify-center self-stretch rounded-sm text-muted-foreground outline-none transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:shadow-(--focus-shadow)",
-            // A coarse pointer on a wide screen gets the touch size around the small toggle.
-            phone ? "min-h-(--touch-min)" : "h-6 self-center after:absolute after:-inset-2.5",
+            // A coarse pointer on a wide screen gets the touch size around the small toggle. On a phone it runs down the whole
+            // row, with its arrow on the first line, where the name is.
+            phone
+              ? "min-h-(--touch-min) items-start pt-3.5"
+              : "h-6 self-center after:absolute after:-inset-2.5",
           )}
         >
           <ChevronRightIcon
@@ -1757,9 +1794,16 @@ function TreePlace({
       ) : (
         <span aria-hidden className={cn(room, "shrink-0")} />
       )}
-      <div id={nameId} className="min-w-0 flex-1 pl-1">
+      <div id={nameId} className={cn("min-w-0 pl-1", !leads && "flex-1")}>
         {children}
       </div>
+      {leads ? (
+        <span
+          aria-hidden
+          // On the line on which the letters stand.
+          className="mt-2.5 ml-3.5 min-w-4 flex-1 border-(--border-default) border-b border-dotted"
+        />
+      ) : null}
     </div>
   );
 }

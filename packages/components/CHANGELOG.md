@@ -4,6 +4,18 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## 0.17.0 — 2027-01-01
+
+### Added
+
+- `DataTable`: `outline` draws a tree as an outline, such as a chart of accounts: a line only between its top rows, unbroken
+  guides below them, and dots from a name to what its second column says.
+
+### Changed
+
+- `DataTable`: on a phone the arrow of a tree row stands on the line of its name, also where the row has several lines, and a
+  tree without `count` does not count the rows in its closed branches above the list.
+
 ## 0.16.5 — 2027-01-01
 
 ### Changed

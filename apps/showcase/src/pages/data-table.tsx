@@ -952,6 +952,25 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
       </Demo>
 
       <Demo
+        title="İçindekiler gibi okunan ağaç"
+        description="outline, baştan sona okunan bir ağaç içindir: çizgi yalnız en üstteki satırları ayırır, altındakiler kesintisiz kılavuzlar boyunca sık durur, noktalar da bir addan ikinci sütunda yazana götürür. Numara ve ad ilk sütunda yan yana durur, en üstteki satırların yazısı güçlüdür. Tutarları olan bir ağaç çizgilerini korur."
+        className="block p-0 md:p-0"
+        code={`<DataTable
+  caption="Hesap planı"
+  columns={[{ id: "name", header: "Hesap", value: (a) => a.name,
+    cell: (a) => <AccountLine account={a} /> },
+    { id: "asks", header: "Satırda sorulan", value: (a) => a.asks, cell: (a) => a.asks ?? null }]}
+  rows={accounts}
+  getRowId={(a) => a.code}
+  getSubRows={(a) => a.below}
+  subRowsLabel="Altındaki kodlar"
+  outline
+/>`}
+      >
+        <AccountOutline />
+      </Demo>
+
+      <Demo
         title="Durumlar"
         description="loading ilk yüklemede iskelet satırlar gösterir; empty satır yokken, error yükleme başarısız olunca tablonun yerine geçer."
         className="grid w-full gap-4"
@@ -1164,6 +1183,109 @@ function PermissionMatrixDemo() {
         </div>
       </div>
     </Demo>
+  );
+}
+
+type Account = { code: string; name: string; asks?: string; below?: Account[] };
+
+const accounts: Account[] = [
+  {
+    code: "1",
+    name: "Dönen Varlıklar",
+    below: [
+      {
+        code: "10",
+        name: "Hazır Değerler",
+        below: [
+          { code: "100", name: "Kasa", asks: "Vezne" },
+          {
+            code: "102",
+            name: "Bankalar",
+            asks: "Banka hesabı",
+            below: [
+              { code: "102.01", name: "Vadesiz hesaplar" },
+              { code: "102.02", name: "Vadeli hesaplar" },
+            ],
+          },
+        ],
+      },
+      {
+        code: "12",
+        name: "Ticari Alacaklar",
+        below: [
+          { code: "120", name: "Alıcılar", asks: "Müşteri" },
+          { code: "121", name: "Alacak Senetleri", asks: "Müşteri, vade" },
+        ],
+      },
+    ],
+  },
+  {
+    code: "2",
+    name: "Duran Varlıklar",
+    below: [{ code: "25", name: "Maddi Duran Varlıklar", below: [{ code: "255", name: "Demirbaşlar" }] }],
+  },
+  { code: "5", name: "Öz Kaynaklar", below: [{ code: "50", name: "Ödenmiş Sermaye" }] },
+];
+
+const accountColumns: DataColumn<Account>[] = [
+  {
+    id: "name",
+    header: "Hesap",
+    minWidth: "16rem",
+    sortable: false,
+    mobile: "title",
+    value: (a) => a.name,
+    cell: ({ code, name }) => (
+      <span className="flex min-w-0 items-center gap-2.5">
+        {code.length === 1 ? (
+          <Badge variant="brand" shape="square" className="min-w-6 px-1.5 font-semibold text-sm">
+            {code}
+          </Badge>
+        ) : (
+          <span className="tabular">{code}</span>
+        )}
+        <span
+          className={
+            code.length === 1
+              ? "truncate font-semibold text-base"
+              : code.length > 3
+                ? "truncate font-normal text-foreground"
+                : "truncate"
+          }
+        >
+          {name}
+        </span>
+      </span>
+    ),
+  },
+  {
+    id: "asks",
+    header: "Satırda sorulan",
+    width: "12rem",
+    sortable: false,
+    mobile: "subtitle",
+    value: (a) => a.asks,
+    // Most rows ask for nothing, and a dash in each of them would only distract.
+    cell: (a) => a.asks ?? null,
+  },
+];
+
+function AccountOutline() {
+  const [expanded, setExpanded] = useState<string[]>([]);
+  return (
+    <DataTable
+      caption="Hesap planı"
+      columns={accountColumns}
+      rows={accounts}
+      getRowId={(a) => a.code}
+      getSubRows={(a) => a.below}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+      subRowsLabel="Altındaki kodlar"
+      outline
+      mobileSkipEmpty
+      flush
+    />
   );
 }
 
