@@ -130,6 +130,31 @@ describe("DataTable", () => {
     expect(table).toMatch(/4 birim<\/p>/);
   });
 
+  it("keeps room for the text of the deepest rows on a phone", () => {
+    type Node = { id: string; name: string; city: string; phone: string; children?: Node[] };
+    const nest = (level: number): Node => ({
+      id: String(level),
+      name: `Düzey ${level}`,
+      city: "",
+      phone: "",
+      children: level < 8 ? [nest(level + 1)] : undefined,
+    });
+    const list = renderToStaticMarkup(
+      <DataTable
+        columns={columns}
+        rows={[nest(1)]}
+        getRowId={(row) => row.id}
+        getSubRows={(row) => row.children}
+        defaultExpanded={["1", "2", "3", "4", "5", "6", "7"]}
+        mobile
+      />,
+    );
+    const deepest = list.slice(list.lastIndexOf('data-slot="data-table-tree"'));
+    expect(deepest).toContain("Düzey 8");
+    expect(deepest.match(/self-stretch w-4"/g)).toHaveLength(4);
+    expect(deepest.match(/self-stretch w-1\.5"/g)).toHaveLength(3);
+  });
+
   it("draws a heading above the rows of each group, and sorts the rows within it", () => {
     const people: Row[] = [
       ...rows,

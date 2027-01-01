@@ -1685,6 +1685,10 @@ function RowCheck({
   );
 }
 
+// From this level on a phone indents a tree only a little further: a chart of accounts has eight levels, and the full step for
+// each would leave its deepest rows no width for their text.
+const DEEP_ON_A_PHONE = 4;
+
 // The start of a tree row's first cell: a guide for each level above it, then the toggle of the rows below
 // it (or its room on a row without any), then the cell's content.
 function TreePlace({
@@ -1717,7 +1721,9 @@ function TreePlace({
             "relative shrink-0 self-stretch",
             // A phone indents less, so that deep rows keep their width.
             phone
-              ? "w-4"
+              ? level < DEEP_ON_A_PHONE
+                ? "w-4"
+                : "w-1.5"
               : "-my-(--cell-y) w-6 before:absolute before:inset-y-0 before:left-1/2 before:w-px before:bg-(--border-subtle)",
           )}
         />

@@ -4,6 +4,13 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## 0.16.5 — 2027-01-01
+
+### Changed
+
+- `DataTable`: on a phone a tree indents its rows only a little further from the fifth level on, so the deepest rows of a large
+  tree, such as a chart of accounts, keep their width.
+
 ## 0.16.4 — 2027-01-01
 
 ### Fixed

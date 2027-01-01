@@ -99,6 +99,7 @@ keeps the rows of a group together.
 Tree rows: with `getSubRows` a row's children hang indented below it while
 it is expanded (`expanded`, `defaultExpanded`, `onExpandedChange`). The first
 column draws a guide for each level above and a toggle (`subRowsLabel`);
+a phone indents less, and from the fifth level on only a little further;
 the arrow keys on a focused row open and close it. Sorting orders every
 level, browser paging counts the top rows, and `count` counts all of them.
 With `togglesBranches` a click on a row with rows below it opens and closes
