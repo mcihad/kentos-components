@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import {
+  afterEnter,
+  findLines,
+  gapFor,
+  isBlankLine,
+  isWholeCode,
+  type LedgerLine,
+  ledgerGap,
+  ledgerSums,
+} from "./ledger-lines";
+
+const line = (id: string, given: Partial<LedgerLine> = {}): LedgerLine => ({
+  id,
+  code: "102.01",
+  name: "",
+  text: "",
+  debit: null,
+  credit: null,
+  ...given,
+});
+
+describe("the sums of a ledger", () => {
+  it("are exact to the kuruş", () => {
+    const tenths = Array.from({ length: 10 }, (_, at) => line(`${at}`, { debit: 0.1 }));
+    expect(ledgerSums(tenths)).toEqual({ debit: 1, credit: 0 });
+    expect(ledgerSums([line("a", { debit: 9_999_999_999_999.99 }), line("b", { debit: 0.01 })]).debit).toBe(
+      10_000_000_000_000,
+    );
+  });
+
+  it("say which side lacks how much", () => {
+    expect(ledgerGap({ debit: 100.3, credit: 100.1 })).toEqual({ side: "credit", amount: 0.2 });
+    expect(ledgerGap({ debit: 0, credit: 5 })).toEqual({ side: "debit", amount: 5 });
+    expect(ledgerGap({ debit: 5, credit: 5 })).toBeNull();
+  });
+
+  it("propose to a line what the others leave open, whatever stands in it", () => {
+    const lines = [line("a", { debit: 11_840 }), line("b", { credit: 93.54 }), line("c", { credit: 1 })];
+    expect(gapFor(lines, "c")).toEqual({ side: "credit", amount: 11_746.46 });
+    expect(gapFor(lines, "a")).toEqual({ side: "debit", amount: 94.54 });
+  });
+});
+
+describe("Enter", () => {
+  const empty = { debit: null, credit: null };
+
+  it("leads through a line and on to the next one", () => {
+    expect(afterEnter("code", empty, null)).toBe("text");
+    expect(afterEnter("text", empty, null)).toBe("debit");
+    expect(afterEnter("text", empty, { side: "credit", amount: 5 })).toBe("credit");
+    expect(afterEnter("debit", { debit: 5, credit: null }, null)).toBe("next-line");
+    expect(afterEnter("credit", empty, null)).toBe("next-line");
+  });
+
+  it("goes back to the amount that a line has, and past an empty debit", () => {
+    expect(afterEnter("text", { debit: null, credit: 5 }, { side: "debit", amount: 1 })).toBe("credit");
+    expect(afterEnter("text", { debit: 5, credit: null }, { side: "credit", amount: 1 })).toBe("debit");
+    expect(afterEnter("debit", empty, null)).toBe("credit");
+  });
+});
+
+describe("a line", () => {
+  it("is blank until somebody writes something into it", () => {
+    expect(isBlankLine(line("a", { code: "" }))).toBe(true);
+    expect(isBlankLine(line("a", { code: "", text: "  " }))).toBe(true);
+    expect(isBlankLine(line("a", { code: "", credit: 1 }))).toBe(false);
+  });
+
+  it("knows its code with and without the points", () => {
+    expect(isWholeCode("10201", "102.01")).toBe(true);
+    expect(isWholeCode("102 01", "102.01")).toBe(true);
+    expect(isWholeCode("1020", "102.01")).toBe(false);
+    expect(isWholeCode("", "")).toBe(false);
+  });
+});
+
+describe("the search in the lines", () => {
+  const format = { decimalSeparator: ",", groupSeparator: ".", fractionDigits: 2 };
+  const lines = [
+    line("bank", {
+      code: "102.01.02",
+      name: "Kira gelirleri",
+      subject: "Anadolu Bankası",
+      mark: "…5002",
+      debit: 11_840,
+    }),
+    line("tax", { code: "360.03", name: "Damga vergisi", text: "binde 9,48", credit: 93.54 }),
+    line("firm", { code: "320.01", name: "Yurt içi satıcılar", text: "Yıldız Kırtasiye", credit: 11_746.46 }),
+  ];
+  const found = (text: string) => findLines(lines, text, format).map(({ id }) => id);
+
+  it("finds the words of a line in any order, without their accents", () => {
+    expect(found("kirtasiye yurt")).toEqual(["firm"]);
+    expect(found("ANADOLU kira")).toEqual(["bank"]);
+    expect(found("5002")).toEqual(["bank"]);
+    expect(found("kırtasiye anadolu")).toEqual([]);
+  });
+
+  it("finds a code and an amount by their beginning, with or without the points", () => {
+    expect(found("3")).toEqual(["tax", "firm"]);
+    expect(found("320.0")).toEqual(["firm"]);
+    expect(found("11.7")).toEqual(["firm"]);
+    expect(found("11746,46")).toEqual(["firm"]);
+    expect(found("840")).toEqual([]);
+  });
+
+  it("finds everything with nothing", () => {
+    expect(found(" ")).toEqual(["bank", "tax", "firm"]);
+  });
+});

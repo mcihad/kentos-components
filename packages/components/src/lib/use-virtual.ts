@@ -38,6 +38,7 @@ export function useVirtualizer({
   count,
   estimate,
   overscan = 8,
+  keep,
   scrollRef,
 }: {
   count: number;
@@ -45,6 +46,8 @@ export function useVirtualizer({
   estimate: number;
   /** Extra rows rendered above and below the visible ones. */
   overscan?: number;
+  /** A row that stays drawn wherever the box stands, such as the one with the focus, which would be lost with it. */
+  keep?: number;
   scrollRef: RefObject<HTMLElement | null>;
 }) {
   const sizes = useRef<number[]>([]);
@@ -84,12 +87,15 @@ export function useVirtualizer({
 
   const { first, last } = rowsAt(view.top, view.height, overscan);
   const items: VirtualItem[] = [];
-  for (let i = first; i <= last; i++) {
-    const start = offsets[i];
-    const end = offsets[i + 1];
-    if (start === undefined || end === undefined) continue;
-    items.push({ index: i, start, size: end - start });
-  }
+  const add = (index: number) => {
+    const start = offsets[index];
+    const end = offsets[index + 1];
+    if (start !== undefined && end !== undefined) items.push({ index, start, size: end - start });
+  };
+  // In the order of the rows, which is the order of Tab too.
+  if (keep !== undefined && keep >= 0 && keep < first) add(keep);
+  for (let i = first; i <= last; i++) add(i);
+  if (keep !== undefined && keep > last && keep < count) add(keep);
 
   // Where to scroll so that row `index` stands as asked, by the heights known now.
   const placeOf = (el: HTMLElement, index: number, align: Align) => {

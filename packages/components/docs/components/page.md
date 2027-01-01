@@ -10,9 +10,9 @@ The frame of every content page: header (icon tile, title, tagline, meta,
 actions), a body that fills the width with density-aware gutters, and an
 optional footer of height `--footer-h` (the sidebar footer's height) that can
 stay fixed. On phones the actions move into an extended floating button that
-opens an `ActionSheet`; it hides while the page scrolls down and comes back
-at the end of the page, where the body keeps room for it under the last row
-(so that room never shows as an empty band). The page clips what the hidden
+opens an `ActionSheet`; it hides while the page scrolls down and at its end,
+and comes back with the first move up, so it covers no last row and no room
+stands empty for it. The page clips what the hidden
 button slides into, so hiding it never makes the page longer. When the page
 has exactly one `PageAction` (directly or inside fragments), the floating
 button is that action: its icon and label, run with one tap, or its link with

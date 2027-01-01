@@ -4,6 +4,13 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## 0.18.0 — 2027-01-02
+
+### Added
+
+- `LedgerSheet`: a paper with debit and credit, such as a voucher, written with the keyboard alone. It finds the codes, proposes
+  what the sides still lack, keeps its fields and its sums in sight while thousands of lines scroll, and finds one of them.
+
 ## 0.17.2 — 2027-01-01
 
 ### Fixed
