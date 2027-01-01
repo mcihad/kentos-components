@@ -1801,7 +1801,7 @@ function TreePlace({
         <span
           aria-hidden
           // On the line on which the letters stand.
-          className="mt-2.5 ml-3.5 min-w-4 flex-1 border-(--border-default) border-b border-dotted"
+          className="mt-2.5 ml-3.5 min-w-4 flex-1 border-(--border-strong) border-b border-dotted"
         />
       ) : null}
     </div>

@@ -4,6 +4,12 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## 0.17.1 — 2027-01-01
+
+### Changed
+
+- `DataTable`: the dots of an `outline` are a little darker, so they lead the eye in light mode too.
+
 ## 0.17.0 — 2027-01-01
 
 ### Added
