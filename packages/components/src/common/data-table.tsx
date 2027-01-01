@@ -1170,6 +1170,7 @@ const frozenRow = cn(
 const oneLine = "max-w-md truncate";
 // In a narrow table the columns of long texts give way first, down to their minWidth; then the table scrolls sideways.
 const longText = "grid grid-cols-[minmax(var(--cell-min,12rem),max-content)] *:min-w-0";
+const fullText = "grid-cols-[minmax(var(--cell-min,12rem),1fr)]";
 // The least room of a column, 12rem unless it says another one, holds about 26 characters. What does not fit into it is long.
 const LEAST_ROOM = 12;
 const charactersIn = (rem: number) => (rem * 26) / LEAST_ROOM;
@@ -1301,14 +1302,15 @@ function WideTable<T>({
       ) : (
         text
       );
-    const says = tree?.outline ? columns[1]?.value?.(row) : undefined;
+    const says = place && tree?.outline ? columns[1]?.value?.(row) : undefined;
+    const leads = says !== undefined && says !== null && says !== "";
     const placed =
       place && tree ? (
         <TreePlace
           place={place}
           label={tree.label}
           outline={tree.outline}
-          leads={says !== undefined && says !== null && says !== ""}
+          leads={leads}
           contentId={named}
           onToggle={(open) => tree.toggle(getRowId(row), open)}
         >
@@ -1318,7 +1320,8 @@ function WideTable<T>({
         inner
       );
     return long ? (
-      <div className={longText} style={{ "--cell-min": c.minWidth } as CSSProperties}>
+      // The dots go on to the end of the column, also after a long name.
+      <div className={cn(longText, leads && fullText)} style={{ "--cell-min": c.minWidth } as CSSProperties}>
         {placed}
       </div>
     ) : (

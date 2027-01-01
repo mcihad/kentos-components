@@ -139,6 +139,11 @@ describe("DataTable", () => {
         asks: "",
         below: [
           { id: "100", name: "Kasa", asks: "Vezne" },
+          {
+            id: "103",
+            name: "Verilen Çekler ve Gönderme Emirleri, Vadesi Gelmeyenler",
+            asks: "Banka hesabı",
+          },
           { id: "106", name: "Döviz", asks: "" },
         ],
       },
@@ -167,6 +172,10 @@ describe("DataTable", () => {
     expect(rowOf(outline, "Kasa")).toContain('data-within="true"');
     expect(rowOf(outline, "Döviz")).not.toContain('data-within="true"');
     expect(rowOf(outline, "Kasa")).toContain("border-dotted");
+    // After a long name too, whose cell fills its column for that.
+    const long = rowOf(outline, "Verilen Çekler ve Gönderme Emirleri, Vadesi Gelmeyenler");
+    expect(long).toContain("border-dotted");
+    expect(long).toContain("grid-cols-[minmax(var(--cell-min,12rem),1fr)]");
     expect(rowOf(outline, "Döviz")).not.toContain("border-dotted");
     expect(draw(false)).not.toMatch(/data-within="true"|border-dotted/);
     expect(draw(true, true)).not.toContain("border-dotted");
