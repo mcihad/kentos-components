@@ -322,10 +322,11 @@ export type DataTableProps<T> = {
    */
   toolbar?: ReactNode;
   /**
-   * A narrow first column (desktop only; default on, off with `flush`, so the first column there lines
-   * up with the card's title): its header holds the column chooser, and a mark in it shows the row
-   * under the pointer or the focus when rows open something, and the current row. It is left out when
-   * it would hold nothing. Turned off, the chooser goes back to the toolbar row.
+   * A narrow first column (desktop only; default on; with `flush` only for the column chooser, so
+   * the first column there otherwise lines up with the card's title): its header holds the column
+   * chooser, and a mark in it shows the row under the pointer or the focus when rows open something,
+   * and the current row. It is left out when it would hold nothing. Turned off, the chooser goes back
+   * to the toolbar row.
    */
   indicator?: boolean;
   /**
@@ -802,7 +803,10 @@ export function DataTable<T>({
   const hasChooser = hideable.length > 1 && !isMobile;
   const opens = !!onRowClick || !!renderLink;
   // The indicator column is drawn only when it holds something: the chooser, or the mark of a row.
-  const inColumn = (indicator ?? !flush) && !isMobile && (hasChooser || opens || selectedRowId !== null);
+  // With `flush` the names line up with the title of the card, unless the chooser needs the column: a row of its own above
+  // the table would hold nothing but one button.
+  const inColumn =
+    (indicator ?? (!flush || hasChooser)) && !isMobile && (hasChooser || opens || selectedRowId !== null);
   const chooser = hasChooser ? (
     <ActionMenu
       entries={columnEntries}

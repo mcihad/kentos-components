@@ -73,12 +73,21 @@ describe("DataTable", () => {
     expect(paged).not.toContain('data-slot="data-table-count"');
   });
 
-  it("leaves the indicator column out when it would hold nothing, and with flush", () => {
+  it("leaves the indicator column out when it would hold nothing", () => {
     expect(html({ columns: columns.slice(0, 1) })).not.toContain('data-slot="data-table-indicator"');
     expect(html({ columns: columns.slice(0, 1), onRowClick: () => {} })).toContain(
       'data-slot="data-table-indicator"',
     );
-    expect(html({ flush: true })).not.toContain('data-slot="data-table-indicator"');
+  });
+
+  it("keeps the indicator column with flush only for the column chooser, which never stands in a row of its own", () => {
+    const fixed = columns.map((column) => ({ ...column, hideable: false }));
+    expect(html({ flush: true, columns: fixed, onRowClick: () => {} })).not.toContain(
+      'data-slot="data-table-indicator"',
+    );
+    const table = html({ flush: true });
+    expect(table).toContain('data-slot="data-table-indicator"');
+    expect(table).not.toContain("border-b px-(--cell-edge) py-2.5");
   });
 
   it("names the hidden columns, ignoring a stored id of a column that is gone", () => {
