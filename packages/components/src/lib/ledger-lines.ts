@@ -18,6 +18,8 @@ export type LedgerLine = {
   mark?: string;
   /** Whether the code asks for a record that somebody chooses beside it, such as the firm of a debt. */
   picksSubject?: boolean;
+  /** What its empty cell asks for, in a sheet whose codes ask for records of different kinds, such as a firm here and a budget there. */
+  subjectHint?: string;
   /** The key of the chosen record, whose name is `subject`. */
   subjectId?: string;
   /** Nobody chose that record: it came with the code, as the office that gets a tax does, and goes with it. */
@@ -83,7 +85,7 @@ export function sideFor(
 /** What a code brings into its line: its name, and the record behind it. */
 type LedgerCode = Pick<
   LedgerLine,
-  "code" | "name" | "subject" | "mark" | "picksSubject" | "subjectId" | "subjectOfCode"
+  "code" | "name" | "subject" | "mark" | "picksSubject" | "subjectHint" | "subjectId" | "subjectOfCode"
 >;
 
 /**
@@ -97,6 +99,7 @@ export function withCode(line: LedgerCode, code: LedgerCode): LedgerCode {
     code: code.code,
     name: code.name,
     picksSubject: code.picksSubject,
+    subjectHint: code.subjectHint,
     subjectId: from.subjectId,
     subject: from.subject,
     // The number of a record stands where somebody chooses it, and the line has its room for the name.

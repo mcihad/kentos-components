@@ -4,6 +4,28 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## 0.22.0 — 2027-01-02
+
+### Added
+
+- `subjectHint` of a `LedgerLine` and a `LedgerChoice`: what the empty cell of a line asks for, in a sheet whose codes ask for
+  records of different kinds, such as a firm here and a budget there.
+
+### Changed
+
+- `LedgerSheet`: a record that came with its code (`subjectOfCode`) is no longer marked when the keyboard comes into its cell, and stays
+  when somebody types behind it, because they mean the line. Backspace at the beginning of the cell or Delete in an empty one lets it
+  go, and a press on it opens the list, as before.
+- `LedgerSheet`: the list of records is wider where there is room, so a long name is not cut.
+- `LedgerSheet` that is only read: a long name of a record leaves room for what its line is about, which was lost behind it. A link
+  that `formatSubject` gives alone ends with its own dots.
+- `LedgerSheet` on a phone: a long mark of a record, such as what is left of a budget, stands below its name instead of squeezing it.
+
+### Fixed
+
+- `LedgerSheet` on a phone: the search above a long list of accounts or records keeps its height.
+- `LedgerSheet`: the focus of a link in the cell of a record, and of the buttons below the lines on a phone, shows on every side.
+
 ## 0.21.0 — 2027-01-02
 
 ### Added

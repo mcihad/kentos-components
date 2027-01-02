@@ -147,6 +147,21 @@ test.describe("The sheet of a ledger", () => {
     await page.keyboard.press("Enter");
     await expect(line(page, 4)).toContainText("Örnek Vergi Dairesi");
     await expect(page.getByRole("option")).toHaveCount(0);
+    // Whoever types there says what the line is about, and the office stays.
+    await page.keyboard.type("binde 9,48");
+    await expect(line(page, 4)).toContainText("Örnek Vergi Dairesi");
+    await expect(cell(page, 4, "İlgilisi")).toHaveValue("binde 9,48");
+    // Whoever wants another one takes the words away and then the office, and the list stands there.
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Delete");
+    await expect(line(page, 4)).toContainText("Örnek Vergi Dairesi");
+    await page.keyboard.press("Delete");
+    await expect(line(page, 4)).not.toContainText("Örnek Vergi Dairesi");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await cell(page, 4, "Hesap kodu").fill("damga");
+    await page.keyboard.press("Enter");
+    await expect(line(page, 4)).toContainText("Örnek Vergi Dairesi");
     // Nobody chose the office, so it goes with its code.
     await cell(page, 4, "Hesap kodu").fill("32001");
     await page.keyboard.press("Enter");
@@ -448,10 +463,35 @@ test.describe("The sheet of a ledger", () => {
     await expect(one.getByRole("textbox", { name: "Satırın açıklaması" })).toHaveValue("A-118");
   });
 
+  test("asks for a budget where a code belongs to one, with the names whole on a phone", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "A tap opens it.");
+    await sheet(page).getByRole("button", { name: "Satır ekle" }).tap();
+    const line = page.getByRole("dialog", { name: "Yeni satır" });
+    await line.getByRole("searchbox").fill("770.04");
+    await line.getByRole("button", { name: /Kiralar/ }).tap();
+    await line.getByRole("button", { name: "İlgilisi: Bütçe" }).tap();
+    const choice = line.getByRole("button", { name: /Saha ekipleri/ });
+    // What is left of it is long, so it goes below the name instead of squeezing it.
+    const [name, mark] = [
+      await choice.getByText("Saha ekipleri").boundingBox(),
+      await choice.getByText("kalan 48.250,00").boundingBox(),
+    ];
+    expect(name && mark && mark.y > name.y + name.height).toBe(true);
+    await choice.tap();
+    await expect(line.getByRole("button", { name: /Saha ekipleri/ })).toBeVisible();
+  });
+
   test("writes a line on a phone in a sheet of its own", async ({ page, isMobile }) => {
     test.skip(!isMobile, "A tap opens it.");
     await sheet(page).getByRole("button", { name: "Satır ekle" }).tap();
     const line = page.getByRole("dialog", { name: "Yeni satır" });
+    // Nearly every account has this letter, and above so long a list the search keeps the height that a finger needs.
+    await line.getByRole("searchbox").fill("a");
+    await expect(line.getByRole("button", { name: /Kira gelirleri/ })).toBeVisible();
+    expect((await line.getByRole("searchbox").boundingBox())?.height).toBeGreaterThanOrEqual(36);
     await line.getByRole("searchbox").fill("kira");
     await line.getByRole("button", { name: /Kira gelirleri/ }).tap();
     await line.getByRole("textbox", { name: "Tutar" }).fill("250");

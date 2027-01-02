@@ -22,7 +22,7 @@ import { formatAmount } from "@kentos/components/lib/money";
 import { foldText } from "@kentos/components/lib/search";
 import { Button } from "@kentos/components/ui/button";
 import { Input } from "@kentos/components/ui/input";
-import { ArrowRightIcon, CheckIcon, ContactIcon, LandmarkIcon, PlusIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon, ContactIcon, LandmarkIcon, PlusIcon, WalletIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Demo, Page } from "../demo";
 
@@ -111,6 +111,8 @@ const chart: LedgerChoiceGroup[] = [
         name: "Uzun adıyla başlayan ve hücresine hiçbir zaman sığmayan bakım ve onarım giderleri",
         amount: 485_220,
       },
+      // An expense belongs to a budget, and a debt to a firm.
+      { code: "770.04", name: "Kiralar", amount: 74_000, picksSubject: true, subjectHint: "Bütçe" },
     ],
   },
 ];
@@ -143,11 +145,31 @@ const firms: LedgerSubject[] = [
   { id: "f5", name: "Örnek Vergi Dairesi", detail: "kurum", mark: "501" },
 ].map((firm) => ({ ...firm, icon: ContactIcon }));
 
-/** The firms of earlier papers, and the whole register for those who look further. */
-const findFirm: LedgerSubjectSearch = async ({ text, further }) => {
+const budgets: LedgerSubject[] = [
+  { id: "b1", name: "Merkez ofis", mark: "kalan 120.000,00", icon: WalletIcon },
+  {
+    id: "b2",
+    name: "Saha ekipleri",
+    detail: "taslaklarda 9.500,00",
+    mark: "kalan 48.250,00",
+    icon: WalletIcon,
+  },
+];
+
+/** The firms of earlier papers, and the whole register for those who look further. An expense asks for its budget. */
+const findFirm: LedgerSubjectSearch = async ({ code, text, further }) => {
   await new Promise((resolve) => setTimeout(resolve, 150));
   const words = foldText(text).split(" ").filter(Boolean);
   if (words[0] === "baglanti") throw new Error("No connection.");
+  if (code.startsWith("770"))
+    return {
+      groups: [
+        {
+          title: "Bütçeler",
+          subjects: budgets.filter(({ name }) => words.every((word) => foldText(name).includes(word))),
+        },
+      ],
+    };
   if (words.length === 0)
     return { groups: [{ title: "Bu hesapta en son yazılanlar", subjects: firms.slice(0, 3) }] };
   const has = ({ name, detail, mark }: LedgerSubject) =>

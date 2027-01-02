@@ -175,6 +175,12 @@ describe("another code in a line", () => {
       mark: undefined,
     });
   });
+
+  it("says what the empty cell of another kind of code asks for", () => {
+    const expense = { code: "770.05", name: "Kırtasiye", picksSubject: true, subjectHint: "Bütçe" };
+    expect(withCode(debt, expense).subjectHint).toBe("Bütçe");
+    expect(withCode({ ...expense, subjectId: undefined }, debt).subjectHint).toBeUndefined();
+  });
 });
 
 describe("another record in a line", () => {

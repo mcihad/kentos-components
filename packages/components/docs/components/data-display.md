@@ -299,7 +299,7 @@ an `EntryTable`.
 | Prop of `LedgerSheet` | Type / values                                                                         | Notes                                                                                                                                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `caption`             | `string`                                                                              | required: what the lines are, for screen readers                                                                                                                                                           |
-| `lines`               | `LedgerLine[]`                                                                        | `{ id, code, name, subject?, mark?, picksSubject?, subjectId?, subjectOfCode?, text, debit, credit }` of `lib/ledger-lines`                                                                                |
+| `lines`               | `LedgerLine[]`                                                                        | `{ id, code, name, subject?, mark?, picksSubject?, subjectHint?, subjectId?, subjectOfCode?, text, debit, credit }` of `lib/ledger-lines`                                                                  |
 | `onLinesChange`       | `(lines) => void`                                                                     | without it the sheet is only read                                                                                                                                                                          |
 | `search`              | `LedgerSearch`: `(text, signal) => Promise<LedgerChoices>`                            | groups (`LedgerChoiceGroup`) of `LedgerChoice`s with what is on each; `hasMore` asks for a narrower search                                                                                                 |
 | `searchSubject`       | `LedgerSubjectSearch`: `({ code, text, further }, signal) => Promise<LedgerSubjects>` | the records for a line whose code has `picksSubject`, in named groups of `LedgerSubject`s; an empty `text` asks for proposals, and `further` in the answer names a last row that asks again with `further` |
@@ -352,9 +352,17 @@ Rules: give it a height on a desktop, so a long one scrolls in itself; only the
 lines in view are drawn. A `LedgerChoice` says with `picksSubject` whether its
 line asks for a record, and brings one along with `subjectId`, `subject`, and
 `mark` when it is nearly always the same, such as the office that gets a tax.
-That one goes again with its code, and the line marks it with `subjectOfCode`,
-which saved lines need too; one that somebody chose stays as long as the code
-asks for a record. Where it is narrower than a tablet, each line is a block, and
+That one goes again with its code, and the line marks it with `subjectOfCode`;
+one that somebody chose stays as long as the code asks for a record. Whoever
+types behind one that came with the code means the line, so the record stays:
+Backspace at the beginning of the cell, or Delete in an empty one, lets it go,
+and the list opens. One that somebody chose is marked as soon as the keyboard
+comes into the cell, so the first letter looks for another. Where the codes ask
+for records of different kinds, such as a firm here and a budget there,
+`subjectHint` says in the empty cell which one. Lines that come from a server
+need `picksSubject`, `subjectHint`, and `subjectOfCode` too, because nobody
+chooses their codes anew.
+Where the sheet is narrower than a tablet, each line is a block, and
 a tap opens it in a sheet of its own.
 
 ## `common/entry-table` — `EntryTable`, types `EntryTableProps`, `EntryColumn`, `EntryChange`, `EntrySum`

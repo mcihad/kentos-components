@@ -103,6 +103,8 @@ export type LedgerChoice = {
   mark?: string;
   /** Whether its line asks for a record that somebody chooses, such as the firm of a debt. */
   picksSubject?: boolean;
+  /** What that empty cell asks for, when it is another kind of record than `labels.subject` says. */
+  subjectHint?: string;
   /** The key of the record that the code brings along, when it is nearly always the same one. */
   subjectId?: string;
   /** What is on the code now. */
@@ -1051,7 +1053,7 @@ const SheetLine = memo(function SheetLine({
               <SubjectCell
                 line={line}
                 label={name(labels.text)}
-                placeholder={labels.subject}
+                placeholder={line.subjectHint ?? labels.subject}
                 error={error?.text}
                 sheet={sheet}
                 icon={subjectIcon?.(line)}
@@ -1113,15 +1115,29 @@ function WrittenSubject({ line, subjectIcon, formatSubject }: SubjectDrawing & {
       </span>
     );
   const Icon = subjectIcon?.(line);
+  const isFewWords = line.text.length <= 14;
   return (
     <>
       {Icon ? <Icon aria-hidden className="size-4 shrink-0 text-(--text-brand)" /> : null}
-      <span data-tip className="min-w-0 truncate text-strong">
+      {/* The words stand nowhere else, so a long name leaves them room: many of them a third, and a few all of theirs while it has its own. */}
+      <span
+        data-tip
+        className={cn(
+          // A link of the record ends with its own dots and shows its focus around itself, for which the cell leaves room.
+          "min-w-0 overflow-clip text-ellipsis whitespace-nowrap text-strong [overflow-clip-margin:0.25rem] [&>a:only-child]:block [&>a:only-child]:truncate",
+          line.text &&
+            (isFewWords
+              ? "group-data-wide/ledger:min-w-[40%] group-data-wide/ledger:shrink-[9999]"
+              : "group-data-wide/ledger:max-w-[60%] group-data-wide/ledger:shrink-0"),
+        )}
+      >
         {formatSubject?.(line) ?? line.subject}
       </span>
       {line.text ? (
-        // Where both have no room, the words give way before the name does.
-        <span data-tip className="min-w-0 shrink-[9999] truncate text-muted-foreground">
+        <span
+          data-tip
+          className="min-w-0 truncate text-muted-foreground group-data-narrow/ledger:shrink-[9999]"
+        >
           {line.text}
         </span>
       ) : null}
@@ -1793,7 +1809,8 @@ const saidOfSubjects = (found: LedgerSubjects | undefined, hasFailed: boolean, s
 /**
  * Finds the record of a line whose code asks for one. The chosen record stands in the cell like a word of its text: whoever comes
  * into the cell has all of it marked, so typing looks for another one and Delete empties it, and behind it they write what else the
- * line is about. Words stay as they are as long as nobody takes a record from the list.
+ * line is about. One that came by itself stays unmarked, because whoever types there means the line, and Backspace lets it go. Words
+ * stay as they are as long as nobody takes a record from the list.
  */
 function SubjectCell({
   line,
@@ -1914,7 +1931,7 @@ function SubjectCell({
       if (isMarked) {
         event.preventDefault();
         drop({ text: "" });
-      } else if (key === "Backspace" && field.selectionEnd === 0) {
+      } else if (key === "Backspace" ? field.selectionEnd === 0 : field.value === "") {
         event.preventDefault();
         drop({});
       }
@@ -1981,7 +1998,7 @@ function SubjectCell({
         onFocus={(event) => {
           setFocused(true);
           if (!isChosen) look(false);
-          else if (!byPointer.current) setMarked(true);
+          else if (!byPointer.current && !line.subjectOfCode) setMarked(true);
           if (!byPointer.current) event.currentTarget.select();
           byPointer.current = false;
         }}
@@ -2020,7 +2037,7 @@ function SubjectCell({
         answer={said}
         isEmpty={rows.length === 0}
         // A name needs more room than its cell has, and the amounts beside it are still empty.
-        className="w-[max(var(--radix-popover-trigger-width),min(34rem,var(--radix-popover-content-available-width)))]"
+        className="w-[max(var(--radix-popover-trigger-width),min(34rem,var(--radix-popover-content-available-width)))] 2xl:w-[max(var(--radix-popover-trigger-width),min(42rem,var(--radix-popover-content-available-width)))]"
       >
         <SubjectOptions id={listId} found={found} active={active} onTake={(row) => take(row, true)} />
       </CellList>
@@ -2066,7 +2083,8 @@ function SubjectOptions({
       role="listbox"
       tabIndex={-1}
       aria-label={say("Bulunan kayıtlar")}
-      className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto_auto] outline-none"
+      // However much the facts of a record say, its name keeps its room, and its number is whole unless it takes half of the list.
+      className="grid grid-cols-[2.25rem_minmax(35%,1fr)_minmax(0,max-content)_fit-content(45%)] outline-none"
     >
       {groups.map(({ title, subjects }) => (
         // biome-ignore lint/a11y/useSemanticElements: a group of options.
@@ -2358,7 +2376,10 @@ function PhoneLines({
       {lines.length > most ? (
         <Button
           variant="ghost"
-          className={cn("h-11 w-full rounded-none border-x-0 border-t-0", rule)}
+          className={cn(
+            "h-11 w-full rounded-none border-x-0 border-t-0 focus-visible:shadow-(--focus-shadow-inset)",
+            rule,
+          )}
           onClick={() => setMost(most + phoneStep)}
         >
           {say("{0} satır daha", lines.length - most)}
@@ -2368,7 +2389,7 @@ function PhoneLines({
         <Button
           variant="ghost"
           className={cn(
-            "h-12 w-full justify-start rounded-none border-x-0 border-t-0 px-4 text-(--text-brand)",
+            "h-12 w-full justify-start rounded-none border-x-0 border-t-0 px-4 text-(--text-brand) focus-visible:shadow-(--focus-shadow-inset)",
             rule,
           )}
           onClick={() => {
@@ -2491,7 +2512,7 @@ function PhoneLineSheet({
               </Button>
             </div>
           ) : (
-            <div className="flex min-h-0 flex-col gap-2">
+            <div className="flex shrink-0 flex-col gap-2">
               <SearchInput
                 value={query}
                 onValueChange={setQuery}
@@ -2640,17 +2661,18 @@ function PhoneSubjectField({
 }) {
   const labels = useContext(LedgerWords) as LedgerLabels;
   const said = line.subject ?? line.text;
+  const hint = line.subjectHint ?? labels.subject;
   return (
     <Field label={labels.text} error={error}>
       <Button
         variant="outline"
         onClick={onLook}
-        aria-label={`${labels.text}: ${[said || labels.subject, line.mark].filter(Boolean).join(" ")}`}
+        aria-label={`${labels.text}: ${[said || hint, line.mark].filter(Boolean).join(" ")}`}
         className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left font-normal"
       >
         {line.subjectId && Icon ? <Icon aria-hidden className="size-4 shrink-0 text-(--text-brand)" /> : null}
         <span className={cn("min-w-0 break-words", said ? "text-strong" : "text-muted-foreground")}>
-          {said || labels.subject}
+          {said || hint}
         </span>
         <RecordMark mark={line.mark} />
       </Button>
@@ -2669,7 +2691,7 @@ function PhoneAnswer({ children }: { children: string | undefined }) {
 
 /** The search for the record of a line on a phone. Words that no record has can stay as they are. */
 function PhoneSubjects({
-  line: { code, subjectId, text: said },
+  line: { code, subjectHint, subjectId, text: said },
   search,
   onTake,
 }: {
@@ -2683,19 +2705,20 @@ function PhoneSubjects({
   const [text, setText] = useState(subjectId ? "" : said);
   const [further, setFurther] = useState(false);
   const { found, hasFailed, isWaiting } = useSubjectSearch(search, { code, text, further });
+  // A long mark, such as what is left of an amount, goes below the name instead of squeezing it.
   const row = cn(
-    "flex min-h-11 w-full items-center gap-3 border-b px-3 py-2 text-left text-sm outline-none focus-visible:shadow-(--focus-shadow-inset) active:bg-(--surface-hover)",
+    "flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-0.5 border-b px-3 py-2 text-left text-sm outline-none focus-visible:shadow-(--focus-shadow-inset) active:bg-(--surface-hover)",
     rule,
   );
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    <div className="flex shrink-0 flex-col gap-2">
       <SearchInput
         value={text}
         onValueChange={(typed) => {
           setText(typed);
           setFurther(false);
         }}
-        placeholder={labels.subject}
+        placeholder={subjectHint ?? labels.subject}
         aria-label={labels.text}
         autoFocus
       />
@@ -2714,9 +2737,11 @@ function PhoneSubjects({
                     {subject.icon ? (
                       <subject.icon aria-hidden className="size-4 shrink-0 text-(--text-brand)" />
                     ) : null}
-                    <span className="grid min-w-0 gap-0.5">
+                    <span className="grid min-w-0 flex-[1_0_60%] gap-0.5">
                       <span className="break-words text-strong">{subject.name}</span>
-                      <span className="text-muted-foreground text-xs tabular">{subject.detail}</span>
+                      {subject.detail ? (
+                        <span className="text-muted-foreground text-xs tabular">{subject.detail}</span>
+                      ) : null}
                     </span>
                     <RecordMark mark={subject.mark} />
                   </button>
