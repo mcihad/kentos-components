@@ -359,6 +359,8 @@ export const english: KitDictionary = {
   "Satırlarda ara": "Search the lines",
   "Böyle bir satır yok.": "There is no such line.",
   "Eklenen satırlar": "Added lines",
+  "Eklenen satırlarla toplam": "Total with added lines",
+  Bakiye: "Balance",
   "{0} satırın toplamı": "Total of {0} lines",
   "{0} {1} eksik": "{0} lacks {1}",
   "{0} ve {1} eşit": "{0} and {1} are equal",

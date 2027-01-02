@@ -221,7 +221,12 @@ export function PickerField({
       className={cn(triggerClass, onClear ? clearPad[joined] : actionPad[joined])}
     >
       {leading ?? (Icon ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null)}
-      <span id={valueId} className={cn("min-w-0 flex-1 truncate tabular", !text && "text-subtle")}>
+      <span
+        id={valueId}
+        // Where an OverflowTip listens, such as on a LedgerSheet, a value without room shows whole.
+        data-tip={text ? "" : undefined}
+        className={cn("min-w-0 flex-1 truncate tabular", !text && "text-subtle")}
+      >
         {text ?? placeholder}
       </span>
       {trailing}

@@ -15,6 +15,7 @@ import {
   type ComponentType,
   type CSSProperties,
   createContext,
+  isValidElement,
   type KeyboardEvent,
   memo,
   type ReactNode,
@@ -43,6 +44,7 @@ import {
   type LedgerSide,
   ledgerGap,
   ledgerSums,
+  sideFor,
   withCode,
   withSubject,
 } from "../lib/ledger-lines";
@@ -169,6 +171,10 @@ export type LedgerLabels = {
   subject: string;
   /** Above the lines that follow from the others. */
   added: string;
+  /** Beside the sums while there are such lines, which they count too. */
+  addedSum: string;
+  /** Above what is on the found codes now. */
+  amount: string;
 };
 
 /** What a page can do with a sheet: lead to a cell, such as the one that a message is about. */
@@ -226,6 +232,10 @@ const mostOpen = 8;
 const mostSeen = 16;
 /** As many lines as a phone draws at once. */
 const phoneStep = 60;
+/** The height of the names of the columns, `h-9`. */
+const namesHeight = "2.25rem";
+/** As much room as the name of a field takes above it, in pixels. */
+const fieldName = 32;
 
 /** The cell is the frame of its control, so the control gives up its own. */
 const bare = cn(
@@ -234,12 +244,15 @@ const bare = cn(
 );
 
 /**
- * What opens or empties a field shows under the pointer or with the focus, or a filled sheet would be full of little signs. An empty
+ * What opens or empties a field shows under the pointer or with the focus, or a filled sheet would be full of little signs, and its
+ * text has their room meanwhile. Only one of them stands there: the one that empties the field takes the place of the other. An empty
  * field keeps the sign that says what it is, and a finger sees all of them.
  */
 const quietSigns = cn(
   "[@media(hover:hover)]:[&:not(:hover,:focus-within)_[data-slot=picker-field-clear]]:opacity-0",
-  "[@media(hover:hover)]:[&:not(:hover,:focus-within)_[data-slot=picker-field-button]:not([data-placeholder])>svg:last-child]:opacity-0",
+  "[@media(hover:hover)]:[&:not(:hover,:focus-within)_[data-slot=picker-field-button]:not([data-placeholder]):not(:has(~[data-slot=picker-field-actions]))]:pr-2.5",
+  "[@media(hover:hover)]:[&:not(:hover,:focus-within)_[data-slot=picker-field-button]:not([data-placeholder])>svg:last-child]:hidden",
+  "[@media(hover:hover)]:[&:has([data-slot=picker-field-clear])_[data-slot=picker-field-button]:not([data-placeholder])>svg:last-child]:hidden",
 );
 
 const LedgerWords = createContext<LedgerLabels | null>(null);
@@ -255,6 +268,8 @@ function useLabels(own: Partial<LedgerLabels> | undefined, say: KitSay): LedgerL
       empty: say("Kod ya da hesap adı"),
       subject: say("Ad ya da numara"),
       added: say("Eklenen satırlar"),
+      addedSum: say("Eklenen satırlarla toplam"),
+      amount: say("Bakiye"),
       ...own,
     }),
     [own, say],
@@ -279,6 +294,8 @@ type Sheet = {
   remove: (id: string) => void;
   /** Gives the focus to the line that the last change left, once the menu that made it has closed. */
   resume: () => void;
+  /** On which side somebody most likely writes the amount of a line. */
+  sideOf: (line: LedgerLine) => LedgerSide;
   search: LedgerSearch | undefined;
   searchSubject: LedgerSubjectSearch | undefined;
 };
@@ -315,6 +332,11 @@ export function LedgerSheet({
   const isNarrow = useIsNarrow(box, 48, mobile);
   const headBox = useRef<HTMLDivElement>(null);
   const headHeight = useHeight(headBox);
+  const sumsBox = useRef<HTMLDivElement>(null);
+  const sumsHeight = useHeight(sumsBox);
+  const boxHeight = useHeight(box);
+  // Fields that would leave the lines no room, such as one with a very long text, scroll away, and the names of the columns stay.
+  const hasTallHead = headHeight * 2 > boxHeight;
   const isTyped = onLinesChange !== undefined;
 
   // The empty line at the end becomes a line with its first content, and keeps its place on the page and the focus.
@@ -425,7 +447,7 @@ export function LedgerSheet({
       const index = typed.findIndex((line) => line.id === id);
       const line = typed[index];
       if (!line) return;
-      const to = afterEnter(at, { ...line, ...patch }, gapFor(lines, id));
+      const to = afterEnter(at, { ...line, ...patch }, sideFor(lines, { ...line, ...patch }));
       if (to !== "next-line") return focus(id, to);
       const below = typed[index + 1];
       if (below) focus(below.id, "code");
@@ -456,6 +478,7 @@ export function LedgerSheet({
       if (beside.current) focus(beside.current, "code");
       else focusFinder();
     },
+    sideOf: (line) => sideFor(lines, line),
     search,
     searchSubject,
   };
@@ -472,6 +495,7 @@ export function LedgerSheet({
     insertAbove: (id) => drawn.current.insertAbove(id),
     remove: (id) => drawn.current.remove(id),
     resume: () => drawn.current.resume(),
+    sideOf: (line) => drawn.current.sideOf(line),
     get search() {
       return drawn.current.search;
     },
@@ -515,6 +539,7 @@ export function LedgerSheet({
           isTyped={isTyped}
           error={errors?.[line.id]}
           gap={line.id === activeId ? gapFor(lines, line.id) : null}
+          likely={line.id === activeId ? sideFor(lines, line) : null}
           sheet={sheet}
           formatCode={formatCode}
           groupIcon={groupIcon}
@@ -528,6 +553,12 @@ export function LedgerSheet({
     return one ? <AddedLine {...one} formatCode={formatCode} money={money} /> : null;
   };
 
+  const sumLabel =
+    lines.length + added.length > mostSeen
+      ? say("{0} satırın toplamı", formatNumber(lines.length + added.length))
+      : added.length > 0
+        ? labels.addedSum
+        : say("Toplam");
   const sum = (side: LedgerSide) => (
     <span
       className={cn(
@@ -537,6 +568,7 @@ export function LedgerSheet({
       )}
     >
       {side === "debit" ? (
+        // A phone has the closed line of the added ones right above it.
         <span className="font-normal text-muted-foreground text-xs group-data-wide/ledger:hidden">
           {say("Toplam")}
         </span>
@@ -573,20 +605,31 @@ export function LedgerSheet({
             "--ledger-columns":
               "2.5rem minmax(9.5rem, 0.5fr) minmax(0, 1fr) minmax(0, 1.14fr) minmax(var(--ledger-amount), 0.45fr) minmax(var(--ledger-amount), 0.45fr)",
             // A cell that gets the focus comes out from under the fields and above the sums.
-            scrollPaddingBlock: isNarrow ? undefined : `${headHeight}px 3.5rem`,
+            scrollPaddingBlock: isNarrow
+              ? undefined
+              : `${hasTallHead ? namesHeight : `${headHeight}px`} ${sumsHeight + 8}px`,
             ...style,
           } as CSSProperties
         }
         {...props}
       >
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears that somebody went into a field inside it. */}
         <div
           ref={headBox}
           className="bg-card group-data-wide/ledger:sticky group-data-wide/ledger:top-0 group-data-wide/ledger:z-20"
+          style={hasTallHead ? { top: `calc(${namesHeight} - ${headHeight}px)` } : undefined}
+          onFocus={({ target, currentTarget }) => {
+            // A field that has scrolled away sticks beyond the edge, from where the browser does not bring it back by itself.
+            const sheet = box.current;
+            const top = target.getBoundingClientRect().top;
+            if (!sheet || isNarrow || top >= sheet.getBoundingClientRect().top) return;
+            sheet.scrollTop = Math.max(0, top - currentTarget.getBoundingClientRect().top - fieldName);
+          }}
         >
           {head || aside ? (
             <div className={cn("grid", columns)}>
               {/* A container would cut the columns of a wide sheet off from those of the lines. */}
-              <div className="grid min-w-0 grid-flow-row-dense grid-cols-2 group-data-narrow/ledger:[container:ledger-fields/inline-size] group-data-wide/ledger:col-span-4 group-data-wide/ledger:grid-cols-subgrid">
+              <div className="grid min-w-0 grid-flow-row-dense grid-cols-2 group-data-narrow/ledger:-ml-px group-data-narrow/ledger:[container:ledger-fields/inline-size] group-data-wide/ledger:col-span-4 group-data-wide/ledger:grid-cols-subgrid">
                 {head}
               </div>
               <div
@@ -696,31 +739,31 @@ export function LedgerSheet({
         )}
 
         <div
+          ref={sumsBox}
           className={cn(
             columns,
-            "items-stretch border-t border-t-(--border-default) bg-card group-data-narrow/ledger:flex group-data-narrow/ledger:items-center group-data-narrow/ledger:justify-between group-data-narrow/ledger:gap-4 group-data-narrow/ledger:px-4 group-data-narrow/ledger:py-3 group-data-wide/ledger:sticky group-data-wide/ledger:bottom-0 group-data-wide/ledger:z-10 group-data-wide/ledger:h-12",
+            "items-stretch border-t border-t-(--border-default) bg-card group-data-narrow/ledger:flex group-data-narrow/ledger:items-center group-data-narrow/ledger:justify-between group-data-narrow/ledger:gap-4 group-data-narrow/ledger:px-4 group-data-narrow/ledger:py-3 group-data-wide/ledger:sticky group-data-wide/ledger:bottom-0 group-data-wide/ledger:z-10 group-data-wide/ledger:min-h-12",
           )}
         >
-          <span className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 text-sm group-data-wide/ledger:col-span-4 group-data-wide/ledger:flex-nowrap group-data-wide/ledger:px-3">
-            <BalanceCheck
-              gap={gap}
-              isEmpty={own.debit === 0 && own.credit === 0}
-              labels={labels}
-              money={money}
-            />
-            {checks}
-            <span className="ml-auto shrink-0 pl-2 text-muted-foreground group-data-narrow/ledger:hidden">
-              {lines.length + added.length > mostSeen
-                ? say("{0} satırın toplamı", formatNumber(lines.length + added.length))
-                : say("Toplam")}
+          <span className="flex min-w-0 items-center gap-x-5 text-sm group-data-wide/ledger:col-span-4 group-data-wide/ledger:px-3 group-data-wide/ledger:py-2">
+            {/* What one row does not hold goes on in the next, so no word of it is cut. */}
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-1">
+              <BalanceCheck
+                gap={gap}
+                isEmpty={own.debit === 0 && own.credit === 0}
+                labels={labels}
+                money={money}
+              />
+              {checks}
             </span>
+            <span className="shrink-0 text-muted-foreground group-data-narrow/ledger:hidden">{sumLabel}</span>
           </span>
           {sum("debit")}
           {sum("credit")}
         </div>
         {foot}
-        {/* A name that its cell cuts shows whole under the pointer. */}
-        <OverflowTip box={box} item="[data-tip]" />
+        {/* A name that its cell cuts shows whole under the pointer, with the focus, and after a tap. */}
+        <OverflowTip box={box} item="[data-tip]" tap />
       </div>
     </LedgerWords.Provider>
   );
@@ -831,6 +874,7 @@ const SheetLine = memo(function SheetLine({
   isTyped,
   error,
   gap,
+  likely,
   sheet,
   formatCode,
   groupIcon,
@@ -845,6 +889,8 @@ const SheetLine = memo(function SheetLine({
     error: Partial<Record<LedgerCell, string>> | undefined;
     /** What the other lines leave open, while somebody is in this one. */
     gap: LedgerGap;
+    /** The side on which they most likely write its amount, which alone proposes what is open. */
+    likely: LedgerSide | null;
     sheet: Sheet;
   }) {
   const say = useKitWords();
@@ -904,7 +950,11 @@ const SheetLine = memo(function SheetLine({
         label={name(labels[side])}
         value={line[side]}
         // A line has one amount, so the side of the other one proposes nothing.
-        proposal={line.debit === null && line.credit === null && gap?.side === side ? gap.amount : null}
+        proposal={
+          line.debit === null && line.credit === null && gap?.side === side && likely === side
+            ? gap.amount
+            : null
+        }
         missing={gap?.side === side ? gap.amount : null}
         error={error?.[side]}
         format={format}
@@ -1513,6 +1563,7 @@ function ChoiceList({
   onPick: (one: FoundChoice) => void;
 }) {
   const say = useKitWords();
+  const labels = useContext(LedgerWords) as LedgerLabels;
   const money = (amount: number) => formatAmount(amount, amountFormat(say));
   // The list stands below the first four columns of its line, as wide as each of them is now.
   const [widths, setWidths] = useState<number[]>([]);
@@ -1523,6 +1574,7 @@ function ChoiceList({
 
   let place = -1;
   const isEmpty = found.groups.length === 0;
+  const named = found.groups.findIndex(hasAmounts);
   return (
     <CellList
       isOpen={isOpen}
@@ -1535,7 +1587,7 @@ function ChoiceList({
       style={{ "--choice-columns": widths.length ? columnsOf(widths) : "2.5rem 10rem 1fr 1fr" }}
     >
       <div id={id} role="listbox" tabIndex={-1} aria-label={say("Bulunan hesaplar")} className="outline-none">
-        {found.groups.map((group) => {
+        {found.groups.map((group, nth) => {
           const Icon = groupIcon?.(group);
           return (
             // biome-ignore lint/a11y/useSemanticElements: a group of options.
@@ -1554,9 +1606,11 @@ function ChoiceList({
                 </span>
                 <span data-tip className="col-span-2 flex min-w-0 items-center justify-between gap-3 px-3">
                   <span className="truncate font-medium text-foreground">{group.name}</span>
-                  {group.amount === undefined ? null : (
-                    <span className="shrink-0 text-muted-foreground tabular">{money(group.amount)}</span>
-                  )}
+                  <span className="shrink-0 text-muted-foreground tabular">
+                    {/* Once, above the first amounts, as the name of the column. */}
+                    {nth === named ? <span className="text-xs">{labels.amount} </span> : null}
+                    {group.amount === undefined ? null : money(group.amount)}
+                  </span>
                 </span>
               </div>
               {group.choices.map((choice) => {
@@ -1593,6 +1647,9 @@ function ChoiceList({
     </CellList>
   );
 }
+
+const hasAmounts = ({ amount, choices }: LedgerChoiceGroup) =>
+  amount !== undefined || choices.some((choice) => choice.amount !== undefined);
 
 const columnsOf = (widths: readonly number[]) =>
   widths.map((width, at) => (at === widths.length - 1 ? "minmax(0, 1fr)" : `${width}px`)).join(" ");
@@ -2380,9 +2437,11 @@ function PhoneLineSheet({
   const say = useKitWords();
   const labels = useContext(LedgerWords) as LedgerLabels;
   const [draft, setDraft] = useState(line);
-  const [side, setSide] = useState<LedgerSide>(
-    line.credit !== null ? "credit" : line.debit !== null ? "debit" : (gap?.side ?? "debit"),
+  const [chosenSide, setSide] = useState<LedgerSide | null>(
+    line.credit !== null ? "credit" : line.debit !== null ? "debit" : null,
   );
+  // Until somebody chooses one it follows the code.
+  const side = chosenSide ?? sheet.sideOf(draft);
   const [query, setQuery] = useState<string | null>(line.code ? null : "");
   const { found, hasFailed, isWaiting } = useLedgerSearch(sheet.search, query);
   /** Somebody looks for the record of the line, which takes the whole sheet as the search for its code does. */
@@ -2450,10 +2509,13 @@ function PhoneLineSheet({
                     ? say("Böyle bir hesap yok.")
                     : undefined}
               </PhoneAnswer>
-              {found?.choices.groups.map((group) => (
+              {found?.choices.groups.map((group, nth) => (
                 <section key={group.code} aria-label={group.name}>
-                  <h3 className="truncate bg-(--table-header-bg) px-3 py-1.5 text-muted-foreground text-xs">
-                    {group.name}
+                  <h3 className="flex justify-between gap-3 bg-(--table-header-bg) px-3 py-1.5 text-muted-foreground text-xs">
+                    <span className="truncate">{group.name}</span>
+                    {nth === found.choices.groups.findIndex(hasAmounts) ? (
+                      <span className="shrink-0">{labels.amount}</span>
+                    ) : null}
                   </h3>
                   <ul>
                     {group.choices.map((choice) => (
@@ -2717,17 +2779,17 @@ export function LedgerField({
     <Field
       {...field}
       className={cn(
-        "relative grid min-w-0 content-start border-b pt-1.5 group-data-wide/ledger:border-r",
+        // Narrow, the line stands before a field, and that of the first one in a row is beyond the edge: no last one has a second edge.
+        "relative grid min-w-0 content-start border-b pt-1.5 group-data-narrow/ledger:border-l group-data-wide/ledger:border-r",
         rule,
         fromTo[from][to],
         wide
           ? // Where two fit beside each other, as on a tablet, only a field over several columns keeps the whole row.
             cn(
               "group-data-narrow/ledger:col-span-2",
-              from === to &&
-                "group-data-narrow/ledger:@min-[34rem]/ledger-fields:col-span-1 group-data-narrow/ledger:@min-[34rem]/ledger-fields:border-r",
+              from === to && "group-data-narrow/ledger:@min-[34rem]/ledger-fields:col-span-1",
             )
-          : "group-data-narrow/ledger:odd:border-r",
+          : undefined,
         bare,
         quietSigns,
         "[--control-h-md:1.75rem] focus-within:shadow-[inset_0_0_0_2px_var(--border-brand)] data-[invalid]:bg-(--input-bg-invalid)",
@@ -2758,19 +2820,19 @@ export function LedgerNumber({
   label: ReactNode;
   value: ReactNode;
   note?: ReactNode;
-  /** At the other end of the name, such as the article of the law that asks for the number. */
+  /** Right after the name, such as the article of the law that asks for the number. */
   action?: ReactNode;
 }) {
   return (
     <div
       data-slot="ledger-number"
       className={cn(
-        "flex h-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-2.5 group-data-narrow/ledger:px-4 group-data-wide/ledger:grid group-data-wide/ledger:content-center group-data-wide/ledger:justify-normal group-data-wide/ledger:gap-0.5 group-data-wide/ledger:py-2 group-data-wide/ledger:text-right",
+        "flex h-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-2.5 group-data-narrow/ledger:px-4 group-data-wide/ledger:grid group-data-wide/ledger:max-h-32 group-data-wide/ledger:content-center group-data-wide/ledger:justify-normal group-data-wide/ledger:gap-0.5 group-data-wide/ledger:py-2 group-data-wide/ledger:text-right",
         className,
       )}
       {...props}
     >
-      <span className="flex min-h-5 min-w-0 flex-row-reverse items-center justify-between gap-2 text-xs group-data-narrow/ledger:flex-row">
+      <span className="flex min-h-5 min-w-0 items-center gap-1.5 text-xs group-data-wide/ledger:justify-end">
         <span className="truncate text-(--table-head-fg)">{label}</span>
         {action ? <span className="shrink-0">{action}</span> : null}
       </span>
@@ -2898,8 +2960,8 @@ export function LedgerRow({
         ) : null}
         {entries.map((entry, at) => (
           <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: the place is what the key says.
-            key={at}
+            // An entry that moves on, such as the button that shows the rest, stays the same and keeps the focus.
+            key={isValidElement(entry) ? (entry.key ?? at) : at}
             className={cn(
               "min-w-0 group-data-wide/ledger:border-r group-data-narrow/ledger:has-[>[data-begins]]:border-t",
               rule,
@@ -2929,6 +2991,25 @@ export function LedgerRow({
         ))}
       </div>
     </section>
+  );
+}
+
+/**
+ * A control at the foot of a sheet, such as the picker of somebody who signs: its entry is its frame, and its signs are as quiet as
+ * those of the fields at the top.
+ */
+export function LedgerControl({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="ledger-control"
+      className={cn(
+        "min-w-0 px-px font-medium text-strong group-data-narrow/ledger:px-1.25",
+        "[--focus-shadow-bordered:var(--focus-shadow-inset)] [--input-bg:transparent] [--input-border-focus:transparent] [--input-border-hover:transparent] [--input-border:transparent]",
+        quietSigns,
+        className,
+      )}
+      {...props}
+    />
   );
 }
 

@@ -55,7 +55,8 @@ test.describe("The sheet of a ledger", () => {
     await expect(page.getByRole("option", { name: "Ayşe Şeker" })).toBeVisible();
     await expect(page.locator('[role="option"][aria-selected="true"]')).toHaveCount(0);
     await page.keyboard.press("Enter");
-    await expect(cell(page, 4, "Borç")).toBeFocused();
+    // The line above has the same code on this side.
+    await expect(cell(page, 4, "Alacak")).toBeFocused();
     await expect(cell(page, 4, "İlgilisi")).toHaveValue("");
     // With an arrow it is chosen on purpose, also before the list is there.
     await cell(page, 4, "İlgilisi").click();
@@ -269,6 +270,102 @@ test.describe("The sheet of a ledger", () => {
     await expect(long.getByText("Böyle bir satır yok.")).toBeHidden();
     // A short sheet is seen whole.
     await expect(sheet(page).getByRole("searchbox")).toHaveCount(0);
+  });
+
+  test("goes on at the side of a code that is there already", async ({ page, isMobile }) => {
+    // A payment to two firms: the second debt stands where the first one does, and not where something is missing.
+    const empty = demo(page, "Boş sayfa").locator('[data-slot="ledger-sheet"]');
+    if (isMobile) {
+      const write = async (text: string, name: RegExp) => {
+        await empty.getByRole("button", { name: "Satır ekle" }).tap();
+        const line = page.getByRole("dialog", { name: "Yeni satır" });
+        await line.getByRole("searchbox").fill(text);
+        await line.getByRole("button", { name }).tap();
+        return line;
+      };
+      const first = await write("yurt", /Yurt içi satıcılar/);
+      await first.getByRole("textbox", { name: "Tutar" }).fill("62400");
+      await first.getByRole("button", { name: "Tamam" }).tap();
+      const second = await write("yurt", /Yurt içi satıcılar/);
+      await expect(second.getByRole("radio", { name: "Borç" })).toBeChecked();
+      await expect(second.getByRole("button", { name: /Eksik olan/ })).toBeHidden();
+      return;
+    }
+    const at = (line: number, name: string) =>
+      empty.getByLabel(`${line}. satır, ${name}`, { exact: true }).first();
+    await at(1, "Hesap kodu").click();
+    await page.keyboard.type("32001");
+    await page.keyboard.press("Enter");
+    await expect(at(1, "İlgilisi")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("62400");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("32001");
+    await page.keyboard.press("Enter");
+    await expect(at(2, "İlgilisi")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(at(2, "Borç")).toBeFocused();
+    await expect(at(2, "Alacak")).not.toHaveAttribute("placeholder", /./);
+    await page.keyboard.type("17158,76");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("1020101");
+    await page.keyboard.press("Enter");
+    await expect(at(3, "İlgilisi")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(at(3, "Alacak")).toBeFocused();
+    await expect(at(3, "Alacak")).toHaveAttribute("placeholder", "79.558,76");
+  });
+
+  test("lets its fields scroll away where they leave the lines no room", async ({ page, isMobile }) => {
+    test.skip(isMobile, "A phone scrolls the page.");
+    const long = demo(page, "Uzun sayfa").locator('[data-slot="ledger-sheet"]');
+    const names = long.getByText("Hesap adı", { exact: true });
+    const fields = long.getByText("Açıklama", { exact: true });
+    const end = () =>
+      long.evaluate((box) => {
+        box.scrollIntoView({ block: "center" });
+        box.scrollTop = box.scrollHeight / 2;
+      });
+    await end();
+    await expect(fields).toBeInViewport();
+    await long.evaluate((box) => {
+      (box.querySelector('[data-slot="field"]') as HTMLElement).style.minHeight = "20rem";
+    });
+    await end();
+    await expect(fields).not.toBeInViewport();
+    await expect(names).toBeInViewport();
+    const [head, sheetBox] = [await names.boundingBox(), await long.boundingBox()];
+    expect(head && sheetBox && head.y - sheetBox.y).toBeLessThan(30);
+    // The search among the names of the columns is in sight, and the field before it comes back with the focus.
+    await long.getByRole("searchbox", { name: "Satırlarda ara" }).focus();
+    await expect(fields).not.toBeInViewport();
+    await page.keyboard.press("Shift+Tab");
+    await expect(long.locator('[data-slot="field"] input')).toBeFocused();
+    await expect(fields).toBeInViewport();
+  });
+
+  test("gives the text of a field the room of the signs that only show under the pointer", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "A finger sees all signs.");
+    const cashier = sheet(page).getByRole("button", { name: /^Kasa:/ });
+    const text = cashier.locator("[data-tip]");
+    await cashier.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const width = () => text.evaluate((name) => name.clientWidth);
+    const atRest = await width();
+    await cashier.hover();
+    await expect.poll(width).toBeLessThan(atRest);
+    await expect(sheet(page).getByRole("button", { name: "Seçimi temizle" })).toHaveCSS("opacity", "1");
+    await page.mouse.move(0, 0);
+    await expect.poll(width).toBe(atRest);
+    // A name that is longer still shows whole with the focus of the keyboard too.
+    await page.keyboard.press("Tab");
+    await cashier.focus();
+    await expect(page.locator('[data-slot="overflow-tip"]')).toHaveText(
+      "Muhammed Abdurrahman Karahanoğulları",
+    );
   });
 
   test("is as high as its lines where it is narrow on a desk", async ({ page, isMobile }) => {

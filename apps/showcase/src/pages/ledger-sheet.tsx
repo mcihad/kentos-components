@@ -1,7 +1,9 @@
 import { Combobox } from "@kentos/components/common/combobox";
 import { DatePicker } from "@kentos/components/common/date-picker";
+import { KeyValueSelect } from "@kentos/components/common/key-value-select";
 import {
   type LedgerChoiceGroup,
+  LedgerControl,
   LedgerEntry,
   type LedgerErrors,
   LedgerField,
@@ -14,6 +16,7 @@ import {
   type LedgerSubject,
   type LedgerSubjectSearch,
 } from "@kentos/components/common/ledger-sheet";
+import { memoryKeyValueSource } from "@kentos/components/lib/key-value";
 import { type LedgerLine, ledgerGap, ledgerSums } from "@kentos/components/lib/ledger-lines";
 import { formatAmount } from "@kentos/components/lib/money";
 import { foldText } from "@kentos/components/lib/search";
@@ -248,6 +251,35 @@ function Change({ before, after }: { before: number; after: number }) {
   );
 }
 
+const cashiers = memoryKeyValueSource(
+  [
+    { category: "cashiers", key: "1", label: "Elif Doğru" },
+    { category: "cashiers", key: "2", label: "Muhammed Abdurrahman Karahanoğulları" },
+  ],
+  { readOnly: true },
+);
+
+/** Whoever signs at the last place is chosen right there, in the frame of its entry. */
+function Cashier() {
+  const [cashier, setCashier] = useState<string | null>("2");
+  return (
+    <div className="grid content-start pt-1.5 [--control-h-md:1.5rem]">
+      <span className="px-3 text-muted-foreground text-xs max-md:px-4">Kasa</span>
+      <LedgerControl>
+        <KeyValueSelect
+          aria-label="Kasa"
+          source={cashiers}
+          category="cashiers"
+          value={cashier}
+          onValueChange={setCashier}
+          placeholder="Kasiyer seçin"
+          clearable
+        />
+      </LedgerControl>
+    </div>
+  );
+}
+
 const foot = (
   <>
     <LedgerNote>Yurt içi satıcılara üç aydan eski bir borç var. Önce onu ödeyin.</LedgerNote>
@@ -278,7 +310,7 @@ const foot = (
       <LedgerEntry label="Birim sorumlusu">Selma Arslan</LedgerEntry>
       <LedgerEntry label="Yardımcı">Onur Demirkan</LedgerEntry>
       <LedgerEntry label="Muhasebe">Hakan Ersoy</LedgerEntry>
-      <LedgerEntry label="Kasa">Elif Doğru</LedgerEntry>
+      <Cashier />
     </LedgerRow>
   </>
 );
@@ -325,6 +357,7 @@ function Typed() {
         empty: "Kod, hesap adı, firma veya banka",
         subject: "Firma ya da kişi",
         added: "Otomatik eklenen satırlar",
+        addedSum: "Otomatik satırlarla toplam",
       }}
       foot={foot}
     />

@@ -8,6 +8,7 @@ import {
   type LedgerLine,
   ledgerGap,
   ledgerSums,
+  sideFor,
   withCode,
   withSubject,
 } from "./ledger-lines";
@@ -48,17 +49,36 @@ describe("Enter", () => {
   const empty = { debit: null, credit: null };
 
   it("leads through a line and on to the next one", () => {
-    expect(afterEnter("code", empty, null)).toBe("text");
-    expect(afterEnter("text", empty, null)).toBe("debit");
-    expect(afterEnter("text", empty, { side: "credit", amount: 5 })).toBe("credit");
-    expect(afterEnter("debit", { debit: 5, credit: null }, null)).toBe("next-line");
-    expect(afterEnter("credit", empty, null)).toBe("next-line");
+    expect(afterEnter("code", empty, "debit")).toBe("text");
+    expect(afterEnter("text", empty, "debit")).toBe("debit");
+    expect(afterEnter("text", empty, "credit")).toBe("credit");
+    expect(afterEnter("debit", { debit: 5, credit: null }, "debit")).toBe("next-line");
+    expect(afterEnter("credit", empty, "debit")).toBe("next-line");
   });
 
   it("goes back to the amount that a line has, and past an empty debit", () => {
-    expect(afterEnter("text", { debit: null, credit: 5 }, { side: "debit", amount: 1 })).toBe("credit");
-    expect(afterEnter("text", { debit: 5, credit: null }, { side: "credit", amount: 1 })).toBe("debit");
-    expect(afterEnter("debit", empty, null)).toBe("credit");
+    expect(afterEnter("text", { debit: null, credit: 5 }, "debit")).toBe("credit");
+    expect(afterEnter("text", { debit: 5, credit: null }, "credit")).toBe("debit");
+    expect(afterEnter("debit", empty, "debit")).toBe("credit");
+  });
+});
+
+describe("the side of a line", () => {
+  const debt = line("a", { code: "320.01", debit: 62_400 });
+
+  it("is the one that lacks something", () => {
+    expect(sideFor([], line("a"))).toBe("debit");
+    expect(sideFor([debt], line("b"))).toBe("credit");
+  });
+
+  it("is that of the last line with the same code, as in a payment to several firms", () => {
+    expect(sideFor([debt], line("b", { code: "320.01" }))).toBe("debit");
+    expect(sideFor([debt, line("b", { code: "320.01", credit: 5 })], line("c", { code: "320.01" }))).toBe(
+      "credit",
+    );
+    // A line without an amount says nothing, and none at all has no code to compare.
+    expect(sideFor([debt, line("b", { code: "320.01" })], line("c", { code: "320.01" }))).toBe("debit");
+    expect(sideFor([line("a", { code: "", debit: 5 })], line("b", { code: "" }))).toBe("credit");
   });
 });
 

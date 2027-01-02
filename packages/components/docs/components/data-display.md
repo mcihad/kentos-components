@@ -277,7 +277,7 @@ line of text. A list for phones shows its texts whole instead. A part that has
 a tooltip of its own for its cut text says `data-own-tip`, as a `TagBadge` does,
 and is left out.
 
-## `common/ledger-sheet` — `LedgerSheet`, `LedgerField`, `LedgerNumber`, `LedgerNote`, `LedgerRow`, `LedgerEntry`
+## `common/ledger-sheet` — `LedgerSheet`, `LedgerField`, `LedgerNumber`, `LedgerNote`, `LedgerRow`, `LedgerEntry`, `LedgerControl`
 
 A paper with two sides that have to be equal, such as a voucher of the
 accounts: its fields at the top, lines with a code and an amount, the sums, and
@@ -286,7 +286,8 @@ Somebody writes the lines with the keyboard alone. A part of a code or of its
 name opens the list of codes below the line, Enter takes the marked one and
 leads from cell to cell, an empty amount shows pale what the sides still lack
 and Enter takes it, `=` writes it, the arrows lead to the line above and below,
-and Ctrl+Delete deletes a line. A code can ask for a record, such as the firm of
+and Ctrl+Delete deletes a line. A code that is there already goes on at its own
+side, as in a payment to several firms. A code can ask for a record, such as the firm of
 a debt: the cell beside it then finds one by its name or its number, proposes
 the last ones before somebody types, and keeps words that nobody took from its
 list. An empty line always waits at the end. With more
@@ -307,18 +308,19 @@ an `EntryTable`.
 | `added`               | `LedgerLine[]`                                                                        | lines that follow from the others, pale below them; more than eight, and on a phone all, stay one closed line with their sums                                                                              |
 | `addedAction`         | `ReactNode`                                                                           | at the end of the heading of the added lines, such as a button that leaves them out                                                                                                                        |
 | `errors`              | `LedgerErrors`: by `id` and cell                                                      | an empty cell says the message in its own place, a full one under the pointer                                                                                                                              |
-| `head`, `aside`       | `LedgerField`s, a `LedgerNumber`                                                      | stay in sight while the lines scroll                                                                                                                                                                       |
-| `checks`              | `ReactNode`                                                                           | beside "Borç ve alacak eşit", which the sheet says itself                                                                                                                                                  |
+| `head`, `aside`       | `LedgerField`s, a `LedgerNumber`                                                      | stay in sight while the lines scroll; where they take more than half of the sheet, they scroll away, and the names of the columns stay                                                                     |
+| `checks`              | `ReactNode`                                                                           | beside "Borç ve alacak eşit", which the sheet says itself; what one row does not hold goes on in the next                                                                                                  |
 | `foot`                | `LedgerRow`s                                                                          | below the sums                                                                                                                                                                                             |
 | `formatCode`          | `(code, quiet) => ReactNode`                                                          | such as the account in bold                                                                                                                                                                                |
 | `groupIcon`           | `(group) => icon`                                                                     | the sign of a group in the list of codes                                                                                                                                                                   |
-| `labels`              | `LedgerLabels`                                                                        | the names of the columns, what the empty line and an empty record ask, and the heading of the added lines                                                                                                  |
+| `labels`              | `LedgerLabels`                                                                        | the names of the columns, what the empty line and an empty record ask, the heading of the added lines (`added`) and the sums that count them (`addedSum`), and what is on the found codes (`amount`)       |
 | `handle`              | `Ref<LedgerSheetHandle>`                                                              | `focusLine(index, cell)` leads to a cell, such as the one that a message is about                                                                                                                          |
 
 `LedgerField` is a `Field` whose cell is the frame of its control: `from` and
 `to` say over which columns it stands (`code`, `name`, `text`), and `wide`
 gives it the whole row on a phone; on a tablet two stand beside each other. What
-opens or empties a filled field shows under the pointer or with the focus.
+opens or empties a filled field shows under the pointer or with the focus, and
+`LedgerControl` gives a control at the foot the same frame and quiet.
 `LedgerNumber` says the number of the paper
 at the other side, with a `note` below it and an `action` beside its name.
 `LedgerRow` has a `title`, with an `action` beside it such as the button that
@@ -509,12 +511,13 @@ somebody types an `EntryTable`.
 What `SheetTable` works out without a page: which heading stands over which columns, where the pinned columns begin, and
 which rows are in view at a place of the scroll bar.
 
-## `lib/ledger-lines` — `ledgerSums`, `ledgerGap`, `gapFor`, `afterEnter`, `findLines`, `withCode`, `withSubject`, `isBlankLine`, `isWholeCode`, `ledgerCells`, types `LedgerLine`, `LedgerSide`, `LedgerCell`, `LedgerGap`
+## `lib/ledger-lines` — `ledgerSums`, `ledgerGap`, `gapFor`, `sideFor`, `afterEnter`, `findLines`, `withCode`, `withSubject`, `isBlankLine`, `isWholeCode`, `ledgerCells`, types `LedgerLine`, `LedgerSide`, `LedgerCell`, `LedgerGap`
 
 The arithmetic of a `LedgerSheet` without a page: `ledgerSums(lines)` adds up
 both sides, exact to the kuruş, `ledgerGap(sums)` says which side lacks how
-much (null when they are equal), and `gapFor(lines, id)` what the amount of one
-line would have to be. `withCode(line, code)` and `withSubject(line, record)` are
+much (null when they are equal), `gapFor(lines, id)` what the amount of one
+line would have to be, and `sideFor(lines, line)` on which side somebody most
+likely writes it. `withCode(line, code)` and `withSubject(line, record)` are
 what another code or another record changes in a line. `afterEnter` is where
 Enter leads from a cell, and `findLines(lines, text, format)` what the search of
 a long sheet finds.

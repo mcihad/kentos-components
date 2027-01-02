@@ -65,7 +65,7 @@ function placeOf(item: HTMLElement, box: HTMLElement): Box {
 
 /**
  * Shows the whole text of what is cut with "…" inside a box, in one tooltip for all of it: while a
- * mouse rests on it, while its link has the keyboard's focus and, with `tap`, after a tap.
+ * mouse rests on it, while its link or the button around it has the keyboard's focus and, with `tap`, after a tap.
  */
 export function OverflowTip({
   box,
@@ -129,9 +129,17 @@ export function OverflowTip({
       // On its way into the tooltip the pointer leaves the box after React has told of its arrival.
       if (!inBubble(event.relatedTarget)) enter(null);
     };
+    /** A button around a text has the focus itself, and not its text. */
+    const inside = (target: Element) =>
+      target.matches(controls)
+        ? [...target.querySelectorAll<HTMLElement>(item)].find(
+            (text) => !hasOwnTip(text, target) && isCut(text),
+          )
+        : undefined;
     const onFocusIn = (event: FocusEvent) => {
-      if (event.target instanceof Element && event.target.matches(":focus-visible"))
-        enter(find(event.target));
+      const { target } = event;
+      if (target instanceof Element && target.matches(":focus-visible"))
+        enter(find(target) ?? inside(target) ?? null);
     };
     const onClick = (event: MouseEvent) => {
       if (!tap || press.type !== "touch") return;

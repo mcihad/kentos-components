@@ -65,6 +65,21 @@ export function gapFor(lines: readonly LedgerLine[], id: string): LedgerGap {
   return ledgerGap(ledgerSums(lines.filter((line) => line.id !== id)));
 }
 
+/**
+ * The side on which somebody most likely writes the amount of a line: that of the last line with the same code, as in a payment to
+ * several firms, and otherwise the one that lacks something.
+ */
+export function sideFor(
+  lines: readonly LedgerLine[],
+  { id, code }: Pick<LedgerLine, "id" | "code">,
+): LedgerSide {
+  const alike = lines.findLast(
+    (line) => code !== "" && line.id !== id && line.code === code && (line.debit ?? line.credit) !== null,
+  );
+  if (alike) return alike.debit === null ? "credit" : "debit";
+  return gapFor(lines, id)?.side ?? "debit";
+}
+
 /** What a code brings into its line: its name, and the record behind it. */
 type LedgerCode = Pick<
   LedgerLine,
@@ -118,15 +133,14 @@ export function isBlankLine({ code, text, debit, credit }: Omit<LedgerLine, "id"
 }
 
 /**
- * Where Enter leads: from the code to what the line is about, from there to the side that lacks something, and from an amount to
- * the code of the next line. An empty debit leads to the credit first, because a line has one of them.
+ * Where Enter leads: from the code to what the line is about, from there to its amount or to the side on which `sideFor` expects
+ * one, and from an amount to the code of the next line. An empty debit leads to the credit first, because a line has one of them.
  */
-export function afterEnter(cell: LedgerCell, line: Amounts, gap: LedgerGap): LedgerCell | "next-line" {
+export function afterEnter(cell: LedgerCell, line: Amounts, side: LedgerSide): LedgerCell | "next-line" {
   if (cell === "code") return "text";
   if (cell === "text") {
     if (line.debit !== null) return "debit";
-    if (line.credit !== null) return "credit";
-    return gap?.side ?? "debit";
+    return line.credit !== null ? "credit" : side;
   }
   return cell === "debit" && line.debit === null && line.credit === null ? "credit" : "next-line";
 }

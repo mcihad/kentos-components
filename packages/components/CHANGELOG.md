@@ -4,6 +4,27 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## 0.21.0 — 2027-01-02
+
+### Added
+
+- `LedgerControl` gives a control at the foot of a `LedgerSheet`, such as the picker of somebody who signs, the frame of its entry.
+- `sideFor` of `lib/ledger-lines`: the side on which somebody most likely writes the amount of a line.
+
+### Changed
+
+- `LedgerSheet`: a code that is there already goes on at its own side, as in a payment to several firms, and proposes nothing at
+  the other one. `afterEnter` takes that side in the place of the gap.
+- `LedgerSheet`: the sums say that they count the added lines (`labels.addedSum`), and the list of codes says what its amounts are
+  (`labels.amount`). Checks that one row does not hold go on in the next, instead of being cut.
+- `LedgerSheet`: fields that take more than half of the sheet scroll away with the lines, up to the names of the columns.
+- `OverflowTip` shows the cut text inside a button or a link that has the keyboard's focus, and `LedgerSheet` after a tap too.
+
+### Fixed
+
+- `LedgerSheet`: a filled field gives its text the room of the signs that only show under the pointer, so an ordinary name is not
+  cut beside an empty place, and only one sign shows there.
+
 ## 0.20.0 — 2027-01-02
 
 ### Changed
