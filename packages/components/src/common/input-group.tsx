@@ -62,7 +62,7 @@ export function InputGroupInput({ className, ...props }: ComponentProps<"input">
     <input
       data-slot="input-group-input"
       className={cn(
-        "min-w-0 flex-1 bg-transparent px-2.5 text-base outline-none placeholder:text-subtle disabled:cursor-not-allowed md:text-sm",
+        "min-w-0 flex-1 text-ellipsis bg-transparent px-2.5 text-base outline-none placeholder:text-subtle disabled:cursor-not-allowed md:text-sm",
         "[[data-align=start]+&]:pl-2 [&:has(+[data-align=end])]:pr-1.5",
         className,
       )}

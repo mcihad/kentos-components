@@ -114,7 +114,7 @@ describe("the search in the lines", () => {
 
 describe("another code in a line", () => {
   const debt = { code: "320.01", name: "Sellers", picksSubject: true };
-  const firm = { subjectId: "f1", subject: "Yıldız", mark: "204118" };
+  const firm = { subjectId: "f1", subject: "Yıldız" };
 
   it("keeps the record that somebody chose, when it asks for one too", () => {
     expect(withCode({ ...debt, ...firm }, { ...debt, code: "320.02" })).toEqual({
@@ -133,7 +133,12 @@ describe("another code in a line", () => {
       subject: "Office",
       mark: "501",
     };
-    expect(withCode({ ...debt, ...firm }, office)).toEqual({ ...office, subjectOfCode: true });
+    // Its number stays in the list of the codes.
+    expect(withCode({ ...debt, ...firm }, office)).toEqual({
+      ...office,
+      mark: undefined,
+      subjectOfCode: true,
+    });
     const bank = { code: "102.01", name: "Main", subject: "Bank", mark: "…5001" };
     expect(withCode({ ...debt, ...firm }, bank)).toEqual({
       ...bank,
@@ -159,13 +164,13 @@ describe("another record in a line", () => {
     expect(withSubject(line("a", { text: "anad" }), other)).toMatchObject({
       subjectId: "f2",
       subject: "Anadolu",
-      mark: "188204",
+      mark: undefined,
       text: "",
     });
   });
 
   it("leaves what somebody wrote about the line", () => {
-    const noted = line("a", { subjectId: "f1", subject: "Yıldız", mark: "204118", text: "A-118 " });
+    const noted = line("a", { subjectId: "f1", subject: "Yıldız", text: "A-118 " });
     expect(withSubject(noted, other)).toMatchObject({ subjectId: "f2", text: "A-118" });
     expect(withSubject(noted, "Ali Veli")).toMatchObject({
       subjectId: undefined,

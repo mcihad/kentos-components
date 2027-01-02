@@ -216,6 +216,7 @@ export function PickerField({
       aria-describedby={idRefs(!ariaLabel && id && valueId, ariaDescribedby)}
       aria-invalid={ariaInvalid}
       disabled={disabled}
+      data-slot="picker-field-button"
       data-placeholder={text ? undefined : ""}
       className={cn(triggerClass, onClear ? clearPad[joined] : actionPad[joined])}
     >
@@ -240,6 +241,7 @@ export function PickerField({
   const clear = onClear ? (
     <button
       type="button"
+      data-slot="picker-field-clear"
       aria-label={clearLabel}
       onClick={() => {
         onClear();

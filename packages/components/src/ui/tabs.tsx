@@ -297,7 +297,13 @@ function TabsRow({
           <RowIcons.Provider value={icons}>{listNode}</RowIcons.Provider>
         </div>
         {overflows ? (
-          <TabsMenu hidden={hidden} iconOf={(id) => icons.current.get(id)} onSelect={onOpen ?? click} />
+          // Its surface under the pointer keeps clear of the edge of the card in which the row stands.
+          <TabsMenu
+            hidden={hidden}
+            iconOf={(id) => icons.current.get(id)}
+            onSelect={onOpen ?? click}
+            className="mr-1"
+          />
         ) : null}
       </div>
       {action ? <div className="flex shrink-0 items-center gap-1">{action}</div> : null}

@@ -39,7 +39,7 @@ test.describe("The sheet of a ledger", () => {
     // This account asks for a firm, which its first letters find.
     await page.keyboard.type("anado");
     await page.keyboard.press("Enter");
-    await expect(line(page, 5)).toContainText("Anadolu Akaryakıt A.Ş.188204");
+    await expect(line(page, 5)).toContainText("Anadolu Akaryakıt A.Ş.");
     await expect(cell(page, 5, "Alacak")).toBeFocused();
     await expect(cell(page, 5, "Alacak")).toHaveAttribute("placeholder", "1.250,50");
     await page.keyboard.press("Enter");
@@ -144,7 +144,7 @@ test.describe("The sheet of a ledger", () => {
     await cell(page, 4, "Hesap kodu").click();
     await page.keyboard.type("damga");
     await page.keyboard.press("Enter");
-    await expect(line(page, 4)).toContainText("Örnek Vergi Dairesi501");
+    await expect(line(page, 4)).toContainText("Örnek Vergi Dairesi");
     await expect(page.getByRole("option")).toHaveCount(0);
     // Nobody chose the office, so it goes with its code.
     await cell(page, 4, "Hesap kodu").fill("32001");
@@ -269,6 +269,17 @@ test.describe("The sheet of a ledger", () => {
     await expect(long.getByText("Böyle bir satır yok.")).toBeHidden();
     // A short sheet is seen whole.
     await expect(sheet(page).getByRole("searchbox")).toHaveCount(0);
+  });
+
+  test("is as high as its lines where it is narrow on a desk", async ({ page, isMobile }) => {
+    test.skip(isMobile, "A phone is narrow at once.");
+    // The page gives the sheet a height, for the lines of a wide one that scroll in themselves. A narrow one scrolls with the page.
+    const long = demo(page, "Uzun sayfa").locator('[data-slot="ledger-sheet"]');
+    await long.evaluate((box) => {
+      (box.parentElement as HTMLElement).style.width = "640px";
+    });
+    await expect(long).toHaveAttribute("data-narrow", "");
+    await expect.poll(() => long.evaluate((box) => box.scrollHeight - box.clientHeight)).toBeLessThan(2);
   });
 
   test("stays quick and in its frame with a thousand lines", async ({ page, isMobile }) => {

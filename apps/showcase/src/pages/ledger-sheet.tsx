@@ -19,7 +19,7 @@ import { formatAmount } from "@kentos/components/lib/money";
 import { foldText } from "@kentos/components/lib/search";
 import { Button } from "@kentos/components/ui/button";
 import { Input } from "@kentos/components/ui/input";
-import { ArrowRightIcon, CheckIcon, ContactIcon, LandmarkIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon, ContactIcon, LandmarkIcon, PlusIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Demo, Page } from "../demo";
 
@@ -177,7 +177,6 @@ const purchase: LedgerLine[] = [
     picksSubject: true,
     subjectId: "f5",
     subject: "Örnek Vergi Dairesi",
-    mark: "501",
     subjectOfCode: true,
     text: "binde 9,48",
     debit: null,
@@ -190,7 +189,6 @@ const purchase: LedgerLine[] = [
     picksSubject: true,
     subjectId: "f1",
     subject: "Yıldız Kırtasiye Ltd. Şti.",
-    mark: "204118",
     text: "",
     debit: null,
     credit: 11_746.46,
@@ -260,6 +258,20 @@ const foot = (
       <LedgerEntry label="Damga vergisi">
         <Change before={41_206.1} after={41_299.64} />
       </LedgerEntry>
+    </LedgerRow>
+    <LedgerRow
+      title="İlgililer"
+      action={
+        <Button variant="link" size="sm" className="h-6 px-0">
+          <PlusIcon aria-hidden />
+          Ekle
+        </Button>
+      }
+    >
+      <LedgerEntry label="Alacaklı">Yıldız Kırtasiye Ltd. Şti.</LedgerEntry>
+      {/* Nothing is paid yet, so the place of the account stays empty. */}
+      <span />
+      <LedgerEntry label="Borcumuz">11.746,46</LedgerEntry>
     </LedgerRow>
     <LedgerRow title="İmzalayanlar" layout="five">
       <LedgerEntry label="Düzenleyen">Ayşe Yılmazoğlu</LedgerEntry>

@@ -304,7 +304,7 @@ an `EntryTable`.
 | `searchSubject`       | `LedgerSubjectSearch`: `({ code, text, further }, signal) => Promise<LedgerSubjects>` | the records for a line whose code has `picksSubject`, in named groups of `LedgerSubject`s; an empty `text` asks for proposals, and `further` in the answer names a last row that asks again with `further` |
 | `subjectIcon`         | `(line) => icon`                                                                      | the sign of a chosen record                                                                                                                                                                                |
 | `formatSubject`       | `(line) => ReactNode`                                                                 | the chosen record in a sheet that is only read, such as a link to its page                                                                                                                                 |
-| `added`               | `LedgerLine[]`                                                                        | lines that follow from the others, pale below them; more than eight stay one closed line with their sums                                                                                                   |
+| `added`               | `LedgerLine[]`                                                                        | lines that follow from the others, pale below them; more than eight, and on a phone all, stay one closed line with their sums                                                                              |
 | `addedAction`         | `ReactNode`                                                                           | at the end of the heading of the added lines, such as a button that leaves them out                                                                                                                        |
 | `errors`              | `LedgerErrors`: by `id` and cell                                                      | an empty cell says the message in its own place, a full one under the pointer                                                                                                                              |
 | `head`, `aside`       | `LedgerField`s, a `LedgerNumber`                                                      | stay in sight while the lines scroll                                                                                                                                                                       |
@@ -317,11 +317,16 @@ an `EntryTable`.
 
 `LedgerField` is a `Field` whose cell is the frame of its control: `from` and
 `to` say over which columns it stands (`code`, `name`, `text`), and `wide`
-gives it the whole row on a phone. `LedgerNumber` says the number of the paper
+gives it the whole row on a phone; on a tablet two stand beside each other. What
+opens or empties a filled field shows under the pointer or with the focus.
+`LedgerNumber` says the number of the paper
 at the other side, with a `note` below it and an `action` beside its name.
-`LedgerRow` has a `title` and three entries beside it, or five below it
+`LedgerRow` has a `title`, with an `action` beside it such as the button that
+adds an entry, and three entries beside both, or five below them
 (`layout="five"`), one over each column; an entry is a `LedgerEntry` with its
-small `label`. `LedgerNote` is one sentence over the whole width, such as what
+small `label`, and an empty `<span />` keeps a place empty. On a phone they
+stand below each other, where `begins` draws a line above an entry that begins
+something else, such as another person. `LedgerNote` is one sentence over the whole width, such as what
 the lines do not say. Other types: `LedgerSheetProps`.
 
 ```tsx

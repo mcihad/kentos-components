@@ -4,6 +4,22 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## 0.20.0 — 2027-01-02
+
+### Changed
+
+- `LedgerSheet` is calmer: what opens or empties a filled field shows under the pointer or with the focus, a chosen record stands
+  in its line without its number, which the list still shows, and on a phone the added lines begin as one closed line.
+- `LedgerRow` has an `action` beside its title, such as the button that adds an entry, and its title stands at the first of several
+  rows. An empty `<span />` keeps a place empty, and `begins` of a `LedgerEntry` draws a line above it on a phone.
+
+### Fixed
+
+- `LedgerSheet`: where it was narrow on a desk, as on a magnified screen, the height that the page gave it cut off its end. It is
+  as high as its content there, and its fields and entries stand beside each other.
+- `Input` and `SearchInput`: a placeholder or a value without room ends in an ellipsis.
+- `Tabs`: the surface of the menu with the hidden tabs keeps clear of the edge of its card.
+
 ## 0.19.0 — 2027-01-02
 
 ### Added

@@ -132,7 +132,7 @@ export type LedgerSubject = {
   name: string;
   /** What tells it apart beside its name, such as a tax number. */
   detail?: string;
-  /** Its own number, at the end of its row and of the cell. */
+  /** Its own number, at the end of its row. The line keeps its room for the name. */
   mark?: string;
   icon?: ComponentType<{ className?: string }>;
 };
@@ -233,6 +233,15 @@ const bare = cn(
   "[--focus-shadow-bordered:0_0_transparent] [--focus-shadow-inset:0_0_transparent] [--focus-shadow:0_0_transparent] [--radius-md:0px] [--shadow-focus-danger-bordered:0_0_transparent]",
 );
 
+/**
+ * What opens or empties a field shows under the pointer or with the focus, or a filled sheet would be full of little signs. An empty
+ * field keeps the sign that says what it is, and a finger sees all of them.
+ */
+const quietSigns = cn(
+  "[@media(hover:hover)]:[&:not(:hover,:focus-within)_[data-slot=picker-field-clear]]:opacity-0",
+  "[@media(hover:hover)]:[&:not(:hover,:focus-within)_[data-slot=picker-field-button]:not([data-placeholder])>svg:last-child]:opacity-0",
+);
+
 const LedgerWords = createContext<LedgerLabels | null>(null);
 
 function useLabels(own: Partial<LedgerLabels> | undefined, say: KitSay): LedgerLabels {
@@ -328,7 +337,9 @@ export function LedgerSheet({
   }, [ids, added, lines.length]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isOpen, setOpen] = useState(false);
-  const showsAdded = ids !== null || isOpen || added.length <= mostOpen;
+  // They repeat what the others say, and a phone has no room for that until somebody asks.
+  const mostAdded = isNarrow ? 0 : mostOpen;
+  const showsAdded = ids !== null || isOpen || added.length <= mostAdded;
 
   const own = ledgerSums(lines);
   const all = ledgerSums([...lines, ...added]);
@@ -486,7 +497,7 @@ export function LedgerSheet({
       label={labels.added}
       count={added.length}
       isOpen={showsAdded}
-      canClose={added.length > mostOpen && ids === null}
+      canClose={added.length > mostAdded && ids === null}
       action={addedAction}
       onToggle={() => setOpen(!isOpen)}
       sums={ledgerSums(added)}
@@ -520,7 +531,7 @@ export function LedgerSheet({
   const sum = (side: LedgerSide) => (
     <span
       className={cn(
-        "flex items-center justify-end text-right font-semibold text-sm text-strong tabular group-data-narrow/ledger:flex-col group-data-narrow/ledger:items-end group-data-wide/ledger:px-3",
+        "flex items-center justify-end text-right font-semibold text-sm text-strong tabular group-data-narrow/ledger:shrink-0 group-data-narrow/ledger:flex-col group-data-narrow/ledger:items-end group-data-wide/ledger:px-3",
         side === "debit" && sides,
         side === "credit" && "group-data-narrow/ledger:hidden",
       )}
@@ -552,7 +563,8 @@ export function LedgerSheet({
         data-narrow={isNarrow ? "" : undefined}
         className={cn(
           "group/ledger card relative isolate min-w-0",
-          isNarrow ? "overflow-clip" : "overflow-y-auto overflow-x-clip",
+          // Narrow, the page scrolls and not the sheet, so no height of the page cuts its end.
+          isNarrow ? "h-auto! max-h-none! overflow-clip" : "overflow-y-auto overflow-x-clip",
           className,
         )}
         style={
@@ -573,7 +585,8 @@ export function LedgerSheet({
         >
           {head || aside ? (
             <div className={cn("grid", columns)}>
-              <div className="grid min-w-0 grid-cols-2 group-data-wide/ledger:col-span-4 group-data-wide/ledger:grid-cols-subgrid">
+              {/* A container would cut the columns of a wide sheet off from those of the lines. */}
+              <div className="grid min-w-0 grid-flow-row-dense grid-cols-2 group-data-narrow/ledger:[container:ledger-fields/inline-size] group-data-wide/ledger:col-span-4 group-data-wide/ledger:grid-cols-subgrid">
                 {head}
               </div>
               <div
@@ -685,7 +698,7 @@ export function LedgerSheet({
         <div
           className={cn(
             columns,
-            "items-stretch border-t border-t-(--border-default) bg-card group-data-narrow/ledger:flex group-data-narrow/ledger:items-center group-data-narrow/ledger:justify-between group-data-narrow/ledger:px-4 group-data-narrow/ledger:py-3 group-data-wide/ledger:sticky group-data-wide/ledger:bottom-0 group-data-wide/ledger:z-10 group-data-wide/ledger:h-12",
+            "items-stretch border-t border-t-(--border-default) bg-card group-data-narrow/ledger:flex group-data-narrow/ledger:items-center group-data-narrow/ledger:justify-between group-data-narrow/ledger:gap-4 group-data-narrow/ledger:px-4 group-data-narrow/ledger:py-3 group-data-wide/ledger:sticky group-data-wide/ledger:bottom-0 group-data-wide/ledger:z-10 group-data-wide/ledger:h-12",
           )}
         >
           <span className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 text-sm group-data-wide/ledger:col-span-4 group-data-wide/ledger:flex-nowrap group-data-wide/ledger:px-3">
@@ -768,12 +781,14 @@ function BalanceCheck({
     <span
       role="status"
       data-slot="ledger-balance"
-      className="flex min-w-0 shrink-0 items-center gap-1.5 text-strong"
+      className="flex min-w-0 items-center gap-1.5 text-strong group-data-wide/ledger:shrink-0"
     >
       {gap ? (
         <>
           <CircleAlertIcon aria-hidden className="size-4 shrink-0 text-(--status-warning-fg)" />
-          <span className="tabular">{say("{0} {1} eksik", labels[gap.side], money(gap.amount))}</span>
+          <span className="tabular group-data-narrow/ledger:wrap-anywhere">
+            {say("{0} {1} eksik", labels[gap.side], money(gap.amount))}
+          </span>
         </>
       ) : (
         <>
@@ -2090,7 +2105,7 @@ function AddedHead({
   const middle = "flex min-w-0 items-center group-data-wide/ledger:col-span-3 group-data-wide/ledger:px-3";
   return canClose ? (
     <div className={cn(box, "h-11 text-sm group-data-wide/ledger:h-9")}>
-      <span className="grid place-items-center group-data-narrow/ledger:hidden">
+      <span className="grid place-items-center group-data-narrow/ledger:mr-1.5">
         <ChevronRightIcon
           aria-hidden
           className={cn("size-4 transition-transform duration-(--duration-fast)", isOpen && "rotate-90")}
@@ -2106,7 +2121,12 @@ function AddedHead({
         >
           {text}
         </button>
-        {action ? <span className="relative z-1 ml-auto shrink-0">{action}</span> : null}
+        {action ? (
+          <span className="relative z-1 ml-auto shrink-0 group-data-narrow/ledger:hidden">{action}</span>
+        ) : null}
+      </span>
+      <span className="relative z-1 ml-auto shrink-0 pl-3 group-data-wide/ledger:hidden">
+        {isOpen ? action : <span className="pointer-events-none tabular">{money(sums.debit)}</span>}
       </span>
       {amounts}
     </div>
@@ -2700,8 +2720,16 @@ export function LedgerField({
         "relative grid min-w-0 content-start border-b pt-1.5 group-data-wide/ledger:border-r",
         rule,
         fromTo[from][to],
-        wide ? "group-data-narrow/ledger:col-span-2" : "group-data-narrow/ledger:odd:border-r",
+        wide
+          ? // Where two fit beside each other, as on a tablet, only a field over several columns keeps the whole row.
+            cn(
+              "group-data-narrow/ledger:col-span-2",
+              from === to &&
+                "group-data-narrow/ledger:@min-[34rem]/ledger-fields:col-span-1 group-data-narrow/ledger:@min-[34rem]/ledger-fields:border-r",
+            )
+          : "group-data-narrow/ledger:odd:border-r",
         bare,
+        quietSigns,
         "[--control-h-md:1.75rem] focus-within:shadow-[inset_0_0_0_2px_var(--border-brand)] data-[invalid]:bg-(--input-bg-invalid)",
         // Small names, as in the heads of the columns; a group has no label of its own, so its name is a text.
         "[&_[data-slot=field-label]]:px-3 [&_[data-slot=field-label]>:first-child]:font-normal [&_[data-slot=field-label]>:first-child]:text-(--table-head-fg) [&_[data-slot=field-label]>:first-child]:text-xs [&_[data-slot=field-label]]:min-h-5",
@@ -2807,18 +2835,29 @@ const places = {
  */
 export function LedgerRow({
   title,
+  action,
   layout = "three",
   className,
   children,
   ...props
-}: Omit<ComponentProps<"section">, "title"> & { title: string; layout?: "three" | "five" }) {
+}: Omit<ComponentProps<"section">, "title"> & {
+  title: string;
+  /** With the title, such as the button that adds an entry. */
+  action?: ReactNode;
+  layout?: "three" | "five";
+}) {
   const entries = Children.toArray(children);
   const inRow = places[layout];
   const rows = Math.max(1, Math.ceil(entries.length / inRow.length));
   // What the last row leaves empty keeps its lines.
   const empty = rows * inRow.length - entries.length;
   return (
-    <section aria-label={title} data-slot="ledger-row" className={cn("border-t", rule, className)} {...props}>
+    <section
+      aria-label={title}
+      data-slot="ledger-row"
+      className={cn("border-t group-data-narrow/ledger:[container:ledger-row/inline-size]", rule, className)}
+      {...props}
+    >
       {layout === "five" ? (
         <div
           className={cn(
@@ -2827,22 +2866,34 @@ export function LedgerRow({
             rule,
           )}
         >
-          <span className="group-data-wide/ledger:col-span-4 group-data-wide/ledger:px-3">{title}</span>
+          <span className="group-data-wide/ledger:col-span-4 group-data-wide/ledger:px-3">
+            {title}
+            {action}
+          </span>
           <span
             className={cn("h-full group-data-narrow/ledger:hidden group-data-wide/ledger:col-span-2", sides)}
           />
         </div>
       ) : null}
-      <div className={cn(columns, "items-stretch group-data-narrow/ledger:pb-1.5")}>
+      <div
+        className={cn(
+          columns,
+          // On a tablet the entries stand beside each other too, in columns of their own.
+          "items-stretch group-data-narrow/ledger:pb-1.5 group-data-narrow/ledger:@min-[34rem]/ledger-row:grid group-data-narrow/ledger:@min-[34rem]/ledger-row:grid-cols-3",
+        )}
+      >
         {layout === "three" ? (
           <div
             className={cn(
-              "flex items-center px-3 font-medium text-sm text-strong group-data-narrow/ledger:px-4 group-data-narrow/ledger:pt-3 group-data-narrow/ledger:pb-1 group-data-wide/ledger:col-[1/3] group-data-wide/ledger:border-r group-data-wide/ledger:bg-(--table-header-bg)",
+              "flex min-w-0 flex-wrap items-center justify-between gap-x-2 px-3 font-medium text-sm text-strong group-data-narrow/ledger:col-span-full group-data-narrow/ledger:px-4 group-data-narrow/ledger:pt-3 group-data-narrow/ledger:pb-1 group-data-wide/ledger:col-[1/3] group-data-wide/ledger:row-[1/span_var(--ledger-rows)] group-data-wide/ledger:min-h-10 group-data-wide/ledger:border-r group-data-wide/ledger:bg-(--table-header-bg)",
+              // Beside several rows it stands at the first one, where somebody begins to read.
+              rows > 1 && "group-data-wide/ledger:content-start group-data-wide/ledger:pt-3",
               rule,
             )}
-            style={{ gridRow: `1 / span ${rows}` }}
+            style={{ "--ledger-rows": rows } as CSSProperties}
           >
             {title}
+            {action}
           </div>
         ) : null}
         {entries.map((entry, at) => (
@@ -2850,10 +2901,11 @@ export function LedgerRow({
             // biome-ignore lint/suspicious/noArrayIndexKey: the place is what the key says.
             key={at}
             className={cn(
-              "min-w-0 group-data-wide/ledger:border-r",
+              "min-w-0 group-data-wide/ledger:border-r group-data-narrow/ledger:has-[>[data-begins]]:border-t",
               rule,
               inRow[at % inRow.length],
               at >= inRow.length && "group-data-wide/ledger:border-t",
+              layout === "three" && "group-data-narrow/ledger:@min-[34rem]/ledger-row:border-t",
             )}
           >
             {entry}
@@ -2869,6 +2921,9 @@ export function LedgerRow({
               rule,
               inRow[(entries.length + at) % inRow.length],
               entries.length + at >= inRow.length && "group-data-wide/ledger:border-t",
+              layout === "three" &&
+                entries.length > 0 &&
+                "group-data-narrow/ledger:@min-[34rem]/ledger-row:block group-data-narrow/ledger:@min-[34rem]/ledger-row:border-t",
             )}
           />
         ))}
@@ -2880,13 +2935,19 @@ export function LedgerRow({
 /** One entry of a `LedgerRow`: a small name, and what it says. */
 export function LedgerEntry({
   label,
+  begins = false,
   className,
   children,
   ...props
-}: ComponentProps<"div"> & { label: ReactNode }) {
+}: ComponentProps<"div"> & {
+  label: ReactNode;
+  /** On a phone, where all entries stand below each other, a line above it says that something else begins, such as another person. */
+  begins?: boolean;
+}) {
   return (
     <div
       data-slot="ledger-entry"
+      data-begins={begins ? "" : undefined}
       className={cn(
         "grid h-full min-w-0 content-center gap-0.5 px-3 py-1.5 group-data-narrow/ledger:px-4 group-data-narrow/ledger:py-2",
         className,

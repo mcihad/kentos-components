@@ -14,11 +14,11 @@ export type LedgerLine = {
   name: string;
   /** What the record behind the code says by itself, such as the bank of an account. */
   subject?: string;
-  /** What tells that record apart, such as the last digits of an IBAN. */
+  /** What tells that record apart at the end of the cell, such as the last digits of an IBAN. */
   mark?: string;
   /** Whether the code asks for a record that somebody chooses beside it, such as the firm of a debt. */
   picksSubject?: boolean;
-  /** The key of the chosen record, whose name and sign are `subject` and `mark`. */
+  /** The key of the chosen record, whose name is `subject`. */
   subjectId?: string;
   /** Nobody chose that record: it came with the code, as the office that gets a tax does, and goes with it. */
   subjectOfCode?: boolean;
@@ -84,13 +84,14 @@ export function withCode(line: LedgerCode, code: LedgerCode): LedgerCode {
     picksSubject: code.picksSubject,
     subjectId: from.subjectId,
     subject: from.subject,
-    mark: from.mark,
+    // The number of a record stands where somebody chooses it, and the line has its room for the name.
+    mark: from.subjectId ? undefined : from.mark,
     subjectOfCode: brings || undefined,
   };
 }
 
-/** What a line says of a record: its key, its name, and its sign. */
-type LedgerRecord = { id: string; name: string; mark?: string };
+/** What a line says of a record: its key and its name. */
+type LedgerRecord = { id: string; name: string };
 
 /**
  * What changes in a line that gets a record, or words instead of one. What somebody wrote about a line with a record stays, and the
@@ -105,7 +106,7 @@ export function withSubject(
   return {
     subjectId: record?.id,
     subject: record?.name,
-    mark: record?.mark,
+    mark: undefined,
     subjectOfCode: undefined,
     text: [record ? "" : chosen, about].filter(Boolean).join(", "),
   };
