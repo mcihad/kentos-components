@@ -43,6 +43,8 @@ import {
   type LedgerSide,
   ledgerGap,
   ledgerSums,
+  withCode,
+  withSubject,
 } from "../lib/ledger-lines";
 import { type AmountFormat, formatAmount, maskAmount } from "../lib/money";
 import { useIsNarrow } from "../lib/use-mobile";
@@ -82,6 +84,8 @@ import { Spinner } from "./spinner";
  *     foot={<LedgerRow title="İlgililer"><LedgerEntry label="Alacaklı">Yıldız Kırtasiye</LedgerEntry></LedgerRow>}
  *   />
  *
+ * A code can ask for a record, such as the firm of a debt: then `searchSubject` finds it from the cell beside it.
+ *
  * Without `onLinesChange` the sheet is only read. Amounts of a plan or a budget, each in a row that exists, are an EntryTable.
  */
 
@@ -95,6 +99,10 @@ export type LedgerChoice = {
   subject?: string;
   /** What tells that record apart, such as the last digits of an IBAN. */
   mark?: string;
+  /** Whether its line asks for a record that somebody chooses, such as the firm of a debt. */
+  picksSubject?: boolean;
+  /** The key of the record that the code brings along, when it is nearly always the same one. */
+  subjectId?: string;
   /** What is on the code now. */
   amount?: number;
 };
@@ -117,6 +125,34 @@ export type LedgerChoices = {
 /** Finds the codes for what somebody typed: the beginning of a code, or words of a name. */
 export type LedgerSearch = (text: string, signal: AbortSignal) => Promise<LedgerChoices>;
 
+/** A record to which a line can belong, such as a person or a firm. */
+export type LedgerSubject = {
+  /** Its key, which the line keeps as its `subjectId`. */
+  id: string;
+  name: string;
+  /** What tells it apart beside its name, such as a tax number. */
+  detail?: string;
+  /** Its own number, at the end of its row and of the cell. */
+  mark?: string;
+  icon?: ComponentType<{ className?: string }>;
+};
+
+/** What a search for a record found. */
+export type LedgerSubjects = {
+  /** Each group with its name, such as where its records come from. */
+  groups: readonly { title: string; subjects: readonly LedgerSubject[] }[];
+  /** Names a last row that looks further, such as in a whole register. Whoever takes it asks the search again with `further`. */
+  further?: string;
+  /** Said below the records or instead of them, such as that there are more than these. */
+  note?: string;
+};
+
+/** Finds the records for a line. Without a text it proposes, such as the last ones of the same code. */
+export type LedgerSubjectSearch = (
+  asked: { code: string; text: string; further: boolean },
+  signal: AbortSignal,
+) => Promise<LedgerSubjects>;
+
 /** What is wrong in the cells of the lines, by the `id` of each line. */
 export type LedgerErrors = Readonly<Record<string, Partial<Record<LedgerCell, string>>>>;
 
@@ -129,6 +165,8 @@ export type LedgerLabels = {
   credit: string;
   /** In the empty line at the end: what somebody can type there. */
   empty: string;
+  /** In an empty cell whose code asks for a record. */
+  subject: string;
   /** Above the lines that follow from the others. */
   added: string;
 };
@@ -151,6 +189,12 @@ export type LedgerSheetProps = Omit<ComponentProps<"div">, "children" | "onChang
   /** Takes the lines after a change. Without it the sheet is only read. */
   onLinesChange?: (lines: LedgerLine[]) => void;
   search?: LedgerSearch;
+  /** Finds the record of a line whose code asks for one. Words that nobody takes from its list stay as they are. */
+  searchSubject?: LedgerSubjectSearch;
+  /** The sign of a chosen record in its line. */
+  subjectIcon?: (line: LedgerLine) => ComponentType<{ className?: string }> | undefined;
+  /** How a chosen record is written where the sheet is only read, such as with a link to its page. */
+  formatSubject?: (line: LedgerLine) => ReactNode;
   /** Lines that follow from the others and that nobody types. Many of them stay closed until somebody opens them. */
   added?: readonly LedgerLine[];
   /** At the end of the heading of the added lines, such as a button that leaves them out. */
@@ -200,6 +244,7 @@ function useLabels(own: Partial<LedgerLabels> | undefined, say: KitSay): LedgerL
       debit: say("Borç"),
       credit: say("Alacak"),
       empty: say("Kod ya da hesap adı"),
+      subject: say("Ad ya da numara"),
       added: say("Eklenen satırlar"),
       ...own,
     }),
@@ -219,12 +264,14 @@ type Sheet = {
   next: (id: string, cell: LedgerCell, patch?: Partial<LedgerLine>) => void;
   /** Leads to the same cell of another line. */
   move: (id: string, cell: LedgerCell, by: 1 | -1) => void;
-  focus: (id: string, cell: LedgerCell) => void;
+  /** Gives a cell the focus, once its line is drawn again when the same press has just changed it. */
+  focus: (id: string, cell: LedgerCell, isChanged?: boolean) => void;
   insertAbove: (id: string) => void;
   remove: (id: string) => void;
   /** Gives the focus to the line that the last change left, once the menu that made it has closed. */
   resume: () => void;
   search: LedgerSearch | undefined;
+  searchSubject: LedgerSubjectSearch | undefined;
 };
 
 /** The sheet of a ledger with its fields, lines, sums, and foot; see the notes at the top of this file. */
@@ -235,6 +282,9 @@ export function LedgerSheet({
   lines,
   onLinesChange,
   search,
+  searchSubject,
+  subjectIcon,
+  formatSubject,
   added = [],
   addedAction,
   errors,
@@ -324,18 +374,20 @@ export function LedgerSheet({
   const [, redraw] = useState(0);
   const cellAt = (id: string, at: LedgerCell) =>
     box.current?.querySelector<HTMLInputElement>(`[data-line="${id}"] [data-cell="${at}"]`) ?? null;
-  const focus = (id: string, at: LedgerCell) => {
+  const focus = (id: string, at: LedgerCell, isChanged = false) => {
     const field = cellAt(id, at);
-    if (field) {
+    if (field && !isChanged) {
       field.focus();
       field.select();
       return;
     }
     wanted.current = { id, cell: at };
-    virtual.scrollToIndex(
-      typed.findIndex((line) => line.id === id),
-      "center",
-    );
+    if (!field) {
+      virtual.scrollToIndex(
+        typed.findIndex((line) => line.id === id),
+        "center",
+      );
+    }
     redraw((count) => count + 1);
   };
   useLayoutEffect(() => {
@@ -394,6 +446,7 @@ export function LedgerSheet({
       else focusFinder();
     },
     search,
+    searchSubject,
   };
   const drawn = useRef(now);
   useLayoutEffect(() => {
@@ -410,6 +463,9 @@ export function LedgerSheet({
     resume: () => drawn.current.resume(),
     get search() {
       return drawn.current.search;
+    },
+    get searchSubject() {
+      return drawn.current.searchSubject;
     },
   }));
 
@@ -451,6 +507,8 @@ export function LedgerSheet({
           sheet={sheet}
           formatCode={formatCode}
           groupIcon={groupIcon}
+          subjectIcon={subjectIcon}
+          formatSubject={formatSubject}
         />
       );
     }
@@ -582,6 +640,8 @@ export function LedgerSheet({
             sheet={sheet}
             gap={gap}
             formatCode={formatCode}
+            subjectIcon={subjectIcon}
+            formatSubject={formatSubject}
             money={money}
           />
         ) : (
@@ -730,11 +790,14 @@ const numberCell = cn(
   cell,
   "justify-center bg-(--table-header-bg) px-0 text-muted-foreground text-xs tabular",
 );
-const typedCell = cn(
+const typedText = cn(
   "h-full w-full min-w-0 text-ellipsis bg-transparent px-3 text-sm text-strong outline-none placeholder:text-muted-foreground",
-  "focus:shadow-[inset_0_0_0_2px_var(--border-brand)]",
   // An empty cell says what is wrong with it in its own place.
   "aria-invalid:placeholder:text-(--status-danger-fg)",
+);
+const typedCell = cn(
+  typedText,
+  "focus:shadow-[inset_0_0_0_2px_var(--border-brand)]",
   "aria-invalid:bg-(--input-bg-invalid) aria-invalid:shadow-[inset_0_0_0_1px_var(--input-border-invalid)] aria-invalid:focus:shadow-[inset_0_0_0_2px_var(--destructive)]",
 );
 
@@ -742,6 +805,8 @@ type Drawing = {
   formatCode: LedgerSheetProps["formatCode"];
   groupIcon: LedgerSheetProps["groupIcon"];
 };
+
+type SubjectDrawing = Pick<LedgerSheetProps, "subjectIcon" | "formatSubject">;
 
 /** One line of a wide sheet: its number with what can be done with it, and its cells. */
 const SheetLine = memo(function SheetLine({
@@ -754,16 +819,19 @@ const SheetLine = memo(function SheetLine({
   sheet,
   formatCode,
   groupIcon,
-}: Drawing & {
-  line: LedgerLine;
-  at: number;
-  isBlank: boolean;
-  isTyped: boolean;
-  error: Partial<Record<LedgerCell, string>> | undefined;
-  /** What the other lines leave open, while somebody is in this one. */
-  gap: LedgerGap;
-  sheet: Sheet;
-}) {
+  subjectIcon,
+  formatSubject,
+}: Drawing &
+  SubjectDrawing & {
+    line: LedgerLine;
+    at: number;
+    isBlank: boolean;
+    isTyped: boolean;
+    error: Partial<Record<LedgerCell, string>> | undefined;
+    /** What the other lines leave open, while somebody is in this one. */
+    gap: LedgerGap;
+    sheet: Sheet;
+  }) {
   const say = useKitWords();
   const labels = useContext(LedgerWords) as LedgerLabels;
   const row = useRef<HTMLDivElement>(null);
@@ -785,9 +853,7 @@ const SheetLine = memo(function SheetLine({
         <span className={cell}>{formatCode?.(line.code, false) ?? line.code}</span>
         <NameCell>{line.name}</NameCell>
         <span className={cn(cell, "gap-2")}>
-          <span data-tip className="min-w-0 truncate text-strong">
-            {line.text || line.subject}
-          </span>
+          <WrittenSubject line={line} subjectIcon={subjectIcon} formatSubject={formatSubject} />
           <RecordMark mark={line.mark} />
         </span>
         {(["debit", "credit"] as const).map((side) => (
@@ -910,18 +976,42 @@ const SheetLine = memo(function SheetLine({
       {isIdle ? null : (
         <>
           <NameCell>{line.name}</NameCell>
-          <span className={cn("relative flex min-w-0 items-center group-data-wide/ledger:border-r", rule)}>
-            <TextCell
-              label={name(labels.text)}
-              value={line.text}
-              // What the record says by itself stands there until somebody writes something else.
-              placeholder={line.subject}
-              error={error?.text}
-              onChange={(text) => sheet.change(line.id, { text })}
-              onNext={() => sheet.next(line.id, "text")}
-              onMove={(by) => sheet.move(line.id, "text", by)}
-            />
+          <span
+            className={cn(
+              "group/about relative flex min-w-0 items-center has-[input[aria-invalid]]:bg-(--input-bg-invalid) group-data-wide/ledger:border-r",
+              rule,
+            )}
+          >
+            {line.picksSubject && sheet.searchSubject ? (
+              <SubjectCell
+                line={line}
+                label={name(labels.text)}
+                placeholder={labels.subject}
+                error={error?.text}
+                sheet={sheet}
+                icon={subjectIcon?.(line)}
+              />
+            ) : (
+              <TextCell
+                label={name(labels.text)}
+                value={line.text}
+                // What the record says by itself stands there until somebody writes something else.
+                placeholder={line.subject}
+                error={error?.text}
+                onChange={(text) => sheet.change(line.id, { text })}
+                onNext={() => sheet.next(line.id, "text")}
+                onMove={(by) => sheet.move(line.id, "text", by)}
+              />
+            )}
             <RecordMark mark={line.mark} className="pr-3" />
+            {/* What somebody writes here, the record, and its sign are one field, so one frame stands around them. */}
+            <span
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute inset-0 group-has-[input:focus]/about:shadow-[inset_0_0_0_2px_var(--border-brand)]",
+                "group-has-[input[aria-invalid]]/about:shadow-[inset_0_0_0_1px_var(--input-border-invalid)] group-has-[input[aria-invalid]:focus]/about:shadow-[inset_0_0_0_2px_var(--destructive)]",
+              )}
+            />
           </span>
         </>
       )}
@@ -946,6 +1036,31 @@ function NameCell({ children, quiet = false }: { children: ReactNode; quiet?: bo
         {children}
       </span>
     </span>
+  );
+}
+
+/** What a line that is only read belongs to: its record with what somebody wrote beside it, or one of both. */
+function WrittenSubject({ line, subjectIcon, formatSubject }: SubjectDrawing & { line: LedgerLine }) {
+  if (!line.subjectId)
+    return (
+      <span data-tip className="min-w-0 truncate text-strong">
+        {line.text || line.subject}
+      </span>
+    );
+  const Icon = subjectIcon?.(line);
+  return (
+    <>
+      {Icon ? <Icon aria-hidden className="size-4 shrink-0 text-(--text-brand)" /> : null}
+      <span data-tip className="min-w-0 truncate text-strong">
+        {formatSubject?.(line) ?? line.subject}
+      </span>
+      {line.text ? (
+        // Where both have no room, the words give way before the name does.
+        <span data-tip className="min-w-0 shrink-[9999] truncate text-muted-foreground">
+          {line.text}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -1010,7 +1125,7 @@ function TextCell({
             onNext();
           } else leadsAway(event, onMove);
         }}
-        className={cn(typedCell, "flex-1")}
+        className={cn(typedText, "flex-1")}
       />
       <CellMessage id={about} message={error} />
     </>
@@ -1109,23 +1224,26 @@ type FoundChoice = { group: LedgerChoiceGroup; choice: LedgerChoice };
 const flat = (found: LedgerChoices): FoundChoice[] =>
   found.groups.flatMap((group) => group.choices.map((choice) => ({ group, choice })));
 
-/** Looks for what somebody types, a moment after they stop. What was found before stays until then, so the list does not flicker. */
-function useLedgerSearch(search: LedgerSearch | undefined, typed: string | null) {
-  const [found, setFound] = useState<{ text: string; choices: LedgerChoices } | null>(null);
+/** Asks for what somebody types, a moment after they stop. The last answer stays until then, so the list does not flicker. */
+function useAnswer<Found>(
+  search: (asked: string, signal: AbortSignal) => Promise<Found> | undefined,
+  /** What is asked, or nothing. */
+  asked: string,
+) {
+  const [answer, setAnswer] = useState<{ asked: string; found: Found } | null>(null);
   const [hasFailed, setFailed] = useState(false);
-  const ask = useEffectEvent((text: string, signal: AbortSignal) => search?.(text, signal));
-  const text = typed?.trim() ?? "";
+  const ask = useEffectEvent(search);
   useEffect(() => {
     setFailed(false);
-    if (!text) {
-      setFound(null);
+    if (!asked) {
+      setAnswer(null);
       return;
     }
     const control = new AbortController();
     const timer = setTimeout(() => {
-      Promise.resolve(ask(text, control.signal)).then(
-        (choices) => {
-          if (!control.signal.aborted && choices) setFound({ text, choices });
+      Promise.resolve(ask(asked, control.signal)).then(
+        (found) => {
+          if (!control.signal.aborted && found) setAnswer({ asked, found });
         },
         () => {
           if (!control.signal.aborted) setFailed(true);
@@ -1136,8 +1254,18 @@ function useLedgerSearch(search: LedgerSearch | undefined, typed: string | null)
       clearTimeout(timer);
       control.abort();
     };
-  }, [text]);
-  return { found, hasFailed, isWaiting: text !== "" && found?.text !== text && !hasFailed };
+  }, [asked]);
+  return { answer, hasFailed, isWaiting: asked !== "" && answer?.asked !== asked && !hasFailed };
+}
+
+/** Looks for the codes of what somebody types. */
+function useLedgerSearch(search: LedgerSearch | undefined, typed: string | null) {
+  const { answer, hasFailed, isWaiting } = useAnswer<LedgerChoices>(
+    (text, signal) => search?.(text, signal),
+    typed?.trim() ?? "",
+  );
+  const found = useMemo(() => answer && { text: answer.asked, choices: answer.found }, [answer]);
+  return { found, hasFailed, isWaiting };
 }
 
 /** Finds the code of a line: a list opens below it, in the columns of the sheet, and Enter takes the one that is marked. */
@@ -1180,13 +1308,13 @@ function CodeCell({
     waits.current = null;
     setTyped(null);
     setOpen(false);
-    const { code, name, subject, mark } = choice;
-    sheet.change(line.id, { code, name, subject, mark });
-    if (goes) sheet.focus(line.id, "text");
+    sheet.change(line.id, withCode(line, choice));
+    // Another code can have another kind of cell beside it.
+    if (goes) sheet.focus(line.id, "text", true);
   };
   /** The line has no account any more: nobody may save one that its field does not show. */
   const empty = () => {
-    if (line.code) sheet.change(line.id, { code: "", name: "", subject: undefined, mark: undefined });
+    if (line.code) sheet.change(line.id, withCode(line, { code: "", name: "" }));
   };
   /** The code that somebody typed whole, or the only one that was found. */
   const sure = (text: string) =>
@@ -1370,8 +1498,6 @@ function ChoiceList({
   onPick: (one: FoundChoice) => void;
 }) {
   const say = useKitWords();
-  const container = usePortalContainer();
-  const list = useRef<HTMLDivElement>(null);
   const money = (amount: number) => formatAmount(amount, amountFormat(say));
   // The list stands below the first four columns of its line, as wide as each of them is now.
   const [widths, setWidths] = useState<number[]>([]);
@@ -1379,29 +1505,142 @@ function ChoiceList({
     if (!isOpen || !row.current) return;
     setWidths(Array.from(row.current.children, (one) => one.getBoundingClientRect().width).slice(0, 4));
   }, [isOpen, row]);
+
+  let place = -1;
+  const isEmpty = found.groups.length === 0;
+  return (
+    <CellList
+      isOpen={isOpen}
+      onClose={onClose}
+      below={row}
+      frame={firstColumns}
+      marked={`${id}-${active}`}
+      answer={answer}
+      isEmpty={isEmpty}
+      style={{ "--choice-columns": widths.length ? columnsOf(widths) : "2.5rem 10rem 1fr 1fr" }}
+    >
+      <div id={id} role="listbox" tabIndex={-1} aria-label={say("Bulunan hesaplar")} className="outline-none">
+        {found.groups.map((group) => {
+          const Icon = groupIcon?.(group);
+          return (
+            // biome-ignore lint/a11y/useSemanticElements: a group of options.
+            <div key={group.code} role="group" aria-label={`${group.code} ${group.name}`}>
+              <div
+                className={cn(
+                  listRow,
+                  "grid-cols-(--choice-columns) bg-(--table-header-bg) [[role=group]:first-child>&]:border-t-0",
+                )}
+              >
+                <span className="grid place-items-center">
+                  {Icon ? <Icon aria-hidden className="size-4 text-(--text-brand)" /> : null}
+                </span>
+                <span className="truncate px-3 text-muted-foreground">
+                  {formatCode?.(group.code, true) ?? group.code}
+                </span>
+                <span data-tip className="col-span-2 flex min-w-0 items-center justify-between gap-3 px-3">
+                  <span className="truncate font-medium text-foreground">{group.name}</span>
+                  {group.amount === undefined ? null : (
+                    <span className="shrink-0 text-muted-foreground tabular">{money(group.amount)}</span>
+                  )}
+                </span>
+              </div>
+              {group.choices.map((choice) => {
+                place += 1;
+                const at = place;
+                return (
+                  // biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: the field above has the focus and the keys.
+                  <div
+                    key={choice.code}
+                    id={`${id}-${at}`}
+                    role="option"
+                    aria-selected={at === active}
+                    onClick={() => onPick({ group, choice })}
+                    className={cn(listRow, choiceRow, "grid-cols-(--choice-columns)")}
+                  >
+                    <span />
+                    <span className="truncate px-3">{formatCode?.(choice.code, false) ?? choice.code}</span>
+                    <span data-tip className="truncate px-3 text-strong">
+                      {choice.name}
+                    </span>
+                    <span className="flex min-w-0 items-center justify-between gap-2 px-3 tabular">
+                      <span className="truncate text-muted-foreground text-xs">{choice.detail}</span>
+                      {choice.amount === undefined ? null : (
+                        <span className="shrink-0 text-strong">{money(choice.amount)}</span>
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </CellList>
+  );
+}
+
+const columnsOf = (widths: readonly number[]) =>
+  widths.map((width, at) => (at === widths.length - 1 ? "minmax(0, 1fr)" : `${width}px`)).join(" ");
+
+/** The columns of a line before its amounts, which the list of codes takes over. */
+const firstColumns = (row: HTMLElement) => {
+  const line = row.getBoundingClientRect();
+  const width = Array.from(row.children)
+    .slice(0, 4)
+    .reduce((sum, one) => sum + one.getBoundingClientRect().width, 0);
+  return new DOMRect(line.left, line.top, width, line.height);
+};
+
+const wholeCell = (cell: HTMLElement) => cell.getBoundingClientRect();
+
+const listRow = cn("grid h-[2.125rem] items-center border-t text-sm", rule);
+const choiceRow =
+  "cursor-pointer hover:bg-(--surface-hover) aria-selected:bg-(--surface-selected) aria-selected:shadow-[inset_2px_0_0_var(--border-brand)]";
+
+/** The frame of a list that a cell opens. The cell keeps the focus and has the keys, so the list only shows and takes presses. */
+function CellList({
+  isOpen,
+  onClose,
+  below,
+  frame,
+  marked,
+  answer,
+  isEmpty,
+  style,
+  className,
+  children,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  /** What the list stands below. */
+  below: RefObject<HTMLElement | null>;
+  /** Which part of it gives the list its place and its width. */
+  frame: (below: HTMLElement) => DOMRect;
+  /** The `id` of the marked row, which stays in sight. */
+  marked: string;
+  /** What is said below the rows, or instead of them. */
+  answer: string | undefined;
+  isEmpty: boolean;
+  style?: Record<`--${string}`, string>;
+  className?: string;
+  children: ReactNode;
+}) {
+  const container = usePortalContainer();
+  const list = useRef<HTMLDivElement>(null);
   const anchor = useMemo(
     () => ({
       current: {
         get contextElement() {
-          return row.current ?? undefined;
+          return below.current ?? undefined;
         },
-        getBoundingClientRect: () => {
-          const line = row.current?.getBoundingClientRect() ?? new DOMRect();
-          const width = Array.from(row.current?.children ?? [])
-            .slice(0, 4)
-            .reduce((sum, one) => sum + one.getBoundingClientRect().width, 0);
-          return new DOMRect(line.left, line.top, width, line.height);
-        },
+        getBoundingClientRect: () => (below.current ? frame(below.current) : new DOMRect()),
       },
     }),
-    [row],
+    [below, frame],
   );
   useLayoutEffect(() => {
-    list.current?.querySelector(`[id="${id}-${active}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [id, active]);
-
-  let place = -1;
-  const isEmpty = found.groups.length === 0;
+    list.current?.querySelector(`[id="${marked}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [marked]);
   return (
     <PopoverPrimitive.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <PopoverPrimitive.Anchor virtualRef={anchor as unknown as RefObject<HTMLElement>} />
@@ -1413,97 +1652,22 @@ function ChoiceList({
           onOpenAutoFocus={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
           onInteractOutside={(event) => {
-            if (row.current?.contains(event.target as Node)) event.preventDefault();
+            if (below.current?.contains(event.target as Node)) event.preventDefault();
           }}
-          className="z-50 w-(--radix-popover-trigger-width) overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-(--shadow-lg) outline-none data-[side=bottom]:rounded-t-none data-[side=top]:rounded-b-none"
+          className={cn(
+            "z-50 w-(--radix-popover-trigger-width) overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-(--shadow-lg) outline-none data-[side=bottom]:rounded-t-none data-[side=top]:rounded-b-none",
+            className,
+          )}
         >
           {/* biome-ignore lint/a11y/noStaticElementInteractions: a press only leaves the focus in the field, which has the keys. */}
           <div
             ref={list}
             className="relative max-h-[min(24rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain"
-            style={
-              {
-                "--choice-columns": widths.length ? columnsOf(widths) : "2.5rem 10rem 1fr 1fr",
-              } as CSSProperties
-            }
+            style={style as CSSProperties}
             // The field keeps the focus while the pointer chooses.
             onMouseDown={(event) => event.preventDefault()}
           >
-            {isEmpty ? null : (
-              <div
-                id={id}
-                role="listbox"
-                tabIndex={-1}
-                aria-label={say("Bulunan hesaplar")}
-                className="outline-none"
-              >
-                {found.groups.map((group) => {
-                  const Icon = groupIcon?.(group);
-                  return (
-                    // biome-ignore lint/a11y/useSemanticElements: a group of options.
-                    <div key={group.code} role="group" aria-label={`${group.code} ${group.name}`}>
-                      <div
-                        className={cn(
-                          "grid h-[2.125rem] grid-cols-(--choice-columns) items-center border-t bg-(--table-header-bg) text-sm [[role=group]:first-child>&]:border-t-0",
-                          rule,
-                        )}
-                      >
-                        <span className="grid place-items-center">
-                          {Icon ? <Icon aria-hidden className="size-4 text-(--text-brand)" /> : null}
-                        </span>
-                        <span className="truncate px-3 text-muted-foreground">
-                          {formatCode?.(group.code, true) ?? group.code}
-                        </span>
-                        <span
-                          data-tip
-                          className="col-span-2 flex min-w-0 items-center justify-between gap-3 px-3"
-                        >
-                          <span className="truncate font-medium text-foreground">{group.name}</span>
-                          {group.amount === undefined ? null : (
-                            <span className="shrink-0 text-muted-foreground tabular">
-                              {money(group.amount)}
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                      {group.choices.map((choice) => {
-                        place += 1;
-                        const at = place;
-                        return (
-                          // biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: the field above has the focus and the keys.
-                          <div
-                            key={choice.code}
-                            id={`${id}-${at}`}
-                            role="option"
-                            aria-selected={at === active}
-                            onClick={() => onPick({ group, choice })}
-                            className={cn(
-                              "grid h-[2.125rem] cursor-pointer grid-cols-(--choice-columns) items-center border-t text-sm hover:bg-(--surface-hover)",
-                              "aria-selected:bg-(--surface-selected) aria-selected:shadow-[inset_2px_0_0_var(--border-brand)]",
-                              rule,
-                            )}
-                          >
-                            <span />
-                            <span className="truncate px-3">
-                              {formatCode?.(choice.code, false) ?? choice.code}
-                            </span>
-                            <span data-tip className="truncate px-3 text-strong">
-                              {choice.name}
-                            </span>
-                            <span className="flex min-w-0 items-center justify-between gap-2 px-3 tabular">
-                              <span className="truncate text-muted-foreground text-xs">{choice.detail}</span>
-                              {choice.amount === undefined ? null : (
-                                <span className="shrink-0 text-strong">{money(choice.amount)}</span>
-                              )}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            {isEmpty ? null : children}
             {answer ? (
               <p
                 // The field says it to a screen reader.
@@ -1526,8 +1690,361 @@ function ChoiceList({
   );
 }
 
-const columnsOf = (widths: readonly number[]) =>
-  widths.map((width, at) => (at === widths.length - 1 ? "minmax(0, 1fr)" : `${width}px`)).join(" ");
+/** What a line says of its record, once it has none. */
+const noRecord = { subjectId: undefined, subject: undefined, mark: undefined, subjectOfCode: undefined };
+
+/** What a list of records lets somebody take: one of them, or a look further. */
+type SubjectRow = LedgerSubject | "further";
+
+const subjectRows = (found: LedgerSubjects | undefined): SubjectRow[] => [
+  ...(found?.groups.flatMap(({ subjects }) => subjects) ?? []),
+  ...(found?.further ? (["further"] as const) : []),
+];
+
+/** Finds the records for the code of a line, by what somebody typed or by nothing yet. */
+function useSubjectSearch(
+  search: LedgerSubjectSearch | undefined,
+  /** What is looked for, or null while nobody looks. */
+  asked: { code: string; text: string; further: boolean } | null,
+) {
+  const { answer, hasFailed, isWaiting } = useAnswer<LedgerSubjects>(
+    (key, signal) => search?.(JSON.parse(key), signal),
+    asked ? JSON.stringify({ ...asked, text: asked.text.trim() }) : "",
+  );
+  return { answer, found: answer?.found, hasFailed, isWaiting };
+}
+
+/** What is to be said about an answer beside its records. */
+const saidOfSubjects = (found: LedgerSubjects | undefined, hasFailed: boolean, say: KitSay) =>
+  hasFailed ? say("Kayıtlar getirilemedi. Yeniden yazın.") : found?.note;
+
+/**
+ * Finds the record of a line whose code asks for one. The chosen record stands in the cell like a word of its text: whoever comes
+ * into the cell has all of it marked, so typing looks for another one and Delete empties it, and behind it they write what else the
+ * line is about. Words stay as they are as long as nobody takes a record from the list.
+ */
+function SubjectCell({
+  line,
+  label,
+  placeholder,
+  error,
+  sheet,
+  icon: Icon,
+}: {
+  line: LedgerLine;
+  label: string;
+  placeholder: string;
+  error: string | undefined;
+  sheet: Sheet;
+  icon: ComponentType<{ className?: string }> | undefined;
+}) {
+  const say = useKitWords();
+  const about = useId();
+  const chosenId = useId();
+  const listId = useId();
+  const box = useRef<HTMLSpanElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [isFocused, setFocused] = useState(false);
+  const [isOpen, setOpen] = useState(false);
+  /** The chosen record is marked together with the text behind it. */
+  const [isMarked, setMarked] = useState(false);
+  /** Somebody typed since they came. Before that the list only proposes, and Enter takes nothing from it. */
+  const [hasTyped, setTyped] = useState(false);
+  const [further, setFurther] = useState(false);
+  const [active, setActive] = useState<number | null>(null);
+  /** Somebody pressed a key before the answer was there: Enter and Tab take its first record, and an arrow only marks it. */
+  const waits = useRef<"enter" | "tab" | "arrow" | null>(null);
+  const byPointer = useRef(false);
+  const isChosen = line.subjectId !== undefined;
+  const isLooking = isOpen && isFocused;
+  const { answer, found, hasFailed, isWaiting } = useSubjectSearch(
+    sheet.searchSubject,
+    isLooking || waits.current ? { code: line.code, text: isChosen ? "" : line.text, further } : null,
+  );
+  const rows = subjectRows(found);
+
+  const look = (typed: boolean) => {
+    waits.current = null;
+    setTyped(typed);
+    setFurther(false);
+    setActive(null);
+    setOpen(true);
+  };
+  const close = () => {
+    waits.current = null;
+    setOpen(false);
+  };
+  const take = (row: SubjectRow, goes: boolean) => {
+    if (row === "further") {
+      waits.current = null;
+      setFurther(true);
+      setActive(null);
+      return;
+    }
+    close();
+    sheet.change(line.id, withSubject(line, row));
+    if (goes) sheet.next(line.id, "text");
+  };
+  // Whoever typed something means the first record that has it, and whoever only looks means none yet.
+  const arrived = useEffectEvent(() => {
+    const goal = waits.current;
+    if (!answer && !hasFailed) return;
+    waits.current = null;
+    const first = hasFailed ? undefined : rows[0];
+    setActive((hasTyped || further || goal === "arrow") && first ? 0 : null);
+    if (!goal || goal === "arrow") return;
+    if (first && first !== "further") take(first, goal === "enter");
+    // Nothing has this name, so the words stay.
+    else if (goal === "enter") {
+      close();
+      sheet.next(line.id, "text");
+    }
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: an answer that arrives moves the mark.
+  useEffect(() => arrived(), [answer, hasFailed]);
+
+  const drop = (patch: Partial<LedgerLine>) => {
+    setMarked(false);
+    sheet.change(line.id, { ...noRecord, ...patch });
+    look(false);
+  };
+  const press = (event: KeyboardEvent<HTMLInputElement>) => {
+    const { key, currentTarget: field } = event;
+    if (event.nativeEvent.isComposing) return;
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      if (isLooking && !isShown && key === "ArrowDown") {
+        event.preventDefault();
+        waits.current = "arrow";
+        return;
+      }
+      if (!isShown || rows.length === 0) return leadsAway(event, (by) => sheet.move(line.id, "text", by));
+      event.preventDefault();
+      const by = key === "ArrowDown" ? 1 : -1;
+      setActive(active === null ? (by > 0 ? 0 : rows.length - 1) : (active + by + rows.length) % rows.length);
+    } else if (key === "Enter" || (key === "Tab" && !event.shiftKey)) {
+      const goes = key === "Enter";
+      if (goes) event.preventDefault();
+      const row = isShown && !isWaiting && active !== null ? rows[active] : undefined;
+      if (isLooking && isWaiting && hasTyped && line.text.trim()) waits.current = goes ? "enter" : "tab";
+      else if (row) {
+        // Looking further goes on in this cell.
+        if (row === "further") event.preventDefault();
+        take(row, goes);
+      } else if (goes) {
+        close();
+        sheet.next(line.id, "text");
+      }
+    } else if (key === "Escape" && isOpen) {
+      event.stopPropagation();
+      event.preventDefault();
+      close();
+    } else if (isChosen && (key === "Backspace" || key === "Delete")) {
+      if (isMarked) {
+        event.preventDefault();
+        drop({ text: "" });
+      } else if (key === "Backspace" && field.selectionEnd === 0) {
+        event.preventDefault();
+        drop({});
+      }
+    } else if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) setMarked(false);
+  };
+
+  const isShown = isLooking && (found !== undefined || hasFailed);
+  const hasList = isShown && rows.length > 0;
+  const said = isShown ? saidOfSubjects(found, hasFailed, say) : undefined;
+  return (
+    <span ref={box} className="relative flex h-full min-w-0 flex-1 items-center">
+      {isChosen ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: a press marks the record in its field, which has the keys.
+        <span
+          id={chosenId}
+          data-tip
+          onMouseDown={(event) => {
+            event.preventDefault();
+            input.current?.focus();
+            input.current?.select();
+            setMarked(true);
+            look(false);
+          }}
+          className={cn(
+            "ml-2 flex min-w-0 cursor-text items-center gap-2 rounded-sm px-1 py-0.5 text-strong",
+            line.text && "max-w-[65%]",
+            isMarked && isFocused && "bg-(--selection-bg) text-(--selection-text)",
+          )}
+        >
+          {Icon ? <Icon aria-hidden className="size-4 shrink-0 text-(--text-brand)" /> : null}
+          <span className="truncate">{line.subject}</span>
+        </span>
+      ) : null}
+      <input
+        ref={input}
+        type="text"
+        role="combobox"
+        data-cell="text"
+        aria-label={label}
+        aria-expanded={hasList}
+        aria-controls={hasList ? listId : undefined}
+        aria-activedescendant={hasList && active !== null ? `${listId}-${active}` : undefined}
+        aria-autocomplete="list"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={cn(isChosen && chosenId, error && about) || undefined}
+        title={error}
+        autoComplete="off"
+        enterKeyHint="next"
+        spellCheck={false}
+        value={line.text}
+        placeholder={error ?? (isChosen ? undefined : placeholder)}
+        onChange={(event) => {
+          const text = event.target.value;
+          if (isChosen && !isMarked) return sheet.change(line.id, { text });
+          setMarked(false);
+          sheet.change(line.id, { ...noRecord, text });
+          look(text.trim() !== "");
+        }}
+        onMouseDown={() => {
+          // A press in a cell that has the focus already brings no other one.
+          byPointer.current = !isFocused;
+          setMarked(false);
+        }}
+        onFocus={(event) => {
+          setFocused(true);
+          if (!isChosen) look(false);
+          else if (!byPointer.current) setMarked(true);
+          if (!byPointer.current) event.currentTarget.select();
+          byPointer.current = false;
+        }}
+        onBlur={() => {
+          setFocused(false);
+          setMarked(false);
+          if (waits.current !== "tab") close();
+          else setOpen(false);
+        }}
+        onKeyDown={press}
+        className={cn(
+          typedText,
+          "flex-1",
+          isChosen && "min-w-6 px-1 text-muted-foreground focus:text-strong",
+        )}
+      />
+      {isWaiting && isFocused && hasTyped ? (
+        <Spinner
+          label={null}
+          className="pointer-events-none absolute inset-y-0 right-2 my-auto size-3.5 text-muted-foreground"
+        />
+      ) : null}
+      <CellMessage id={about} message={error} />
+      {/* It stands there before it says something, or a screen reader would not hear it. */}
+      {isFocused ? (
+        <span role="status" className="sr-only">
+          {said}
+        </span>
+      ) : null}
+      <CellList
+        isOpen={isShown && (hasList || said !== undefined)}
+        onClose={close}
+        below={box}
+        frame={wholeCell}
+        marked={`${listId}-${active}`}
+        answer={said}
+        isEmpty={rows.length === 0}
+        // A name needs more room than its cell has, and the amounts beside it are still empty.
+        className="w-[max(var(--radix-popover-trigger-width),min(34rem,var(--radix-popover-content-available-width)))]"
+      >
+        <SubjectOptions id={listId} found={found} active={active} onTake={(row) => take(row, true)} />
+      </CellList>
+    </span>
+  );
+}
+
+/** The found records with their facts in columns of their own, and the row that looks further. */
+function SubjectOptions({
+  id,
+  found,
+  active,
+  onTake,
+}: {
+  id: string;
+  found: LedgerSubjects | undefined;
+  active: number | null;
+  onTake: (row: SubjectRow) => void;
+}) {
+  const say = useKitWords();
+  const groups = (found?.groups ?? []).filter(({ subjects }) => subjects.length > 0);
+  let place = -1;
+  const option = (row: SubjectRow, key: string, content: ReactNode) => {
+    place += 1;
+    const at = place;
+    return (
+      // biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: the field above has the focus and the keys.
+      <div
+        key={key}
+        id={`${id}-${at}`}
+        role="option"
+        aria-selected={at === active}
+        onClick={() => onTake(row)}
+        className={cn(listRow, choiceRow, "col-span-full grid-cols-subgrid first:border-t-0")}
+      >
+        {content}
+      </div>
+    );
+  };
+  return (
+    <div
+      id={id}
+      role="listbox"
+      tabIndex={-1}
+      aria-label={say("Bulunan kayıtlar")}
+      className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto_auto] outline-none"
+    >
+      {groups.map(({ title, subjects }) => (
+        // biome-ignore lint/a11y/useSemanticElements: a group of options.
+        <div key={title} role="group" aria-label={title} className="col-span-full grid grid-cols-subgrid">
+          <div
+            className={cn(
+              "col-span-full flex h-8 items-center truncate border-t bg-(--table-header-bg) px-3 text-(--table-head-fg) text-xs [[role=group]:first-child>&]:border-t-0",
+              rule,
+            )}
+          >
+            {title}
+          </div>
+          {subjects.map((subject) => {
+            const Icon = subject.icon;
+            return option(
+              subject,
+              subject.id,
+              <>
+                <span className="grid place-items-center">
+                  {Icon ? <Icon aria-hidden className="size-4 text-(--text-brand)" /> : null}
+                </span>
+                <span data-tip className="truncate text-strong">
+                  {subject.name}
+                </span>
+                <span className="truncate pl-4 text-right text-muted-foreground text-xs tabular">
+                  {subject.detail}
+                </span>
+                <span className="truncate pr-3 pl-4 text-right text-muted-foreground tabular">
+                  {subject.mark}
+                </span>
+              </>,
+            );
+          })}
+        </div>
+      ))}
+      {found?.further
+        ? option(
+            "further",
+            "further",
+            <>
+              <span className="grid place-items-center">
+                <SearchIcon aria-hidden className="size-4 text-(--text-brand)" />
+              </span>
+              <span className="col-span-3 truncate pr-3 text-(--text-brand)">{found.further}</span>
+            </>,
+          )
+        : null}
+    </div>
+  );
+}
 
 /** The heading of the lines that follow from the others: many of them are one closed line with their sums. */
 function AddedHead({
@@ -1669,8 +2186,10 @@ function PhoneLines({
   sheet,
   gap,
   formatCode,
+  subjectIcon,
+  formatSubject,
   money,
-}: {
+}: SubjectDrawing & {
   caption: string;
   /** The lines in sight, which a search may have chosen. */
   lines: readonly LedgerLine[];
@@ -1711,7 +2230,17 @@ function PhoneLines({
           </span>
         </span>
         <span className={cn("truncate", own && "text-foreground")}>{line.name}</span>
-        {line.text || line.subject ? (
+        {line.subjectId ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <WrittenSubject
+              line={line}
+              subjectIcon={subjectIcon}
+              // A link in a line that a tap opens would be a button in a button.
+              formatSubject={isTyped ? undefined : formatSubject}
+            />
+            <RecordMark mark={line.mark} />
+          </span>
+        ) : line.text || line.subject ? (
           <span className="truncate text-muted-foreground text-xs">
             {[line.text || line.subject, line.mark].filter(Boolean).join(" ")}
           </span>
@@ -1798,6 +2327,8 @@ function PhoneLines({
           gap={gap}
           sheet={sheet}
           formatCode={formatCode}
+          subjectIcon={subjectIcon}
+          error={errors?.[open.id]?.text}
           onClose={() => onOpenChange(null)}
         />
       ) : null}
@@ -1813,14 +2344,17 @@ function PhoneLineSheet({
   gap,
   sheet,
   formatCode,
+  subjectIcon,
+  error,
   onClose,
-}: {
+}: Pick<LedgerSheetProps, "formatCode" | "subjectIcon"> & {
   line: LedgerLine;
   title: string;
   isNew: boolean;
   gap: LedgerGap;
   sheet: Sheet;
-  formatCode: LedgerSheetProps["formatCode"];
+  /** What is wrong with its record. */
+  error: string | undefined;
   onClose: () => void;
 }) {
   const say = useKitWords();
@@ -1831,17 +2365,16 @@ function PhoneLineSheet({
   );
   const [query, setQuery] = useState<string | null>(line.code ? null : "");
   const { found, hasFailed, isWaiting } = useLedgerSearch(sheet.search, query);
+  /** Somebody looks for the record of the line, which takes the whole sheet as the search for its code does. */
+  const [isLooking, setLooking] = useState(false);
+  const asksSubject = draft.picksSubject === true && sheet.searchSubject !== undefined;
   const proposal = line.debit === null && line.credit === null && gap?.side === side ? gap.amount : null;
   const amount = draft.debit ?? draft.credit;
   const format = amountFormat(say);
 
   const save = () => {
     sheet.change(line.id, {
-      code: draft.code,
-      name: draft.name,
-      subject: draft.subject,
-      mark: draft.mark,
-      text: draft.text,
+      ...draft,
       debit: side === "debit" ? amount : null,
       credit: side === "credit" ? amount : null,
     });
@@ -1854,12 +2387,21 @@ function PhoneLineSheet({
           <DrawerTitle>{title}</DrawerTitle>
         </DrawerHeader>
         <DrawerBody className="flex flex-col gap-4">
-          {query === null ? (
+          {isLooking ? (
+            <PhoneSubjects
+              line={draft}
+              search={sheet.searchSubject}
+              onTake={(chosen) => {
+                setDraft({ ...draft, ...withSubject(draft, chosen) });
+                setLooking(false);
+              }}
+            />
+          ) : query === null ? (
             <div className="flex items-start gap-3">
               <div className="grid min-w-0 flex-1 gap-0.5 text-sm">
                 <span>{formatCode?.(draft.code, false) ?? draft.code}</span>
                 <span className="break-words text-strong">{draft.name}</span>
-                {draft.subject ? (
+                {draft.subject && !asksSubject ? (
                   <span className="text-muted-foreground text-xs">
                     {draft.subject} {draft.mark}
                   </span>
@@ -1881,11 +2423,13 @@ function PhoneLineSheet({
               {isWaiting && !found ? (
                 <Spinner label={say("Aranıyor…")} className="mx-auto my-4 size-5" />
               ) : null}
-              {hasFailed || (found && found.choices.groups.length === 0) ? (
-                <p role="status" className="py-3 text-center text-muted-foreground text-sm">
-                  {hasFailed ? say("Hesaplar getirilemedi. Yeniden yazın.") : say("Böyle bir hesap yok.")}
-                </p>
-              ) : null}
+              <PhoneAnswer>
+                {hasFailed
+                  ? say("Hesaplar getirilemedi. Yeniden yazın.")
+                  : found?.choices.groups.length === 0
+                    ? say("Böyle bir hesap yok.")
+                    : undefined}
+              </PhoneAnswer>
               {found?.choices.groups.map((group) => (
                 <section key={group.code} aria-label={group.name}>
                   <h3 className="truncate bg-(--table-header-bg) px-3 py-1.5 text-muted-foreground text-xs">
@@ -1897,13 +2441,7 @@ function PhoneLineSheet({
                         <button
                           type="button"
                           onClick={() => {
-                            setDraft({
-                              ...draft,
-                              code: choice.code,
-                              name: choice.name,
-                              subject: choice.subject,
-                              mark: choice.mark,
-                            });
+                            setDraft({ ...draft, ...withCode(draft, choice) });
                             setQuery(null);
                           }}
                           className={cn(
@@ -1930,14 +2468,24 @@ function PhoneLineSheet({
               ))}
             </div>
           )}
-          {query === null ? (
+          {query === null && !isLooking ? (
             <>
-              <Field label={labels.text}>
-                <Input
-                  value={draft.text}
-                  onChange={(event) => setDraft({ ...draft, text: event.target.value })}
+              {asksSubject ? (
+                <PhoneSubjectField
+                  line={draft}
+                  error={draft.subjectId === line.subjectId && draft.text === line.text ? error : undefined}
+                  icon={subjectIcon?.(draft)}
+                  onLook={() => setLooking(true)}
                 />
-              </Field>
+              ) : null}
+              {asksSubject && !draft.subjectId ? null : (
+                <Field label={asksSubject ? say("Satırın açıklaması") : labels.text}>
+                  <Input
+                    value={draft.text}
+                    onChange={(event) => setDraft({ ...draft, text: event.target.value })}
+                  />
+                </Field>
+              )}
               <Segmented
                 label={`${labels.debit}, ${labels.credit}`}
                 value={side}
@@ -1967,7 +2515,7 @@ function PhoneLineSheet({
           ) : null}
         </DrawerBody>
         <DrawerFooter>
-          {isNew ? null : (
+          {isNew || isLooking ? null : (
             <Button
               variant="ghost"
               className="mr-auto text-destructive"
@@ -1980,12 +2528,134 @@ function PhoneLineSheet({
               {say("Satırı sil")}
             </Button>
           )}
-          <Button onClick={save} disabled={!draft.code}>
-            {say("Tamam")}
-          </Button>
+          {isLooking ? (
+            // Back to the line as it was, with what somebody has typed into it meanwhile.
+            <Button variant="outline" onClick={() => setLooking(false)}>
+              {say("Vazgeç")}
+            </Button>
+          ) : (
+            <Button onClick={save} disabled={!draft.code}>
+              {say("Tamam")}
+            </Button>
+          )}
         </DrawerFooter>
       </DrawerContent>
     </Drawer>
+  );
+}
+
+/** What a line on a phone belongs to: a tap looks for another record. */
+function PhoneSubjectField({
+  line,
+  error,
+  icon: Icon,
+  onLook,
+}: {
+  line: LedgerLine;
+  error: string | undefined;
+  icon: ComponentType<{ className?: string }> | undefined;
+  onLook: () => void;
+}) {
+  const labels = useContext(LedgerWords) as LedgerLabels;
+  const said = line.subject ?? line.text;
+  return (
+    <Field label={labels.text} error={error}>
+      <Button
+        variant="outline"
+        onClick={onLook}
+        aria-label={`${labels.text}: ${[said || labels.subject, line.mark].filter(Boolean).join(" ")}`}
+        className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left font-normal"
+      >
+        {line.subjectId && Icon ? <Icon aria-hidden className="size-4 shrink-0 text-(--text-brand)" /> : null}
+        <span className={cn("min-w-0 break-words", said ? "text-strong" : "text-muted-foreground")}>
+          {said || labels.subject}
+        </span>
+        <RecordMark mark={line.mark} />
+      </Button>
+    </Field>
+  );
+}
+
+/** What a search on a phone says beside what it found. It stands there before it says something, or a screen reader would not hear it. */
+function PhoneAnswer({ children }: { children: string | undefined }) {
+  return (
+    <p role="status" className={children ? "py-3 text-center text-muted-foreground text-sm" : "sr-only"}>
+      {children}
+    </p>
+  );
+}
+
+/** The search for the record of a line on a phone. Words that no record has can stay as they are. */
+function PhoneSubjects({
+  line: { code, subjectId, text: said },
+  search,
+  onTake,
+}: {
+  line: LedgerLine;
+  search: LedgerSubjectSearch | undefined;
+  /** Somebody took a record, or their own words. */
+  onTake: (chosen: LedgerSubject | string) => void;
+}) {
+  const say = useKitWords();
+  const labels = useContext(LedgerWords) as LedgerLabels;
+  const [text, setText] = useState(subjectId ? "" : said);
+  const [further, setFurther] = useState(false);
+  const { found, hasFailed, isWaiting } = useSubjectSearch(search, { code, text, further });
+  const row = cn(
+    "flex min-h-11 w-full items-center gap-3 border-b px-3 py-2 text-left text-sm outline-none focus-visible:shadow-(--focus-shadow-inset) active:bg-(--surface-hover)",
+    rule,
+  );
+  return (
+    <div className="flex min-h-0 flex-col gap-2">
+      <SearchInput
+        value={text}
+        onValueChange={(typed) => {
+          setText(typed);
+          setFurther(false);
+        }}
+        placeholder={labels.subject}
+        aria-label={labels.text}
+        autoFocus
+      />
+      {isWaiting && !found ? <Spinner label={say("Aranıyor…")} className="mx-auto my-4 size-5" /> : null}
+      {found?.groups
+        .filter(({ subjects }) => subjects.length > 0)
+        .map(({ title, subjects }) => (
+          <section key={title} aria-label={title}>
+            <h3 className="truncate bg-(--table-header-bg) px-3 py-1.5 text-muted-foreground text-xs">
+              {title}
+            </h3>
+            <ul>
+              {subjects.map((subject) => (
+                <li key={subject.id}>
+                  <button type="button" onClick={() => onTake(subject)} className={row}>
+                    {subject.icon ? (
+                      <subject.icon aria-hidden className="size-4 shrink-0 text-(--text-brand)" />
+                    ) : null}
+                    <span className="grid min-w-0 gap-0.5">
+                      <span className="break-words text-strong">{subject.name}</span>
+                      <span className="text-muted-foreground text-xs tabular">{subject.detail}</span>
+                    </span>
+                    <RecordMark mark={subject.mark} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      {found?.further ? (
+        <button type="button" onClick={() => setFurther(true)} className={cn(row, "text-(--text-brand)")}>
+          <SearchIcon aria-hidden className="size-4 shrink-0" />
+          {found.further}
+        </button>
+      ) : null}
+      <PhoneAnswer>{saidOfSubjects(found, hasFailed, say)}</PhoneAnswer>
+      {text.trim() ? (
+        <Button variant="outline" onClick={() => onTake(text.trim())}>
+          <span className="truncate">{say("“{0}” olarak yaz", text.trim())}</span>
+        </Button>
+      ) : null}
+    </div>
   );
 }
 

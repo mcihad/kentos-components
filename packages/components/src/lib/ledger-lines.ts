@@ -16,6 +16,12 @@ export type LedgerLine = {
   subject?: string;
   /** What tells that record apart, such as the last digits of an IBAN. */
   mark?: string;
+  /** Whether the code asks for a record that somebody chooses beside it, such as the firm of a debt. */
+  picksSubject?: boolean;
+  /** The key of the chosen record, whose name and sign are `subject` and `mark`. */
+  subjectId?: string;
+  /** Nobody chose that record: it came with the code, as the office that gets a tax does, and goes with it. */
+  subjectOfCode?: boolean;
   /** What the line is about, as somebody writes it. */
   text: string;
   debit: number | null;
@@ -57,6 +63,52 @@ export function ledgerGap({ debit, credit }: Record<LedgerSide, number>): Ledger
 /** What the amount of one line would have to be for both sides to be equal: the gap that the others leave. */
 export function gapFor(lines: readonly LedgerLine[], id: string): LedgerGap {
   return ledgerGap(ledgerSums(lines.filter((line) => line.id !== id)));
+}
+
+/** What a code brings into its line: its name, and the record behind it. */
+type LedgerCode = Pick<
+  LedgerLine,
+  "code" | "name" | "subject" | "mark" | "picksSubject" | "subjectId" | "subjectOfCode"
+>;
+
+/**
+ * What changes in a line that gets another code: its name and the record behind it. A record that somebody chose stays, when the
+ * new code asks for one too and brings none. One that came with the former code goes with it.
+ */
+export function withCode(line: LedgerCode, code: LedgerCode): LedgerCode {
+  const brings = code.subjectId !== undefined;
+  const from = code.picksSubject && !brings && line.picksSubject && !line.subjectOfCode ? line : code;
+  return {
+    code: code.code,
+    name: code.name,
+    picksSubject: code.picksSubject,
+    subjectId: from.subjectId,
+    subject: from.subject,
+    mark: from.mark,
+    subjectOfCode: brings || undefined,
+  };
+}
+
+/** What a line says of a record: its key, its name, and its sign. */
+type LedgerRecord = { id: string; name: string; mark?: string };
+
+/**
+ * What changes in a line that gets a record, or words instead of one. What somebody wrote about a line with a record stays, and the
+ * words of a line without one go, because by them they looked for it.
+ */
+export function withSubject(
+  { subjectId, text }: Pick<LedgerLine, "subjectId" | "text">,
+  chosen: LedgerRecord | string,
+): Pick<LedgerLine, "subjectId" | "subject" | "mark" | "subjectOfCode" | "text"> {
+  const about = subjectId ? text.trim() : "";
+  const record = typeof chosen === "string" ? undefined : chosen;
+  return {
+    subjectId: record?.id,
+    subject: record?.name,
+    mark: record?.mark,
+    subjectOfCode: undefined,
+    text: [record ? "" : chosen, about].filter(Boolean).join(", "),
+  };
 }
 
 /** Whether nobody has written anything into a line yet. */

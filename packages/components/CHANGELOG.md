@@ -4,6 +4,15 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## 0.19.0 — 2027-01-02
+
+### Added
+
+- `LedgerSheet`: a code can ask for a record, such as the firm of a debt. `searchSubject` finds it from the cell beside the code,
+  by words or a number, proposes the last ones, and keeps words that no record has. A record that the code brought goes again
+  with it; saved lines say so with `subjectOfCode`. `formatSubject` writes the record where the sheet is only read, such as with
+  a link.
+
 ## 0.18.0 — 2027-01-02
 
 ### Added

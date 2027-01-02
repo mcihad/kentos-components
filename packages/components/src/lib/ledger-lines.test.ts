@@ -8,6 +8,8 @@ import {
   type LedgerLine,
   ledgerGap,
   ledgerSums,
+  withCode,
+  withSubject,
 } from "./ledger-lines";
 
 const line = (id: string, given: Partial<LedgerLine> = {}): LedgerLine => ({
@@ -107,5 +109,79 @@ describe("the search in the lines", () => {
 
   it("finds everything with nothing", () => {
     expect(found(" ")).toEqual(["bank", "tax", "firm"]);
+  });
+});
+
+describe("another code in a line", () => {
+  const debt = { code: "320.01", name: "Sellers", picksSubject: true };
+  const firm = { subjectId: "f1", subject: "Yıldız", mark: "204118" };
+
+  it("keeps the record that somebody chose, when it asks for one too", () => {
+    expect(withCode({ ...debt, ...firm }, { ...debt, code: "320.02" })).toEqual({
+      ...debt,
+      ...firm,
+      code: "320.02",
+    });
+  });
+
+  it("brings its own record, and lets go what it does not ask for", () => {
+    const office = {
+      code: "360.03",
+      name: "Tax",
+      picksSubject: true,
+      subjectId: "f5",
+      subject: "Office",
+      mark: "501",
+    };
+    expect(withCode({ ...debt, ...firm }, office)).toEqual({ ...office, subjectOfCode: true });
+    const bank = { code: "102.01", name: "Main", subject: "Bank", mark: "…5001" };
+    expect(withCode({ ...debt, ...firm }, bank)).toEqual({
+      ...bank,
+      picksSubject: undefined,
+      subjectId: undefined,
+    });
+    // What came with a code goes with it, or the office of a tax would sell something.
+    expect(withCode(withCode(debt, office), debt)).toEqual({ ...debt, subjectId: undefined });
+    // What a bank says by itself is no record that somebody chose.
+    expect(withCode(bank, debt)).toEqual({
+      ...debt,
+      subjectId: undefined,
+      subject: undefined,
+      mark: undefined,
+    });
+  });
+});
+
+describe("another record in a line", () => {
+  const other = { id: "f2", name: "Anadolu", mark: "188204" };
+
+  it("takes the place of the words that looked for it", () => {
+    expect(withSubject(line("a", { text: "anad" }), other)).toMatchObject({
+      subjectId: "f2",
+      subject: "Anadolu",
+      mark: "188204",
+      text: "",
+    });
+  });
+
+  it("leaves what somebody wrote about the line", () => {
+    const noted = line("a", { subjectId: "f1", subject: "Yıldız", mark: "204118", text: "A-118 " });
+    expect(withSubject(noted, other)).toMatchObject({ subjectId: "f2", text: "A-118" });
+    expect(withSubject(noted, "Ali Veli")).toMatchObject({
+      subjectId: undefined,
+      subject: undefined,
+      mark: undefined,
+      text: "Ali Veli, A-118",
+    });
+    expect(withSubject(line("a", { text: "Ali" }), "Ali Veli").text).toBe("Ali Veli");
+  });
+
+  it("is a choice, which another code keeps", () => {
+    const tax = line("a", { code: "360.03", picksSubject: true, subjectId: "f5", subjectOfCode: true });
+    const chosen = { ...tax, ...withSubject(tax, other) };
+    expect(withCode(chosen, { code: "320.01", name: "Sellers", picksSubject: true })).toMatchObject({
+      subjectId: "f2",
+      subject: "Anadolu",
+    });
   });
 });

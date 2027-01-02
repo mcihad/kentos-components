@@ -11,13 +11,15 @@ import {
   type LedgerSearch,
   LedgerSheet,
   type LedgerSheetHandle,
+  type LedgerSubject,
+  type LedgerSubjectSearch,
 } from "@kentos/components/common/ledger-sheet";
 import { type LedgerLine, ledgerGap, ledgerSums } from "@kentos/components/lib/ledger-lines";
 import { formatAmount } from "@kentos/components/lib/money";
 import { foldText } from "@kentos/components/lib/search";
 import { Button } from "@kentos/components/ui/button";
 import { Input } from "@kentos/components/ui/input";
-import { ArrowRightIcon, CheckIcon, LandmarkIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon, ContactIcon, LandmarkIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Demo, Page } from "../demo";
 
@@ -73,15 +75,26 @@ const chart: LedgerChoiceGroup[] = [
     name: "Satıcılar",
     amount: 318_400,
     choices: [
-      { code: "320.01", name: "Yurt içi satıcılar", amount: 318_400 },
-      { code: "320.02", name: "Yurt dışı satıcılar", amount: 0 },
+      { code: "320.01", name: "Yurt içi satıcılar", amount: 318_400, picksSubject: true },
+      { code: "320.02", name: "Yurt dışı satıcılar", amount: 0, picksSubject: true },
     ],
   },
   {
     code: "360",
     name: "Ödenecek vergiler",
     amount: 41_206.1,
-    choices: [{ code: "360.03", name: "Damga vergisi", amount: 41_206.1 }],
+    choices: [
+      {
+        code: "360.03",
+        name: "Damga vergisi",
+        amount: 41_206.1,
+        picksSubject: true,
+        // Each tax goes to the same office.
+        subjectId: "f5",
+        subject: "Örnek Vergi Dairesi",
+        mark: "501",
+      },
+    ],
   },
   {
     code: "770",
@@ -119,6 +132,35 @@ const find: LedgerSearch = async (text) => {
   };
 };
 
+const firms: LedgerSubject[] = [
+  { id: "f1", name: "Yıldız Kırtasiye Ltd. Şti.", detail: "VKN 1234567890", mark: "204118" },
+  { id: "f2", name: "Anadolu Akaryakıt A.Ş.", detail: "VKN 2345678901", mark: "188204" },
+  { id: "f3", name: "Ayşe Şeker", detail: "TCKN …8901", mark: "91000001" },
+  { id: "f4", name: "Yıldız İnşaat, Taahhüt, Otomotiv ve Uluslararası Nakliyat Ltd. Şti.", mark: "301775" },
+  { id: "f5", name: "Örnek Vergi Dairesi", detail: "kurum", mark: "501" },
+].map((firm) => ({ ...firm, icon: ContactIcon }));
+
+/** The firms of earlier papers, and the whole register for those who look further. */
+const findFirm: LedgerSubjectSearch = async ({ text, further }) => {
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  const words = foldText(text).split(" ").filter(Boolean);
+  if (words[0] === "baglanti") throw new Error("No connection.");
+  if (words.length === 0)
+    return { groups: [{ title: "Bu hesapta en son yazılanlar", subjects: firms.slice(0, 3) }] };
+  const has = ({ name, detail, mark }: LedgerSubject) =>
+    words.every((word) => foldText(`${name} ${detail ?? ""} ${mark}`).includes(word));
+  const used = firms.slice(0, 3).filter(has);
+  const others = further || used.length === 0 ? firms.slice(3).filter(has) : [];
+  return {
+    groups: [
+      { title: "Fişlerde geçenler", subjects: used },
+      { title: "Kayıtlardan", subjects: others },
+    ],
+    further: used.length > 0 && !further ? "Bütün kayıtlarda ara" : undefined,
+    note: used.length + others.length === 0 ? "Kayıtlarda yok. Yazdığınız gibi kalır." : undefined,
+  };
+};
+
 const code = (text: string, quiet: boolean) => (
   <span className="tabular">
     <span className={quiet ? "font-semibold" : "font-semibold text-strong"}>{text.slice(0, 3)}</span>
@@ -128,12 +170,28 @@ const code = (text: string, quiet: boolean) => (
 
 const purchase: LedgerLine[] = [
   { id: "1", code: "770.01", name: "Kırtasiye alımları", text: "Mart ayı", debit: 11_840, credit: null },
-  { id: "2", code: "360.03", name: "Damga vergisi", text: "binde 9,48", debit: null, credit: 93.54 },
+  {
+    id: "2",
+    code: "360.03",
+    name: "Damga vergisi",
+    picksSubject: true,
+    subjectId: "f5",
+    subject: "Örnek Vergi Dairesi",
+    mark: "501",
+    subjectOfCode: true,
+    text: "binde 9,48",
+    debit: null,
+    credit: 93.54,
+  },
   {
     id: "3",
     code: "320.01",
     name: "Yurt içi satıcılar",
-    text: "Yıldız Kırtasiye Ltd. Şti.",
+    picksSubject: true,
+    subjectId: "f1",
+    subject: "Yıldız Kırtasiye Ltd. Şti.",
+    mark: "204118",
+    text: "",
     debit: null,
     credit: 11_746.46,
   },
@@ -233,6 +291,8 @@ function Typed() {
       lines={lines}
       onLinesChange={setLines}
       search={find}
+      searchSubject={findFirm}
+      subjectIcon={() => ContactIcon}
       added={added}
       addedAction={
         <Button variant="link" size="sm" className="h-6 px-0">
@@ -249,7 +309,11 @@ function Typed() {
           Belgesi var
         </span>
       }
-      labels={{ empty: "Kod, hesap adı, firma veya banka", added: "Otomatik eklenen satırlar" }}
+      labels={{
+        empty: "Kod, hesap adı, firma veya banka",
+        subject: "Firma ya da kişi",
+        added: "Otomatik eklenen satırlar",
+      }}
       foot={foot}
     />
   );
@@ -303,8 +367,21 @@ function Wrong() {
       debit: null,
       credit: null,
     },
+    {
+      id: "w4",
+      code: "320.01",
+      name: "Yurt içi satıcılar",
+      picksSubject: true,
+      text: "",
+      debit: null,
+      credit: 80,
+    },
   ]);
-  const errors: LedgerErrors = { w2: { code: "Hesabı seçin." }, w3: { credit: "Satırın tutarını yazın." } };
+  const errors: LedgerErrors = {
+    w2: { code: "Hesabı seçin." },
+    w3: { credit: "Satırın tutarını yazın." },
+    w4: { text: "Kime borçlu olduğunuzu yazın." },
+  };
   const sheet = useRef<LedgerSheetHandle>(null);
   const gap = ledgerGap(ledgerSums(lines));
   return (
@@ -314,6 +391,7 @@ function Wrong() {
         lines={lines}
         onLinesChange={setLines}
         search={find}
+        searchSubject={findFirm}
         errors={errors}
         formatCode={code}
         handle={sheet}
@@ -335,12 +413,14 @@ export function LedgerSheetPage() {
     >
       <Demo
         title="Yazılan sayfa"
-        description="Kodun başını ya da adından bir parçayı yazın, Enter ile ilerleyin. Boş tutarda soluk duran, iki yanı eşitleyen tutardır: Enter alır, = yazar."
+        description="Kodun başını ya da adından bir parçayı yazın, Enter ile ilerleyin. Satıcı ve vergi hesapları firmayı da sorar: adını yazınca altında bulunur, bulunmayan ad yazı olarak kalır. Boş tutarda soluk duran, iki yanı eşitleyen tutardır: Enter alır, = yazar."
         code={`<LedgerSheet
   caption="Fişin satırları"
   lines={lines}
   onLinesChange={setLines}
   search={find}
+  searchSubject={findFirm}
+  subjectIcon={() => ContactIcon}
   added={added}
   head={<LedgerField from="code" label="İşlemin günü" required><DatePicker … /></LedgerField>}
   aside={<LedgerNumber label="Yevmiye no" value="1.204" note="kaydedince kesinleşir" />}
@@ -374,14 +454,25 @@ sheet.current?.focusLine(1);`}
       </Demo>
       <Demo
         title="Yalnız okunan sayfa"
-        description="onLinesChange verilmezse hiçbir hücre yazılmaz."
-        code={`<LedgerSheet caption="Kaydedilmiş fişin satırları" lines={lines} added={added} />`}
+        description="onLinesChange verilmezse hiçbir hücre yazılmaz. Seçilmiş firma kendi sayfasına götürebilir."
+        code={`<LedgerSheet
+  caption="Kaydedilmiş fişin satırları"
+  lines={lines}
+  added={added}
+  formatSubject={(line) => <a href={…}>{line.subject}</a>}
+/>`}
       >
         <LedgerSheet
           caption="Kaydedilmiş fişin satırları"
           lines={purchase}
           added={following(purchase)}
           formatCode={code}
+          subjectIcon={() => ContactIcon}
+          formatSubject={(line) => (
+            <a href="#firma" className="hover:underline">
+              {line.subject}
+            </a>
+          )}
           aside={<LedgerNumber label="Yevmiye no" value="1.204" note="14.03.2028" />}
           head={
             <LedgerField from="code" to="text" label="Açıklama" wide>
@@ -412,8 +503,11 @@ function PhoneSheet() {
       lines={lines}
       onLinesChange={setLines}
       search={find}
+      searchSubject={findFirm}
+      subjectIcon={() => ContactIcon}
       added={following(lines)}
       formatCode={code}
+      labels={{ subject: "Firma ya da kişi" }}
     />
   );
 }

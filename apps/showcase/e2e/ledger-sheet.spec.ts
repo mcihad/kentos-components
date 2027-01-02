@@ -4,11 +4,13 @@ import { demo, openPage } from "./support";
 // A paper with debit and credit (common/ledger-sheet). The demo finds the codes after 150 ms, as a server would.
 
 const sheet = (page: Page) => demo(page, "Yazılan sayfa").locator('[data-slot="ledger-sheet"]');
+const line = (page: Page, at: number) =>
+  sheet(page)
+    .getByRole("listitem")
+    .nth(at - 1);
 const balance = (page: Page) => sheet(page).locator('[data-slot="ledger-balance"]');
 const cell = (page: Page, line: number, name: string) =>
-  sheet(page)
-    .getByRole(name === "Hesap kodu" ? "combobox" : "textbox", { name: `${line}. satır, ${name}` })
-    .first();
+  sheet(page).getByLabel(`${line}. satır, ${name}`, { exact: true }).first();
 
 test.describe("The sheet of a ledger", () => {
   test.beforeEach(({ page }) => openPage(page, "ledger-sheet"));
@@ -34,12 +36,121 @@ test.describe("The sheet of a ledger", () => {
     await page.keyboard.press("Enter");
     await expect(cell(page, 5, "İlgilisi")).toBeFocused();
     await expect(cell(page, 5, "Hesap kodu")).toHaveValue("320.01");
+    // This account asks for a firm, which its first letters find.
+    await page.keyboard.type("anado");
     await page.keyboard.press("Enter");
+    await expect(line(page, 5)).toContainText("Anadolu Akaryakıt A.Ş.188204");
     await expect(cell(page, 5, "Alacak")).toBeFocused();
     await expect(cell(page, 5, "Alacak")).toHaveAttribute("placeholder", "1.250,50");
     await page.keyboard.press("Enter");
     await expect(balance(page)).toHaveText("Borç ve alacak eşit");
     await expect(cell(page, 6, "Hesap kodu")).toBeFocused();
+  });
+
+  test("proposes the last firms and takes none by chance", async ({ page, isMobile }) => {
+    test.skip(isMobile, "The cells of a wide sheet.");
+    await cell(page, 4, "Hesap kodu").click();
+    await page.keyboard.type("32001");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("option", { name: "Ayşe Şeker" })).toBeVisible();
+    await expect(page.locator('[role="option"][aria-selected="true"]')).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(cell(page, 4, "Borç")).toBeFocused();
+    await expect(cell(page, 4, "İlgilisi")).toHaveValue("");
+    // With an arrow it is chosen on purpose, also before the list is there.
+    await cell(page, 4, "İlgilisi").click();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("option", { name: /Yıldız Kırtasiye/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(line(page, 4)).toContainText("Anadolu Akaryakıt A.Ş.");
+  });
+
+  test("looks further, and keeps the words that no record has", async ({ page, isMobile }) => {
+    test.skip(isMobile, "The cells of a wide sheet.");
+    const firm = cell(page, 3, "İlgilisi");
+    // Whoever comes into the cell has the firm marked, so typing looks for another one.
+    await cell(page, 3, "Hesap kodu").click();
+    await page.keyboard.press("Enter");
+    await expect(firm).toBeFocused();
+    await page.keyboard.type("yıldız");
+    await expect(page.getByRole("option", { name: /Yıldız Kırtasiye/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await page.getByRole("option", { name: "Bütün kayıtlarda ara" }).click();
+    await expect(firm).toBeFocused();
+    await page.getByRole("option", { name: /Yıldız İnşaat/ }).click();
+    await expect(line(page, 3)).toContainText("Yıldız İnşaat, Taahhüt");
+    await expect(cell(page, 3, "Alacak")).toBeFocused();
+    // Delete empties the cell, and words stay as they are.
+    await cell(page, 3, "Hesap kodu").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Delete");
+    await expect(line(page, 3)).not.toContainText("Yıldız İnşaat");
+    await page.keyboard.type("Ali Veli");
+    await expect(page.getByText("Kayıtlarda yok. Yazdığınız gibi kalır.").last()).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(firm).toHaveValue("Ali Veli");
+    await expect(cell(page, 3, "Alacak")).toBeFocused();
+    // So do words that have a record, for whoever closes the list.
+    await firm.fill("yıldız");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Tab");
+    await expect(firm).toHaveValue("yıldız");
+  });
+
+  test("writes beside the firm what else the line is about", async ({ page, isMobile }) => {
+    test.skip(isMobile, "The cells of a wide sheet.");
+    const firm = cell(page, 3, "İlgilisi");
+    await cell(page, 3, "Hesap kodu").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("End");
+    await page.keyboard.type("A-118");
+    await expect(line(page, 3)).toContainText("Yıldız Kırtasiye Ltd. Şti.");
+    await expect(firm).toHaveValue("A-118");
+    // Another account of the same kind keeps the firm, and one without a firm lets it go.
+    await cell(page, 3, "Hesap kodu").fill("32002");
+    await page.keyboard.press("Enter");
+    await expect(line(page, 3)).toContainText("Yurt dışı satıcılar");
+    await expect(line(page, 3)).toContainText("Yıldız Kırtasiye Ltd. Şti.");
+    await cell(page, 3, "Hesap kodu").fill("77002");
+    await page.keyboard.press("Enter");
+    await expect(line(page, 3)).toContainText("Haberleşme giderleri");
+    await expect(line(page, 3)).not.toContainText("Yıldız Kırtasiye");
+    await expect(firm).toBeFocused();
+    await expect(firm).toHaveValue("A-118");
+  });
+
+  test("keeps what the line is about when another firm takes its place", async ({ page, isMobile }) => {
+    test.skip(isMobile, "The cells of a wide sheet.");
+    const firm = cell(page, 3, "İlgilisi");
+    await cell(page, 3, "Hesap kodu").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("End");
+    await page.keyboard.type("A-118");
+    await line(page, 3).getByText("Yıldız Kırtasiye Ltd. Şti.").click();
+    await page.getByRole("option", { name: /Anadolu Akaryakıt/ }).click();
+    await expect(line(page, 3)).toContainText("Anadolu Akaryakıt A.Ş.");
+    await expect(firm).toHaveValue("A-118");
+  });
+
+  test("brings the record that a code always has", async ({ page, isMobile }) => {
+    test.skip(isMobile, "The cells of a wide sheet.");
+    await cell(page, 4, "Hesap kodu").click();
+    await page.keyboard.type("damga");
+    await page.keyboard.press("Enter");
+    await expect(line(page, 4)).toContainText("Örnek Vergi Dairesi501");
+    await expect(page.getByRole("option")).toHaveCount(0);
+    // Nobody chose the office, so it goes with its code.
+    await cell(page, 4, "Hesap kodu").fill("32001");
+    await page.keyboard.press("Enter");
+    await expect(line(page, 4)).toContainText("Yurt içi satıcılar");
+    await expect(line(page, 4)).not.toContainText("Örnek Vergi Dairesi");
   });
 
   test("writes what is missing with =, and keeps one amount in a line", async ({ page, isMobile }) => {
@@ -190,6 +301,43 @@ test.describe("The sheet of a ledger", () => {
     await expect(field).toBeFocused();
     const [cellBox, sheetBox] = [await field.boundingBox(), await long.boundingBox()];
     expect(cellBox && sheetBox && cellBox.y > sheetBox.y + 90).toBe(true);
+  });
+
+  test("finds the firm of a line on a phone", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "A tap opens it.");
+    await sheet(page).getByRole("button", { name: "3. satırı düzenle" }).tap();
+    const one = page.getByRole("dialog", { name: "3. satır" });
+    await one.getByRole("button", { name: /Yıldız Kırtasiye/ }).tap();
+    await one.getByRole("searchbox").fill("ayşe");
+    await one.getByRole("button", { name: /Ayşe Şeker/ }).tap();
+    await one.getByRole("button", { name: "Tamam" }).tap();
+    await expect(sheet(page).getByRole("button", { name: "3. satırı düzenle" })).toContainText("Ayşe Şeker");
+    await sheet(page).getByRole("button", { name: "3. satırı düzenle" }).tap();
+    await one.getByRole("button", { name: /Ayşe Şeker/ }).tap();
+    await one.getByRole("searchbox").fill("Ali Veli");
+    await one.getByRole("button", { name: "“Ali Veli” olarak yaz" }).tap();
+    await one.getByRole("button", { name: "Tamam" }).tap();
+    await expect(sheet(page).getByRole("button", { name: "3. satırı düzenle" })).toContainText("Ali Veli");
+  });
+
+  test("keeps a line on a phone as it was for whoever looks for no other firm", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "A tap opens it.");
+    await sheet(page).getByRole("button", { name: "3. satırı düzenle" }).tap();
+    const one = page.getByRole("dialog", { name: "3. satır" });
+    await one.getByRole("textbox", { name: "Satırın açıklaması" }).fill("A-118");
+    await one.getByRole("button", { name: /Yıldız Kırtasiye/ }).tap();
+    await one.getByRole("searchbox").fill("böyle biri yok");
+    await expect(one.getByText("Kayıtlarda yok. Yazdığınız gibi kalır.")).toBeVisible();
+    await one.getByRole("button", { name: "Vazgeç" }).tap();
+    await expect(one.getByRole("button", { name: /Yıldız Kırtasiye/ })).toBeVisible();
+    // Another firm leaves what the line is about.
+    await one.getByRole("button", { name: /Yıldız Kırtasiye/ }).tap();
+    await one.getByRole("searchbox").fill("ayşe");
+    await one.getByRole("button", { name: /Ayşe Şeker/ }).tap();
+    await expect(one.getByRole("textbox", { name: "Satırın açıklaması" })).toHaveValue("A-118");
   });
 
   test("writes a line on a phone in a sheet of its own", async ({ page, isMobile }) => {

@@ -286,28 +286,34 @@ Somebody writes the lines with the keyboard alone. A part of a code or of its
 name opens the list of codes below the line, Enter takes the marked one and
 leads from cell to cell, an empty amount shows pale what the sides still lack
 and Enter takes it, `=` writes it, the arrows lead to the line above and below,
-and Ctrl+Delete deletes a line. An empty line always waits at the end. With more
+and Ctrl+Delete deletes a line. A code can ask for a record, such as the firm of
+a debt: the cell beside it then finds one by its name or its number, proposes
+the last ones before somebody types, and keeps words that nobody took from its
+list. An empty line always waits at the end. With more
 than sixteen lines a search stands among the names of the columns: it finds a
 code and an amount by their beginning and everything else by its words, and what
 it found stays while somebody changes it. Amounts in rows that exist already are
 an `EntryTable`.
 
-| Prop of `LedgerSheet` | Type / values                                              | Notes                                                                                                      |
-| --------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `caption`             | `string`                                                   | required: what the lines are, for screen readers                                                           |
-| `lines`               | `LedgerLine[]`                                             | `{ id, code, name, subject?, mark?, text, debit, credit }` of `lib/ledger-lines`                           |
-| `onLinesChange`       | `(lines) => void`                                          | without it the sheet is only read                                                                          |
-| `search`              | `LedgerSearch`: `(text, signal) => Promise<LedgerChoices>` | groups (`LedgerChoiceGroup`) of `LedgerChoice`s with what is on each; `hasMore` asks for a narrower search |
-| `added`               | `LedgerLine[]`                                             | lines that follow from the others, pale below them; more than eight stay one closed line with their sums   |
-| `addedAction`         | `ReactNode`                                                | at the end of the heading of the added lines, such as a button that leaves them out                        |
-| `errors`              | `LedgerErrors`: by `id` and cell                           | an empty cell says the message in its own place, a full one under the pointer                              |
-| `head`, `aside`       | `LedgerField`s, a `LedgerNumber`                           | stay in sight while the lines scroll                                                                       |
-| `checks`              | `ReactNode`                                                | beside "Borç ve alacak eşit", which the sheet says itself                                                  |
-| `foot`                | `LedgerRow`s                                               | below the sums                                                                                             |
-| `formatCode`          | `(code, quiet) => ReactNode`                               | such as the account in bold                                                                                |
-| `groupIcon`           | `(group) => icon`                                          | the sign of a group in the list of codes                                                                   |
-| `labels`              | `LedgerLabels`                                             | the names of the columns, what the empty line asks, and the heading of the added lines                     |
-| `handle`              | `Ref<LedgerSheetHandle>`                                   | `focusLine(index, cell)` leads to a cell, such as the one that a message is about                          |
+| Prop of `LedgerSheet` | Type / values                                                                         | Notes                                                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `caption`             | `string`                                                                              | required: what the lines are, for screen readers                                                                                                                                                           |
+| `lines`               | `LedgerLine[]`                                                                        | `{ id, code, name, subject?, mark?, picksSubject?, subjectId?, subjectOfCode?, text, debit, credit }` of `lib/ledger-lines`                                                                                |
+| `onLinesChange`       | `(lines) => void`                                                                     | without it the sheet is only read                                                                                                                                                                          |
+| `search`              | `LedgerSearch`: `(text, signal) => Promise<LedgerChoices>`                            | groups (`LedgerChoiceGroup`) of `LedgerChoice`s with what is on each; `hasMore` asks for a narrower search                                                                                                 |
+| `searchSubject`       | `LedgerSubjectSearch`: `({ code, text, further }, signal) => Promise<LedgerSubjects>` | the records for a line whose code has `picksSubject`, in named groups of `LedgerSubject`s; an empty `text` asks for proposals, and `further` in the answer names a last row that asks again with `further` |
+| `subjectIcon`         | `(line) => icon`                                                                      | the sign of a chosen record                                                                                                                                                                                |
+| `formatSubject`       | `(line) => ReactNode`                                                                 | the chosen record in a sheet that is only read, such as a link to its page                                                                                                                                 |
+| `added`               | `LedgerLine[]`                                                                        | lines that follow from the others, pale below them; more than eight stay one closed line with their sums                                                                                                   |
+| `addedAction`         | `ReactNode`                                                                           | at the end of the heading of the added lines, such as a button that leaves them out                                                                                                                        |
+| `errors`              | `LedgerErrors`: by `id` and cell                                                      | an empty cell says the message in its own place, a full one under the pointer                                                                                                                              |
+| `head`, `aside`       | `LedgerField`s, a `LedgerNumber`                                                      | stay in sight while the lines scroll                                                                                                                                                                       |
+| `checks`              | `ReactNode`                                                                           | beside "Borç ve alacak eşit", which the sheet says itself                                                                                                                                                  |
+| `foot`                | `LedgerRow`s                                                                          | below the sums                                                                                                                                                                                             |
+| `formatCode`          | `(code, quiet) => ReactNode`                                                          | such as the account in bold                                                                                                                                                                                |
+| `groupIcon`           | `(group) => icon`                                                                     | the sign of a group in the list of codes                                                                                                                                                                   |
+| `labels`              | `LedgerLabels`                                                                        | the names of the columns, what the empty line and an empty record ask, and the heading of the added lines                                                                                                  |
+| `handle`              | `Ref<LedgerSheetHandle>`                                                              | `focusLine(index, cell)` leads to a cell, such as the one that a message is about                                                                                                                          |
 
 `LedgerField` is a `Field` whose cell is the frame of its control: `from` and
 `to` say over which columns it stands (`code`, `name`, `text`), and `wide`
@@ -324,6 +330,7 @@ the lines do not say. Other types: `LedgerSheetProps`.
   lines={lines}
   onLinesChange={setLines}
   search={(text, signal) => findAccounts(text, signal)}
+  searchSubject={(asked, signal) => findFirms(asked, signal)}
   head={
     <LedgerField from="code" to="text" label="Açıklama" required wide>
       <Input value={text} onChange={(event) => setText(event.target.value)} />
@@ -335,8 +342,13 @@ the lines do not say. Other types: `LedgerSheetProps`.
 ```
 
 Rules: give it a height on a desktop, so a long one scrolls in itself; only the
-lines in view are drawn. Where it is narrower than a tablet, each line is a
-block, and a tap opens it in a sheet of its own.
+lines in view are drawn. A `LedgerChoice` says with `picksSubject` whether its
+line asks for a record, and brings one along with `subjectId`, `subject`, and
+`mark` when it is nearly always the same, such as the office that gets a tax.
+That one goes again with its code, and the line marks it with `subjectOfCode`,
+which saved lines need too; one that somebody chose stays as long as the code
+asks for a record. Where it is narrower than a tablet, each line is a block, and
+a tap opens it in a sheet of its own.
 
 ## `common/entry-table` — `EntryTable`, types `EntryTableProps`, `EntryColumn`, `EntryChange`, `EntrySum`
 
@@ -492,13 +504,15 @@ somebody types an `EntryTable`.
 What `SheetTable` works out without a page: which heading stands over which columns, where the pinned columns begin, and
 which rows are in view at a place of the scroll bar.
 
-## `lib/ledger-lines` — `ledgerSums`, `ledgerGap`, `gapFor`, `afterEnter`, `findLines`, `isBlankLine`, `isWholeCode`, `ledgerCells`, types `LedgerLine`, `LedgerSide`, `LedgerCell`, `LedgerGap`
+## `lib/ledger-lines` — `ledgerSums`, `ledgerGap`, `gapFor`, `afterEnter`, `findLines`, `withCode`, `withSubject`, `isBlankLine`, `isWholeCode`, `ledgerCells`, types `LedgerLine`, `LedgerSide`, `LedgerCell`, `LedgerGap`
 
 The arithmetic of a `LedgerSheet` without a page: `ledgerSums(lines)` adds up
 both sides, exact to the kuruş, `ledgerGap(sums)` says which side lacks how
 much (null when they are equal), and `gapFor(lines, id)` what the amount of one
-line would have to be. `afterEnter` is where Enter leads from a cell, and
-`findLines(lines, text, format)` what the search of a long sheet finds.
+line would have to be. `withCode(line, code)` and `withSubject(line, record)` are
+what another code or another record changes in a line. `afterEnter` is where
+Enter leads from a cell, and `findLines(lines, text, format)` what the search of
+a long sheet finds.
 
 ## `lib/entry-grid` — `columnsThatFit`, `columnWidths`, `headedRows`, `pastedCells`, `entryMove`, types `FitColumn`, `EntryHeading`, `EntryBlock`, `EntryMove`
 
