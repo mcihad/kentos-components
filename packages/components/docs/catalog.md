@@ -27,7 +27,7 @@ Shared conventions:
 | A content page                     | `PageWrapper` with `PageAction*` (phones get a FAB + sheet)                                   |
 | Records list                       | `DataTable` (cards on phones) + `Pagination`                                                  |
 | Do something with several records  | `DataTable` `checkable` + `bulkActions` (a bar with the count; Shift for a range)             |
-| Sums under a table                 | `total` of a `DataTable` column                                                               |
+| Sums under a table                 | `total` of a `DataTable` column, and `opening` for what they begin from                       |
 | Download a list (Excel, CSV)       | `DataTable` does it in its footer; another kind of list: `TableExport`                        |
 | Full text of what "…" cuts         | `DataTable` cells do it; any other box: `OverflowTip`                                         |
 | A few records with their actions   | `RecordList` + `RecordRow` (keys, members, sessions)                                          |
@@ -84,6 +84,7 @@ Shared conventions:
 | Empty / failed / success / loading | `EmptyState` / `ErrorState` / `SuccessState` / content-shaped `Skeleton`                      |
 | KPI numbers                        | `StatStrip` + `Stat`; a trend inside one: `Sparkline`                                         |
 | How full: quota, budget, tank      | `Meter` (limits with colours); work under way: `Progress`                                     |
+| Two amounts against each other     | `TwoSidedBar` (debit and credit, in and out; its stems meet down a table)                     |
 | What a whole is made of            | `ShareStrip` (one strip), `ShareList` (rows with shares), in the colours and signs of a map   |
 | A chart of any kind                | `EChart` with an ECharts option (never hand-drawn, no other library)                          |
 | Label–value details                | `DescriptionList`                                                                             |
@@ -231,6 +232,7 @@ Shared conventions:
 - `ui/progress` Progress — progress bar, indeterminate with `null`.
 - `common/share-list` ShareStrip, ShareList — what a whole is made of, in the colours, patterns and pictograms of a map: one strip at a glance, and rows with bars, numbers and shares.
 - `common/meter` Meter — how full a quota, budget or tank is; changes colour past its limits; one line in a table (`inline`).
+- `common/two-sided-bar` TwoSidedBar — two amounts against each other on the two sides of a stem, such as debit and credit, in a column of a table.
 - `common/states` EmptyState, ErrorState, SuccessState — nothing to show / failed with retry / done, with a reference to keep.
 
 ## Overlays — [components/overlays.md](components/overlays.md)

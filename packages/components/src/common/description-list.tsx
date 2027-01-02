@@ -85,6 +85,7 @@ export function DescriptionItem({
   chip,
   hint,
   mono = false,
+  unbroken = false,
   span,
   className,
   children,
@@ -108,6 +109,8 @@ export function DescriptionItem({
   hint?: ReactNode;
   /** Monospace value: keys, hashes, URLs. */
   mono?: boolean;
+  /** The value stays in one piece, such as an amount of money. In an `inline` row that is too narrow the label wraps before it. */
+  unbroken?: boolean;
 }) {
   const empty = children === null || children === undefined || children === "" || children === false;
   const value = empty ? (
@@ -143,7 +146,8 @@ export function DescriptionItem({
     >
       <dt
         className={cn(
-          "text-muted-foreground group-data-[layout=grid]/dl:text-xs group-data-[layout=inline]/dl:shrink-0",
+          "text-muted-foreground group-data-[layout=grid]/dl:text-xs",
+          unbroken ? "min-w-0" : "group-data-[layout=inline]/dl:shrink-0",
           // The label keeps its column; on a line of its own it has the whole line.
           "group-data-[layout=rows]/dl:min-w-0 group-data-[layout=rows]/dl:max-w-full group-data-[layout=rows]/dl:grow group-data-[layout=rows]/dl:shrink-0 group-data-[layout=rows]/dl:basis-(--dl-label)",
           "group-data-[layout=record]/dl:shrink-0 group-data-[layout=record]/dl:text-xs @md/facts:group-data-[layout=record]/dl:w-(--dl-label) @md/facts:group-data-[layout=record]/dl:text-sm",
@@ -163,6 +167,7 @@ export function DescriptionItem({
           "group-data-[layout=record]/dl:wrap-anywhere group-data-[layout=record]/dl:font-medium group-data-[layout=record]/dl:text-strong @md/facts:group-data-[layout=record]/dl:flex-1",
           // A smaller size on the line of its label: with the lower line of that size it would stand above it.
           mono && "font-mono text-xs leading-[inherit]",
+          unbroken && "whitespace-nowrap group-data-[layout=inline]/dl:shrink-0",
         )}
       >
         {chip ? (
@@ -184,7 +189,11 @@ export function DescriptionItem({
         ) : (
           value
         )}
-        {hint ? <span className="mt-0.5 block font-normal text-muted-foreground text-xs">{hint}</span> : null}
+        {hint ? (
+          <span className="mt-0.5 block whitespace-normal font-normal text-muted-foreground text-xs">
+            {hint}
+          </span>
+        ) : null}
       </dd>
     </div>
   );

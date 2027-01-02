@@ -742,7 +742,7 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
 
       <Demo
         title="Toplam satırı"
-        description="Bir sütunun total değeri, satırların altında kendi sütununun hizasında durur. İşlev verilirse listenin bütün satırlarını alır, öteki sayfalardakileri de. Sunucuda sayfalanan listede (manual) tablo yalnızca sayfanın satırlarını bilir ve satır “Sayfa toplamı” olur; listenin tamamı için sunucunun hesapladığı değeri verin. maxHeight ile satırlar kayarken toplam altta kalır. Telefonda toplamlar listenin altında adlarıyla yazılır."
+        description="Bir sütunun total değeri, satırların altında kendi sütununun hizasında durur. İşlev verilirse listenin bütün satırlarını alır, öteki sayfalardakileri de. Sunucuda sayfalanan listede (manual) tablo yalnızca sayfanın satırlarını bilir ve satır “Sayfa toplamı” olur; listenin tamamı için sunucunun hesapladığı değeri verin. maxHeight ile satırlar kayarken toplam altta kalır. opening, toplamların nereden başladığını üstlerinde sakin bir satırda söyler. freezeLastColumn ile tablo yana kayarken son sütun da yerinde kalır. Telefonda toplamlar listenin altında adlarıyla yazılır."
         className="block p-0 md:p-0"
         code={`const columns: DataColumn<BudgetLine>[] = [
   { id: "name", header: "Gider türü", value: (b) => b.name, mobile: "title" },
@@ -752,7 +752,8 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
   { id: "spent", header: "Harcanan", value: (b) => b.spent, align: "end",
     cell: (b) => formatMoney(b.spent),
     total: formatMoney(q.data.spentTotal) },   // manual: sunucunun toplamı
-];`}
+];
+<DataTable columns={columns} … opening={{ label: "Geçen yıldan devreden", of: { left: formatMoney(carried) } }} freezeLastColumn />`}
       >
         <DataTable
           caption="Bütçe gerçekleşmesi"
@@ -760,6 +761,8 @@ const q = useQuery(listProjects, { page, pageSize: 10, sort });
           rows={budget}
           getRowId={(b) => b.code}
           itemLabel="gider türü"
+          opening={{ label: "Geçen yıldan devreden", of: { left: formatMoney(38_214_500) } }}
+          freezeLastColumn
           flush
           indicator
         />

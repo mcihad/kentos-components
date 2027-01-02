@@ -521,6 +521,9 @@ export function ContentPage() {
                 1.4.2
               </DescriptionItem>
               <DescriptionItem label="Ortam">production</DescriptionItem>
+              <DescriptionItem label="Yıllık barındırma bedeli" unbroken>
+                1.284.500,00 ₺
+              </DescriptionItem>
               <DescriptionItem label="Etkilenen">
                 <Badge variant="warning">48 kullanıcı</Badge>
               </DescriptionItem>

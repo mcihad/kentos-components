@@ -214,6 +214,37 @@ A column of a table needs `9rem`:
 }
 ```
 
+## `common/two-sided-bar` — `TwoSidedBar`
+
+Two amounts that stand against each other on the two sides of a stem, as in the
+account of a ledger: debit and credit, what came in and what went out. For a part
+of a whole use `Meter`, and for how amounts change over time a chart.
+
+```tsx
+{
+  id: "sides",
+  header: "",
+  exportValue: null,
+  width: "10rem",
+  cell: (account) => (
+    <TwoSidedBar className="[--stem-reach:2rem]" start={account.debit} end={account.credit} max={largest} />
+  ),
+}
+```
+
+| Prop                     | Notes                                                                                                                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`, `end`           | the amounts at the left and at the right of the stem, at least zero. A very small one still shows as a thin line                                                             |
+| `max`                    | the amount that fills one side: the largest one of either side in all rows, so the bars can be compared down the column                                                      |
+| `label`                  | what the bar says, "Borç 1.200,00, alacak 800,00". Leave it out where both amounts stand beside the bar, as in a table: screen readers then skip it                          |
+| `startColor`, `endColor` | those of the same series in a chart beside it. The first and the third hue of `theme.palette` by default, which more readers tell apart than any other two of the first four |
+
+Rules:
+
+- Put it between the columns of its two amounts, so each bar leads to its number.
+- `--stem-reach` is how far the stem goes beyond the bar. In a table give it more than
+  the padding of the cell: the cell cuts it off, and the stems of the rows meet to one line.
+
 ## `common/share-list` — `ShareStrip`, `ShareList`, type `SharePart`
 
 What a whole is made of, drawn as a [`MapView`](maps.md) draws it: the ground of a

@@ -479,6 +479,20 @@ describe("the totals of a DataTable", () => {
     expect(both.match(/bu sayfa</g)).toHaveLength(1);
   });
 
+  it("says above the sums what they begin from, and only together with them", () => {
+    const opening = { label: "Önceki günlerden devreden", of: { [count.id]: "5 hat" } };
+    const table = html({ columns: summed, opening });
+    // The words take the room of the columns before the value, however narrow the first one is.
+    expect(table).toMatch(
+      /<tfoot.*data-table-opening.*colSpan="2"[^>]*><div[^>]*>Önceki günlerden devreden<.*5 hat.*data-table-total.*Toplam.*2 hat.*<\/tfoot>/i,
+    );
+    expect(html({ columns: summed, opening, rows: [] })).not.toContain("devreden");
+    expect(html({ opening })).not.toContain("devreden");
+
+    const phone = html({ columns: summed, opening, mobile: true });
+    expect(phone).toMatch(/<dt[^>]*>Önceki günlerden devreden<\/dt><dd[^>]*>5 hat<\/dd>.*Toplam/);
+  });
+
   it("stands under the list of a phone with the name of each column", () => {
     const phone = html({ columns: summed, mobile: true });
     expect(phone).toMatch(/data-slot="data-table-total".*Toplam.*Telefon.*2 hat/);

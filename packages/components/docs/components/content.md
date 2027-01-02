@@ -81,8 +81,9 @@ that belongs to the label, such as its chart; in a `record` these stand in one
 line at the end of the label column), `chip` (an `inline` chip that belongs to
 the value, such as the law behind it: it stays on the line of the value, is only
 its icon where the value leaves too little room, and is gone where not even that
-fits, so it never cuts a number or a word). `span="full"` gives a text of several
-lines a whole row of a `record` or a `grid`, and `span="narrow"` does so only where
+fits, so it never cuts a number or a word), `unbroken` (an amount stays in one
+piece: in an `inline` row that is too narrow the label wraps before it).
+`span="full"` gives a text of several lines a whole row of a `record` or a `grid`, and `span="narrow"` does so only where
 two facts of a `record` stand beside each other on a phone, such as for a number with
 a button. The `className` of a `record` goes to the box around its `dl`, by whose
 width the columns go.

@@ -98,6 +98,7 @@ const MarkdownPage = area(() => import("./pages/markdown"), "MarkdownPage");
 const MenusPage = area(() => import("./pages/menus"), "MenusPage");
 const TagBadgePage = area(() => import("./pages/tag-badge"), "TagBadgePage");
 const MeterPage = area(() => import("./pages/meter"), "MeterPage");
+const TwoSidedBarPage = area(() => import("./pages/two-sided-bar"), "TwoSidedBarPage");
 const ShareListPage = area(() => import("./pages/share-list"), "ShareListPage");
 const MoneyPage = area(() => import("./pages/money"), "MoneyPage");
 const MonthPickerPage = area(() => import("./pages/month-picker"), "MonthPickerPage");
@@ -1045,6 +1046,12 @@ const sections: Section[] = [
             ["Sayı kartları"],
           ),
           whole("meter", "Doluluk çubuğu", "Meter, doluluk, kota, bütçe, ödenek, eşik, hedef", MeterPage),
+          whole(
+            "two-sided-bar",
+            "İki yanlı çubuk",
+            "TwoSidedBar, borç, alacak, giren, çıkan, karşılaştırma, T hesabı",
+            TwoSidedBarPage,
+          ),
           whole(
             "share-list",
             "Pay şeridi ve listesi",

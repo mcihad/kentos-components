@@ -1038,6 +1038,31 @@ test.describe("BarcodeScanner", () => {
   });
 });
 
+test.describe("a table wider than its box", () => {
+  test("keeps its first and its last column in sight, and the sums with them", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones list the rows as cards");
+    await page.setViewportSize({ width: 860, height: 900 });
+    await openTables(page);
+    const table = demo(page, "Toplam satırı").locator('[data-slot="data-table"]');
+    await table.scrollIntoViewIfNeeded();
+    const box = table.locator("table").locator("..");
+    const scrolls = await box.evaluate((node) => node.scrollWidth - node.clientWidth);
+    expect(scrolls).toBeGreaterThan(0);
+
+    const places = () =>
+      box.evaluate((node) => {
+        const { right } = node.getBoundingClientRect();
+        return [...node.querySelectorAll("thead tr, tbody tr:first-child, tfoot tr")].map((row) =>
+          Math.round(right - (row.lastElementChild ?? row).getBoundingClientRect().right),
+        );
+      });
+    for (const left of [0, scrolls / 2, scrolls]) {
+      await box.evaluate((node, to) => node.scrollTo({ left: to }), left);
+      await expect.poll(places).toEqual([0, 0, 0, 0]);
+    }
+  });
+});
+
 test.describe("PdfViewer", () => {
   test("shows 1 / 3 and the page buttons move between the pages", async ({ page, isMobile }) => {
     await openPage(page, "pdf-viewer");

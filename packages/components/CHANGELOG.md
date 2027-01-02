@@ -4,6 +4,21 @@ What an application notices when it moves to a newer version of the kit: what
 to look at, what is new, what was wrong. The newest comes first. What nobody
 outside the kit sees, and versions before 0.4.0, are in the git history.
 
+## 0.23.0 — 2027-01-02
+
+### Added
+
+- `TwoSidedBar` of `common/two-sided-bar`: two amounts that stand against each other on the two sides of a stem, such as the debit and the
+  credit of an account. In a column of a table the stems of the rows meet to one line.
+- `DescriptionItem`: `unbroken` keeps an amount in one piece, and in a narrow `inline` row its label wraps instead.
+- `DataTable`: `opening` says above the sums what they begin from, such as what stood on an account before the days of the list.
+- `DataTable`: `freezeLastColumn` keeps the last column in sight while a wide table scrolls sideways, as the first one already stays.
+
+### Fixed
+
+- `DataTable` on a phone: a word that is longer than the screen breaks in the card of a row and in a heading between the rows
+  (`groupOf`), and no longer pushes the amounts beside it out of the card.
+
 ## 0.22.0 — 2027-01-02
 
 ### Added

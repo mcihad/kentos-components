@@ -236,8 +236,11 @@ type CheckDraw = {
   locked: boolean;
 };
 
-/** The sums under the columns: the word before them, and what each column shows. */
-type Totals = { label: string; of: ReadonlyMap<string, ReactNode> };
+/** What the sums of a table begin from: its words, and what stands under some of the columns, by their ids. */
+export type DataTableOpening = { label: string; of: Readonly<Record<string, ReactNode>> };
+
+/** The sums under the columns: the word before them, what each column shows, and what they begin from. */
+type Totals = { label: string; of: ReadonlyMap<string, ReactNode>; opening?: DataTableOpening };
 
 function compare(a: SortValue, b: SortValue): number {
   if (a === b) return 0;
@@ -395,6 +398,11 @@ export type DataTableProps<T> = {
   checkedBar?: boolean;
   /** The word before the sums of the columns that have a `total` ("Toplam"). */
   totalLabel?: string;
+  /**
+   * A quiet row above the sums for what they begin from, which no row of the list is: what an account had before the first of these
+   * days ("Önceki günlerden devreden"). Without rows or sums it stays away.
+   */
+  opening?: DataTableOpening;
   onRowClick?: (row: T) => void;
   /**
    * Rows that open a page: draws the row's title as a real link (the router's),
@@ -419,6 +427,8 @@ export type DataTableProps<T> = {
   flush?: boolean;
   /** Keeps the first column in place while a wide table scrolls sideways (default true). */
   freezeFirstColumn?: boolean;
+  /** Keeps the last column in place as well: what people look for in every row, such as the balance of a book. */
+  freezeLastColumn?: boolean;
   /**
    * Phones: a chevron at the end of a clickable row (default true). Turn it off
    * where a tap picks the row instead of opening something.
@@ -474,6 +484,7 @@ export function DataTable<T>({
   bulkActions,
   checkedBar = true,
   totalLabel = "Toplam",
+  opening,
   onRowClick,
   renderLink,
   rowClassName,
@@ -481,6 +492,7 @@ export function DataTable<T>({
   fill = false,
   flush = false,
   freezeFirstColumn = true,
+  freezeLastColumn = false,
   mobileChevron = true,
   mobileDetails = 6,
   mobileSkipEmpty = false,
@@ -738,6 +750,7 @@ export function DataTable<T>({
         label:
           ofPart.length < summed.length ? totalLabel : pagination ? "Sayfa toplamı" : "Görünenlerin toplamı",
         of: new Map(summed.map((c) => [c.id, totalOf(c)])),
+        opening,
       }
     : undefined;
   const shownScope: TableExportScope = {
@@ -925,6 +938,7 @@ export function DataTable<T>({
         maxHeight={maxHeight}
         fill={fill}
         freezeFirstColumn={freezeFirstColumn}
+        freezeLastColumn={freezeLastColumn}
         indicator={inColumn}
         indicatorHead={inColumn ? chooser : null}
       />
@@ -1153,6 +1167,14 @@ const leadWidth = {
 // The shadow of a column that stays in place, once the others slide under it (data-slid on the box that scrolls).
 const slidEdge =
   "[[data-slid]>table>*>tr>&]:shadow-[inset_-1px_0_0_var(--border-default),6px_0_8px_-6px_rgb(0_0_0/0.18)]";
+// The same for the last column, as long as more of the others lies under it (data-more).
+const moreEdge =
+  "[[data-more]>table>*>tr>&]:shadow-[inset_1px_0_0_var(--border-default),-6px_0_8px_-6px_rgb(0_0_0/0.18)]";
+/** Marks on which sides of the box columns lie out of sight. */
+const markSides = (node: HTMLElement) => {
+  node.toggleAttribute("data-slid", node.scrollLeft > 0);
+  node.toggleAttribute("data-more", node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
+};
 // Where the keyboard is: the ring of the focus inside the row.
 const focusedRow = cn(
   "outline-none focus-visible:bg-(--table-row-hover)",
@@ -1163,7 +1185,7 @@ const focusedRow = cn(
 const frozenRow = cn(
   "bg-card group-hover/row:bg-(--table-row-hover) group-focus-visible/row:bg-(--table-row-hover) group-data-checked/row:bg-(--surface-selected)! group-data-current/row:bg-(--surface-selected)!",
   // Its part of the ring, which it covers. A cell with a long text cuts off what leaves it, so its own line is the lower half.
-  "group-focus-visible/row:border-ring! group-focus-visible/row:after:pointer-events-none group-focus-visible/row:after:absolute group-focus-visible/row:after:inset-0 group-focus-visible/row:after:border-ring group-focus-visible/row:after:border-t-2 group-focus-visible/row:after:border-b group-focus-visible/row:first:after:border-l-2",
+  "group-focus-visible/row:border-ring! group-focus-visible/row:after:pointer-events-none group-focus-visible/row:after:absolute group-focus-visible/row:after:inset-0 group-focus-visible/row:after:border-ring group-focus-visible/row:after:border-t-2 group-focus-visible/row:after:border-b group-focus-visible/row:first:after:border-l-2 group-focus-visible/row:last:after:border-r-2",
 );
 // A cell is one line. No cell asks for more than 28rem, though its column grows with the room there is;
 // what is still too long ends in "…".
@@ -1233,6 +1255,7 @@ function WideTable<T>({
   maxHeight,
   fill,
   freezeFirstColumn,
+  freezeLastColumn,
   indicator,
   indicatorHead,
   groups,
@@ -1262,6 +1285,7 @@ function WideTable<T>({
   maxHeight?: string;
   fill: boolean;
   freezeFirstColumn: boolean;
+  freezeLastColumn: boolean;
   indicator: boolean;
   indicatorHead: ReactNode;
 }) {
@@ -1272,18 +1296,28 @@ function WideTable<T>({
   // Freezing only matters (and only costs a row tint under the frozen cell) when the table overflows.
   useLayoutEffect(() => {
     const node = box.current;
-    if (!node || !freezeFirstColumn) return;
-    const measure = () => setWide(node.scrollWidth > node.clientWidth + 1);
+    if (!node || !(freezeFirstColumn || freezeLastColumn)) return;
+    const measure = () => {
+      setWide(node.scrollWidth > node.clientWidth + 1);
+      markSides(node);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     if (node.firstElementChild) observer.observe(node.firstElementChild);
     return () => observer.disconnect();
-  }, [freezeFirstColumn]);
+  }, [freezeFirstColumn, freezeLastColumn]);
   const frozen = freezeFirstColumn && wide;
+  const last = freezeLastColumn && wide && columns.length > 2 ? columns.length - 1 : undefined;
   // The first column stays in place after the indicator column, which stays too; the edge's shadow is its.
   const stickyLeft = checking ? "left-(--lead)" : indicator ? afterIndicator : "left-0";
-  const sticky = (first: boolean) => (first && frozen ? cn("sticky z-[1]", stickyLeft, slidEdge) : undefined);
+  const stays = (index: number) => (index === 0 && frozen) || index === last;
+  const sticky = (index: number) =>
+    index === last
+      ? cn("sticky right-0 z-[1]", moreEdge)
+      : index === 0 && frozen
+        ? cn("sticky z-[1]", stickyLeft, slidEdge)
+        : undefined;
   const opens = !!onRowClick || !!renderLink;
   // After the indicator or the check boxes the first column needs no edge of its own.
   const led = indicator || !!checking;
@@ -1349,8 +1383,8 @@ function WideTable<T>({
       index === 0 && led && "pl-2",
       c.align === "end" && "tabular",
       // A frozen cell is opaque, so it follows the row's hover and focus itself.
-      index === 0 && frozen && frozenRow,
-      sticky(index === 0),
+      stays(index) && frozenRow,
+      sticky(index),
       c.className,
     ),
   );
@@ -1472,7 +1506,7 @@ function WideTable<T>({
         )}
         style={maxHeight && !fill ? { maxHeight } : undefined}
         // On the element, not in the state: a scroll that begins should not draw every row again.
-        onScroll={(e) => e.currentTarget.toggleAttribute("data-slid", e.currentTarget.scrollLeft > 0)}
+        onScroll={(e) => markSides(e.currentTarget)}
       >
         <table
           className={cn("w-full border-separate border-spacing-0 text-sm", tree?.outline && outlineRow)}
@@ -1539,8 +1573,8 @@ function WideTable<T>({
                       alignClass[c.align ?? "start"],
                       c.sortable ? "p-0" : cn(edgeCell, index === 0 && led && "pl-2"),
                       scrollsY && "sticky top-0 z-[2]",
-                      sticky(index === 0),
-                      scrollsY && index === 0 && frozen && "z-[3]",
+                      sticky(index),
+                      scrollsY && stays(index) && "z-[3]",
                     )}
                   >
                     {c.sortable ? (
@@ -1589,7 +1623,7 @@ function WideTable<T>({
                       className={cn(
                         bodyCell,
                         index === 0 && led && "pl-2",
-                        sticky(index === 0),
+                        sticky(index),
                         frozen && "bg-card",
                       )}
                     >
@@ -1629,6 +1663,20 @@ function WideTable<T>({
           )}
           {totals ? (
             <tfoot>
+              {totals.opening ? (
+                <OpeningRow
+                  {...totals.opening}
+                  columns={columns}
+                  before={
+                    <>
+                      {indicator ? <td className={cn(openingCell, indicatorCell)} /> : null}
+                      {checking ? <td className={cn(openingCell, checkCell)} /> : null}
+                    </>
+                  }
+                  wordsClass={cn(led ? "pl-2" : "pl-(--cell-edge)", frozen && ["sticky", stickyLeft])}
+                  cellClass={(c) => sticky(columns.indexOf(c))}
+                />
+              ) : null}
               <tr data-slot="data-table-total" className="h-(--row-h)">
                 {indicator ? <td className={cn(totalCell, indicatorCell, scrollsY && totalStays)} /> : null}
                 {checking ? <td className={cn(totalCell, checkCell, scrollsY && totalStays)} /> : null}
@@ -1641,9 +1689,9 @@ function WideTable<T>({
                     edgeCell,
                     alignClass[c.align ?? "start"],
                     index === 0 && led && "pl-2",
-                    sticky(index === 0),
+                    sticky(index),
                     scrollsY && totalStays,
-                    scrollsY && index === 0 && frozen && "z-[3]",
+                    scrollsY && stays(index) && "z-[3]",
                   );
                   // The word stands in the first column, before a sum of its own.
                   return index === 0 ? (
@@ -1672,6 +1720,40 @@ function WideTable<T>({
 // The row of the sums, on the band of the header; it stays in place under rows that scroll in the table.
 const totalCell = "border-(--border-default) border-t bg-(--table-header-bg) font-semibold text-strong";
 const totalStays = "sticky bottom-0 z-[2]";
+const openingCell = "border-(--border-default) border-t bg-(--table-header-bg)";
+
+/** What the sums begin from. Its words take the room of the columns before its first value, so a narrow first column does not cut them. */
+function OpeningRow<T>({
+  label,
+  of,
+  columns,
+  before,
+  wordsClass,
+  cellClass,
+}: DataTableOpening & {
+  columns: readonly DataColumn<T>[];
+  before: ReactNode;
+  wordsClass: string;
+  cellClass: (column: DataColumn<T>) => string | undefined;
+}) {
+  const first = columns.findIndex((c, index) => index > 0 && of[c.id] !== undefined);
+  const span = first === -1 ? columns.length : first;
+  const cell = cn(openingCell, tdClass, "whitespace-nowrap", edgeCell);
+  return (
+    <tr data-slot="data-table-opening" className="h-(--row-h)">
+      {before}
+      <th scope="row" colSpan={span} className={cn(openingCell, "p-0 text-left font-normal")}>
+        {/* The words stay in sight while a wide table scrolls sideways to their value. */}
+        <div className={cn("w-fit whitespace-nowrap pr-4 text-muted-foreground", wordsClass)}>{label}</div>
+      </th>
+      {columns.slice(span).map((c) => (
+        <td key={c.id} className={cn(cell, "tabular", alignClass[c.align ?? "start"], cellClass(c))}>
+          {of[c.id]}
+        </td>
+      ))}
+    </tr>
+  );
+}
 
 /** The check box of a row; it is called by the row's first cell. */
 function RowCheck({
@@ -1944,7 +2026,8 @@ function MobileList<T>({
           "relative px-(--cell-edge) py-3.5",
           // A leading column (a check box, an avatar, a tree's toggle) runs down the row's start; the
           // rest stacks beside it.
-          lead ? "flex items-start gap-3" : "grid gap-3",
+          // The one column is as wide as the card, also around a word that is longer.
+          lead ? "flex items-start gap-3" : "grid grid-cols-1 gap-3",
           (current || checked) && "bg-(--surface-selected)",
           // Links and buttons in any cell rise above the row's stretched button.
           "[&_a:not([data-row-open])]:relative [&_a:not([data-row-open])]:z-[1] [&_button:not([data-row-open])]:relative [&_button:not([data-row-open])]:z-[1]",
@@ -2121,7 +2204,10 @@ function MobileList<T>({
             data-slot="data-table-group"
             className="border-t first:border-t-0"
           >
-            <p id={`${nameId}-group-${from}`} className={cn(groupBand, "px-(--cell-edge) py-1.5")}>
+            <p
+              id={`${nameId}-group-${from}`}
+              className={cn(groupBand, "break-words px-(--cell-edge) py-1.5")}
+            >
               {group}
             </p>
             <ul className={listClass}>{members.map((row, index) => drawRow(row, from + index))}</ul>
@@ -2135,6 +2221,7 @@ function MobileList<T>({
           data-slot="data-table-total"
           className="grid gap-1.5 border-t border-(--border-default) bg-(--table-header-bg) px-(--cell-edge) py-3 text-sm"
         >
+          {totals.opening ? <OpeningList {...totals.opening} columns={columns} /> : null}
           <p className="font-semibold text-strong">{totals.label}</p>
           <dl className="grid gap-1">
             {columns
@@ -2154,10 +2241,27 @@ function MobileList<T>({
   );
 }
 
+/** The same on a phone: one value stands beside the words, and of several each says its column. */
+function OpeningList<T>({ label, of, columns }: DataTableOpening & { columns: readonly DataColumn<T>[] }) {
+  const named = columns.filter((c) => of[c.id] !== undefined);
+  return (
+    <dl data-slot="data-table-opening" className="grid gap-1 pb-1">
+      {named.map((c) => (
+        <div key={c.id} className="flex min-w-0 items-baseline justify-between gap-3">
+          <dt className="min-w-0 text-muted-foreground">
+            {named.length === 1 ? label : `${label}, ${c.header}`}
+          </dt>
+          <dd className="shrink-0 text-end tabular">{of[c.id]}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 // Beside a leading column the row's parts stack in their own column; without one the row itself
 // is that column, so existing lists keep their markup.
 function RowBody({ stacked, children }: { stacked: boolean; children: ReactNode }) {
-  return stacked ? <div className="grid min-w-0 flex-1 gap-3">{children}</div> : children;
+  return stacked ? <div className="grid min-w-0 flex-1 grid-cols-1 gap-3">{children}</div> : children;
 }
 
 const NO_SORT = "__default";
